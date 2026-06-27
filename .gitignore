@@ -1,0 +1,46 @@
+# Node dependencies
+node_modules/
+npm-debug.log
+yarn-error.log
+yarn-debug.log
+.pnpm-debug.log
+
+# Turborepo
+.turbo/
+
+# Next.js
+.next/
+out/
+build/
+
+# Expo / React Native
+.expo/
+dist/
+web-build/
+*.jsts
+*.tsx.snap
+*.ts.snap
+*.jsx.snap
+*.js.snap
+
+# Environment variables
+.env
+.env.*
+!.env.example
+
+# IDE and OS files
+.vscode/
+.idea/
+*.suo
+*.ntvs*
+*.njsproj
+*.sln
+*.sw?
+.DS_Store
+Thumbs.db
+
+# Test coverage
+coverage/
+.nyc_output/
+
+.agents
