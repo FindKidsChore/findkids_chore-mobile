@@ -43,4 +43,8 @@ Thumbs.db
 coverage/
 .nyc_output/
 
-.agents
+# Agents
+.agents/**/config.local.json
+.agents/**/.env
+.agents/cache/
+.agents/logs/
