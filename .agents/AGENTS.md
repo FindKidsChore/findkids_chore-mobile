@@ -20,7 +20,7 @@ Trước khi viết hoặc sửa đổi bất cứ dòng code nào trong dự á
 4. **Quy trình Phát triển (AI Workflow)**: ĐỌC KỸ `file://./.agents/workflows/ai-development-workflow.md` về quy trình lập kế hoạch và chuyển nhánh trước khi code.
 5. **Quy trình Code Flow & Sơ đồ**: Đọc kỹ `file://./.agents/rules/code-flow-documentation-standards.md`, `file://./.agents/rules/mermaid-diagram-standards.md` và `file://./.agents/rules/plantuml-diagram-standards.md` để sinh tài liệu chuẩn học thuật.
 6. **Quy tắc & Quy trình Mã nguồn (Git Flow & Commit)**: Bắt buộc tuân thủ `file://./.agents/rules/git-standards.md` và thực hiện theo `file://./.agents/workflows/git-commit.md`.
-7. **Quy tắc Giao diện & Trải nghiệm (UI/UX)**: Đọc các file trong thư mục `file://./.agents/skills/frontend-ui-engineering/` và các file `ui-*.md` trong thư mục `rules`.
+7. **Quy tắc Giao diện & Trải nghiệm (UI/UX)**: Đọc các file trong thư mục `file://./.agents/skills/frontend-ui-engineering/`, các file `ui-*.md` và đặc biệt là `keyboard-handling-guidelines.md` trong thư mục `rules` để đảm bảo tương tác bàn phím chuẩn Native.
 
 Tuyệt đối tuân thủ **Offline-First**, **Anti-Inflation**, và **Candy-style UI**. Mọi thiết kế phải dựa vào `.agents/`.
 

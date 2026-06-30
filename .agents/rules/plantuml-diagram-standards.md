@@ -1,3 +1,7 @@
+---
+trigger: manual
+---
+
 # TIÊU CHUẨN VẼ SƠ ĐỒ PLANTUML (PLANTUML DIAGRAM STANDARDS)
 
 Nhằm phục vụ xuất ảnh dán vào tài liệu Khóa luận (Word), các sơ đồ PlantUML lưu trong thư mục `docs/diagrams/` phải được AI sinh ra theo tiêu chuẩn học thuật cao nhất.
