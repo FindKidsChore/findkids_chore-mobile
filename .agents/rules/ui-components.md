@@ -2,9 +2,9 @@
 
 ## 1. Phong Cách Kẹo Ngọt (Candy-style)
 
-- Bắt buộc tạo cảm giác thân thiện với trẻ em.
+- Bắt buộc tham chiếu toàn bộ quy tắc tại file `ui-design-system.md` (Màu sắc, Font chữ, Âm thanh, Bo góc).
 - Các góc (border-radius) phải được bo tròn mềm mại (VD: `rounded-2xl`, `rounded-full`).
-- Màu sắc chủ đạo phải là màu Pastel (hồng nhạt, xanh dương nhạt, vàng chanh, v.v). Không dùng các màu tối hoặc xám xịt của doanh nghiệp (Enterprise).
+- Bắt buộc dùng bảng màu hệ thống: Kem Sữa, Star Gold, Chore Mint. Không dùng màu Enterprise.
 
 ## 2. Web (Next.js)
 
