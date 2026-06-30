@@ -1,5 +1,5 @@
 import React from 'react';
-import { StyleSheet, Text, Pressable, PressableProps, ViewStyle, TextStyle } from 'react-native';
+import { StyleSheet, Text, Pressable, PressableProps, ViewStyle, TextStyle, StyleProp } from 'react-native';
 import Animated, {
   useAnimatedStyle,
   useSharedValue,
@@ -8,15 +8,16 @@ import Animated, {
 } from 'react-native-reanimated';
 import { Colors } from '../../constants/Colors';
 import { Typography } from '../../constants/Typography';
-// import * as Haptics from 'expo-haptics'; // Uncomment when expo-haptics is installed
+import * as Haptics from 'expo-haptics';
+import { useColorScheme } from 'react-native';
 
 const AnimatedPressable = Animated.createAnimatedComponent(Pressable);
 
 interface BouncingButtonProps extends PressableProps {
   title: string;
   variant?: 'primary' | 'success' | 'danger' | 'secondary';
-  style?: ViewStyle;
-  textStyle?: TextStyle;
+  style?: StyleProp<ViewStyle>;
+  textStyle?: StyleProp<TextStyle>;
 }
 
 export const BouncingButton: React.FC<BouncingButtonProps> = ({
@@ -25,10 +26,13 @@ export const BouncingButton: React.FC<BouncingButtonProps> = ({
   style,
   textStyle,
   onPress,
+  children,
   ...props
 }) => {
   const scale = useSharedValue(1);
   const opacity = useSharedValue(1);
+  const colorScheme = useColorScheme();
+  const theme = colorScheme === 'dark' ? Colors.dark : Colors.light;
 
   const animatedStyle = useAnimatedStyle(() => {
     return {
@@ -40,22 +44,22 @@ export const BouncingButton: React.FC<BouncingButtonProps> = ({
   const getBgColor = () => {
     switch (variant) {
       case 'primary':
-        return Colors.light.primary;
+        return theme.primary;
       case 'success':
-        return Colors.light.success;
+        return theme.success;
       case 'danger':
-        return Colors.light.danger;
+        return theme.danger;
       case 'secondary':
-        return Colors.light.border;
+        return theme.border;
       default:
-        return Colors.light.primary;
+        return theme.primary;
     }
   };
 
   const handlePressIn = () => {
-    scale.value = withSpring(0.92, { damping: 10, stiffness: 400 });
-    opacity.value = withTiming(0.8, { duration: 100 });
-    // Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
+    scale.value = withSpring(0.96, { damping: 10, stiffness: 400 });
+    opacity.value = withTiming(0.9, { duration: 100 });
+    Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
   };
 
   const handlePressOut = () => {
@@ -76,7 +80,9 @@ export const BouncingButton: React.FC<BouncingButtonProps> = ({
       ]}
       {...props}
     >
-      <Text style={[styles.text, textStyle]}>{title}</Text>
+      {children ? children : (
+        <Text style={[styles.text, textStyle, { color: variant === 'secondary' ? theme.text : '#1A1A2E' }]}>{title}</Text>
+      )}
     </AnimatedPressable>
   );
 };

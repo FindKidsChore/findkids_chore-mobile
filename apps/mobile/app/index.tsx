@@ -1,0 +1,273 @@
+import React, { useState, useRef, useEffect } from 'react';
+import { View, StyleSheet, Text, useWindowDimensions, ScrollView, NativeSyntheticEvent, NativeScrollEvent } from 'react-native';
+import { SafeAreaView } from 'react-native-safe-area-context';
+import { useRouter } from 'expo-router';
+import { LinearGradient } from 'expo-linear-gradient';
+import { Typography } from '../src/constants/Typography';
+import { BouncingButton } from '../src/components/ui/BouncingButton';
+
+export default function WelcomeScreen() {
+  const router = useRouter();
+  const { width } = useWindowDimensions();
+  const [activeIndex, setActiveIndex] = useState(0);
+  const scrollViewRef = useRef<ScrollView>(null);
+
+  useEffect(() => {
+    const interval = setInterval(() => {
+      let currentIdx = activeIndex;
+
+      if (currentIdx === 3) {
+        scrollViewRef.current?.scrollTo({ x: 0, animated: false });
+        currentIdx = 0;
+      }
+
+      const nextIndex = currentIdx + 1;
+      scrollViewRef.current?.scrollTo({ x: nextIndex * width, animated: true });
+
+      if (nextIndex === 3) {
+        setTimeout(() => {
+          scrollViewRef.current?.scrollTo({ x: 0, animated: false });
+          setActiveIndex(0);
+        }, 500);
+      }
+    }, 3000);
+
+    return () => clearInterval(interval);
+  }, [activeIndex, width]);
+
+  const onScroll = (event: NativeSyntheticEvent<NativeScrollEvent>) => {
+    const slideSize = event.nativeEvent.layoutMeasurement.width;
+    const index = event.nativeEvent.contentOffset.x / slideSize;
+    const roundIndex = Math.round(index);
+    if (roundIndex !== activeIndex) {
+      setActiveIndex(roundIndex);
+    }
+  };
+
+  const baseSlides = [
+    <Slide1 key="1" width={width} />,
+    <Slide2 key="2" width={width} />,
+    <Slide3 key="3" width={width} />,
+  ];
+  const slides = [...baseSlides, <Slide1 key="clone" width={width} />];
+
+  return (
+    <View style={styles.root}>
+      <LinearGradient
+        colors={['#FDFBBE', '#E8F5C8']} // Vàng chanh sang xanh lục nhạt
+        style={StyleSheet.absoluteFill}
+      />
+      <SafeAreaView style={styles.safeArea}>
+        <ScrollView
+          ref={scrollViewRef}
+          horizontal
+          pagingEnabled
+          showsHorizontalScrollIndicator={false}
+          onScroll={onScroll}
+          scrollEventThrottle={16}
+          style={styles.scrollView}
+        >
+          {slides}
+        </ScrollView>
+
+        <View style={styles.pagination}>
+          {baseSlides.map((_, i) => (
+            <View
+              key={i}
+              style={[
+                styles.dot,
+                (activeIndex % baseSlides.length) === i ? styles.dotActive : styles.dotInactive,
+              ]}
+            />
+          ))}
+        </View>
+
+        <View style={styles.bottomBar}>
+          <BouncingButton
+            title="Phụ huynh"
+            onPress={() => router.push('/(auth)/login')}
+            style={styles.btnParent}
+            textStyle={styles.btnParentText}
+          />
+          <BouncingButton
+            title="Con cái"
+            onPress={() => router.push('/(auth)/join')}
+            style={styles.btnKid}
+            textStyle={styles.btnKidText}
+          />
+        </View>
+      </SafeAreaView>
+    </View>
+  );
+}
+
+const Slide1 = ({ width }: { width: number }) => (
+  <View style={[styles.slide, { width }]}>
+    <Text style={styles.title}>Nhiệm Vụ Nhỏ{'\n'}Thói Quen Lớn</Text>
+    <View style={styles.slideContent}>
+      <Card icon="🧸" title="Cất đồ chơi" reward="2 ⭐" />
+      <Card icon="👕" title="Gấp quần áo" reward="1 ⭐" />
+      <Card icon="🧺" title="Giặt đồ" completed />
+    </View>
+  </View>
+);
+
+const Slide2 = ({ width }: { width: number }) => (
+  <View style={[styles.slide, { width }]}>
+    <Text style={styles.title}>Tập Trung Vào Từng{'\n'}Thành Viên Trong Gia{'\n'}Đình:</Text>
+    <View style={styles.slideContent}>
+      <View style={styles.familyGraphic}>
+        <Text style={{ fontSize: 80, textAlign: 'center' }}>👨‍👩‍👧‍👦</Text>
+      </View>
+      <ProfileCard name="Nika" taskCount="2 Nhiệm Vụ Đến Hạn Hôm Nay" stars="3 ⭐" avatar="👧" />
+      <ProfileCard name="Mark" taskCount="3 Nhiệm Vụ Đến Hạn Hôm Nay" stars="10 ⭐" avatar="👦" />
+    </View>
+  </View>
+);
+
+const Slide3 = ({ width }: { width: number }) => (
+  <View style={[styles.slide, { width }]}>
+    <Text style={styles.title}>Động Viên Bằng Phần{'\n'}Thưởng</Text>
+    <View style={[styles.slideContent, styles.grid]}>
+      <SquareCard icon="📺" title="Xem một bộ phim" reward="2 ⭐" />
+      <SquareCard icon="🧸" title="Mua một món đồ chơi" reward="10 ⭐" />
+      <SquareCard icon="🎢" title="Đi đến sân chơi" reward="5 ⭐" />
+      <SquareCard icon="🍽️" title="Bữa tối đặc biệt" reward="2 ⭐" />
+      <SquareCard icon="💵" title="Tiền" reward="20 ⭐" />
+    </View>
+  </View>
+);
+
+// UI Components
+const Card = ({ icon, title, reward, completed }: any) => (
+  <View style={styles.cardRow}>
+    {completed ? (
+      <View style={[styles.checkCircle, { backgroundColor: '#8DC63F', borderWidth: 0 }]}>
+        <Text style={{ color: '#FFF', fontWeight: 'bold' }}>✓</Text>
+      </View>
+    ) : (
+      <View style={styles.checkCircle} />
+    )}
+    <View style={[styles.card, completed && { backgroundColor: '#C8E6C9' }]}>
+      <View style={styles.cardLeft}>
+        <View style={styles.iconBox}><Text style={styles.icon}>{icon}</Text></View>
+        <Text style={styles.cardTitle}>{title}</Text>
+      </View>
+      {reward && <Text style={styles.rewardText}>{reward}</Text>}
+    </View>
+  </View>
+);
+
+const ProfileCard = ({ name, taskCount, stars, avatar }: any) => (
+  <View style={styles.profileCard}>
+    <View style={styles.profileAvatar}><Text style={styles.icon}>{avatar}</Text></View>
+    <View style={styles.profileInfo}>
+      <Text style={styles.profileName}>{name}</Text>
+      <Text style={styles.profileTask}>{taskCount}</Text>
+    </View>
+    <Text style={styles.rewardText}>{stars}</Text>
+  </View>
+);
+
+const SquareCard = ({ icon, title, reward }: any) => (
+  <View style={styles.squareCard}>
+    <Text style={styles.squareIcon}>{icon}</Text>
+    <Text style={styles.squareTitle}>{title}</Text>
+    <Text style={styles.rewardText}>{reward}</Text>
+  </View>
+);
+
+const styles = StyleSheet.create({
+  root: { flex: 1 },
+  safeArea: { flex: 1 },
+  scrollView: { flex: 1 },
+  slide: { flex: 1, padding: 24, paddingTop: 40 },
+  title: {
+    ...Typography.h1,
+    color: '#000',
+    textAlign: 'center',
+    marginBottom: 40,
+    fontSize: 32,
+    lineHeight: 44,
+  },
+  slideContent: { flex: 1, alignItems: 'center', width: '100%' },
+  familyGraphic: { marginBottom: 30 },
+
+  // Pagination
+  pagination: {
+    flexDirection: 'row',
+    justifyContent: 'center',
+    marginBottom: 30,
+    gap: 8,
+  },
+  dot: { width: 16, height: 6, borderRadius: 3 },
+  dotActive: { backgroundColor: '#8DC63F', width: 24 },
+  dotInactive: { backgroundColor: '#B0BEC5', opacity: 0.5 },
+
+  // Bottom Bar
+  bottomBar: {
+    backgroundColor: '#F8FAFC',
+    borderTopLeftRadius: 32,
+    borderTopRightRadius: 32,
+    padding: 24,
+    paddingBottom: 40,
+    flexDirection: 'row',
+    gap: 16,
+    shadowColor: '#000',
+    shadowOffset: { width: 0, height: -10 },
+    shadowOpacity: 0.05,
+    shadowRadius: 20,
+    elevation: 20,
+  },
+  btnParent: { flex: 1, backgroundColor: '#8DC63F', paddingVertical: 18, borderRadius: 16 },
+  btnParentText: { color: '#FFF' },
+  btnKid: { flex: 1, backgroundColor: '#D9E88B', paddingVertical: 18, borderRadius: 16 },
+  btnKidText: { color: '#1A1A2E' },
+
+  // Row Card
+  cardRow: { flexDirection: 'row', alignItems: 'center', marginBottom: 12, width: '100%' },
+  checkCircle: {
+    width: 28, height: 28, borderRadius: 14, backgroundColor: '#FFF',
+    marginRight: 12, alignItems: 'center', justifyContent: 'center',
+    shadowColor: '#000', shadowOffset: { width: 0, height: 2 }, shadowOpacity: 0.05, shadowRadius: 4, elevation: 2,
+    borderWidth: 1, borderColor: '#E2E8F0',
+  },
+  card: {
+    flex: 1, backgroundColor: '#FFF', borderRadius: 16, padding: 16,
+    flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between',
+    shadowColor: '#000', shadowOffset: { width: 0, height: 6 }, shadowOpacity: 0.05, shadowRadius: 10, elevation: 3
+  },
+  cardLeft: { flexDirection: 'row', alignItems: 'center', flex: 1 },
+  iconBox: {
+    width: 48, height: 48, borderRadius: 24, backgroundColor: '#FFF',
+    alignItems: 'center', justifyContent: 'center', marginRight: 16,
+    borderWidth: 1, borderColor: '#F1F5F9'
+  },
+  icon: { fontSize: 24 },
+  cardTitle: { ...Typography.bodyMedium, color: '#000', fontWeight: 'bold' },
+  rewardText: { ...Typography.h2, color: '#F59E0B' },
+
+  // Profile Card
+  profileCard: {
+    width: '100%', backgroundColor: '#FFF', borderRadius: 16, padding: 16,
+    flexDirection: 'row', alignItems: 'center', marginBottom: 16,
+    shadowColor: '#000', shadowOffset: { width: 0, height: 6 }, shadowOpacity: 0.05, shadowRadius: 10, elevation: 3
+  },
+  profileAvatar: {
+    width: 56, height: 56, borderRadius: 28, backgroundColor: '#FFF',
+    alignItems: 'center', justifyContent: 'center', marginRight: 16, borderWidth: 1, borderColor: '#F1F5F9'
+  },
+  profileInfo: { flex: 1 },
+  profileName: { ...Typography.h3, fontWeight: 'bold', color: '#000' },
+  profileTask: { ...Typography.bodySmall, color: '#94A3B8', marginTop: 4 },
+
+  // Square Card Grid
+  grid: { flexDirection: 'row', flexWrap: 'wrap', justifyContent: 'center', gap: 12 },
+  squareCard: {
+    width: '46%', backgroundColor: '#FFF', borderRadius: 16, padding: 16,
+    alignItems: 'center',
+    shadowColor: '#000', shadowOffset: { width: 0, height: 6 }, shadowOpacity: 0.05, shadowRadius: 10, elevation: 3
+  },
+  squareIcon: { fontSize: 36, marginBottom: 12 },
+  squareTitle: { ...Typography.bodySmall, textAlign: 'center', marginBottom: 12, height: 40, fontWeight: 'bold', color: '#334155' },
+});

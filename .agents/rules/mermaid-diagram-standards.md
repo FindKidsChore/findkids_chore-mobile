@@ -1,3 +1,7 @@
+---
+trigger: manual
+---
+
 # TIÊU CHUẨN VẼ SƠ ĐỒ UML BẰNG MERMAID (UML DIAGRAM STANDARDS)
 
 Để phục vụ trực tiếp cho việc trích xuất Sơ đồ đưa vào tài liệu Khóa luận Tốt nghiệp (Thesis) và Nghiên cứu Khoa học, hệ thống sơ đồ (UML) do AI sinh ra phải tuân thủ CHUẨN MỰC HỌC THUẬT.
