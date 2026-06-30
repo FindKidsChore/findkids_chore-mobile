@@ -83,7 +83,7 @@ export const BouncingButton: React.FC<BouncingButtonProps> = ({
       {...props}
     >
       {children ? children : (
-        <Text style={[styles.text, textStyle, { color: variant === 'secondary' ? theme.text : '#1A1A2E' }]}>{title}</Text>
+        <Text style={[styles.text, { color: variant === 'secondary' ? theme.text : '#1A1A2E' }, textStyle]}>{title}</Text>
       )}
     </AnimatedPressable>
   );

@@ -23,6 +23,12 @@ export default function SignUpScreen() {
   const confirmPasswordRef = useRef<TextInput>(null);
   const scrollY = useRef(new Animated.Value(0)).current;
 
+  const headerTitleOpacity = scrollY.interpolate({
+    inputRange: [20, 60],
+    outputRange: [0, 1],
+    extrapolate: 'clamp',
+  });
+
   const headerShadowOpacity = scrollY.interpolate({
     inputRange: [0, 20],
     outputRange: [0, 0.05],
@@ -50,7 +56,7 @@ export default function SignUpScreen() {
           })
         }
       ]}>
-        <View style={[
+        <Animated.View style={[
           StyleSheet.absoluteFill,
           {
             paddingTop: Math.max(insets.top, 16),
@@ -59,10 +65,11 @@ export default function SignUpScreen() {
             justifyContent: 'center',
             zIndex: 1,
             pointerEvents: 'none',
+            opacity: headerTitleOpacity
           }
         ]}>
-          <Text style={styles.headerTitle} accessibilityRole="header" numberOfLines={1}>Đăng ký</Text>
-        </View>
+          <Text style={styles.headerSmallTitle} accessibilityRole="header" numberOfLines={1}>Đăng ký</Text>
+        </Animated.View>
 
         <TouchableOpacity
           onPress={() => router.back()}
@@ -82,8 +89,17 @@ export default function SignUpScreen() {
         showsVerticalScrollIndicator={false}
         enableOnAndroid={true}
         extraScrollHeight={20}
+        onScroll={Animated.event(
+          [{ nativeEvent: { contentOffset: { y: scrollY } } }],
+          { useNativeDriver: false }
+        )}
+        scrollEventThrottle={16}
+        alwaysBounceVertical={true}
+        bounces={true}
       >
-        <View style={[styles.inner, { paddingTop: 0 }]}>
+        <View style={[styles.inner, { paddingTop: 16 }]}>
+          <Text style={styles.largeTitle}>Đăng ký</Text>
+
           {/* Form */}
           <View style={styles.form}>
             <Text style={styles.label}>Họ và tên</Text>
@@ -92,6 +108,7 @@ export default function SignUpScreen() {
                 style={styles.input}
                 placeholder="Nhập họ và tên của bạn"
                 placeholderTextColor="#94A3B8"
+                autoFocus={true}
                 value={fullName}
                 onChangeText={setFullName}
                 returnKeyType="next"
@@ -212,7 +229,6 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     paddingHorizontal: 24,
     paddingBottom: 12,
-    marginBottom: 28,
     backgroundColor: '#FFF',
     shadowColor: '#000',
     shadowOffset: { width: 0, height: 2 },
@@ -222,7 +238,7 @@ const styles = StyleSheet.create({
   backBtn: {
     flexDirection: 'row',
     alignItems: 'center',
-    paddingVertical: 8,
+    paddingVertical: 12,
     marginLeft: -8,
     zIndex: 2,
   },
@@ -232,10 +248,18 @@ const styles = StyleSheet.create({
     fontFamily: 'Inter_500Medium',
     marginLeft: 4,
   },
-  headerTitle: {
-    ...Typography.h2,
+  headerSmallTitle: {
+    fontSize: 18,
+    fontWeight: 'bold',
+    color: '#000',
+  },
+  largeTitle: {
+    ...Typography.h1,
     color: '#000',
     fontWeight: 'bold',
+    textAlign: 'center',
+    marginBottom: 12,
+    lineHeight: 40,
   },
   form: {
     flex: 1,
