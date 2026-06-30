@@ -1,5 +1,6 @@
 import React, { useState, useRef } from 'react';
-import { View, Text, TextInput, TouchableOpacity, StyleSheet, KeyboardAvoidingView, Platform, Keyboard, TouchableWithoutFeedback } from 'react-native';
+import { View, Text, TextInput, TouchableOpacity, StyleSheet, Platform, Keyboard } from 'react-native';
+import { KeyboardAwareScrollView } from 'react-native-keyboard-aware-scroll-view';
 import { useRouter, Link } from 'expo-router';
 import { AntDesign, Feather } from '@expo/vector-icons';
 import { Typography } from '../../src/constants/Typography';
@@ -13,109 +14,126 @@ export default function SignInScreen() {
   const [password, setPassword] = useState('');
   const [showPassword, setShowPassword] = useState(false);
 
-  // Refs for auto-focusing next input
   const passwordRef = useRef<TextInput>(null);
 
   return (
-    <KeyboardAvoidingView 
-      style={styles.container} 
-      behavior={Platform.OS === 'ios' ? 'padding' : 'padding'}
-      keyboardVerticalOffset={Platform.OS === 'ios' ? 0 : 24}
-    >
+    <View style={styles.container}>
       {/* Header */}
-      <View style={[styles.header, { paddingTop: Math.max(insets.top, 24), paddingHorizontal: 24 }]}>
-        <TouchableOpacity 
-          onPress={() => router.back()} 
+      <View style={[styles.header, { paddingTop: Math.max(insets.top, 16) }]}>
+        <View style={[
+          StyleSheet.absoluteFill,
+          {
+            paddingTop: Math.max(insets.top, 16),
+            paddingBottom: 12,
+            alignItems: 'center',
+            justifyContent: 'center',
+            zIndex: 1,
+            pointerEvents: 'none',
+          }
+        ]}>
+          <Text style={styles.headerTitle} accessibilityRole="header" numberOfLines={1}>Đăng nhập</Text>
+        </View>
+
+        <TouchableOpacity
+          onPress={() => router.back()}
           style={styles.backBtn}
           accessibilityRole="button"
           accessibilityLabel="Quay lại"
           accessibilityHint="Trở về màn hình trước đó"
         >
-          <AntDesign name="arrow-left" size={24} color="#000" />
+          <AntDesign name="left" size={20} color="#F59E0B" />
+          <Text style={styles.backText}>Quay lại</Text>
         </TouchableOpacity>
-        <Text style={styles.headerTitle} accessibilityRole="header">Đăng nhập</Text>
-        <View style={{ width: 24 }} />
       </View>
 
-      <TouchableWithoutFeedback onPress={Keyboard.dismiss}>
+      <KeyboardAwareScrollView
+        contentContainerStyle={{ flexGrow: 1, paddingBottom: 24 }}
+        keyboardShouldPersistTaps="handled"
+        showsVerticalScrollIndicator={false}
+        enableOnAndroid={true}
+        extraScrollHeight={20}
+        alwaysBounceVertical={true}
+        bounces={true}
+      >
         <View style={[styles.inner, { paddingTop: 0 }]}>
           {/* Form */}
-          <View style={styles.form}>
-            <Text style={styles.label}>Email</Text>
-            <View style={styles.inputContainer}>
-              <TextInput
-                style={styles.input}
-                placeholder="Nhập địa chỉ email"
-                placeholderTextColor="#94A3B8"
-                keyboardType="email-address"
-                autoCapitalize="none"
-                value={email}
-                onChangeText={setEmail}
-                returnKeyType="next"
-                onSubmitEditing={() => passwordRef.current?.focus()}
-                blurOnSubmit={false}
-                accessibilityLabel="Ô nhập địa chỉ email"
-              />
-            </View>
+            <View style={styles.form}>
+              <Text style={styles.label}>Email</Text>
+              <View style={styles.inputContainer}>
+                <TextInput
+                  style={styles.input}
+                  placeholder="Nhập địa chỉ email"
+                  placeholderTextColor="#94A3B8"
+                  keyboardType="email-address"
+                  autoCapitalize="none"
+                  value={email}
+                  onChangeText={setEmail}
+                  returnKeyType="next"
+                  onSubmitEditing={() => passwordRef.current?.focus()}
+                  blurOnSubmit={false}
+                  accessibilityLabel="Ô nhập địa chỉ email"
+                />
+              </View>
 
-            <Text style={styles.label}>Mật khẩu</Text>
-            <View style={styles.inputContainer}>
-              <TextInput
-                ref={passwordRef}
-                style={styles.input}
-                placeholder="Nhập mật khẩu"
-                placeholderTextColor="#94A3B8"
-                secureTextEntry={!showPassword}
-                value={password}
-                onChangeText={setPassword}
-                returnKeyType="done"
-                onSubmitEditing={() => Keyboard.dismiss()}
-                accessibilityLabel="Ô nhập mật khẩu"
-              />
-              <TouchableOpacity 
-                onPress={() => setShowPassword(!showPassword)} 
-                style={styles.eyeBtn}
-                accessibilityRole="button"
-                accessibilityLabel={showPassword ? "Ẩn mật khẩu" : "Hiện mật khẩu"}
-              >
-                <Feather name={showPassword ? "eye" : "eye-off"} size={20} color="#94A3B8" />
-              </TouchableOpacity>
-            </View>
+              <Text style={styles.label}>Mật khẩu</Text>
+              <View style={styles.inputContainer}>
+                <TextInput
+                  ref={passwordRef}
+                  style={styles.input}
+                  placeholder="Nhập mật khẩu"
+                  placeholderTextColor="#94A3B8"
+                  secureTextEntry={!showPassword}
+                  value={password}
+                  onChangeText={setPassword}
+                  returnKeyType="done"
+                  onSubmitEditing={() => Keyboard.dismiss()}
+                  accessibilityLabel="Ô nhập mật khẩu"
+                />
+                <TouchableOpacity
+                  onPress={() => setShowPassword(!showPassword)}
+                  style={styles.eyeBtn}
+                  accessibilityRole="button"
+                  accessibilityLabel={showPassword ? "Ẩn mật khẩu" : "Hiện mật khẩu"}
+                >
+                  <Feather name={showPassword ? "eye" : "eye-off"} size={20} color="#94A3B8" />
+                </TouchableOpacity>
+              </View>
 
-            <TouchableOpacity 
-              style={styles.forgotBtn}
-              accessibilityRole="button"
-              accessibilityLabel="Quên mật khẩu"
-            >
-              <Text style={styles.forgotText}>Quên mật khẩu?</Text>
-            </TouchableOpacity>
-
-            <BouncingButton 
-              title="Đăng nhập"
-              style={styles.loginBtn} 
-              textStyle={styles.loginBtnText}
-              onPress={() => Keyboard.dismiss()}
-              accessibilityRole="button"
-              accessibilityLabel="Đăng nhập"
-              accessibilityHint="Nhấn để đăng nhập vào tài khoản"
-            />
-          </View>
-
-          {/* Footer */}
-          <View style={styles.footer}>
-            <Text style={styles.footerText}>Chưa có tài khoản? </Text>
-            <Link href="/(auth)/sign-up" asChild>
               <TouchableOpacity
-                accessibilityRole="link"
-                accessibilityLabel="Chuyển đến màn hình Đăng ký"
+                style={styles.forgotBtn}
+                accessibilityRole="button"
+                accessibilityLabel="Quên mật khẩu"
               >
-                <Text style={styles.registerText}>Đăng ký ngay</Text>
+                <Text style={styles.forgotText}>Quên mật khẩu?</Text>
               </TouchableOpacity>
-            </Link>
+
+              <BouncingButton
+                title="Đăng nhập"
+                style={styles.loginBtn}
+                textStyle={styles.loginBtnText}
+                activeScale={0.98}
+                onPress={() => Keyboard.dismiss()}
+                accessibilityRole="button"
+                accessibilityLabel="Đăng nhập"
+                accessibilityHint="Nhấn để đăng nhập vào tài khoản"
+              />
+            </View>
+
+            {/* Footer */}
+            <View style={styles.footer}>
+              <Text style={styles.footerText}>Chưa có tài khoản? </Text>
+              <Link href="/(auth)/sign-up" asChild>
+                <TouchableOpacity
+                  accessibilityRole="link"
+                  accessibilityLabel="Chuyển đến màn hình Đăng ký"
+                >
+                  <Text style={styles.registerText}>Đăng ký ngay</Text>
+                </TouchableOpacity>
+              </Link>
+            </View>
           </View>
-        </View>
-      </TouchableWithoutFeedback>
-    </KeyboardAvoidingView>
+      </KeyboardAwareScrollView>
+    </View>
   );
 }
 
@@ -131,12 +149,27 @@ const styles = StyleSheet.create({
   header: {
     flexDirection: 'row',
     alignItems: 'center',
-    justifyContent: 'space-between',
-    marginBottom: 40,
+    paddingHorizontal: 24,
+    paddingBottom: 12,
+    marginBottom: 28,
+    backgroundColor: '#FFF',
+    shadowColor: '#000',
+    shadowOffset: { width: 0, height: 2 },
+    shadowRadius: 4,
+    elevation: 2,
   },
   backBtn: {
-    padding: 8,
+    flexDirection: 'row',
+    alignItems: 'center',
+    paddingVertical: 8,
     marginLeft: -8,
+    zIndex: 2,
+  },
+  backText: {
+    color: '#F59E0B', // Orange
+    fontSize: 18,
+    fontFamily: 'Inter_500Medium',
+    marginLeft: 4,
   },
   headerTitle: {
     ...Typography.h2,

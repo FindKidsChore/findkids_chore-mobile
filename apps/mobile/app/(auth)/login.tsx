@@ -38,7 +38,7 @@ export default function LoginScreen() {
           <View style={styles.dividerLine} />
         </View>
 
-        <BouncingButton title="Tham Gia Gia Đình Bằng Mã" style={[styles.btn, styles.btnCode]} onPress={() => { }}>
+        <BouncingButton title="Tham Gia Gia Đình Bằng Mã" style={[styles.btn, styles.btnCode]} onPress={() => router.push('/(auth)/join')}>
           <Text style={[styles.btnText, styles.btnTextCode]}>Tham Gia Gia Đình Bằng Mã</Text>
         </BouncingButton>
 

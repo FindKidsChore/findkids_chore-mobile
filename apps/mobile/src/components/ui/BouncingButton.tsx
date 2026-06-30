@@ -18,6 +18,7 @@ interface BouncingButtonProps extends PressableProps {
   variant?: 'primary' | 'success' | 'danger' | 'secondary';
   style?: StyleProp<ViewStyle>;
   textStyle?: StyleProp<TextStyle>;
+  activeScale?: number;
 }
 
 export const BouncingButton: React.FC<BouncingButtonProps> = ({
@@ -25,6 +26,7 @@ export const BouncingButton: React.FC<BouncingButtonProps> = ({
   variant = 'primary',
   style,
   textStyle,
+  activeScale = 0.96,
   onPress,
   children,
   ...props
@@ -57,7 +59,7 @@ export const BouncingButton: React.FC<BouncingButtonProps> = ({
   };
 
   const handlePressIn = () => {
-    scale.value = withSpring(0.96, { damping: 10, stiffness: 400 });
+    scale.value = withSpring(activeScale, { damping: 10, stiffness: 400 });
     opacity.value = withTiming(0.9, { duration: 100 });
     Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
   };

@@ -34,9 +34,13 @@ Bạn là một lập trình viên React Native chuyên nghiệp. Khi viết cod
   </KeyboardAvoidingView>
   ```
 
-## 3. Quản lý Header (Sticky Headers)
+## 3. Quản lý Header (Sticky Headers & Animated Large Title)
 - Để Header (như Nút Back, Tiêu đề) dính cố định ở trên cùng khi cuộn form, **TUYỆT ĐỐI KHÔNG** đặt Header vào trong thẻ cuộn.
 - **Vị trí đúng:** Header phải được đặt BÊN NGOÀI và Ở TRÊN thẻ `KeyboardAwareScrollView` hoặc thẻ `TouchableWithoutFeedback`, nhưng vẫn nằm trong thẻ bọc bao quát `View` hoặc `KeyboardAvoidingView` chính.
+- **Hiệu ứng Large Title (Chuẩn iOS):** Khi thiết kế màn hình có tiêu đề lớn bên dưới Header, áp dụng hiệu ứng tiêu đề nhỏ hiện lên Header khi cuộn xuống.
+  - Sử dụng `Animated.event` để lấy giá trị `scrollY` từ `onScroll` của ScrollView.
+  - Áp dụng `opacity` cho một `Animated.Text` (nằm chung trong Header, dùng `absoluteFill` hoặc flex để căn giữa hoàn hảo và đảm bảo `numberOfLines={1}`) dựa trên giá trị nội suy (interpolate) của `scrollY` (ví dụ `inputRange: [20, 60]`).
+
 
 ## 4. Tối ưu UX/UI cho TextInput & Bàn phím
 - `returnKeyType`: Sử dụng `"next"` cho các input trung gian và `"done"` hoặc `"send"` cho input cuối cùng.
