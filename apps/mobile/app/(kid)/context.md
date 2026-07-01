@@ -21,8 +21,19 @@ Tài liệu này ghi lại các quyết định thiết kế và tính năng c�
 - **UI Components nổi bật:**
   - `CandyCard`: Khối Card được thiết kế siêu bo tròn, ngộ nghĩnh mang phong cách Gamification dành riêng cho Bé.
 
+- **Cửa hàng Đổi thưởng (store.tsx):**
+  - Xây dựng giao diện "Candy-style UI" cho phép trẻ em mua quà bằng số sao tích lũy.
+  - Sử dụng Component `CandyCard` kết hợp với `BouncingButton` để hiển thị vật phẩm dạng Grid 2 cột.
+  - Gọi API `useShopControllerGetShopItems` và `useShopControllerBuyItem` để xử lý giao dịch.
+  - Tích hợp Modal Xác nhận (Alert) an toàn trước khi trừ sao.
+- **Hồ sơ của Bé (profile.tsx):**
+  - Hiển thị Avatar (với Component `AvatarBadge`), tiến trình cấp độ.
+  - Hiển thị "Kho đồ của bạn" dạng Grid bằng cách fetch từ `useShopControllerGetInventory`.
+  - Hỗ trợ Mặc/Tháo vật phẩm ảo bằng `useShopControllerEquipItem`.
+
 ## Tình trạng (TODOs)
 
 - Tích hợp Lottie animation cho trạng thái trống (Empty State) để tăng độ sống động.
 - Liên kết API lấy danh sách nhiệm vụ thay cho trạng thái trống.
-- Cập nhật giao diện màn hình Cửa Hàng, Gia Đình và Hồ Sơ của Bé.
+- ĐÃ XONG: Hoàn thiện UI cho màn hình Cửa Hàng và Hồ Sơ của Bé.
+- Tiếp theo: Giao diện Gia Đình (Family tab) cho bé.

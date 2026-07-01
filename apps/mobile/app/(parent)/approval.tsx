@@ -1,28 +1,36 @@
 import React from 'react';
-import { View, Text, StyleSheet } from 'react-native';
+import { View, Text, StyleSheet, ActivityIndicator } from 'react-native';
 import { ParentScreen } from '../../src/components/layout/ParentScreen';
 import { TaskCard } from '../../src/components/ui/TaskCard';
 import { Typography } from '../../src/constants/Typography';
 import { Colors } from '../../src/constants/Colors';
+import { useChoreControllerGetFamilyChores, useChoreControllerReviewChore } from '../../src/api/chores-management/chores-management';
+import * as Haptics from 'expo-haptics';
 
 export default function ApprovalScreen() {
-  // Dữ liệu giả lập (Mock data)
-  const pendingTasks = [
-    {
-      id: '1',
-      title: 'Gấp chăn màn',
-      assignee: 'Bé Na',
-      points: 5,
-      status: 'pending' as const,
-    },
-    {
-      id: '2',
-      title: 'Quét nhà',
-      assignee: 'Bé Tí',
-      points: 10,
-      status: 'pending' as const,
+  const { data: chores, isLoading, refetch } = useChoreControllerGetFamilyChores();
+  const reviewMutation = useChoreControllerReviewChore();
+
+  // Lọc các nhiệm vụ đang chờ duyệt (status: SUBMITTED)
+  const pendingTasks = chores?.filter((chore) => chore.status === 'SUBMITTED') || [];
+
+  const handleReview = (id: string, isApproved: boolean) => {
+    // Rung phản hồi
+    if (isApproved) {
+      Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success);
+    } else {
+      Haptics.notificationAsync(Haptics.NotificationFeedbackType.Warning);
     }
-  ];
+
+    reviewMutation.mutate(
+      { id, data: { status: isApproved ? 'APPROVED' : 'REJECTED' } },
+      {
+        onSuccess: () => {
+          refetch();
+        },
+      }
+    );
+  };
 
   return (
     <ParentScreen title="Duyệt việc">
@@ -32,19 +40,28 @@ export default function ApprovalScreen() {
         </Text>
       </View>
 
-      <View style={styles.list}>
-        {pendingTasks.map((task) => (
-          <TaskCard
-            key={task.id}
-            title={task.title}
-            assignee={task.assignee}
-            points={task.points}
-            status={task.status}
-            onApprove={() => alert(`Đã duyệt: ${task.title}`)}
-            onReject={() => alert(`Yêu cầu làm lại: ${task.title}`)}
-          />
-        ))}
-      </View>
+      {isLoading ? (
+        <ActivityIndicator size="large" color={Colors.parent.primary} />
+      ) : (
+        <View style={styles.list}>
+          {pendingTasks.map((task) => (
+            <TaskCard
+              key={task.id}
+              title={task.title}
+              assignee={task.assignee || 'Bé'} // API có thể chưa trả về tên bé, dùng mặc định
+              points={task.rewardStars}
+              status={'pending'} // UI TaskCard yêu cầu status là pending/completed
+              onApprove={() => handleReview(task.id, true)}
+              onReject={() => handleReview(task.id, false)}
+            />
+          ))}
+          {pendingTasks.length === 0 && (
+            <Text style={{ textAlign: 'center', color: '#64748b', marginTop: 20 }}>
+              Không có nhiệm vụ nào cần duyệt.
+            </Text>
+          )}
+        </View>
+      )}
     </ParentScreen>
   );
 }

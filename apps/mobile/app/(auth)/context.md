@@ -30,5 +30,6 @@ Tính năng bao gồm các màn hình xác thực người dùng (Đăng nhập,
 ## Tình trạng (TODOs)
 
 - Các nút đăng nhập Apple và Google hiện tại mới chỉ là UI (truyền mảng rỗng vào `onPress`). Cần tích hợp thư viện và gọi API xác thực mạng xã hội thực tế.
-- Tích hợp luồng API cho việc Tham gia gia đình bằng mã và Xác thực Email.
-- **ĐÃ XONG**: Cập nhật `useAuthStore` và `useAuthQueries` để hứng và lưu trữ thông tin `avatarUrl` trả về từ API Login/GetMe.
+- **ĐÃ XONG**: Tích hợp luồng API cho việc Tham gia gia đình bằng mã. Đã fix lỗi type mismatch giữa chuỗi trả về từ API và kiểu `Role` trong `useAuthStore` bằng cách `.toLowerCase() as Role` tại `join.tsx`.
+- **ĐÃ XONG**: Sửa các lỗi TypeScript liên quan đến `StyleSheet.absoluteFillObject` (thay bằng `absoluteFill`) và sửa đổi Type/Icon của AntDesign trong `login.tsx`.
+- **ĐÃ XONG**: Cập nhật `useAuthStore` và `useAuthQueries` để hứng và lưu trữ thông tin `avatarUrl` trả về từ API Login/GetMe, và đã export type `Role`.
