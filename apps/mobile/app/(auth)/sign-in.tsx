@@ -152,6 +152,7 @@ export default function SignInScreen() {
               style={styles.forgotBtn}
               accessibilityRole="button"
               accessibilityLabel="Quên mật khẩu"
+              onPress={() => router.push('/(auth)/forgot-password')}
             >
               <Text style={styles.forgotText}>Quên mật khẩu?</Text>
             </TouchableOpacity>

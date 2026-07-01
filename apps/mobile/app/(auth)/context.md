@@ -8,6 +8,9 @@ Tính năng bao gồm các màn hình xác thực người dùng (Đăng nhập,
 - **Điều hướng (Routing):** Component `RootLayoutNav` trong `app/_layout.tsx` sẽ lắng nghe state từ `useAuthStore` để tự động đẩy người dùng về màn hình phù hợp (`/(parent)` hoặc `/(kid)`) sau khi đăng nhập thành công.
 - **UI Components:** 
   - `BouncingButton` (nút bấm có hiệu ứng nảy với `react-native-reanimated` và phản hồi rung `expo-haptics`).
+- **Luồng Quên Mật Khẩu (Mới):** 
+  - Gồm màn hình Nhập Email (`forgot-password.tsx`) và màn hình Xác nhận OTP 6 số (`verify-otp.tsx`). 
+  - Giao diện kế thừa chuẩn từ `sign-in.tsx` và `join.tsx`. Tương lai cần cập nhật luồng API thực tế và bổ sung màn hình Đặt lại mật khẩu mới.
 
 ## Những lưu ý kỹ thuật (Gotchas)
 - **Kiểu dữ liệu Style:** Prop `style` trong `BouncingButton` được định nghĩa là `StyleProp<ViewStyle>` và `StyleProp<TextStyle>` để cho phép truyền mảng styles linh hoạt (tránh lỗi TS khi gộp nhiều styles).
