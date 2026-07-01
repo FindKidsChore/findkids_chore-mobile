@@ -31,3 +31,4 @@ Tính năng bao gồm các màn hình xác thực người dùng (Đăng nhập,
 
 - Các nút đăng nhập Apple và Google hiện tại mới chỉ là UI (truyền mảng rỗng vào `onPress`). Cần tích hợp thư viện và gọi API xác thực mạng xã hội thực tế.
 - Tích hợp luồng API cho việc Tham gia gia đình bằng mã và Xác thực Email.
+- **ĐÃ XONG**: Cập nhật `useAuthStore` và `useAuthQueries` để hứng và lưu trữ thông tin `avatarUrl` trả về từ API Login/GetMe.

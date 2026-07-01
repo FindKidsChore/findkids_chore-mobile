@@ -8,9 +8,9 @@ export const useLogin = () => {
   return useMutation({
     mutationFn: (data: LoginPayload) => AuthAPI.login(data),
     onSuccess: (data) => {
-      // data: { accessToken, user: { id, role } }
+      // data: { accessToken, user: { id, role, fullName, avatarUrl } }
       if (data.accessToken && data.user) {
-        setAuth(data.accessToken, data.user.role.toLowerCase(), data.user.id);
+        setAuth(data.accessToken, data.user.role.toLowerCase(), data.user.id, data.user.fullName, data.user.avatarUrl);
       }
     },
   });
@@ -29,7 +29,7 @@ export const useVerifyOtp = () => {
     mutationFn: (data: VerifyOtpPayload) => AuthAPI.verifyOtp(data),
     onSuccess: (data) => {
       if (data.accessToken && data.user) {
-        setAuth(data.accessToken, data.user.role.toLowerCase(), data.user.id);
+        setAuth(data.accessToken, data.user.role.toLowerCase(), data.user.id, data.user.fullName, data.user.avatarUrl);
       }
     },
   });
