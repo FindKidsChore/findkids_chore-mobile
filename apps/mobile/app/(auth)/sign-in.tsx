@@ -6,6 +6,8 @@ import { Typography } from '../../src/constants/Typography';
 import { BouncingButton } from '../../src/components/ui/BouncingButton';
 import { AuthLayout } from '../../src/components/layout/AuthLayout';
 import { TrustBadge } from '../../src/components/ui/TrustBadge';
+import { useLogin } from '../../src/hooks/useAuthQueries';
+import { Alert } from 'react-native';
 
 export default function SignInScreen() {
   const router = useRouter();
@@ -13,7 +15,42 @@ export default function SignInScreen() {
   const [password, setPassword] = useState('');
   const [showPassword, setShowPassword] = useState(false);
 
+  const { mutate: login, isPending } = useLogin();
+
   const passwordRef = useRef<TextInput>(null);
+
+  const handleLogin = () => {
+    Keyboard.dismiss();
+    if (!email || !password) {
+      Alert.alert('Lỗi', 'Vui lòng nhập email và mật khẩu');
+      return;
+    }
+
+    login(
+      { email, password },
+      {
+        onSuccess: (data) => {
+          // If login success, useAuthStore is updated.
+          // We can route based on role or just let the layout handle it.
+          // Wait, if it succeeds, the layout will auto-redirect, but we can also manually push
+          if (data.user.role === 'PARENT') {
+            router.replace('/(parent)/approval');
+          } else {
+            router.replace('/(kid)/tasks');
+          }
+        },
+        onError: (error: any) => {
+          if (error?.response?.data?.message === 'UNVERIFIED_EMAIL') {
+            Alert.alert('Chưa xác thực', 'Tài khoản của bạn chưa được xác thực. Chúng tôi đã gửi lại mã OTP.', [
+              { text: 'Xác thực ngay', onPress: () => router.push(`/(auth)/verify-otp?email=${encodeURIComponent(email)}`) }
+            ]);
+          } else {
+            Alert.alert('Lỗi đăng nhập', 'Email hoặc mật khẩu không chính xác');
+          }
+        },
+      }
+    );
+  };
 
   return (
     <AuthLayout title="Đăng nhập" extraScrollHeight={320}>
@@ -51,7 +88,7 @@ export default function SignInScreen() {
             value={password}
             onChangeText={setPassword}
             returnKeyType="done"
-            onSubmitEditing={() => Keyboard.dismiss()}
+            onSubmitEditing={handleLogin}
             accessibilityLabel="Ô nhập mật khẩu"
           />
           <TouchableOpacity
@@ -74,11 +111,11 @@ export default function SignInScreen() {
         </TouchableOpacity>
 
         <BouncingButton
-          title="Đăng nhập"
+          title={isPending ? "Đang xử lý..." : "Đăng nhập"}
           style={styles.loginBtn}
           textStyle={styles.loginBtnText}
           activeScale={0.98}
-          onPress={() => Keyboard.dismiss()}
+          onPress={handleLogin}
           accessibilityRole="button"
           accessibilityLabel="Đăng nhập"
           accessibilityHint="Nhấn để đăng nhập vào tài khoản"

@@ -5,11 +5,15 @@ import { Typography } from '../../src/constants/Typography';
 import { BouncingButton } from '../../src/components/ui/BouncingButton';
 import { AuthLayout } from '../../src/components/layout/AuthLayout';
 import { OtpInput } from '../../src/components/ui/OtpInput';
+import { useVerifyOtp } from '../../src/hooks/useAuthQueries';
+import { Alert } from 'react-native';
 
 export default function VerifyOtpScreen() {
   const router = useRouter();
   const { email } = useLocalSearchParams();
   const [code, setCode] = useState('');
+
+  const { mutate: verifyOtp, isPending } = useVerifyOtp();
 
   const scrollRef = useRef<any>(null);
 
@@ -26,6 +30,32 @@ export default function VerifyOtpScreen() {
     };
   }, []);
 
+  const handleVerify = () => {
+    Keyboard.dismiss();
+    const emailStr = Array.isArray(email) ? email[0] : email;
+    if (!emailStr) {
+      Alert.alert('Lỗi', 'Không tìm thấy email cần xác thực');
+      return;
+    }
+    
+    verifyOtp(
+      { email: emailStr, otpCode: code },
+      {
+        onSuccess: (data) => {
+          Alert.alert('Thành công', 'Tài khoản đã được xác thực!');
+          if (data.user.role === 'PARENT') {
+            router.replace('/(parent)/approval');
+          } else {
+            router.replace('/(kid)/tasks');
+          }
+        },
+        onError: (error: any) => {
+          Alert.alert('Lỗi', error?.response?.data?.message || 'Mã xác thực không hợp lệ hoặc đã hết hạn');
+        },
+      }
+    );
+  };
+
   return (
     <AuthLayout 
       title="Nhập mã xác nhận" 
@@ -40,19 +70,14 @@ export default function VerifyOtpScreen() {
         <OtpInput code={code} setCode={setCode} length={6} autoFocus={true} />
 
         <BouncingButton
-          title="Xác nhận"
+          title={isPending ? "Đang xử lý..." : "Xác nhận"}
           style={[styles.loginBtn, code.length === 6 && { backgroundColor: '#F59E0B' }]}
           textStyle={styles.loginBtnText}
           activeScale={0.98}
-          onPress={() => {
-            Keyboard.dismiss();
-            // Tạm thời điều hướng về đăng nhập, sau này sẽ thay bằng trang đặt lại mật khẩu mới
-            alert('Xác nhận thành công! (Tạm thời quay về Đăng nhập)');
-            router.push('/(auth)/sign-in');
-          }}
+          onPress={handleVerify}
           accessibilityRole="button"
           accessibilityLabel="Xác nhận OTP"
-          disabled={code.length < 6}
+          disabled={code.length < 6 || isPending}
         />
 
       </View>
