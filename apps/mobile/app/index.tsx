@@ -1,6 +1,6 @@
 import React, { useState, useRef, useEffect } from 'react';
 import { View, StyleSheet, Text, useWindowDimensions, ScrollView, NativeSyntheticEvent, NativeScrollEvent } from 'react-native';
-import { SafeAreaView } from 'react-native-safe-area-context';
+import { SafeAreaView, useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useRouter } from 'expo-router';
 import { LinearGradient } from 'expo-linear-gradient';
 import { Typography } from '../src/constants/Typography';
@@ -9,6 +9,7 @@ import { BouncingButton } from '../src/components/ui/BouncingButton';
 export default function WelcomeScreen() {
   const router = useRouter();
   const { width } = useWindowDimensions();
+  const insets = useSafeAreaInsets();
   const [activeIndex, setActiveIndex] = useState(0);
   const scrollViewRef = useRef<ScrollView>(null);
 
@@ -57,7 +58,7 @@ export default function WelcomeScreen() {
         colors={['#FDFBBE', '#E8F5C8']} // Vàng chanh sang xanh lục nhạt
         style={StyleSheet.absoluteFill}
       />
-      <SafeAreaView style={styles.safeArea}>
+      <SafeAreaView style={styles.safeArea} edges={['top', 'left', 'right']}>
         <ScrollView
           ref={scrollViewRef}
           horizontal
@@ -82,7 +83,7 @@ export default function WelcomeScreen() {
           ))}
         </View>
 
-        <View style={styles.bottomBar}>
+        <View style={[styles.bottomBar, { paddingBottom: Math.max(insets.bottom + 32, 40) }]}>
           <BouncingButton
             title="Phụ huynh"
             onPress={() => router.push('/(auth)/login')}
@@ -181,17 +182,17 @@ const styles = StyleSheet.create({
   root: { flex: 1 },
   safeArea: { flex: 1 },
   scrollView: { flex: 1 },
-  slide: { flex: 1, padding: 24, paddingTop: 40 },
+  slide: { flex: 1, padding: 20, paddingTop: 20 },
   title: {
     ...Typography.h1,
     color: '#000',
     textAlign: 'center',
-    marginBottom: 40,
-    fontSize: 32,
-    lineHeight: 44,
+    marginBottom: 24,
+    fontSize: 30,
+    lineHeight: 40,
   },
   slideContent: { flex: 1, alignItems: 'center', width: '100%' },
-  familyGraphic: { marginBottom: 30 },
+  familyGraphic: { marginBottom: 20 },
 
   // Pagination
   pagination: {
@@ -262,12 +263,12 @@ const styles = StyleSheet.create({
   profileTask: { ...Typography.bodySmall, color: '#94A3B8', marginTop: 4 },
 
   // Square Card Grid
-  grid: { flexDirection: 'row', flexWrap: 'wrap', justifyContent: 'center', gap: 12 },
+  grid: { flexDirection: 'row', flexWrap: 'wrap', justifyContent: 'center', gap: 10 },
   squareCard: {
-    width: '46%', backgroundColor: '#FFF', borderRadius: 16, padding: 16,
+    width: '46%', backgroundColor: '#FFF', borderRadius: 16, padding: 12,
     alignItems: 'center',
     shadowColor: '#000', shadowOffset: { width: 0, height: 6 }, shadowOpacity: 0.05, shadowRadius: 10, elevation: 3
   },
-  squareIcon: { fontSize: 36, marginBottom: 12 },
-  squareTitle: { ...Typography.bodySmall, textAlign: 'center', marginBottom: 12, height: 40, fontWeight: 'bold', color: '#334155' },
+  squareIcon: { fontSize: 32, marginBottom: 8 },
+  squareTitle: { ...Typography.bodySmall, textAlign: 'center', marginBottom: 6, height: 36, fontWeight: 'bold', color: '#334155' },
 });

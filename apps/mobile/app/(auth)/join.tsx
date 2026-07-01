@@ -10,7 +10,7 @@ import { OtpInput } from '../../src/components/ui/OtpInput';
 
 export default function JoinScreen() {
   const router = useRouter();
-  const setAuth = useAuthStore((state) => state.setAuth);
+  const { setAuth, role: currentRole, token } = useAuthStore();
 
   const [code, setCode] = useState('');
   const [isLoading, setIsLoading] = useState(false);
@@ -31,12 +31,24 @@ export default function JoinScreen() {
 
   const verifyCode = async (inviteCode: string) => {
     setIsLoading(true);
-    // TODO: Call API to verify invite code
-    setTimeout(() => {
-      setAuth('mock_kid_token', 'kid', 'kid_1');
-      setIsLoading(false);
-      router.replace('/(kid)/chores');
-    }, 1000);
+    
+    // Nếu đã đăng nhập là Phụ huynh, gọi luồng Parent Join
+    if (currentRole === 'PARENT' && token) {
+      // TODO: Call parentJoin API
+      setTimeout(() => {
+        setIsLoading(false);
+        alert('Đã tham gia gia đình thành công!');
+        router.back();
+      }, 1000);
+    } else {
+      // Ngược lại gọi luồng Kid Join
+      // TODO: Call kidJoin API
+      setTimeout(() => {
+        setAuth('mock_kid_token', 'kid', 'kid_1');
+        setIsLoading(false);
+        router.replace('/(kid)/chores');
+      }, 1000);
+    }
   };
 
   const isCodeComplete = code.length === 6;
@@ -49,8 +61,8 @@ export default function JoinScreen() {
   };
 
   return (
-    <AuthLayout 
-      title="Tham gia gia đình bằng mã" 
+    <AuthLayout
+      title="Tham gia gia đình"
       subtitle="Nhập mã gồm 6 chữ số do phụ huynh cung cấp để kết nối với gia đình của bạn."
       extraScrollHeight={120}
       scrollRef={scrollRef}

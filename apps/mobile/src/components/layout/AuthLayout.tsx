@@ -14,10 +14,10 @@ interface AuthLayoutProps {
   scrollRef?: React.Ref<any>;
 }
 
-export function AuthLayout({ 
-  title, 
-  subtitle, 
-  extraScrollHeight = 20, 
+export function AuthLayout({
+  title,
+  subtitle,
+  extraScrollHeight = 20,
   children,
   scrollRef
 }: AuthLayoutProps) {
@@ -103,7 +103,6 @@ export function AuthLayout({
         <View style={[styles.inner, { paddingTop: 16 }]}>
           <Text style={styles.largeTitle}>{title}</Text>
           {subtitle && <Text style={styles.subtitle}>{subtitle}</Text>}
-          
           {children}
         </View>
       </KeyboardAwareScrollView>

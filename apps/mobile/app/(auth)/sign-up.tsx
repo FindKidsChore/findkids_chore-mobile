@@ -1,10 +1,11 @@
 import React, { useState, useRef } from 'react';
-import { View, Text, TextInput, TouchableOpacity, StyleSheet, Keyboard } from 'react-native';
+import { View, Text, TextInput, TouchableOpacity, StyleSheet, Keyboard, Alert } from 'react-native';
 import { useRouter, Link } from 'expo-router';
 import { Feather } from '@expo/vector-icons';
 import { Typography } from '../../src/constants/Typography';
 import { BouncingButton } from '../../src/components/ui/BouncingButton';
 import { AuthLayout } from '../../src/components/layout/AuthLayout';
+import { useRegister } from '../../src/hooks/useAuthQueries';
 
 export default function SignUpScreen() {
   const router = useRouter();
@@ -15,10 +16,41 @@ export default function SignUpScreen() {
   const [showPassword, setShowPassword] = useState(false);
   const [showConfirmPassword, setShowConfirmPassword] = useState(false);
 
+  const { mutate: register, isPending } = useRegister();
+
   // Refs for auto-focusing next input
   const emailRef = useRef<TextInput>(null);
   const passwordRef = useRef<TextInput>(null);
   const confirmPasswordRef = useRef<TextInput>(null);
+
+  const handleRegister = () => {
+    Keyboard.dismiss();
+    if (!fullName || !email || !password) {
+      Alert.alert('Lỗi', 'Vui lòng nhập đầy đủ thông tin');
+      return;
+    }
+    if (password !== confirmPassword) {
+      Alert.alert('Lỗi', 'Mật khẩu xác nhận không khớp');
+      return;
+    }
+
+    const nameParts = fullName.trim().split(' ');
+    const firstName = nameParts.length > 1 ? nameParts[0] : fullName;
+    const lastName = nameParts.length > 1 ? nameParts.slice(1).join(' ') : '';
+
+    register(
+      { email, password, firstName, lastName },
+      {
+        onSuccess: () => {
+          // Go to OTP verify screen with email
+          router.push(`/(auth)/verify-otp?email=${encodeURIComponent(email)}`);
+        },
+        onError: (error: any) => {
+          Alert.alert('Lỗi đăng ký', error?.response?.data?.message || 'Có lỗi xảy ra');
+        },
+      }
+    );
+  };
 
   return (
     <AuthLayout title="Đăng ký" extraScrollHeight={20}>
@@ -65,7 +97,7 @@ export default function SignUpScreen() {
           <TextInput
             ref={passwordRef}
             style={styles.input}
-            placeholder="Nhập mật khẩu"
+            placeholder="Tạo mật khẩu (ít nhất 6 ký tự)"
             placeholderTextColor="#94A3B8"
             secureTextEntry={!showPassword}
             value={password}
@@ -76,12 +108,12 @@ export default function SignUpScreen() {
             accessibilityLabel="Ô nhập mật khẩu"
           />
           <TouchableOpacity
-            onPress={() => setShowPassword(!showPassword)}
             style={styles.eyeBtn}
+            onPress={() => setShowPassword(!showPassword)}
             accessibilityRole="button"
-            accessibilityLabel={showPassword ? "Ẩn mật khẩu" : "Hiện mật khẩu"}
+            accessibilityLabel={showPassword ? 'Ẩn mật khẩu' : 'Hiện mật khẩu'}
           >
-            <Feather name={showPassword ? "eye" : "eye-off"} size={20} color="#94A3B8" />
+            <Feather name={showPassword ? 'eye-off' : 'eye'} size={20} color="#94A3B8" />
           </TouchableOpacity>
         </View>
 
@@ -96,25 +128,25 @@ export default function SignUpScreen() {
             value={confirmPassword}
             onChangeText={setConfirmPassword}
             returnKeyType="done"
-            onSubmitEditing={() => Keyboard.dismiss()}
-            accessibilityLabel="Ô xác nhận mật khẩu"
+            onSubmitEditing={handleRegister}
+            accessibilityLabel="Ô nhập xác nhận mật khẩu"
           />
           <TouchableOpacity
-            onPress={() => setShowConfirmPassword(!showConfirmPassword)}
             style={styles.eyeBtn}
+            onPress={() => setShowConfirmPassword(!showConfirmPassword)}
             accessibilityRole="button"
-            accessibilityLabel={showConfirmPassword ? "Ẩn xác nhận mật khẩu" : "Hiện xác nhận mật khẩu"}
+            accessibilityLabel={showConfirmPassword ? 'Ẩn mật khẩu xác nhận' : 'Hiện mật khẩu xác nhận'}
           >
-            <Feather name={showConfirmPassword ? "eye" : "eye-off"} size={20} color="#94A3B8" />
+            <Feather name={showConfirmPassword ? 'eye-off' : 'eye'} size={20} color="#94A3B8" />
           </TouchableOpacity>
         </View>
 
         <BouncingButton
-          title="Đăng ký ngay"
+          title={isPending ? 'Đang xử lý...' : 'Đăng ký ngay'}
           style={styles.registerBtn}
           textStyle={styles.registerBtnText}
           activeScale={0.98}
-          onPress={() => Keyboard.dismiss()}
+          onPress={handleRegister}
           accessibilityRole="button"
           accessibilityLabel="Đăng ký ngay"
           accessibilityHint="Nhấn để hoàn tất đăng ký tài khoản mới"

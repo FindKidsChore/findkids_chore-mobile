@@ -11,10 +11,10 @@ export default function ParentTabLayout() {
     <Tabs
       screenOptions={{
         headerShown: false,
-        tabBarActiveTintColor: Colors.light.primary,
-        tabBarInactiveTintColor: Colors.light.tabIconDefault,
+        tabBarActiveTintColor: Colors.parent.secondary,
+        tabBarInactiveTintColor: Colors.parent.textMuted,
         tabBarStyle: {
-          backgroundColor: Colors.light.card,
+          backgroundColor: Colors.parent.card,
           borderTopWidth: 0,
           elevation: 10,
           height: 60 + insets.bottom,
