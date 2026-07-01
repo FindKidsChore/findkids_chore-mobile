@@ -137,7 +137,7 @@ const styles = StyleSheet.create({
   footerText: {
     textAlign: 'center',
     color: '#94A3B8',
-    fontSize: 12,
+    fontSize: 14,
     lineHeight: 18,
     paddingHorizontal: 8,
   },

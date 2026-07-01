@@ -51,7 +51,35 @@ export default function SettingsScreen() {
           <View style={styles.divider} />
           <MenuItem icon="notifications-outline" title="Cài đặt thông báo" onPress={() => {}} />
           <View style={styles.divider} />
-          <MenuItem icon="shield-checkmark-outline" title="Bảo mật và Mật khẩu" onPress={() => {}} />
+          <MenuItem 
+            icon="shield-checkmark-outline" 
+            title="Mã PIN bảo mật" 
+            onPress={() => router.push('/(parent)/set-pin')} 
+          />
+          <Text style={styles.pinHint}>* Khuyên dùng để bảo vệ các tác vụ quan trọng</Text>
+        </View>
+      </View>
+
+      <View style={styles.section}>
+        <Text style={styles.sectionTitle}>GIA ĐÌNH</Text>
+        <View style={styles.card}>
+          <MenuItem 
+            icon="people-outline" 
+            title="Tham gia gia đình khác" 
+            onPress={() => router.push('/(auth)/join')} 
+          />
+          <View style={styles.divider} />
+          <MenuItem 
+            icon="exit-outline" 
+            title="Rời gia đình" 
+            isDestructive={true} 
+            onPress={() => {
+              Alert.alert('Rời gia đình', 'Bạn có chắc chắn muốn rời khỏi gia đình hiện tại không? Mọi công việc chưa duyệt của bạn sẽ được chuyển cho phụ huynh khác.', [
+                { text: 'Hủy', style: 'cancel' },
+                { text: 'Rời đi', style: 'destructive', onPress: () => alert('Đã rời gia đình') }
+              ]);
+            }} 
+          />
         </View>
       </View>
 
@@ -123,6 +151,13 @@ const styles = StyleSheet.create({
     height: 1,
     backgroundColor: Colors.parent.border,
     marginLeft: 52,
+  },
+  pinHint: {
+    ...Typography.bodySmall,
+    color: Colors.parent.primary,
+    marginLeft: 52,
+    marginBottom: 12,
+    fontStyle: 'italic',
   },
   version: {
     ...Typography.bodySmall,
