@@ -1,4 +1,16 @@
 export const Colors = {
+  parent: {
+    primary: '#0F172A', // Slate 900 - Dark Blue
+    secondary: '#3B82F6', // Blue 500
+    background: '#F8FAFC', // Slate 50
+    card: '#FFFFFF', // Pure White
+    text: '#1E293B', // Slate 800
+    textMuted: '#64748B', // Slate 500
+    border: '#E2E8F0', // Slate 200
+    success: '#22C55E', // Green 500
+    danger: '#EF4444', // Red 500
+    warning: '#F59E0B', // Amber 500
+  },
   light: {
     text: '#1A1A2E',
     background: '#FFFDD0',

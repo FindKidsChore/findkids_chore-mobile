@@ -49,8 +49,8 @@ export default function JoinScreen() {
   };
 
   return (
-    <AuthLayout 
-      title="Tham gia gia đình bằng mã" 
+    <AuthLayout
+      title="Tham gia gia đình"
       subtitle="Nhập mã gồm 6 chữ số do phụ huynh cung cấp để kết nối với gia đình của bạn."
       extraScrollHeight={120}
       scrollRef={scrollRef}
