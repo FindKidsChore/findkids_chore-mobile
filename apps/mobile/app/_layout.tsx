@@ -1,7 +1,7 @@
 import React, { useEffect } from 'react';
 import { Stack, useRouter, useSegments } from 'expo-router';
 import { AppProvider } from '../src/providers/AppProvider';
-import { useAuthStore } from '../src/store/useAuthStore';
+import { APP_ROLES, useAuthStore } from '../src/store/useAuthStore';
 import { StatusBar } from 'expo-status-bar';
 
 function RootLayoutNav() {
@@ -19,11 +19,11 @@ function RootLayoutNav() {
         // Redirect to welcome screen if trying to access protected routes
         router.replace('/');
       }
-    } else if (role === 'parent') {
+    } else if (role === APP_ROLES.PARENT) {
       if (inAuthGroup || segments[0] === undefined) {
         router.replace('/(parent)/approval');
       }
-    } else if (role === 'kid') {
+    } else if (role === APP_ROLES.KID) {
       if (inAuthGroup || segments[0] === undefined) {
         router.replace('/(kid)/chores');
       }

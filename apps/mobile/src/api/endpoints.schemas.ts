@@ -167,14 +167,16 @@ export interface CreateChoreDto {
   requireProof?: boolean;
   aiReview?: boolean;
   repeatSchedule?: CreateChoreDtoRepeatScheduleItem[];
+  description?: string;
 }
 
 export interface ChoreDto {
   id: string;
   title: string;
   description?: string;
-  rewardStars: number;
+  starsReward: number;
   status: string;
+  kid?: { id: string; name: string; avatarUrl?: string };
 }
 
 export interface ChoreTemplateDto {

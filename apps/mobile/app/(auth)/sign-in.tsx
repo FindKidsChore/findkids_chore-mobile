@@ -8,6 +8,7 @@ import { AuthLayout } from '../../src/components/layout/AuthLayout';
 import { TrustBadge } from '../../src/components/ui/TrustBadge';
 import { useLogin } from '../../src/hooks/useAuthQueries';
 import { Alert } from 'react-native';
+import { APP_ROLES } from '../../src/store/useAuthStore';
 
 export default function SignInScreen() {
   const router = useRouter();
@@ -27,13 +28,13 @@ export default function SignInScreen() {
     }
 
     login(
-      { email, password },
+      { data: { email, password } },
       {
         onSuccess: (data) => {
           // If login success, useAuthStore is updated.
           // We can route based on role or just let the layout handle it.
           // Wait, if it succeeds, the layout will auto-redirect, but we can also manually push
-          if (data.user.role === 'PARENT') {
+          if (data.user.role === APP_ROLES.PARENT) {
             router.replace('/(parent)/approval');
           } else {
             router.replace('/(kid)/tasks');

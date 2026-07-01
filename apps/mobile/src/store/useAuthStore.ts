@@ -1,6 +1,11 @@
 import { create } from 'zustand';
 
-export type Role = 'PARENT' | 'KID' | null;
+export const APP_ROLES = {
+  PARENT: 'PARENT',
+  KID: 'KID',
+} as const;
+
+export type Role = typeof APP_ROLES[keyof typeof APP_ROLES] | null;
 
 interface AuthState {
   token: string | null;
