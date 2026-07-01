@@ -26,8 +26,7 @@ Bản tổng kết tính năng **BẮT BUỘC** phải bao gồm 3 phần chính
 
 - Trình bày chi tiết cách các Components, Hooks và Store tương tác với nhau.
 - Dữ liệu đi từ API, lưu vào Cache (React Query) hay State (Zustand), và hiển thị lên giao diện như thế nào.
-- **BẮT BUỘC** sử dụng **Mermaid sequence diagram** (hoặc Component Diagram bằng classDiagram) để biểu diễn luồng dữ liệu một cách trực quan nhất.
-- **LƯU Ý QUAN TRỌNG VỀ SƠ ĐỒ:** Phải tuân thủ tuyệt đối quy tắc tại file `rules/mermaid-diagram-standards.md`.
+- Hạn chế vẽ sơ đồ phức tạp. Hãy dùng văn xuôi và danh sách (bullet points) để mô tả luồng dữ liệu thay vì vẽ Sequence Diagram trừ khi có yêu cầu cụ thể.
 
 ### Phần 3: Kịch bản Thuyết trình trước Hội đồng (Presentation Pitch)
 

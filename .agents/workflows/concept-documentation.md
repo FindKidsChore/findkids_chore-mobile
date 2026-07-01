@@ -32,8 +32,7 @@ Mỗi tài liệu Concept phải được trình bày theo ngôn ngữ dễ hi�
 
 ### Phần 3: Luồng hoạt động trong Dự án (Implementation Flow)
 
-- **BẮT BUỘC** phải có Sơ đồ **Mermaid Diagram** (Flowchart hoặc Sequence Diagram) để minh họa trực quan luồng state hoặc component tree.
-- **LƯU Ý QUAN TRỌNG:** Khi vẽ Sequence Diagram, **BẮT BUỘC** phải tuân thủ nghiêm ngặt quy tắc tại file `rules/mermaid-diagram-standards.md`.
+- Hạn chế sử dụng sơ đồ (diagram). Nên trình bày các bước một cách mạch lạc bằng văn xuôi hoặc danh sách.
 - Mô tả chi tiết các bước UI tương tác và cập nhật dữ liệu trong bối cảnh thực tế của dự án.
 
 ### Phần 4: Điểm sáng công nghệ (Technical Highlights)

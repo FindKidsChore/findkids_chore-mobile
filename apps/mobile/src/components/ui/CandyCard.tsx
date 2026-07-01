@@ -1,10 +1,10 @@
 import React from 'react';
-import { StyleSheet, View, ViewProps, ViewStyle } from 'react-native';
+import { StyleProp, StyleSheet, View, ViewProps, ViewStyle } from 'react-native';
 import { Colors } from '../../constants/Colors';
 
 interface CandyCardProps extends ViewProps {
   children: React.ReactNode;
-  style?: ViewStyle;
+  style?: StyleProp<ViewStyle>;
 }
 
 export const CandyCard: React.FC<CandyCardProps> = ({ children, style, ...props }) => {

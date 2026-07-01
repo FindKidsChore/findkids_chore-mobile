@@ -9,6 +9,9 @@ import { TaskCard } from '../../src/components/ui/TaskCard';
 import { Typography } from '../../src/constants/Typography';
 import { Colors } from '../../src/constants/Colors';
 import { BouncingButton } from '../../src/components/ui/BouncingButton';
+import { useChoreControllerGetFamilyChores, useChoreControllerCreateChore } from '../../src/api/chores-management/chores-management';
+import { useFamilyControllerGetFamilyDetails } from '../../src/api/family-management/family-management';
+import * as Haptics from 'expo-haptics';
 
 export default function AssignScreen() {
   const [modalVisible, setModalVisible] = useState(false);
@@ -18,19 +21,55 @@ export default function AssignScreen() {
   const [hasTime, setHasTime] = useState(false);
   const [requirePhoto, setRequirePhoto] = useState(true);
 
-  // Dữ liệu giả lập
-  const currentTasks = [
-    {
-      id: '1',
-      title: 'Đọc sách 30 phút',
-      assignee: 'Bé Na',
-      points: 10,
-      status: 'doing' as const,
+  const { data: chores, refetch, isLoading } = useChoreControllerGetFamilyChores();
+  const { data: family } = useFamilyControllerGetFamilyDetails();
+  const createMutation = useChoreControllerCreateChore();
+
+  const kids = family?.members.filter(m => m.role === 'KID') || [];
+  const [selectedKidId, setSelectedKidId] = useState<string | null>(null);
+
+  React.useEffect(() => {
+    if (kids.length > 0 && !selectedKidId) {
+      setSelectedKidId(kids[0].id);
     }
-  ];
+  }, [kids]);
+
+  // Lọc nhiệm vụ đang chờ (chưa hoàn thành)
+  const activeTasks = chores?.filter(c => c.status !== 'COMPLETED' && c.status !== 'APPROVED') || [];
 
   const handleIncrementPoints = () => setPoints(p => p + 1);
   const handleDecrementPoints = () => setPoints(p => (p > 0 ? p - 1 : 0));
+
+  const handleCreate = () => {
+    if (!taskName || !selectedKidId || points <= 0) {
+      alert("Vui lòng nhập tên, chọn bé và thiết lập số sao > 0");
+      return;
+    }
+    
+    createMutation.mutate({
+      data: {
+        title: taskName,
+        description: notes,
+        kidId: selectedKidId,
+        starsReward: points,
+        dueDate: new Date().toISOString(),
+        requireProof: requirePhoto,
+      }
+    }, {
+      onSuccess: () => {
+        Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success);
+        setModalVisible(false);
+        setTaskName('');
+        setNotes('');
+        setPoints(0);
+        refetch();
+      },
+      onError: (err) => {
+        alert("Có lỗi xảy ra khi tạo nhiệm vụ");
+        console.error(err);
+      }
+    });
+  };
 
   return (
     <ParentScreen title="Giao việc">
@@ -43,15 +82,18 @@ export default function AssignScreen() {
 
       <Text style={styles.sectionTitle}>Nhiệm vụ đang thực hiện</Text>
       <View style={styles.list}>
-        {currentTasks.map((task) => (
+        {activeTasks.map((task) => (
           <TaskCard
             key={task.id}
             title={task.title}
-            assignee={task.assignee}
-            points={task.points}
-            status={task.status}
+            assignee={task.assignee || 'Bé'}
+            points={task.rewardStars}
+            status={'doing'} // giả lập UI doing
           />
         ))}
+        {activeTasks.length === 0 && (
+           <Text style={{ textAlign: 'center', color: '#64748b' }}>Chưa có nhiệm vụ nào</Text>
+        )}
       </View>
 
       {/* Modal Thêm Nhiệm Vụ Mới */}
@@ -68,8 +110,10 @@ export default function AssignScreen() {
               <Text style={styles.cancelText}>Hủy</Text>
             </TouchableOpacity>
             <Text style={styles.modalTitle}>Nhiệm vụ mới</Text>
-            <TouchableOpacity style={styles.headerBtn} disabled={!taskName}>
-              <Text style={[styles.addText, taskName ? styles.addTextActive : {}]}>Thêm</Text>
+            <TouchableOpacity style={styles.headerBtn} disabled={!taskName || createMutation.isPending} onPress={handleCreate}>
+              <Text style={[styles.addText, taskName ? styles.addTextActive : {}]}>
+                {createMutation.isPending ? "Đang tạo..." : "Thêm"}
+              </Text>
             </TouchableOpacity>
           </View>
 
@@ -86,6 +130,27 @@ export default function AssignScreen() {
 
             {/* Input Group 1 */}
             <View style={styles.inputGroup}>
+              {/* Chọn bé */}
+              {kids.length > 0 && (
+                <>
+                  <View style={styles.inputRow}>
+                    <Text style={styles.rowLabel}>Giao cho</Text>
+                    <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{ gap: 8, alignItems: 'center' }}>
+                      {kids.map(kid => (
+                        <TouchableOpacity 
+                          key={kid.id} 
+                          onPress={() => setSelectedKidId(kid.id)}
+                          style={[styles.grayPill, selectedKidId === kid.id && { backgroundColor: Colors.parent.primary }]}
+                        >
+                          <Text style={[styles.grayPillText, selectedKidId === kid.id && { color: '#FFF' }]}>{kid.name}</Text>
+                        </TouchableOpacity>
+                      ))}
+                    </ScrollView>
+                  </View>
+                  <View style={styles.divider} />
+                </>
+              )}
+              
               <View style={styles.inputRow}>
                 <TextInput
                   style={styles.textInput}
@@ -96,7 +161,7 @@ export default function AssignScreen() {
                 />
                 <TouchableOpacity style={styles.templateBtn}>
                   <Ionicons name="search" size={16} color="#F59E0B" />
-                  <Text style={styles.templateText}>Sử Dụng Mẫu Có Sẵn</Text>
+                  <Text style={styles.templateText}>Mẫu</Text>
                 </TouchableOpacity>
               </View>
               <View style={styles.divider} />

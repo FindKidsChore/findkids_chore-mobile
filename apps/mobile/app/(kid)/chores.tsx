@@ -1,12 +1,18 @@
 import React from 'react';
-import { View, Text, StyleSheet, TouchableOpacity } from 'react-native';
+import { View, Text, StyleSheet, TouchableOpacity, ScrollView, ActivityIndicator } from 'react-native';
 import { Typography } from '../../src/constants/Typography';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { LinearGradient } from 'expo-linear-gradient';
 import { AntDesign } from '@expo/vector-icons';
+import LottieView from 'lottie-react-native';
+import { useChoreControllerGetKidChores } from '../../src/api/chores-management/chores-management';
+import { useAuthStore } from '../../src/store/useAuthStore';
+import { TaskCard } from '../../src/components/ui/TaskCard';
 
 export default function ChoresScreen() {
   const insets = useSafeAreaInsets();
+  const { userId, user } = useAuthStore();
+  const { data: chores, isLoading } = useChoreControllerGetKidChores(userId || '');
   
   const hour = new Date().getHours();
   
@@ -59,7 +65,7 @@ export default function ChoresScreen() {
           <View style={styles.avatar}>
             <Text style={styles.avatarEmoji}>👦🏻</Text>
           </View>
-          <Text style={[styles.profileName, { color: theme.textColor }]}>Bé Bo</Text>
+          <Text style={[styles.profileName, { color: theme.textColor }]}>{user?.fullName || 'Bé'}</Text>
           <AntDesign name="down" size={16} color={theme.iconColor} />
         </TouchableOpacity>
 
@@ -74,14 +80,36 @@ export default function ChoresScreen() {
         <Text style={[styles.largeTitle, { color: theme.textColor }]}>Nhiệm Vụ Hôm Nay</Text>
       </View>
 
-      {/* Empty State */}
-      <View style={styles.emptyState}>
-        <View style={styles.moonGraphic}>
-          <Text style={styles.moonEmoji}>{theme.moonEmoji}</Text>
-          <Text style={styles.sleepEmoji}>{theme.sleepEmoji}</Text>
+      {/* Main Content */}
+      {isLoading ? (
+        <View style={[styles.emptyState, { paddingTop: 40 }]}>
+          <ActivityIndicator size="large" color={theme.textColor} />
         </View>
-        <Text style={[styles.emptyText, { color: theme.emptyTextColor }]}>Ngày không có nhiệm vụ</Text>
-      </View>
+      ) : chores && chores.length > 0 ? (
+        <ScrollView style={{ flex: 1, paddingHorizontal: 24, marginTop: 24 }} contentContainerStyle={{ gap: 16 }}>
+          {chores.map((chore) => (
+            <TaskCard
+              key={chore.id}
+              title={chore.title}
+              points={chore.rewardStars}
+              status={chore.status.toLowerCase() === 'completed' || chore.status.toLowerCase() === 'approved' ? 'completed' : 'pending'}
+            />
+          ))}
+          <View style={{ height: 40 }} />
+        </ScrollView>
+      ) : (
+        <View style={styles.emptyState}>
+          <View style={styles.moonGraphic}>
+            <LottieView
+              source={{ uri: 'https://assets9.lottiefiles.com/packages/lf20_QpolL2.json' }}
+              autoPlay
+              loop
+              style={{ width: 180, height: 180 }}
+            />
+          </View>
+          <Text style={[styles.emptyText, { color: theme.emptyTextColor }]}>Ngày không có nhiệm vụ</Text>
+        </View>
+      )}
     </View>
   );
 }

@@ -18,10 +18,12 @@ export default function LoginScreen() {
       </TouchableWithoutFeedback>
 
       <View style={[styles.sheet, { paddingBottom: Math.max(insets.bottom, 24) }]}>
-        <BouncingButton title="Apple" style={[styles.btn, styles.btnApple]} onPress={() => { }}>
-          <AntDesign name="apple" size={20} color="#FFF" style={styles.icon} />
-          <Text style={[styles.btnText, styles.btnTextApple]}>Tiếp tục với Apple</Text>
-        </BouncingButton>
+        {Platform.OS === 'ios' && (
+          <BouncingButton title="Apple" style={[styles.btn, styles.btnApple]} onPress={() => { }}>
+            <AntDesign name="apple" size={20} color="#FFF" style={styles.icon} />
+            <Text style={[styles.btnText, styles.btnTextApple]}>Tiếp tục với Apple</Text>
+          </BouncingButton>
+        )}
 
         <BouncingButton title="Google" style={[styles.btn, styles.btnGoogle]} onPress={() => { }}>
           <AntDesign name="google" size={20} color="#000" style={styles.icon} />

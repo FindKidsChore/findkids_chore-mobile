@@ -23,10 +23,7 @@
 ## 4. Cập Nhật Kho Tài Liệu Học Thuật & Bối Cảnh (Documentation Updates)
 
 - Ngay sau khi hoàn thành code giao diện, AI **BẮT BUỘC** phải cập nhật lại file `context.md` của component/page vừa xử lý để bảo toàn "bộ não" kỹ thuật (tham khảo `feature-context.md`).
-- Đặc biệt chú ý hệ thống thư mục `docs/`. Dự án phục vụ học tập, báo cáo Khóa luận, nên AI **BẮT BUỘC** phải tự động sinh thêm/cập nhật tài liệu:
-  - **LƯU Ý VỀ MERMAID:** Mọi sơ đồ sinh ra trong các file Markdown (`.md`) thuộc thư mục `docs/` **BẮT BUỘC** phải tuân thủ quy tắc tại `rules/mermaid-diagram-standards.md`.
-  - **`docs/diagrams/<feature>/`**: [QUAN TRỌNG TỐI CAO] BẮT BUỘC phải tuân thủ tuyệt đối bộ luật tại `rules/plantuml-diagram-standards.md` để sinh ra bộ sơ đồ PlantUML (Activity, Sequence, Component) vào thư mục riêng biệt.
-  - **`docs/code-flows/`**: [QUAN TRỌNG] BẮT BUỘC tuân thủ luật tại `rules/code-flow-documentation-standards.md` để sinh ra tài liệu giải thích luồng code Frontend, BẮT BUỘC phải có siêu liên kết tương đối (Relative Path) trỏ trực tiếp đến số dòng code.
+- Đặc biệt đối với tài liệu Frontend, AI tập trung vào tài liệu giải thích (context/concept) và hạn chế việc vẽ các biểu đồ/sơ đồ (diagrams) trừ khi thực sự cần thiết.
   - **`docs/concepts/`**: Nếu dùng công nghệ/hook mới, sinh file giải thích lý thuyết (tuân thủ `concept-documentation.md`).
 
 ## 5. Tổng Kết và Thuyết Trình (Feature Presentation)

@@ -1,6 +1,6 @@
 import { create } from 'zustand';
 
-type Role = 'parent' | 'kid' | null;
+export type Role = 'PARENT' | 'KID' | null;
 
 interface AuthState {
   token: string | null;

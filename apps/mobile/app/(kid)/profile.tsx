@@ -1,21 +1,251 @@
-import React from 'react';
-import { View, Text, StyleSheet } from 'react-native';
+import { View, Text, StyleSheet, FlatList, ActivityIndicator, Alert, Image } from 'react-native';
 import { Typography } from '../../src/constants/Typography';
+import { Colors } from '../../src/constants/Colors';
 import { useAuthStore } from '../../src/store/useAuthStore';
 import { BouncingButton } from '../../src/components/ui/BouncingButton';
+import { AvatarBadge } from '../../src/components/ui/AvatarBadge';
+import { CandyCard } from '../../src/components/ui/CandyCard';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
+import { useShopControllerGetInventory, useShopControllerEquipItem } from '../../src/api/shop-inventory/shop-inventory';
+import { Ionicons } from '@expo/vector-icons';
 
 export default function ProfileScreen() {
-  const logout = useAuthStore((state) => state.logout);
+  const { name, avatarUrl, logout, token } = useAuthStore();
+  const insets = useSafeAreaInsets();
+
+  const { data: inventory = [], isLoading, refetch } = useShopControllerGetInventory({
+    query: {
+      enabled: !!token,
+    }
+  });
+
+  const { mutate: equipItem, isPending: isEquipping } = useShopControllerEquipItem();
+
+  const handleEquip = (inventoryId: string, itemName: string, isEquipped: boolean) => {
+    const actionText = isEquipped ? 'Tháo' : 'Sử dụng';
+    Alert.alert(
+      "Xác nhận",
+      `Bạn có muốn ${actionText} "${itemName}" không?`,
+      [
+        { text: "Hủy", style: "cancel" },
+        {
+          text: "Đồng ý",
+          onPress: () => {
+            equipItem(
+              { id: inventoryId, data: { isEquipped: !isEquipped } },
+              {
+                onSuccess: () => {
+                  refetch();
+                },
+                onError: () => {
+                  Alert.alert("Lỗi", `Không thể ${actionText} vật phẩm.`);
+                }
+              }
+            );
+          }
+        }
+      ]
+    );
+  };
+
+  const renderInventoryItem = ({ item }: { item: any }) => {
+    const isEquipped = item.isEquipped;
+    const shopItem = item.item; // Assumes InventoryDto has { item: ShopItemDto }
+
+    return (
+      <CandyCard style={[styles.cardContainer, isEquipped && styles.equippedCard]}>
+        <View style={styles.imageContainer}>
+          {shopItem?.imageUrl ? (
+            <Image source={{ uri: shopItem.imageUrl }} style={styles.itemImage} resizeMode="contain" />
+          ) : (
+            <Ionicons name="star" size={40} color={isEquipped ? Colors.light.primary : Colors.light.tabIconDefault} />
+          )}
+        </View>
+        <Text style={styles.itemName} numberOfLines={2}>{shopItem?.name}</Text>
+
+        <BouncingButton
+          title={isEquipped ? "Đang dùng" : "Sử dụng"}
+          variant={isEquipped ? "secondary" : "primary"}
+          onPress={() => handleEquip(item.id, shopItem?.name, isEquipped)}
+          disabled={isEquipping}
+          style={styles.equipButton}
+        />
+      </CandyCard>
+    );
+  };
 
   return (
-    <View style={styles.container}>
-      <Text style={styles.title}>Hồ sơ của Bé</Text>
-      <BouncingButton title="Đăng xuất" variant="danger" onPress={logout} style={{ marginTop: 20 }} />
+    <View style={[styles.container, { paddingTop: insets.top }]}>
+      <View style={styles.header}>
+        <Text style={styles.headerTitle}>Hồ sơ của Bé</Text>
+      </View>
+
+      <View style={styles.profileSection}>
+        <AvatarBadge
+          name={name || "Bé ngoan"}
+          imageUrl={avatarUrl || undefined}
+          size="large"
+        />
+        <View style={styles.levelContainer}>
+          <Text style={styles.levelText}>Cấp 1 - Tập việc nhà</Text>
+          <View style={styles.progressBar}>
+            <View style={[styles.progressFill, { width: '40%' }]} />
+          </View>
+        </View>
+      </View>
+
+      <View style={styles.inventorySection}>
+        <Text style={styles.sectionTitle}>Kho đồ của bạn</Text>
+        {isLoading ? (
+          <View style={styles.center}>
+            <ActivityIndicator size="large" color={Colors.light.primary} />
+          </View>
+        ) : (
+          <FlatList
+            data={inventory}
+            keyExtractor={(item) => item.id}
+            numColumns={2}
+            contentContainerStyle={styles.listContent}
+            columnWrapperStyle={styles.row}
+            renderItem={renderInventoryItem}
+            ListEmptyComponent={
+              <View style={styles.emptyContainer}>
+                <Ionicons name="basket-outline" size={48} color={Colors.light.tabIconDefault} />
+                <Text style={styles.emptyText}>Kho đồ đang trống.</Text>
+                <Text style={styles.emptySubText}>Hãy làm việc nhà để đổi quà nhé!</Text>
+              </View>
+            }
+          />
+        )}
+      </View>
+
+      <View style={styles.footer}>
+        <BouncingButton title="Đăng xuất" variant="danger" onPress={logout} />
+      </View>
     </View>
   );
 }
 
 const styles = StyleSheet.create({
-  container: { flex: 1, justifyContent: 'center', alignItems: 'center' },
-  title: { ...Typography.h2 },
+  container: {
+    flex: 1,
+    backgroundColor: '#F8FAFC',
+  },
+  header: {
+    paddingHorizontal: 20,
+    paddingVertical: 16,
+    alignItems: 'center',
+  },
+  headerTitle: {
+    ...Typography.h1,
+    color: Colors.light.text,
+  },
+  profileSection: {
+    alignItems: 'center',
+    paddingVertical: 20,
+    backgroundColor: Colors.light.card,
+    marginHorizontal: 16,
+    borderRadius: 24,
+    shadowColor: '#000',
+    shadowOffset: { width: 0, height: 4 },
+    shadowOpacity: 0.05,
+    shadowRadius: 10,
+    elevation: 2,
+    marginBottom: 20,
+  },
+  levelContainer: {
+    marginTop: 16,
+    width: '80%',
+    alignItems: 'center',
+  },
+  levelText: {
+    ...Typography.subtitle2,
+    color: Colors.light.primary,
+    marginBottom: 8,
+  },
+  progressBar: {
+    width: '100%',
+    height: 12,
+    backgroundColor: '#E2E8F0',
+    borderRadius: 6,
+    overflow: 'hidden',
+  },
+  progressFill: {
+    height: '100%',
+    backgroundColor: Colors.light.primary,
+    borderRadius: 6,
+  },
+  inventorySection: {
+    flex: 1,
+  },
+  sectionTitle: {
+    ...Typography.h3,
+    marginHorizontal: 20,
+    marginBottom: 10,
+  },
+  center: {
+    flex: 1,
+    justifyContent: 'center',
+    alignItems: 'center',
+  },
+  listContent: {
+    paddingHorizontal: 16,
+    paddingBottom: 20,
+  },
+  row: {
+    justifyContent: 'space-between',
+    marginBottom: 16,
+  },
+  cardContainer: {
+    width: '48%',
+    padding: 12,
+    alignItems: 'center',
+  },
+  equippedCard: {
+    borderColor: Colors.light.primary,
+    borderWidth: 2,
+  },
+  imageContainer: {
+    width: 60,
+    height: 60,
+    backgroundColor: '#F1F5F9',
+    borderRadius: 30,
+    justifyContent: 'center',
+    alignItems: 'center',
+    marginBottom: 10,
+  },
+  itemImage: {
+    width: 45,
+    height: 45,
+  },
+  itemName: {
+    ...Typography.bodyMedium,
+    textAlign: 'center',
+    marginBottom: 10,
+    height: 36,
+  },
+  equipButton: {
+    width: '100%',
+    paddingVertical: 8,
+  },
+  emptyContainer: {
+    padding: 40,
+    alignItems: 'center',
+    marginTop: 20,
+  },
+  emptyText: {
+    ...Typography.h3,
+    color: Colors.light.text,
+    marginTop: 12,
+  },
+  emptySubText: {
+    ...Typography.body1,
+    color: Colors.light.tabIconDefault,
+    marginTop: 8,
+    textAlign: 'center',
+  },
+  footer: {
+    padding: 20,
+    paddingBottom: 40,
+  }
 });

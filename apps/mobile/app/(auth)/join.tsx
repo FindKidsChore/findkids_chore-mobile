@@ -3,10 +3,12 @@ import { View, StyleSheet, Text, Keyboard } from 'react-native';
 import { useRouter } from 'expo-router';
 import { AntDesign } from '@expo/vector-icons';
 import { Typography } from '../../src/constants/Typography';
-import { useAuthStore } from '../../src/store/useAuthStore';
+import { useAuthStore, Role } from '../../src/store/useAuthStore';
 import { BouncingButton } from '../../src/components/ui/BouncingButton';
 import { AuthLayout } from '../../src/components/layout/AuthLayout';
 import { OtpInput } from '../../src/components/ui/OtpInput';
+import { useAuthControllerParentJoin, useAuthControllerKidJoin } from '../../src/api/authentication/authentication';
+import * as Haptics from 'expo-haptics';
 
 export default function JoinScreen() {
   const router = useRouter();
@@ -29,34 +31,48 @@ export default function JoinScreen() {
     };
   }, []);
 
-  const verifyCode = async (inviteCode: string) => {
-    setIsLoading(true);
-    
-    // Nếu đã đăng nhập là Phụ huynh, gọi luồng Parent Join
-    if (currentRole === 'PARENT' && token) {
-      // TODO: Call parentJoin API
-      setTimeout(() => {
-        setIsLoading(false);
-        alert('Đã tham gia gia đình thành công!');
-        router.back();
-      }, 1000);
-    } else {
-      // Ngược lại gọi luồng Kid Join
-      // TODO: Call kidJoin API
-      setTimeout(() => {
-        setAuth('mock_kid_token', 'kid', 'kid_1');
-        setIsLoading(false);
-        router.replace('/(kid)/chores');
-      }, 1000);
-    }
-  };
+  const parentJoinMutation = useAuthControllerParentJoin();
+  const kidJoinMutation = useAuthControllerKidJoin();
 
   const isCodeComplete = code.length === 6;
 
   const handleJoin = () => {
-    if (isCodeComplete) {
-      Keyboard.dismiss();
-      verifyCode(code);
+    if (!isCodeComplete) return;
+    Keyboard.dismiss();
+
+    if (currentRole === "PARENT" && token) {
+      parentJoinMutation.mutate(
+        { data: { inviteCode: code } },
+        {
+          onSuccess: (data) => {
+            Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success);
+            alert('Đã tham gia gia đình thành công!');
+            router.back();
+          },
+          onError: () => {
+            Haptics.notificationAsync(Haptics.NotificationFeedbackType.Error);
+            alert('Mã mời không hợp lệ hoặc đã hết hạn.');
+          },
+        }
+      );
+    } else {
+      kidJoinMutation.mutate(
+        { data: { inviteCode: code } },
+        {
+          onSuccess: (data) => {
+            Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success);
+            // Assuming response has accessToken and user
+            if (data && data.accessToken && data.user) {
+              setAuth(data.accessToken, data.user.role as Role, data.user.id);
+            }
+            router.replace('/(kid)/chores');
+          },
+          onError: () => {
+            Haptics.notificationAsync(Haptics.NotificationFeedbackType.Error);
+            alert('Mã mời không hợp lệ hoặc đã hết hạn.');
+          },
+        }
+      );
     }
   };
 
@@ -82,12 +98,12 @@ export default function JoinScreen() {
 
         {/* Submit Button */}
         <BouncingButton
-          title={isLoading ? "ĐANG XỬ LÝ..." : "THAM GIA"}
+          title={parentJoinMutation.isPending || kidJoinMutation.isPending ? "ĐANG XỬ LÝ..." : "THAM GIA"}
           style={[styles.joinBtn, isCodeComplete && styles.joinBtnActive]}
           textStyle={[styles.joinBtnText, isCodeComplete && styles.joinBtnTextActive]}
           activeScale={0.98}
           onPress={handleJoin}
-          disabled={!isCodeComplete || isLoading}
+          disabled={!isCodeComplete || parentJoinMutation.isPending || kidJoinMutation.isPending}
         />
       </View>
     </AuthLayout>
