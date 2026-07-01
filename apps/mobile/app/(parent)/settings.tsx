@@ -1,21 +1,21 @@
-import React from 'react';
-import { View, Text, StyleSheet, TouchableOpacity, ScrollView, Alert } from 'react-native';
+import { View, Text, StyleSheet, TouchableOpacity, Alert, Image } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
 import { ParentScreen } from '../../src/components/layout/ParentScreen';
-import { Typography } from '../../src/constants/Typography';
-import { Colors } from '../../src/constants/Colors';
 import { useAuthStore } from '../../src/store/useAuthStore';
+
 import { useRouter } from 'expo-router';
 
 export default function SettingsScreen() {
-  const logout = useAuthStore(state => state.logout);
+  const { logout, name, avatarUrl } = useAuthStore();
   const router = useRouter();
+
+  const userName = name || 'User';
 
   const handleLogout = () => {
     Alert.alert('Đăng xuất', 'Bạn có chắc chắn muốn đăng xuất không?', [
       { text: 'Hủy', style: 'cancel' },
-      { 
-        text: 'Đăng xuất', 
+      {
+        text: 'Đăng xuất',
         style: 'destructive',
         onPress: () => {
           logout();
@@ -25,144 +25,225 @@ export default function SettingsScreen() {
     ]);
   };
 
-  const MenuItem = ({ icon, title, isDestructive = false, onPress }: any) => (
-    <TouchableOpacity style={styles.menuItem} onPress={onPress}>
-      <View style={styles.menuItemLeft}>
-        <Ionicons 
-          name={icon} 
-          size={24} 
-          color={isDestructive ? Colors.parent.danger : Colors.parent.text} 
-        />
-        <Text style={[styles.menuTitle, isDestructive && styles.destructiveText]}>
-          {title}
-        </Text>
+  const SettingItem = ({ iconName, iconColor = '#fff', iconBgColor, title, value, onPress, isDestructive = false }: any) => (
+    <TouchableOpacity style={styles.settingItem} onPress={onPress}>
+      <View style={styles.settingItemLeft}>
+        <View style={[styles.iconContainer, { backgroundColor: iconBgColor }]}>
+          <Ionicons name={iconName} size={18} color={iconColor} />
+        </View>
+        <Text style={[styles.settingTitle, isDestructive && styles.destructiveText]}>{title}</Text>
       </View>
-      <Ionicons name="chevron-forward" size={20} color={Colors.parent.textMuted} />
+      <View style={styles.settingItemRight}>
+        {value && <Text style={styles.settingValue}>{value}</Text>}
+        <Ionicons name="chevron-forward" size={20} color="#c7c7cc" />
+      </View>
     </TouchableOpacity>
   );
 
   return (
     <ParentScreen title="Cài đặt">
-      
-      <View style={styles.section}>
-        <Text style={styles.sectionTitle}>TÀI KHOẢN</Text>
-        <View style={styles.card}>
-          <MenuItem icon="person-outline" title="Thông tin cá nhân" onPress={() => {}} />
-          <View style={styles.divider} />
-          <MenuItem icon="notifications-outline" title="Cài đặt thông báo" onPress={() => {}} />
-          <View style={styles.divider} />
-          <MenuItem 
-            icon="shield-checkmark-outline" 
-            title="Mã PIN bảo mật" 
-            onPress={() => router.push('/(parent)/set-pin')} 
-          />
-          <Text style={styles.pinHint}>* Khuyên dùng để bảo vệ các tác vụ quan trọng</Text>
+
+      {/* Premium Banner */}
+      <TouchableOpacity style={styles.premiumBanner} activeOpacity={0.8}>
+        <Text style={styles.premiumEmoji}>⭐</Text>
+        <View style={styles.premiumTextContainer}>
+          <Text style={styles.premiumTitle}>FindKids Premium</Text>
+          <Text style={styles.premiumSubtitle}>Xây dựng thói quen thay đổi cuộc sống</Text>
         </View>
+      </TouchableOpacity>
+
+      {/* Card 1: User & Family */}
+      <View style={styles.card}>
+        <TouchableOpacity style={styles.settingItem} onPress={() => { }}>
+          <View style={styles.settingItemLeft}>
+            {avatarUrl ? (
+              <Image source={{ uri: avatarUrl }} style={styles.avatarImage} />
+            ) : (
+              <View style={styles.avatarPlaceholder}>
+                <Ionicons name="person" size={20} color="#d1d1d6" />
+              </View>
+            )}
+            <Text style={styles.settingTitle}>{userName}</Text>
+          </View>
+          <Ionicons name="chevron-forward" size={20} color="#c7c7cc" />
+        </TouchableOpacity>
+
+        <View style={styles.divider} />
+
+        <SettingItem
+          iconName="people"
+          iconBgColor="#00b9e8"
+          title="Gia đình"
+          onPress={() => router.push('/(auth)/join')}
+        />
       </View>
 
-      <View style={styles.section}>
-        <Text style={styles.sectionTitle}>GIA ĐÌNH</Text>
-        <View style={styles.card}>
-          <MenuItem 
-            icon="people-outline" 
-            title="Tham gia gia đình khác" 
-            onPress={() => router.push('/(auth)/join')} 
-          />
-          <View style={styles.divider} />
-          <MenuItem 
-            icon="exit-outline" 
-            title="Rời gia đình" 
-            isDestructive={true} 
-            onPress={() => {
-              Alert.alert('Rời gia đình', 'Bạn có chắc chắn muốn rời khỏi gia đình hiện tại không? Mọi công việc chưa duyệt của bạn sẽ được chuyển cho phụ huynh khác.', [
-                { text: 'Hủy', style: 'cancel' },
-                { text: 'Rời đi', style: 'destructive', onPress: () => alert('Đã rời gia đình') }
-              ]);
-            }} 
-          />
-        </View>
+      {/* Card 2: System Settings */}
+      <View style={styles.card}>
+        <SettingItem
+          iconName="calendar"
+          iconBgColor="#5184f9"
+          title="Bắt đầu tuần vào"
+          value="Chủ nhật"
+          onPress={() => { }}
+        />
+        <View style={styles.divider} />
+        <SettingItem
+          iconName="contrast"
+          iconBgColor="#834ff4"
+          title="Giao diện"
+          value="Hệ thống"
+          onPress={() => { }}
+        />
+        <View style={styles.divider} />
+        <SettingItem
+          iconName="globe"
+          iconBgColor="#00b25e"
+          title="Ngôn ngữ"
+          value="Tiếng Việt"
+          onPress={() => { }}
+        />
+        <View style={styles.divider} />
+        <SettingItem
+          iconName="notifications"
+          iconBgColor="#ff7347"
+          title="Thông báo"
+          value="Tắt"
+          onPress={() => { }}
+        />
       </View>
 
-      <View style={styles.section}>
-        <Text style={styles.sectionTitle}>KHÁC</Text>
-        <View style={styles.card}>
-          <MenuItem icon="help-circle-outline" title="Trung tâm trợ giúp" onPress={() => {}} />
-          <View style={styles.divider} />
-          <MenuItem icon="information-circle-outline" title="Về ứng dụng" onPress={() => {}} />
-        </View>
+      {/* Card 3: Help & Contact & Logout */}
+      <View style={styles.card}>
+        <SettingItem
+          iconName="help-circle"
+          iconBgColor="#8fc517"
+          title="Câu hỏi thường gặp"
+          onPress={() => { }}
+        />
+        <View style={styles.divider} />
+        <SettingItem
+          iconName="mail"
+          iconBgColor="#8fc517"
+          title="Liên Hệ Chúng Tôi"
+          onPress={() => { }}
+        />
+        <View style={styles.divider} />
+        <SettingItem
+          iconName="shield-checkmark"
+          iconBgColor="#34c759"
+          title="Mã PIN bảo mật"
+          onPress={() => router.push('/(parent)/set-pin')}
+        />
+        <View style={styles.divider} />
+        <SettingItem
+          iconName="log-out"
+          iconBgColor="#ff3b30"
+          title="Đăng xuất"
+          isDestructive={true}
+          onPress={handleLogout}
+        />
       </View>
-
-      <View style={styles.section}>
-        <View style={styles.card}>
-          <MenuItem 
-            icon="log-out-outline" 
-            title="Đăng xuất" 
-            isDestructive={true} 
-            onPress={handleLogout} 
-          />
-        </View>
-      </View>
-
-      <Text style={styles.version}>Phiên bản 1.0.0</Text>
 
     </ParentScreen>
   );
 }
 
 const styles = StyleSheet.create({
-  section: {
+  premiumBanner: {
+    backgroundColor: '#8fc517',
+    borderRadius: 16,
+    padding: 16,
+    flexDirection: 'row',
+    alignItems: 'center',
     marginBottom: 24,
+    shadowColor: '#8fc517',
+    shadowOffset: { width: 0, height: 4 },
+    shadowOpacity: 0.2,
+    shadowRadius: 8,
+    elevation: 4,
   },
-  sectionTitle: {
-    ...Typography.bodySmall,
-    color: Colors.parent.textMuted,
-    marginBottom: 8,
-    marginLeft: 16,
-    letterSpacing: 1,
+  premiumEmoji: {
+    fontSize: 48,
+    marginRight: 16,
+  },
+  premiumTextContainer: {
+    flex: 1,
+  },
+  premiumTitle: {
+    color: '#ffffff',
+    fontSize: 18,
+    fontWeight: 'bold',
+    marginBottom: 4,
+  },
+  premiumSubtitle: {
+    color: '#ffffff',
+    fontSize: 14,
+    opacity: 0.9,
+    lineHeight: 20,
   },
   card: {
-    backgroundColor: Colors.parent.card,
-    borderRadius: 16,
+    backgroundColor: '#ffffff',
+    borderRadius: 12,
+    marginBottom: 20,
     overflow: 'hidden',
-    borderWidth: 1,
-    borderColor: Colors.parent.border,
   },
-  menuItem: {
+  settingItem: {
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'space-between',
-    padding: 16,
-    backgroundColor: Colors.parent.card,
+    paddingVertical: 14,
+    paddingHorizontal: 16,
+    backgroundColor: '#ffffff',
   },
-  menuItemLeft: {
+  settingItemLeft: {
     flexDirection: 'row',
     alignItems: 'center',
-    gap: 12,
   },
-  menuTitle: {
-    ...Typography.bodyMedium,
-    color: Colors.parent.text,
+  avatarPlaceholder: {
+    width: 36,
+    height: 36,
+    borderRadius: 18,
+    backgroundColor: '#f2f2f7',
+    alignItems: 'center',
+    justifyContent: 'center',
+    marginRight: 14,
+  },
+  avatarImage: {
+    width: 36,
+    height: 36,
+    borderRadius: 18,
+    marginRight: 14,
+  },
+  iconContainer: {
+    width: 32,
+    height: 32,
+    borderRadius: 8,
+    alignItems: 'center',
+    justifyContent: 'center',
+    marginRight: 14,
+    marginLeft: 2,
+  },
+  settingTitle: {
+    fontSize: 16,
+    color: '#1c1c1e',
     fontWeight: '500',
   },
   destructiveText: {
-    color: Colors.parent.danger,
+    color: '#ff3b30',
+  },
+  settingItemRight: {
+    flexDirection: 'row',
+    alignItems: 'center',
+  },
+  settingValue: {
+    fontSize: 15,
+    color: '#8e8e93',
+    marginRight: 8,
   },
   divider: {
     height: 1,
-    backgroundColor: Colors.parent.border,
-    marginLeft: 52,
-  },
-  pinHint: {
-    ...Typography.bodySmall,
-    color: Colors.parent.primary,
-    marginLeft: 52,
-    marginBottom: 12,
-    fontStyle: 'italic',
-  },
-  version: {
-    ...Typography.bodySmall,
-    color: Colors.parent.textMuted,
-    textAlign: 'center',
-    marginTop: 16,
+    backgroundColor: '#f2f2f7',
+    marginLeft: 62,
   }
 });

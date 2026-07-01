@@ -54,6 +54,7 @@ Khác với giao diện của Bé (sống động, thay đổi theo thời gian)
 ### Cài đặt (`settings.tsx`)
 
 - Giao diện danh sách (List) các menu tùy chọn.
+- Hiển thị trực tiếp ảnh đại diện (Avatar) của phụ huynh thông qua trường `avatarUrl` lấy từ `useAuthStore`.
 - Xử lý xác nhận trước khi Đăng xuất thông qua `Alert`.
 
 ## 4. Lưu ý khi phát triển tiếp
