@@ -39,7 +39,6 @@ export interface AuthUserDto {
 
 export interface LoginResponseDto {
   accessToken: string;
-  refreshToken: string;
   user: AuthUserDto;
 }
 
@@ -170,13 +169,15 @@ export interface CreateChoreDto {
   description?: string;
 }
 
+export type ChoreDtoKid = { [key: string]: unknown };
+
 export interface ChoreDto {
   id: string;
   title: string;
   description?: string;
   starsReward: number;
   status: string;
-  kid?: { id: string; name: string; avatarUrl?: string };
+  kid?: ChoreDtoKid;
 }
 
 export interface ChoreTemplateDto {

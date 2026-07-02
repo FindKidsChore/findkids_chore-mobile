@@ -33,3 +33,4 @@ Tính năng bao gồm các màn hình xác thực người dùng (Đăng nhập,
 - **ĐÃ XONG**: Tích hợp luồng API cho việc Tham gia gia đình bằng mã. Đã fix lỗi type mismatch giữa chuỗi trả về từ API và kiểu `Role` trong `useAuthStore` bằng cách `.toLowerCase() as Role` tại `join.tsx`.
 - **ĐÃ XONG**: Sửa các lỗi TypeScript liên quan đến `StyleSheet.absoluteFillObject` (thay bằng `absoluteFill`) và sửa đổi Type/Icon của AntDesign trong `login.tsx`.
 - **ĐÃ XONG**: Cập nhật `useAuthStore` và `useAuthQueries` để hứng và lưu trữ thông tin `avatarUrl` trả về từ API Login/GetMe, và đã export type `Role`.
+- **ĐÃ XONG**: Hoàn thiện toàn bộ luồng **Sliding Session**. Đã bổ sung Response Interceptor trong `axios.ts` để tự động catch `x-token` (gia hạn session). Bổ sung gọi tự động `/api/v1/auth/me` tại `_layout.tsx` khi app khởi động để lấy user data mới nhất và kích hoạt Sliding Session nếu cần. `refreshToken` đã được loại bỏ hoàn toàn.

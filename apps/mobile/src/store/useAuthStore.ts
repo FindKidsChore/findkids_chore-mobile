@@ -14,6 +14,7 @@ interface AuthState {
   name: string | null;
   avatarUrl: string | null;
   setAuth: (token: string, role: Role, userId: string, name?: string, avatarUrl?: string) => void;
+  updateToken: (token: string) => void;
   logout: () => void;
 }
 
@@ -24,5 +25,6 @@ export const useAuthStore = create<AuthState>((set) => ({
   name: null,
   avatarUrl: null,
   setAuth: (token, role, userId, name, avatarUrl) => set({ token, role, userId, name: name || null, avatarUrl: avatarUrl || null }),
+  updateToken: (token) => set({ token }),
   logout: () => set({ token: null, role: null, userId: null, name: null, avatarUrl: null }),
 }));
