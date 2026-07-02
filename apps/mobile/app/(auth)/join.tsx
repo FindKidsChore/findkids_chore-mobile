@@ -3,12 +3,13 @@ import { View, StyleSheet, Text, Keyboard } from 'react-native';
 import { useRouter } from 'expo-router';
 import { AntDesign } from '@expo/vector-icons';
 import { Typography } from '../../src/constants/Typography';
-import { useAuthStore, Role } from '../../src/store/useAuthStore';
+import { useAuthStore, Role, APP_ROLES } from '../../src/store/useAuthStore';
 import { BouncingButton } from '../../src/components/ui/BouncingButton';
 import { AuthLayout } from '../../src/components/layout/AuthLayout';
 import { OtpInput } from '../../src/components/ui/OtpInput';
 import { useAuthControllerParentJoin, useAuthControllerKidJoin } from '../../src/api/authentication/authentication';
 import * as Haptics from 'expo-haptics';
+import { Alert } from 'react-native';
 
 export default function JoinScreen() {
   const router = useRouter();
@@ -40,14 +41,14 @@ export default function JoinScreen() {
     if (!isCodeComplete) return;
     Keyboard.dismiss();
 
-    if (currentRole === "PARENT" && token) {
+    if (currentRole === APP_ROLES.PARENT && token) {
       parentJoinMutation.mutate(
         { data: { inviteCode: code } },
         {
           onSuccess: (data) => {
             Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success);
-            alert('Đã tham gia gia đình thành công!');
-            router.back();
+            Alert.alert('Thành công', 'Tham gia gia đình thành công!');
+            router.replace('/(parent)/approval');
           },
           onError: () => {
             Haptics.notificationAsync(Haptics.NotificationFeedbackType.Error);

@@ -12,6 +12,7 @@ import { BouncingButton } from '../../src/components/ui/BouncingButton';
 import { useChoreControllerGetFamilyChores, useChoreControllerCreateChore } from '../../src/api/chores-management/chores-management';
 import { useFamilyControllerGetFamilyDetails } from '../../src/api/family-management/family-management';
 import * as Haptics from 'expo-haptics';
+import { APP_ROLES } from '../../src/store/useAuthStore';
 
 export default function AssignScreen() {
   const [modalVisible, setModalVisible] = useState(false);
@@ -25,7 +26,7 @@ export default function AssignScreen() {
   const { data: family } = useFamilyControllerGetFamilyDetails();
   const createMutation = useChoreControllerCreateChore();
 
-  const kids = family?.members.filter(m => m.role === 'KID') || [];
+  const kids = family?.members.filter(m => m.role === APP_ROLES.KID) || [];
   const [selectedKidId, setSelectedKidId] = useState<string | null>(null);
 
   React.useEffect(() => {
@@ -49,11 +50,11 @@ export default function AssignScreen() {
     createMutation.mutate({
       data: {
         title: taskName,
-        description: notes,
         kidId: selectedKidId,
         starsReward: points,
         dueDate: new Date().toISOString(),
         requireProof: requirePhoto,
+        description: notes,
       }
     }, {
       onSuccess: () => {
@@ -86,8 +87,8 @@ export default function AssignScreen() {
           <TaskCard
             key={task.id}
             title={task.title}
-            assignee={task.assignee || 'Bé'}
-            points={task.rewardStars}
+            assignee={task.kid?.name || 'Bé'}
+            points={task.starsReward}
             status={'doing'} // giả lập UI doing
           />
         ))}

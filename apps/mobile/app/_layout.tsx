@@ -1,13 +1,41 @@
 import React, { useEffect } from 'react';
 import { Stack, useRouter, useSegments } from 'expo-router';
 import { AppProvider } from '../src/providers/AppProvider';
-import { useAuthStore } from '../src/store/useAuthStore';
+import { APP_ROLES, useAuthStore } from '../src/store/useAuthStore';
 import { StatusBar } from 'expo-status-bar';
 
+import { useAuthControllerGetMe } from '../src/api/authentication/authentication';
+
 function RootLayoutNav() {
-  const { role, token } = useAuthStore();
+  const { role, token, setAuth, logout } = useAuthStore();
   const segments = useSegments();
   const router = useRouter();
+
+  // Load user info on app startup if token exists
+  const { data: userProfile, isError } = useAuthControllerGetMe({
+    query: {
+      enabled: !!token,
+      retry: false, // Do not retry if unauthorized
+    }
+  });
+
+  useEffect(() => {
+    if (userProfile && token) {
+      setAuth(
+        token, 
+        userProfile.role as typeof role, 
+        userProfile.id, 
+        userProfile.fullName, 
+        userProfile.avatarUrl
+      );
+    }
+  }, [userProfile]);
+
+  useEffect(() => {
+    if (isError) {
+      logout(); // Invalid or expired token
+    }
+  }, [isError]);
 
   useEffect(() => {
     // Basic Middleware for Role-based Navigation
@@ -19,11 +47,11 @@ function RootLayoutNav() {
         // Redirect to welcome screen if trying to access protected routes
         router.replace('/');
       }
-    } else if (role === 'parent') {
+    } else if (role === APP_ROLES.PARENT) {
       if (inAuthGroup || segments[0] === undefined) {
         router.replace('/(parent)/approval');
       }
-    } else if (role === 'kid') {
+    } else if (role === APP_ROLES.KID) {
       if (inAuthGroup || segments[0] === undefined) {
         router.replace('/(kid)/chores');
       }

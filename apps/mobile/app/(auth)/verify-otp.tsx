@@ -2,10 +2,12 @@ import React, { useState, useRef, useEffect } from 'react';
 import { View, StyleSheet, Keyboard } from 'react-native';
 import { useRouter, useLocalSearchParams } from 'expo-router';
 import { Typography } from '../../src/constants/Typography';
+import { Colors } from '../../src/constants/Colors';
 import { BouncingButton } from '../../src/components/ui/BouncingButton';
 import { AuthLayout } from '../../src/components/layout/AuthLayout';
 import { OtpInput } from '../../src/components/ui/OtpInput';
 import { useVerifyOtp } from '../../src/hooks/useAuthQueries';
+import { APP_ROLES } from '../../src/store/useAuthStore';
 import { Alert } from 'react-native';
 
 export default function VerifyOtpScreen() {
@@ -39,11 +41,12 @@ export default function VerifyOtpScreen() {
     }
     
     verifyOtp(
-      { email: emailStr, otpCode: code },
+      { data: { email: emailStr, otpCode: code } },
       {
         onSuccess: (data) => {
-          Alert.alert('Thành công', 'Tài khoản đã được xác thực!');
-          if (data.user.role === 'PARENT') {
+          Alert.alert('Thành công', 'Xác thực thành công!');
+          // Route based on role
+          if (data.user.role === APP_ROLES.PARENT) {
             router.replace('/(parent)/approval');
           } else {
             router.replace('/(kid)/tasks');

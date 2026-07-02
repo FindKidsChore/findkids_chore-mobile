@@ -16,6 +16,20 @@ AXIOS_INSTANCE.interceptors.request.use((config) => {
   return config;
 });
 
+// Interceptor to handle Sliding Session (x-token header)
+AXIOS_INSTANCE.interceptors.response.use(
+  (response) => {
+    const newToken = response.headers['x-token'];
+    if (newToken) {
+      useAuthStore.getState().updateToken(newToken);
+    }
+    return response;
+  },
+  (error) => {
+    return Promise.reject(error);
+  }
+);
+
 // Custom mutator for Orval
 export const customInstance = <T>(config: AxiosRequestConfig): Promise<T> => {
   const source = Axios.CancelToken.source();

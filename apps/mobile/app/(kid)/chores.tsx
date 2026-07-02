@@ -11,7 +11,7 @@ import { TaskCard } from '../../src/components/ui/TaskCard';
 
 export default function ChoresScreen() {
   const insets = useSafeAreaInsets();
-  const { userId, user } = useAuthStore();
+  const { userId, name } = useAuthStore();
   const { data: chores, isLoading } = useChoreControllerGetKidChores(userId || '');
   
   const hour = new Date().getHours();
@@ -65,7 +65,7 @@ export default function ChoresScreen() {
           <View style={styles.avatar}>
             <Text style={styles.avatarEmoji}>👦🏻</Text>
           </View>
-          <Text style={[styles.profileName, { color: theme.textColor }]}>{user?.fullName || 'Bé'}</Text>
+          <Text style={[styles.profileName, { color: theme.textColor }]}>{name || 'Bé'}</Text>
           <AntDesign name="down" size={16} color={theme.iconColor} />
         </TouchableOpacity>
 
@@ -91,8 +91,9 @@ export default function ChoresScreen() {
             <TaskCard
               key={chore.id}
               title={chore.title}
-              points={chore.rewardStars}
-              status={chore.status.toLowerCase() === 'completed' || chore.status.toLowerCase() === 'approved' ? 'completed' : 'pending'}
+              assignee={name || 'Bé'}
+              points={chore.starsReward}
+              status={chore.status.toLowerCase() === 'completed' || chore.status.toLowerCase() === 'approved' ? 'approved' : 'pending'}
             />
           ))}
           <View style={{ height: 40 }} />

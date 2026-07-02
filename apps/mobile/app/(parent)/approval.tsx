@@ -48,8 +48,8 @@ export default function ApprovalScreen() {
             <TaskCard
               key={task.id}
               title={task.title}
-              assignee={task.assignee || 'Bé'} // API có thể chưa trả về tên bé, dùng mặc định
-              points={task.rewardStars}
+              assignee={task.kid?.name || 'Bé'}
+              points={task.starsReward}
               status={'pending'} // UI TaskCard yêu cầu status là pending/completed
               onApprove={() => handleReview(task.id, true)}
               onReject={() => handleReview(task.id, false)}
