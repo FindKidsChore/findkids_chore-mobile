@@ -1,32 +1,36 @@
-import React, { useState } from 'react';
-import { View, StyleSheet, Text, ActivityIndicator } from 'react-native';
+import React, { useState, useRef, useEffect } from 'react';
+import { View, StyleSheet, Text, ActivityIndicator, TextInput, TouchableOpacity, Keyboard } from 'react-native';
 import { useRouter } from 'expo-router';
 import { Colors } from '../src/constants/Colors';
 import { Typography } from '../src/constants/Typography';
-import { BouncingButton } from '../src/components/ui/BouncingButton';
-import { CustomNumpad } from '../src/components/ui/CustomNumpad';
+import { AntDesign } from '@expo/vector-icons';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 export default function PinLockScreen() {
   const router = useRouter();
   const [pin, setPin] = useState('');
   const [isLoading, setIsLoading] = useState(false);
   const [error, setError] = useState(false);
+  const inputRef = useRef<TextInput>(null);
+  const insets = useSafeAreaInsets();
 
-  const handlePressDigit = (digit: string) => {
-    if (pin.length < 4) {
-      setError(false);
-      const newPin = pin + digit;
-      setPin(newPin);
-      
-      if (newPin.length === 4) {
-        verifyPin(newPin);
-      }
-    }
-  };
+  useEffect(() => {
+    // Wait for screen transition to complete before focusing
+    const timer = setTimeout(() => {
+      inputRef.current?.focus();
+    }, 400);
+    return () => clearTimeout(timer);
+  }, []);
 
-  const handlePressDelete = () => {
-    setPin(pin.slice(0, -1));
+  const handlePinChange = (text: string) => {
+    const newPin = text.replace(/[^0-9]/g, '').slice(0, 4);
+    setPin(newPin);
     setError(false);
+    
+    if (newPin.length === 4) {
+      Keyboard.dismiss();
+      verifyPin(newPin);
+    }
   };
 
   const verifyPin = async (code: string) => {
@@ -42,35 +46,57 @@ export default function PinLockScreen() {
         setIsLoading(false);
         setError(true);
         setPin('');
+        setTimeout(() => inputRef.current?.focus(), 100);
       }
     }, 1000);
   };
 
   return (
     <View style={styles.container}>
-      <Text style={styles.title}>Khóa Bảo Mật</Text>
-      <Text style={styles.subtitle}>Nhập mã PIN của Phụ huynh</Text>
+      <View style={[styles.header, { paddingTop: Math.max(insets.top, 16) }]}>
+        <TouchableOpacity
+          onPress={() => router.back()}
+          style={styles.backBtn}
+          accessibilityRole="button"
+          accessibilityLabel="Đóng"
+        >
+          <AntDesign name="left" size={20} color="#F59E0B" />
+          <Text style={styles.backText}>Đóng</Text>
+        </TouchableOpacity>
+      </View>
+
+      <View style={styles.content}>
+        <Text style={styles.title}>Khóa Bảo Mật</Text>
+        <Text style={styles.subtitle}>Nhập mã PIN của Phụ huynh</Text>
       
-      <View style={styles.pinContainer}>
+      <TouchableOpacity 
+        activeOpacity={1} 
+        onPress={() => inputRef.current?.focus()}
+        style={styles.pinContainer}
+      >
         {[...Array(4)].map((_, i) => (
           <View key={i} style={[styles.pinDot, pin.length > i && styles.pinDotFilled, error && styles.pinDotError]} />
         ))}
-      </View>
+      </TouchableOpacity>
+
+      <TextInput
+        ref={inputRef}
+        value={pin}
+        onChangeText={handlePinChange}
+        keyboardType="number-pad"
+        style={styles.hiddenInput}
+        maxLength={4}
+        caretHidden={true}
+        autoFocus={true}
+      />
 
       {error && <Text style={styles.errorText}>Mã PIN không đúng, thử lại!</Text>}
 
-      {isLoading ? (
-        <ActivityIndicator size="large" color={Colors.light.primary} style={{ flex: 1 }} />
-      ) : (
-        <CustomNumpad onPressDigit={handlePressDigit} onPressDelete={handlePressDelete} />
+      {isLoading && (
+        <ActivityIndicator size="large" color={Colors.light.primary} style={styles.loader} />
       )}
 
-      <BouncingButton
-        title="Đóng"
-        variant="secondary"
-        onPress={() => router.back()}
-        style={styles.closeButton}
-      />
+      </View>
     </View>
   );
 }
@@ -78,10 +104,30 @@ export default function PinLockScreen() {
 const styles = StyleSheet.create({
   container: {
     flex: 1,
-    padding: 24,
-    alignItems: 'center',
-    justifyContent: 'center',
     backgroundColor: 'rgba(255,255,255,0.95)',
+  },
+  header: {
+    paddingHorizontal: 16,
+    paddingBottom: 16,
+  },
+  backBtn: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    paddingVertical: 12,
+    alignSelf: 'flex-start',
+    marginLeft: -8,
+  },
+  backText: {
+    color: '#F59E0B',
+    fontSize: 18,
+    fontFamily: 'Inter_500Medium',
+    marginLeft: 4,
+  },
+  content: {
+    flex: 1,
+    alignItems: 'center',
+    paddingHorizontal: 24,
+    paddingTop: 40,
   },
   title: {
     ...Typography.h2,
@@ -98,6 +144,7 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     gap: 20,
     marginBottom: 20,
+    padding: 20, // Thêm padding để dễ bấm
   },
   pinDot: {
     width: 20,
@@ -120,8 +167,13 @@ const styles = StyleSheet.create({
     color: Colors.light.danger,
     marginBottom: 20,
   },
-  closeButton: {
+  hiddenInput: {
+    position: 'absolute',
+    width: 1,
+    height: 1,
+    opacity: 0,
+  },
+  loader: {
     marginTop: 20,
-    width: '100%',
   },
 });

@@ -4,9 +4,10 @@
 
 Tính năng bao gồm các màn hình xác thực người dùng (Đăng nhập, Đăng ký, Quên mật khẩu, Tham gia gia đình). Đóng vai trò là cửa ngõ chính trước khi điều hướng người dùng dựa theo quyền (Role-based navigation).
 
-## Thành phần cốt lõi
+## 1. Thành phần cốt lõi
 
-- **State Management:** Sử dụng `useAuthStore` (Zustand) để lưu trữ `token` và `role`.
+- **State Management:** Sử dụng `useAuthStore` (Zustand) để lưu trữ `token`, `role`, và `avatarUrl`. Kiểu dữ liệu `Role` đã được export để dùng chung toàn dự án. Cập nhật Avatar liên tục thông qua API `/api/v1/auth/me`.
+- **Tích hợp API Tham gia Gia đình:** Xử lý việc tham gia gia đình bằng mã mời.
 - **Điều hướng (Routing):** Component `RootLayoutNav` trong `app/_layout.tsx` sẽ lắng nghe state từ `useAuthStore` để tự động đẩy người dùng về màn hình phù hợp (`/(parent)` hoặc `/(kid)`) sau khi đăng nhập thành công.
 - **Màn hình PIN Lock (`app/pin-lock.tsx`)**: Mặc dù nằm ở gốc `app/`, nhưng nó thuộc luồng Auth. Được dùng để đăng nhập nhanh bằng mã PIN 6 số thay vì email/password. Sử dụng component `CustomNumpad`.
 - **UI Components (Tái sử dụng):**
@@ -15,8 +16,17 @@ Tính năng bao gồm các màn hình xác thực người dùng (Đăng nhập,
   - `TrustBadge`: Khối khiên "Bảo mật & An toàn" xanh lá cây.
   - `OtpInput` & `CustomNumpad`: Các UI nhập số chuyên dụng, dùng cho xác thực email, mã mời và nhập mã PIN.
 
-## Những lưu ý kỹ thuật (Gotchas)
+## 2. Kiến trúc Xác thực (Auth Flow & Sliding Session)
 
+Dự án áp dụng cơ chế **Sliding Session** (Session trượt) Stateless bằng JWT kết hợp Response Interceptor, loại bỏ hoàn toàn `refreshToken` truyền thống:
+- Mọi request gọi đi đều được Response Interceptor trong `axios.ts` giám sát.
+- Nếu Backend trả về Header `x-token` (do JWT cũ sắp hết hạn), Interceptor sẽ tự động "hứng" token mới và ghi đè vào `useAuthStore` mà không cần gọi thêm request nào.
+- Khi App khởi động, Component `_layout.tsx` tự động gọi `/api/v1/auth/me` để đồng bộ user data mới nhất và kích hoạt Sliding Session nếu cần.
+
+## 3. Những lưu ý kỹ thuật (Gotchas)
+
+- **Lỗi UI/React Native (StyleSheet):** Bắt buộc phải sử dụng biến hằng số chuẩn `StyleSheet.absoluteFill` thay vì `StyleSheet.absoluteFillObject`. Tránh các lỗi liên quan đến undefined property trên một số phiên bản React Native/Expo (đặc biệt khi style cho các thẻ `<View>` phủ viền hoặc overlay).
+- **Lỗi Type Mismatch từ API:** Khi làm việc với DTO sinh tự động, API trả về string `Role` có thể bị lỗi type. Phải sử dụng ép kiểu trực tiếp bằng `.toLowerCase() as Role` (như đã áp dụng tại `join.tsx`).
 - **Tối ưu Layout (AuthLayout):**
   - Mọi màn hình Auth đều phải được bọc trong `<AuthLayout>`. Tham số `extraScrollHeight` truyền vào layout để tinh chỉnh khoảng cách đẩy bàn phím riêng cho từng màn (ví dụ: login cần đẩy nhiều hơn do form dài).
   - Tiêu đề (Title) trong Header cố định được bọc trong một `View` sử dụng `StyleSheet.absoluteFill` kết hợp `alignItems: 'center'`. Để tránh chữ quá dài đè lên nút "Quay lại" (Back btn), chúng ta sử dụng `paddingHorizontal: 100` kết hợp với `numberOfLines={1}`.
@@ -27,10 +37,6 @@ Tính năng bao gồm các màn hình xác thực người dùng (Đăng nhập,
   - **Vùng chạm (Touch Targets):** Tuân thủ Apple HIG (44pt) và Android Material Design 3 (48dp), các nút bấm phụ (như "Quay lại", "Quên mật khẩu") được thiết lập `paddingVertical: 12` để đảm bảo vùng chạm đủ lớn, tránh bấm trượt.
   - **Tự động Focus:** Luôn sử dụng prop `autoFocus={true}` cho ô `TextInput` đầu tiên của các màn hình nhập liệu (Đăng nhập, Đăng ký) để bàn phím sẵn sàng ngay lập tức.
 
-## Tình trạng (TODOs)
+## 4. Tình trạng (TODOs)
 
-- Các nút đăng nhập Apple và Google hiện tại mới chỉ là UI (truyền mảng rỗng vào `onPress`). Cần tích hợp thư viện và gọi API xác thực mạng xã hội thực tế.
-- **ĐÃ XONG**: Tích hợp luồng API cho việc Tham gia gia đình bằng mã. Đã fix lỗi type mismatch giữa chuỗi trả về từ API và kiểu `Role` trong `useAuthStore` bằng cách `.toLowerCase() as Role` tại `join.tsx`.
-- **ĐÃ XONG**: Sửa các lỗi TypeScript liên quan đến `StyleSheet.absoluteFillObject` (thay bằng `absoluteFill`) và sửa đổi Type/Icon của AntDesign trong `login.tsx`.
-- **ĐÃ XONG**: Cập nhật `useAuthStore` và `useAuthQueries` để hứng và lưu trữ thông tin `avatarUrl` trả về từ API Login/GetMe, và đã export type `Role`.
-- **ĐÃ XONG**: Hoàn thiện toàn bộ luồng **Sliding Session**. Đã bổ sung Response Interceptor trong `axios.ts` để tự động catch `x-token` (gia hạn session). Bổ sung gọi tự động `/api/v1/auth/me` tại `_layout.tsx` khi app khởi động để lấy user data mới nhất và kích hoạt Sliding Session nếu cần. `refreshToken` đã được loại bỏ hoàn toàn.
+- Tích hợp đăng nhập Apple và Google. Cần gọi API xác thực mạng xã hội thực tế (hiện tại mới chỉ là UI truyền rỗng vào `onPress`).

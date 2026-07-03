@@ -65,6 +65,7 @@ function RootLayoutNav() {
       <Stack.Screen name="(kid)" options={{ animation: 'slide_from_bottom' }} />
       <Stack.Screen name="(parent)" options={{ animation: 'slide_from_bottom' }} />
       <Stack.Screen name="pin-lock" options={{ presentation: 'modal' }} />
+      <Stack.Screen name="set-pin" />
     </Stack>
   );
 }

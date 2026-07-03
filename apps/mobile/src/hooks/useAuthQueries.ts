@@ -1,5 +1,7 @@
 import { useAuthControllerLogin, useAuthControllerRegister, useAuthControllerVerifyOtp } from '../api/authentication/authentication';
 import { Role, useAuthStore } from '../store/useAuthStore';
+import { useMutation } from '@tanstack/react-query';
+import { AXIOS_INSTANCE } from '../api/axios';
 
 export const useLogin = () => {
   const setAuth = useAuthStore((state) => state.setAuth);
@@ -30,6 +32,15 @@ export const useVerifyOtp = () => {
           setAuth(data.accessToken, data.user.role as Role, data.user.id, data.user.fullName, data.user.avatarUrl);
         }
       },
+    },
+  });
+};
+
+export const useLogout = () => {
+  return useMutation({
+    mutationFn: async () => {
+      const response = await AXIOS_INSTANCE.post('/api/v1/auth/logout');
+      return response.data;
     },
   });
 };
