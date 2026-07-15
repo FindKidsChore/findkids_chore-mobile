@@ -3,7 +3,7 @@ import { View, Text, StyleSheet, TouchableOpacity, ScrollView, ActivityIndicator
 import { Typography } from '../../src/constants/Typography';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { LinearGradient } from 'expo-linear-gradient';
-import { AntDesign } from '@expo/vector-icons';
+import { AntDesign, Ionicons } from '@expo/vector-icons';
 import LottieView from 'lottie-react-native';
 import { useChoreControllerGetKidChores, useChoreControllerSubmitChore } from '../../src/api/chores-management/chores-management';
 import { useAuthStore } from '../../src/store/useAuthStore';
@@ -23,9 +23,9 @@ export default function ChoresScreen() {
   const [selectedChore, setSelectedChore] = React.useState<ChoreDto | null>(null);
   const [proofImage, setProofImage] = React.useState<string | null>(null);
   const [showSuccess, setShowSuccess] = React.useState(false);
-  
+
   const hour = new Date().getHours();
-  
+
   let theme = {
     bgColors: ['#E0F2FE', '#F8FAFC'] as [string, string],
     mainBg: '#F8FAFC',
@@ -68,7 +68,7 @@ export default function ChoresScreen() {
         colors={theme.bgColors}
         style={[styles.background, { height: insets.top + 200 }]}
       />
-      
+
       {/* Header */}
       <View style={[styles.header, { paddingTop: Math.max(insets.top, 16) }]}>
         <TouchableOpacity style={[styles.profileBtn, { backgroundColor: theme.pillBg }]}>
@@ -160,8 +160,8 @@ export default function ChoresScreen() {
               </TouchableOpacity>
 
               {proofImage && (
-                <TouchableOpacity 
-                  style={styles.submitBtn} 
+                <TouchableOpacity
+                  style={styles.submitBtn}
                   disabled={isSubmitting}
                   onPress={async () => {
                     if (!selectedChore) return;
@@ -192,8 +192,8 @@ export default function ChoresScreen() {
               )}
             </View>
 
-            <TouchableOpacity 
-              style={styles.cancelBtn} 
+            <TouchableOpacity
+              style={styles.cancelBtn}
               onPress={() => {
                 setSelectedChore(null);
                 setProofImage(null);
@@ -222,9 +222,9 @@ export default function ChoresScreen() {
 }
 
 const styles = StyleSheet.create({
-  container: { 
-    flex: 1, 
-    backgroundColor: '#F8FAFC' 
+  container: {
+    flex: 1,
+    backgroundColor: '#F8FAFC'
   },
   background: {
     position: 'absolute',
@@ -298,13 +298,13 @@ const styles = StyleSheet.create({
   largeTitle: {
     ...Typography.h1,
     color: '#000',
-    fontSize: 34, 
+    fontSize: 34,
   },
   emptyState: {
     flex: 1,
     justifyContent: 'center',
     alignItems: 'center',
-    paddingBottom: 80, 
+    paddingBottom: 80,
   },
   moonGraphic: {
     width: 150,
@@ -422,7 +422,7 @@ const styles = StyleSheet.create({
     fontWeight: '600',
   },
   successOverlay: {
-    ...StyleSheet.absoluteFillObject,
+    ...StyleSheet.absoluteFill,
     backgroundColor: 'rgba(255,255,255,0.95)',
     justifyContent: 'center',
     alignItems: 'center',
