@@ -1,18 +1,14 @@
 # FindKids Chore - Frontend Repository
 
-Chào mừng bạn đến với Repository Frontend của dự án **FindKids Chore**. Hệ thống được quản lý tập trung dưới dạng Monorepo bằng **Turborepo** và ứng dụng chính được xây dựng bằng **Expo (React Native)**.
+Chào mừng bạn đến với Repository Frontend của dự án **FindKids Chore**. Ứng dụng chính được xây dựng bằng nền tảng **Expo (React Native)**.
 
 ## 🏗 Kiến trúc Hệ thống (Architecture)
 
 Dự án Frontend được thiết kế để kết nối trực tiếp với Backend REST API và đảm bảo trải nghiệm mượt mà, Native-like trên cả hai nền tảng iOS và Android.
 
-1. **`apps/mobile` (Expo React Native)**:
-   - Ứng dụng di động chính dành cho cả Phụ huynh (Parent) và Trẻ em (Kid).
-   - Tích hợp điều hướng dựa trên tệp (File-based Routing) thông qua **Expo Router**.
-   - Cấu trúc thư mục chia theo các nhóm tính năng (như `(auth)`, `(parent)`, `(kid)`).
-
-2. **`packages/ts-types`**:
-   - Chứa các kiểu dữ liệu và Zod Schemas dùng chung giữa cả Frontend và Backend để đảm bảo đồng nhất kiểu dữ liệu toàn hệ thống.
+- Ứng dụng di động chính dành cho cả Phụ huynh (Parent) và Trẻ em (Kid).
+- Tích hợp điều hướng dựa trên tệp (File-based Routing) thông qua **Expo Router**.
+- Cấu trúc thư mục chia theo các nhóm tính năng (như `(auth)`, `(parent)`, `(kid)`).
 
 ## 🚀 Công nghệ & Tính năng nổi bật
 
@@ -30,22 +26,24 @@ Dự án Frontend được thiết kế để kết nối trực tiếp với Ba
   - Sử dụng `KeyboardAwareScrollView` để tránh bàn phím che khuất Form nhập liệu.
   - Nâng cấp Modal "Nhiệm vụ mới" với thiết kế Bottom Sheet chuyên nghiệp, tự động căn chỉnh và giới hạn thời gian (Time Snapping) thông minh, cùng tính năng xác thực công việc bằng AI.
 
-## 📂 Cấu trúc thư mục (Monorepo)
+## 📂 Cấu trúc thư mục
 
 ```text
 .
-├── apps/
-│   └── mobile/              # Ứng dụng Expo React Native
-│       ├── app/             # Các thư mục chứa màn hình (Expo Router)
-│       ├── src/
-│       │   ├── api/         # Chứa Axios instance và API hooks tự động sinh bởi Orval
-│       │   ├── components/  # Các UI Components dùng chung (BouncingButton, Numpad...)
-│       │   └── store/       # Quản lý Global State (Zustand)
-│       └── orval.config.js  # Cấu hình tự động sinh API Client
-├── packages/
-│   └── ts-types/            # Nơi chia sẻ các Zod Schemas chung toàn dự án
-├── package.json             # Các cấu hình dependencies gốc
-└── turbo.json               # Cấu hình Turborepo
+├── app/             # Các thư mục chứa màn hình (Expo Router)
+│   ├── (auth)/      # Xác thực
+│   ├── (kid)/       # Phân hệ giao diện cho bé
+│   └── (parent)/    # Phân hệ giao diện cho phụ huynh
+├── src/
+│   ├── api/         # Chứa Axios instance và API hooks tự động sinh bởi Orval
+│   ├── components/  # Các UI Components dùng chung (TaskCard, CreateTaskModal...)
+│   ├── constants/   # Hằng số, config màu sắc, font chữ
+│   ├── hooks/       # Custom hooks (e.g. useAuth)
+│   ├── providers/   # Context providers
+│   └── store/       # Quản lý Global State (Zustand)
+├── app.json         # Cấu hình dự án Expo
+├── orval.config.js  # Cấu hình tự động sinh API Client
+└── package.json     # Cấu hình dependencies
 ```
 
 ## 🛠 Hướng dẫn chạy dự án (Development)
@@ -77,10 +75,9 @@ Sau khi chạy xong, Terminal sẽ hiện ra một mã **QR Code**. Bạn có th
 
 ### 3. Cập nhật lại API Client (Khi Backend có thay đổi)
 
-Mỗi khi Backend thêm mới hoặc thay đổi cấu trúc API (Swagger), bạn chỉ cần chạy lệnh sau tại thư mục `apps/mobile`:
+Mỗi khi Backend thêm mới hoặc thay đổi cấu trúc API (Swagger), bạn chỉ cần chạy lệnh sau tại thư mục gốc:
 
 ```bash
-cd apps/mobile
 npm run generate:api
 ```
 
