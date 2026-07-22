@@ -5,13 +5,7 @@ yarn-error.log
 yarn-debug.log
 .pnpm-debug.log
 
-# Turborepo
-.turbo/
 
-# Next.js
-.next/
-out/
-build/
 
 # Expo / React Native
 .expo/
