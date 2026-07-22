@@ -42,7 +42,7 @@ Tài liệu này ghi lại các quyết định thiết kế và tính năng c�
 
 ## 3. Những lưu ý kỹ thuật (Gotchas)
 
-- **Lỗi UI/React Native (StyleSheet):** Tương tự như màn hình Phụ huynh, khi dùng `StyleSheet` cho các overlay hoặc component toàn màn hình (như LoadingOverlay, EmptyState...), **bắt buộc** dùng biến hằng số chuẩn `StyleSheet.absoluteFill` thay vì `absoluteFillObject` để tránh lỗi Crash App/Undefined Property trên một số thiết bị Android.
+- **Hệ thống Design & Styling (NativeWind v4):** Toàn bộ dự án đã được chuyển sang sử dụng NativeWind v4 (Tailwind CSS). Không còn sử dụng `StyleSheet` truyền thống. Các thuộc tính giao diện, layout (như `absoluteFill`), và màu sắc phải được khai báo qua class của Tailwind (ví dụ `className="absolute inset-0 bg-primary"`). Điều này giúp UI đồng bộ với Web và dễ bảo trì hơn.
 - **Tích hợp API và TypeScript:** Phân hệ của Bé gọi rất nhiều API liên quan đến Nhiệm vụ và Cửa hàng. Các đối tượng trả về từ Orval (như `ChoreDtoKid`) có thể không xác định rõ kiểu (ví dụ `{ [key: string]: unknown }`). Phải hết sức cẩn thận ép kiểu (Type Assertion) khi render các prop tĩnh vào Component để tránh lỗi TypeScript `Type '{}' is not assignable to type...`.
 - **Lỗi Cấu trúc Dữ liệu API (Data Path):** Khi truy cập vào các response data từ custom hook của Orval (ví dụ: `familyData`), cần kiểm tra kỹ API scheme hoặc file interface để đảm bảo đường dẫn đúng. Điển hình là lỗi truy cập `familyData?.data.members` thay vì `familyData?.members` khi sử dụng `FamilyDetailsResponseDto`.
 
