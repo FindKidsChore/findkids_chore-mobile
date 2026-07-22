@@ -11,7 +11,7 @@ export default function ParentTabLayout() {
     <Tabs
       screenOptions={{
         headerShown: false,
-        tabBarActiveTintColor: Colors.parent.secondary,
+        tabBarActiveTintColor: '#8CC63F',
         tabBarInactiveTintColor: Colors.parent.textMuted,
         tabBarStyle: {
           backgroundColor: Colors.parent.card,

@@ -1,13 +1,14 @@
 # FindKids Chore - Mobile Application
 
-Chào mừng bạn đến với Repository Mobile của dự án **FindKids Chore**. Ứng dụng này được phát triển hoàn toàn bằng **Expo (React Native)** và TypeScript, nhắm mục tiêu triển khai đa nền tảng (iOS & Android).
+Chào mừng bạn đến với Repository Frontend của dự án **FindKids Chore**. Ứng dụng chính được xây dựng bằng nền tảng **Expo (React Native)**.
 
 ## 🏗 Kiến trúc Hệ thống (Architecture)
 
 Dự án được thiết kế để kết nối trực tiếp với Backend REST API và đảm bảo trải nghiệm mượt mà, Native-like trên cả hai nền tảng.
 
+- Ứng dụng di động chính dành cho cả Phụ huynh (Parent) và Trẻ em (Kid).
 - Tích hợp điều hướng dựa trên tệp (File-based Routing) thông qua **Expo Router**.
-- Cấu trúc thư mục chia theo các nhóm tính năng rõ ràng (như `(auth)`, `(parent)`, `(kid)`).
+- Cấu trúc thư mục chia theo các nhóm tính năng (như `(auth)`, `(parent)`, `(kid)`).
 
 ## 🚀 Công nghệ & Tính năng nổi bật
 
@@ -20,25 +21,29 @@ Dự án được thiết kế để kết nối trực tiếp với Backend RES
   - **Stateless JWT**: Frontend không còn sử dụng Refresh Token.
   - Tự động bắt Header `x-token` trả về từ Backend để gia hạn phiên đăng nhập một cách âm thầm, giúp người dùng không bao giờ bị văng ra ngoài.
 - **UI & UX nâng cao**:
-  - Tùy chỉnh font chữ hiện đại (Fredoka và Inter).
+  - Tùy chỉnh font chữ hiện đại (Fredoka, Inter, và Roboto cho Native UI).
   - Thiết kế các Components dùng chung như `BouncingButton` (có hiệu ứng nhún với React Native Reanimated và phản hồi Haptic).
   - Sử dụng `KeyboardAwareScrollView` để tránh bàn phím che khuất Form nhập liệu.
-- **Vị trí & Bản đồ (Live Location)**:
-  - Tích hợp React Native Maps và Socket.io để cập nhật vị trí các thành viên trong gia đình theo thời gian thực.
+  - Nâng cấp Modal "Nhiệm vụ mới" với thiết kế Bottom Sheet chuyên nghiệp, tự động căn chỉnh và giới hạn thời gian (Time Snapping) thông minh, cùng tính năng xác thực công việc bằng AI.
 
 ## 📂 Cấu trúc thư mục
 
 ```text
 .
 ├── app/             # Các thư mục chứa màn hình (Expo Router)
+│   ├── (auth)/      # Xác thực
+│   ├── (kid)/       # Phân hệ giao diện cho bé
+│   └── (parent)/    # Phân hệ giao diện cho phụ huynh
 ├── src/
 │   ├── api/         # Chứa Axios instance và API hooks tự động sinh bởi Orval
-│   ├── components/  # Các UI Components dùng chung (BouncingButton, Numpad...)
-│   ├── hooks/       # Custom hooks (Socket, Location,...)
+│   ├── components/  # Các UI Components dùng chung (TaskCard, CreateTaskModal...)
+│   ├── constants/   # Hằng số, config màu sắc, font chữ
+│   ├── hooks/       # Custom hooks (e.g. useAuth)
+│   ├── providers/   # Context providers
 │   └── store/       # Quản lý Global State (Zustand)
-├── android/         # Mã nguồn Native Android (được sinh tự động)
-├── ios/             # Mã nguồn Native iOS (được sinh tự động)
-└── orval.config.js  # Cấu hình tự động sinh API Client
+├── app.json         # Cấu hình dự án Expo
+├── orval.config.js  # Cấu hình tự động sinh API Client
+└── package.json     # Cấu hình dependencies
 ```
 
 ## 🛠 Hướng dẫn chạy dự án (Development)
@@ -83,7 +88,7 @@ Dự án này có sử dụng một số thư viện chứa mã native (như `ex
 
 ### 4. Cập nhật lại API Client (Khi Backend thay đổi)
 
-Mỗi khi Backend cập nhật API, bạn chỉ cần chạy lệnh sau:
+Mỗi khi Backend thêm mới hoặc thay đổi cấu trúc API (Swagger), bạn chỉ cần chạy lệnh sau tại thư mục gốc:
 
 ```bash
 npm run generate:api

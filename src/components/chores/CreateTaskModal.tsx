@@ -1,7 +1,7 @@
 import React, { useState } from 'react';
-import { 
-  View, Text, StyleSheet, TouchableOpacity, Modal, 
-  TextInput, Switch, ScrollView 
+import {
+  View, Text, StyleSheet, TouchableOpacity, Modal,
+  TextInput, Switch, ScrollView, Image, Platform
 } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { Ionicons, Feather, MaterialIcons } from '@expo/vector-icons';
@@ -11,6 +11,19 @@ import { useChoreControllerCreateChore } from '../../api/chores-management/chore
 import { useFamilyControllerGetFamilyDetails } from '../../api/family-management/family-management';
 import * as Haptics from 'expo-haptics';
 import { APP_ROLES } from '../../store/useAuthStore';
+import { IconPickerModal } from './IconPickerModal';
+import { DropdownMenu } from '../ui/DropdownMenu';
+import { Calendar, LocaleConfig } from 'react-native-calendars';
+import DateTimePicker from '@react-native-community/datetimepicker';
+
+LocaleConfig.locales['vi'] = {
+  monthNames: ['Tháng 1 năm', 'Tháng 2 năm', 'Tháng 3 năm', 'Tháng 4 năm', 'Tháng 5 năm', 'Tháng 6 năm', 'Tháng 7 năm', 'Tháng 8 năm', 'Tháng 9 năm', 'Tháng 10 năm', 'Tháng 11 năm', 'Tháng 12 năm'],
+  monthNamesShort: ['Thg 1', 'Thg 2', 'Thg 3', 'Thg 4', 'Thg 5', 'Thg 6', 'Thg 7', 'Thg 8', 'Thg 9', 'Thg 10', 'Thg 11', 'Thg 12'],
+  dayNames: ['Chủ Nhật', 'Thứ 2', 'Thứ 3', 'Thứ 4', 'Thứ 5', 'Thứ 6', 'Thứ 7'],
+  dayNamesShort: ['CN', 'TH 2', 'TH 3', 'TH 4', 'TH 5', 'TH 6', 'TH 7'],
+  today: 'Hôm nay'
+};
+LocaleConfig.defaultLocale = 'vi';
 
 interface CreateTaskModalProps {
   visible: boolean;
@@ -24,6 +37,21 @@ export function CreateTaskModal({ visible, onClose, onSuccess }: CreateTaskModal
   const [points, setPoints] = useState(0);
   const [hasTime, setHasTime] = useState(false);
   const [requirePhoto, setRequirePhoto] = useState(true);
+  const [requireAI, setRequireAI] = useState(false);
+  const [isIconPickerVisible, setIsIconPickerVisible] = useState(false);
+  const [selectedIconUrl, setSelectedIconUrl] = useState<string | null>(null);
+
+  const [isCalendarVisible, setIsCalendarVisible] = useState(false);
+  const [startDate, setStartDate] = useState(new Date().toISOString().split('T')[0]);
+
+  const [isRepeatMenuVisible, setIsRepeatMenuVisible] = useState(false);
+  const [repeatType, setRepeatType] = useState('Mỗi ngày');
+
+  const [isTimeOfDayMenuVisible, setIsTimeOfDayMenuVisible] = useState(false);
+  const [timeOfDay, setTimeOfDay] = useState('Bất cứ lúc nào');
+
+  const [selectedTime, setSelectedTime] = useState(new Date());
+  const [showTimePicker, setShowTimePicker] = useState(false);
 
   const { data: family } = useFamilyControllerGetFamilyDetails();
   const createMutation = useChoreControllerCreateChore();
@@ -41,12 +69,31 @@ export function CreateTaskModal({ visible, onClose, onSuccess }: CreateTaskModal
   const handleIncrementPoints = () => setPoints(p => p + 1);
   const handleDecrementPoints = () => setPoints(p => (p > 0 ? p - 1 : 0));
 
+  const handleTimeOfDayChange = (selectedVal: string) => {
+    setTimeOfDay(selectedVal);
+    if (hasTime && selectedVal !== 'Bất cứ lúc nào') {
+      const currentHour = selectedTime.getHours();
+      const newTime = new Date(selectedTime);
+
+      if (selectedVal === 'Buổi sáng' && currentHour >= 12) {
+        newTime.setHours(8, 0, 0, 0);
+        setSelectedTime(newTime);
+      } else if (selectedVal === 'Buổi chiều' && (currentHour < 12 || currentHour >= 18)) {
+        newTime.setHours(14, 0, 0, 0);
+        setSelectedTime(newTime);
+      } else if (selectedVal === 'Buổi tối' && currentHour < 18) {
+        newTime.setHours(19, 0, 0, 0);
+        setSelectedTime(newTime);
+      }
+    }
+  };
+
   const handleCreate = () => {
     if (!taskName || !selectedKidId || points <= 0) {
       alert("Vui lòng nhập tên, chọn bé và thiết lập số sao > 0");
       return;
     }
-    
+
     createMutation.mutate({
       data: {
         title: taskName,
@@ -54,6 +101,7 @@ export function CreateTaskModal({ visible, onClose, onSuccess }: CreateTaskModal
         starsReward: points,
         dueDate: new Date().toISOString(),
         requireProof: requirePhoto,
+        aiReview: requireAI,
         description: notes,
       }
     }, {
@@ -63,6 +111,7 @@ export function CreateTaskModal({ visible, onClose, onSuccess }: CreateTaskModal
         setTaskName('');
         setNotes('');
         setPoints(0);
+        setSelectedIconUrl(null);
         if (onSuccess) onSuccess();
       },
       onError: (err) => {
@@ -96,12 +145,16 @@ export function CreateTaskModal({ visible, onClose, onSuccess }: CreateTaskModal
         <ScrollView style={styles.modalScroll} contentContainerStyle={styles.modalContent} showsVerticalScrollIndicator={false}>
           {/* Icon Selection */}
           <View style={styles.iconSelection}>
-            <View style={styles.iconCircle}>
-              <Ionicons name="shirt" size={40} color={Colors.parent.secondary} />
-              <TouchableOpacity style={styles.editIconBadge}>
+            <TouchableOpacity style={styles.iconCircle} onPress={() => setIsIconPickerVisible(true)}>
+              {selectedIconUrl ? (
+                <Image source={{ uri: selectedIconUrl }} style={{ width: 56, height: 56, resizeMode: 'contain' }} />
+              ) : (
+                <Ionicons name="shirt" size={40} color={Colors.parent.secondary} />
+              )}
+              <View style={styles.editIconBadge}>
                 <MaterialIcons name="edit" size={14} color="#FFF" />
-              </TouchableOpacity>
-            </View>
+              </View>
+            </TouchableOpacity>
           </View>
 
           {/* Input Group 1 */}
@@ -113,8 +166,8 @@ export function CreateTaskModal({ visible, onClose, onSuccess }: CreateTaskModal
                   <Text style={styles.rowLabel}>Giao cho</Text>
                   <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{ gap: 8, alignItems: 'center' }}>
                     {kids.map(kid => (
-                      <TouchableOpacity 
-                        key={kid.id} 
+                      <TouchableOpacity
+                        key={kid.id}
                         onPress={() => setSelectedKidId(kid.id)}
                         style={[styles.grayPill, selectedKidId === kid.id && { backgroundColor: Colors.parent.primary }]}
                       >
@@ -126,18 +179,18 @@ export function CreateTaskModal({ visible, onClose, onSuccess }: CreateTaskModal
                 <View style={styles.divider} />
               </>
             )}
-            
+
             <View style={styles.inputRow}>
               <TextInput
-                style={styles.textInput}
+                style={[styles.textInput, { fontFamily: 'Roboto_500Medium' }]}
                 placeholder="Tên nhiệm vụ"
                 placeholderTextColor={Colors.parent.textMuted}
                 value={taskName}
                 onChangeText={setTaskName}
               />
               <TouchableOpacity style={styles.templateBtn}>
-                <Ionicons name="search" size={16} color="#F59E0B" />
-                <Text style={styles.templateText}>Mẫu</Text>
+                <Ionicons name="search" size={12} color="#F59E0B" />
+                <Text style={styles.templateText}>Sử dụng mẫu có sẵn</Text>
               </TouchableOpacity>
             </View>
             <View style={styles.divider} />
@@ -158,7 +211,7 @@ export function CreateTaskModal({ visible, onClose, onSuccess }: CreateTaskModal
             <TouchableOpacity style={styles.pointBtn} onPress={handleDecrementPoints}>
               <Feather name="minus" size={24} color={Colors.parent.textMuted} />
             </TouchableOpacity>
-            
+
             <View style={styles.pointValueBox}>
               <Text style={styles.pointValue}>{points}</Text>
               <Ionicons name="star" size={20} color={Colors.parent.warning} />
@@ -173,40 +226,117 @@ export function CreateTaskModal({ visible, onClose, onSuccess }: CreateTaskModal
           <View style={styles.inputGroup}>
             <View style={styles.inputRow}>
               <Text style={styles.rowLabel}>Ngày bắt đầu</Text>
-              <View style={styles.grayPill}>
-                <Text style={styles.grayPillText}>Hôm nay</Text>
-              </View>
+              <TouchableOpacity style={styles.grayPill} onPress={() => setIsCalendarVisible(true)}>
+                <Text style={styles.grayPillText}>
+                  {startDate === new Date().toISOString().split('T')[0] ? 'Hôm nay' : startDate.split('-').reverse().join('/')}
+                </Text>
+              </TouchableOpacity>
             </View>
             <View style={styles.divider} />
-            <View style={styles.inputRow}>
+            <TouchableOpacity style={styles.inputRow} onPress={() => setIsRepeatMenuVisible(true)}>
               <Text style={styles.rowLabel}>Lặp lại</Text>
               <View style={styles.valueWithIcon}>
-                <Text style={styles.valueText}>Mỗi ngày</Text>
+                <Text style={styles.valueText}>{repeatType}</Text>
                 <Ionicons name="chevron-expand" size={16} color={Colors.parent.textMuted} />
               </View>
-            </View>
+            </TouchableOpacity>
           </View>
 
           {/* Time Settings */}
           <View style={styles.inputGroup}>
-            <View style={styles.inputRow}>
+            <TouchableOpacity style={styles.inputRow} onPress={() => setIsTimeOfDayMenuVisible(true)}>
               <Text style={styles.rowLabel}>Thời gian trong ngày</Text>
               <View style={styles.valueWithIcon}>
-                <Text style={styles.valueText}>Bất cứ lúc nào</Text>
+                <Text style={styles.valueText}>{timeOfDay}</Text>
                 <Ionicons name="chevron-expand" size={16} color={Colors.parent.textMuted} />
               </View>
-            </View>
+            </TouchableOpacity>
             <View style={styles.divider} />
             <View style={styles.inputRow}>
-              <Text style={styles.rowLabel}>Thời gian</Text>
+              <TouchableOpacity onPress={() => hasTime && setShowTimePicker(true)}>
+                <Text style={styles.rowLabel}>Thời gian</Text>
+                {hasTime && (
+                  <Text style={{ color: Colors.parent.warning, fontSize: 13, marginTop: 4, fontWeight: '500' }}>
+                    {selectedTime.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit', hour12: false })}
+                  </Text>
+                )}
+              </TouchableOpacity>
               <Switch
                 value={hasTime}
-                onValueChange={setHasTime}
+                onValueChange={(val) => {
+                  setHasTime(val);
+                  if (val) {
+                    if (Platform.OS === 'android') {
+                      setShowTimePicker(true);
+                    }
+                    if (timeOfDay !== 'Bất cứ lúc nào') {
+                      const currentHour = selectedTime.getHours();
+                      const newTime = new Date(selectedTime);
+                      if (timeOfDay === 'Buổi sáng' && currentHour >= 12) {
+                        newTime.setHours(8, 0, 0, 0);
+                        setSelectedTime(newTime);
+                      } else if (timeOfDay === 'Buổi chiều' && (currentHour < 12 || currentHour >= 18)) {
+                        newTime.setHours(14, 0, 0, 0);
+                        setSelectedTime(newTime);
+                      } else if (timeOfDay === 'Buổi tối' && currentHour < 18) {
+                        newTime.setHours(19, 0, 0, 0);
+                        setSelectedTime(newTime);
+                      }
+                    }
+                  }
+                }}
                 trackColor={{ false: '#E2E8F0', true: Colors.parent.success }}
                 thumbColor="#FFF"
                 ios_backgroundColor="#E2E8F0"
               />
             </View>
+            {(Platform.OS === 'ios' ? hasTime : showTimePicker) && (
+              <View style={{ alignItems: 'center', marginVertical: 8 }}>
+                <DateTimePicker
+                  value={selectedTime}
+                  mode="time"
+                  display={Platform.OS === 'ios' ? 'spinner' : 'default'}
+                  is24Hour={true}
+                  onChange={(event, date) => {
+                    if (Platform.OS === 'android') {
+                      setShowTimePicker(false);
+                    }
+                    if (event.type === 'set' && date) {
+                      const hour = date.getHours();
+                      const adjustedDate = new Date(date);
+
+                      if (timeOfDay !== 'Bất cứ lúc nào') {
+                        if (timeOfDay === 'Buổi sáng' && hour >= 12) {
+                          adjustedDate.setHours(11, 59, 0, 0);
+                        } else if (timeOfDay === 'Buổi chiều') {
+                          if (hour < 12) {
+                            adjustedDate.setHours(12, 0, 0, 0);
+                          } else if (hour >= 18) {
+                            adjustedDate.setHours(17, 59, 0, 0);
+                          }
+                        } else if (timeOfDay === 'Buổi tối' && hour < 18) {
+                          adjustedDate.setHours(18, 0, 0, 0);
+                        }
+                      }
+
+                      setSelectedTime(adjustedDate);
+
+                      if (timeOfDay === 'Bất cứ lúc nào') {
+                        const finalHour = adjustedDate.getHours();
+                        if (finalHour < 12) {
+                          setTimeOfDay('Buổi sáng');
+                        } else if (finalHour >= 12 && finalHour < 18) {
+                          setTimeOfDay('Buổi chiều');
+                        } else {
+                          setTimeOfDay('Buổi tối');
+                        }
+                      }
+                    }
+                  }}
+                  textColor="#000"
+                />
+              </View>
+            )}
           </View>
           <Text style={styles.hintText}>Đặt thời gian để nhắc nhở bé khi đến hạn</Text>
 
@@ -216,17 +346,86 @@ export function CreateTaskModal({ visible, onClose, onSuccess }: CreateTaskModal
               <Text style={styles.rowLabel}>Ảnh xác minh</Text>
               <Switch
                 value={requirePhoto}
-                onValueChange={setRequirePhoto}
+                onValueChange={(val) => {
+                  setRequirePhoto(val);
+                  if (!val) setRequireAI(false);
+                }}
                 trackColor={{ false: '#E2E8F0', true: Colors.parent.success }}
                 thumbColor="#FFF"
                 ios_backgroundColor="#E2E8F0"
               />
             </View>
+            {requirePhoto && (
+              <>
+                <View style={styles.divider} />
+                <View style={styles.inputRow}>
+                  <Text style={styles.rowLabel}>Sử dụng AI kiểm tra</Text>
+                  <Switch
+                    value={requireAI}
+                    onValueChange={setRequireAI}
+                    trackColor={{ false: '#E2E8F0', true: Colors.parent.success }}
+                    thumbColor="#FFF"
+                    ios_backgroundColor="#E2E8F0"
+                  />
+                </View>
+              </>
+            )}
           </View>
 
           <View style={{ height: 40 }} />
         </ScrollView>
       </View>
+
+      <IconPickerModal
+        visible={isIconPickerVisible}
+        onClose={() => setIsIconPickerVisible(false)}
+        selectedIconUrl={selectedIconUrl}
+        onSelectIcon={(url) => {
+          setSelectedIconUrl(url);
+          setIsIconPickerVisible(false);
+        }}
+      />
+
+      {/* Interactions Modals */}
+      <Modal visible={isCalendarVisible} transparent={true} animationType="fade" onRequestClose={() => setIsCalendarVisible(false)}>
+        <TouchableOpacity style={styles.calendarOverlay} activeOpacity={1} onPress={() => setIsCalendarVisible(false)}>
+          <View style={styles.calendarPopup}>
+            <Calendar
+              current={startDate}
+              onDayPress={(day: any) => {
+                setStartDate(day.dateString);
+                setIsCalendarVisible(false);
+              }}
+              theme={{
+                selectedDayBackgroundColor: Colors.parent.warning,
+                todayTextColor: Colors.parent.warning,
+                arrowColor: Colors.parent.warning,
+                textMonthFontWeight: 'bold',
+                textSectionTitleColor: '#9CA3AF',
+              }}
+              markedDates={{
+                [startDate]: { selected: true, selectedColor: Colors.parent.warning, selectedTextColor: '#FFF' }
+              }}
+            />
+          </View>
+        </TouchableOpacity>
+      </Modal>
+
+      <DropdownMenu
+        visible={isRepeatMenuVisible}
+        onClose={() => setIsRepeatMenuVisible(false)}
+        options={['Mỗi ngày', 'Một lần', 'Ngày cụ thể']}
+        selectedValue={repeatType}
+        onSelect={setRepeatType}
+      />
+
+      <DropdownMenu
+        visible={isTimeOfDayMenuVisible}
+        onClose={() => setIsTimeOfDayMenuVisible(false)}
+        options={['Bất cứ lúc nào', 'Buổi sáng', 'Buổi chiều', 'Buổi tối']}
+        selectedValue={timeOfDay}
+        onSelect={handleTimeOfDayChange}
+      />
     </Modal>
   );
 }
@@ -251,11 +450,12 @@ const styles = StyleSheet.create({
   cancelText: {
     ...Typography.bodyLarge,
     color: '#F59E0B', // Orange
+    fontFamily: 'Roboto_400Regular',
   },
   addText: {
     ...Typography.bodyLarge,
     color: '#9CA3AF',
-    fontWeight: 'bold',
+    fontFamily: 'Roboto_700Bold',
     textAlign: 'right',
   },
   addTextActive: {
@@ -265,6 +465,7 @@ const styles = StyleSheet.create({
     ...Typography.h3,
     color: Colors.parent.text,
     fontSize: 18,
+    fontFamily: 'Roboto_700Bold',
   },
   modalScroll: {
     flex: 1,
@@ -273,7 +474,7 @@ const styles = StyleSheet.create({
     paddingHorizontal: 16,
     paddingBottom: 40,
   },
-  
+
   iconSelection: {
     alignItems: 'center',
     marginVertical: 24,
@@ -328,6 +529,7 @@ const styles = StyleSheet.create({
     ...Typography.bodyMedium,
     color: Colors.parent.text,
     height: '100%',
+    fontFamily: 'Roboto_400Regular',
   },
   templateBtn: {
     flexDirection: 'row',
@@ -337,7 +539,7 @@ const styles = StyleSheet.create({
   templateText: {
     ...Typography.bodySmall,
     color: '#F59E0B',
-    fontWeight: '500',
+    fontFamily: 'Roboto_500Medium',
   },
 
   sectionLabel: {
@@ -346,6 +548,7 @@ const styles = StyleSheet.create({
     marginBottom: 8,
     marginLeft: 8,
     textTransform: 'uppercase',
+    fontFamily: 'Roboto_400Regular',
   },
   pointsRow: {
     flexDirection: 'row',
@@ -375,11 +578,13 @@ const styles = StyleSheet.create({
   pointValue: {
     ...Typography.h2,
     color: Colors.parent.text,
+    fontFamily: 'Roboto_700Bold',
   },
 
   rowLabel: {
     ...Typography.bodyMedium,
     color: Colors.parent.text,
+    fontFamily: 'Roboto_400Regular',
   },
   grayPill: {
     backgroundColor: '#F3F4F6',
@@ -390,6 +595,7 @@ const styles = StyleSheet.create({
   grayPillText: {
     ...Typography.bodyMedium,
     color: Colors.parent.text,
+    fontFamily: 'Roboto_400Regular',
   },
   valueWithIcon: {
     flexDirection: 'row',
@@ -399,12 +605,31 @@ const styles = StyleSheet.create({
   valueText: {
     ...Typography.bodyMedium,
     color: '#9CA3AF',
+    fontFamily: 'Roboto_400Regular',
   },
   hintText: {
     ...Typography.bodySmall,
-    color: '#9CA3AF',
-    marginLeft: 8,
+    color: Colors.parent.textMuted,
+    marginHorizontal: 16,
     marginTop: -8,
-    marginBottom: 16,
-  }
+    marginBottom: 24,
+    fontFamily: 'Roboto_400Regular',
+  },
+  calendarOverlay: {
+    flex: 1,
+    backgroundColor: 'rgba(0,0,0,0.15)',
+    justifyContent: 'center',
+    alignItems: 'center',
+  },
+  calendarPopup: {
+    backgroundColor: '#FFF',
+    borderRadius: 16,
+    width: '90%',
+    padding: 12,
+    shadowColor: '#000',
+    shadowOffset: { width: 0, height: 4 },
+    shadowOpacity: 0.1,
+    shadowRadius: 12,
+    elevation: 5,
+  },
 });

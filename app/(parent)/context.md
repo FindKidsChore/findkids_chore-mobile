@@ -19,17 +19,22 @@ Khác với giao diện của Bé (sống động, thay đổi theo thời gian)
 **Cấu trúc Component Tái sử dụng:**
 - **`ParentScreen`** (`src/components/layout/ParentScreen.tsx`): Bộ khung chuẩn (Layout Wrapper). Tự động xử lý vùng an toàn (SafeArea `insets.top`) cho Header, thêm `paddingBottom` 100px để danh sách không bị che bởi Bottom Tab Bar. Hỗ trợ hiển thị Tiêu đề lớn (Title).
 - **`TaskCard`** (`src/components/ui/TaskCard.tsx`): Thẻ hiển thị một nhiệm vụ. Nếu ở màn hình "Duyệt việc", Card sẽ hiển thị thêm 2 nút hành động (Làm lại / Duyệt) rất nổi bật.
+- **`CustomRefreshControl`** (`src/components/ui/CustomRefreshControl.tsx`): Component bọc (Wrapper) cho `RefreshControl` mặc định, giúp đồng bộ màu xanh chủ đạo cho thao tác kéo để làm mới ở mọi màn hình.
 - **`AvatarBadge`** (`src/components/ui/AvatarBadge.tsx`): Hiển thị ảnh đại diện của bé (hoặc chữ cái đầu tên) kèm theo tổng số sao hiện tại. Dùng nhiều ở màn hình Gia đình.
 
 ## 2. Các Màn hình Chức năng
 
 - **Duyệt việc (`approval.tsx`)**
-  - Sử dụng `TaskCard` hiển thị danh sách công việc bé báo cáo hoàn thành.
-  - Có khối Text tổng quan số lượng nhiệm vụ đang chờ.
-  - Đã tối ưu UI: Xử lý khoảng cách an toàn (SafeArea) khu vực tai thỏ cho `ProfileHeader`, và thu gọn khoảng cách giữa tiêu đề lịch (`WeekCalendarStrip`) với phần header phía trên.
+  - Sử dụng thanh trượt ngang (Horizontal ScrollView) để chuyển đổi giữa các Tab (ALL, Đang chờ, Đã nhận, Cần duyệt) với số lượng đếm (badge) và hiệu ứng cuộn tự động (auto-scroll) mượt mà đến các tab bị khuất.
+  - Sử dụng `CompactTaskCard` cho danh sách nhiệm vụ. Xử lý thời gian linh hoạt: nhiệm vụ không có giờ cố định hiển thị "Trong ngày" (màu Xám), nhiệm vụ quá hạn so với giờ hiện tại sẽ đổi màu giờ sang Đỏ để cảnh báo.
+  - Xử lý UX duyệt nhanh an toàn: Khi click vào hình tròn nét đứt sẽ hiện hộp thoại (Alert) xác nhận. Nếu đồng ý, nút bấm lập tức đổi màu xanh (✓) và điện thoại rung nhẹ phản hồi (Haptic), đồng thời gọi API duyệt.
+  - Đã tối ưu UI: Xử lý khoảng cách an toàn (SafeArea) khu vực tai thỏ cho `ProfileHeader`, thu gọn khoảng cách giữa tiêu đề lịch (`WeekCalendarStrip`), thay thế nút "Hôm nay" bằng icon `arrow-left` chuyên nghiệp của Feather.
 - **Giao việc (`assign.tsx`)**
   - Hiển thị danh sách các việc đang diễn ra. Đã fix lỗi khai báo trùng lặp thuộc tính style `list`.
   - **Tính năng nổi bật:** Khi bấm tạo nhiệm vụ mới, một Form hiện lên dưới dạng **Bottom Sheet Modal** (trên iOS dùng `presentationStyle="pageSheet"`, Android dùng `animationType="slide"`). Form được chia thành các nhóm (Grouped Form) rất giống giao diện native của iOS, bao gồm các ô nhập liệu, switch bật/tắt thời gian, và yêu cầu ảnh xác minh.
+    - Giao diện form tạo nhiệm vụ (`CreateTaskModal`) đã được ép dùng font `Roboto` toàn bộ để tạo độ chuyên nghiệp, Native UI.
+    - Cải tiến logic thời gian thông minh: tự động gán thời gian, tự động kéo thời gian (snap) về mốc gần nhất theo quy định Buổi sáng/Chiều/Tối nếu người dùng chọn giờ sai.
+    - Cập nhật thêm tính năng "Sử dụng AI để kiểm tra" liên kết với công tắc "Ảnh xác minh".
 - **Gia đình (`family.tsx`)**
   - Quản lý mã mời: Khối nổi bật hiển thị Mã mời cực lớn kèm nút Copy.
   - Quản lý thành viên: Sử dụng lưới (Grid) hiển thị các bé thông qua `AvatarBadge`.

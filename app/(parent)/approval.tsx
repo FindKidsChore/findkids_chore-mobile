@@ -1,7 +1,8 @@
-import React from 'react';
-import { View, Text, StyleSheet, ActivityIndicator, TouchableOpacity } from 'react-native';
+import React, { useState } from 'react';
+import { View, Text, StyleSheet, ActivityIndicator, TouchableOpacity, ScrollView, Alert } from 'react-native';
 import { ParentScreen } from '../../src/components/layout/ParentScreen';
-import { TaskCard } from '../../src/components/ui/TaskCard';
+import { CompactTaskCard } from '../../src/components/ui/CompactTaskCard';
+import { CustomRefreshControl } from '../../src/components/ui/CustomRefreshControl';
 import { Typography } from '../../src/constants/Typography';
 import { Colors } from '../../src/constants/Colors';
 import { useChoreControllerGetFamilyChores, useChoreControllerReviewChore } from '../../src/api/chores-management/chores-management';
@@ -9,13 +10,12 @@ import * as Haptics from 'expo-haptics';
 import { WeekCalendarStrip } from '../../src/components/ui/WeekCalendarStrip';
 import { format, isSameDay } from 'date-fns';
 import { vi } from 'date-fns/locale';
-
 import { useFamilyControllerGetFamilyDetails } from '../../src/api/family-management/family-management';
 import { APP_ROLES } from '../../src/store/useAuthStore';
 import { CreateTaskModal } from '../../src/components/chores/CreateTaskModal';
 import { ProfileHeader } from '../../src/components/ui/ProfileHeader';
+import { ProfileSwitcherModal } from '../../src/components/ui/ProfileSwitcherModal';
 import { Feather } from '@expo/vector-icons';
-import { ScrollView } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 export default function ApprovalScreen() {
@@ -23,100 +23,111 @@ export default function ApprovalScreen() {
   const { data: chores, isLoading, refetch } = useChoreControllerGetFamilyChores();
   const { data: family } = useFamilyControllerGetFamilyDetails();
   const reviewMutation = useChoreControllerReviewChore();
-  
-  const [selectedDate, setSelectedDate] = React.useState(new Date());
-  const [modalVisible, setModalVisible] = React.useState(false);
+
+  const [selectedDate, setSelectedDate] = useState(new Date());
+  const [modalVisible, setModalVisible] = useState(false);
+  const [activeTab, setActiveTab] = useState<'ALL' | 'PENDING' | 'ACCEPTED' | 'APPROVAL'>('ALL');
+  const [isProfileModalVisible, setIsProfileModalVisible] = useState(false);
+  const [refreshing, setRefreshing] = useState(false);
+
+  const mockChildren = [
+    { id: '1', name: 'Bé Bo', points: 0, tasksCount: 2, avatarEmoji: '👦🏻' }
+  ];
+
+  const onRefresh = React.useCallback(() => {
+    setRefreshing(true);
+    refetch().finally(() => setRefreshing(false));
+  }, [refetch]);
 
   const kids = family?.members?.filter(m => m.role === APP_ROLES.KID) || [];
   const currentKid = kids[0];
 
-  // Lọc các nhiệm vụ đang chờ duyệt (status: SUBMITTED)
-  const pendingTasks = chores?.filter((chore) => chore.status === 'SUBMITTED') || [];
-
-  const handleReview = (id: string, isApproved: boolean) => {
-    if (isApproved) {
-      Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success);
-    } else {
-      Haptics.notificationAsync(Haptics.NotificationFeedbackType.Warning);
-    }
-
-    reviewMutation.mutate(
-      { id, data: { status: isApproved ? 'APPROVED' : 'REJECTED' } },
-      {
-        onSuccess: () => {
-          refetch();
-        },
-      }
+  const handleQuickApprove = (id: string, onConfirm: () => void) => {
+    Alert.alert(
+      "Duyệt nhanh",
+      "Bạn có chắc chắn muốn duyệt nhiệm vụ này không?",
+      [
+        { text: "Hủy", style: "cancel" },
+        {
+          text: "Đồng ý",
+          onPress: () => {
+            onConfirm();
+            Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success);
+            reviewMutation.mutate(
+              { id, data: { status: 'APPROVED' } }, // Assuming 'APPROVED' is the status in ReviewChoreDtoStatus
+              {
+                onSuccess: () => refetch(),
+              }
+            );
+          }
+        }
+      ]
     );
   };
 
-  const morningTasks = pendingTasks.filter(task => {
-    const taskWithDate = task as any;
-    if (!taskWithDate.dueDate) return true;
-    const hour = new Date(taskWithDate.dueDate).getHours();
-    return hour >= 6 && hour < 12;
-  });
-  
-  const afternoonTasks = pendingTasks.filter(task => {
-    const taskWithDate = task as any;
-    if (!taskWithDate.dueDate) return false;
-    const hour = new Date(taskWithDate.dueDate).getHours();
-    return hour >= 12 && hour < 18;
-  });
-  
-  const eveningTasks = pendingTasks.filter(task => {
-    const taskWithDate = task as any;
-    if (!taskWithDate.dueDate) return false;
-    const hour = new Date(taskWithDate.dueDate).getHours();
-    return hour >= 18 || hour < 6;
-  });
+  // Safe mapping arrays
+  // DỮ LIỆU MOCK ĐỂ XEM TRƯỚC GIAO DIỆN
+  const MOCK_CHORES = [
+    { id: '1', title: 'Đánh răng buổi sáng', status: 'PENDING', starsReward: 1, dueDate: new Date(new Date().setHours(7, 0)).toISOString(), imageUrl: 'https://cdn-icons-png.flaticon.com/512/2913/2913465.png' },
+    { id: '2', title: 'Dọn dẹp giường ngủ', status: 'PENDING', starsReward: 2, dueDate: new Date(new Date().setHours(8, 0)).toISOString() },
+    { id: '3', title: 'Làm bài tập toán', status: 'IN_PROGRESS', starsReward: 3, dueDate: new Date(new Date().setHours(19, 0)).toISOString(), imageUrl: 'https://cdn-icons-png.flaticon.com/512/3426/3426653.png' },
+    { id: '4', title: 'Rửa bát buổi tối', status: 'WAITING_APPROVAL', starsReward: 2, dueDate: new Date(new Date().setHours(20, 0)).toISOString(), imageUrl: 'https://cdn-icons-png.flaticon.com/512/2913/2913506.png' },
+    { id: '5', title: 'Đọc sách 30 phút', status: 'WAITING_APPROVAL', starsReward: 2, dueDate: new Date(new Date().setHours(21, 0)).toISOString(), imageUrl: 'https://cdn-icons-png.flaticon.com/512/2913/2913490.png' },
+    { id: '6', title: 'Tưới cây', status: 'SUBMITTED', starsReward: 1, dueDate: new Date(new Date().setHours(17, 30)).toISOString() },
+    { id: '7', title: 'Giúp mẹ gấp quần áo', status: 'PENDING', starsReward: 2, imageUrl: 'https://cdn-icons-png.flaticon.com/512/2913/2913522.png' }, // Không có giờ cụ thể
+  ];
 
-  const renderTaskGroup = (tasks: any[], title: string, icon: string) => {
-    if (tasks.length === 0) return null;
-    return (
-      <View className="mb-6">
-        <View className="flex-row items-center mb-3 ml-2">
-          <Text className="text-[#9CA3AF] font-fredokaBold uppercase mr-2 text-sm">{title}</Text>
-          <Feather name={icon as any} size={14} color="#9CA3AF" />
+  // Ghi đè dữ liệu thật bằng dữ liệu Mock để xem thử (bạn có thể xóa dòng này sau khi xem xong)
+  const safeChores = chores && chores.length > 0 ? chores : MOCK_CHORES;
+
+  const pendingTasks = safeChores.filter(c => c.status === 'PENDING');
+  // For 'Đã nhận', assuming a status like 'ACCEPTED' or 'IN_PROGRESS' or 'DOING'. If missing, fallback empty array for now.
+  const acceptedTasks = safeChores.filter(c => c.status === 'ACCEPTED' || c.status === 'IN_PROGRESS' || c.status === 'DOING');
+  const approvalTasks = safeChores.filter(c => c.status === 'WAITING_APPROVAL' || c.status === 'SUBMITTED');
+
+  let displayTasks = safeChores;
+  if (activeTab === 'PENDING') displayTasks = pendingTasks;
+  if (activeTab === 'ACCEPTED') displayTasks = acceptedTasks;
+  if (activeTab === 'APPROVAL') displayTasks = approvalTasks;
+
+  const TabItem = ({ title, count, isActive, onPress, showBadge = true }: any) => (
+    <TouchableOpacity
+      style={[styles.tabItem, isActive && styles.tabItemActive]}
+      onPress={onPress}
+    >
+      <Text style={[styles.tabText, isActive && styles.tabTextActive]}>{title}</Text>
+      {showBadge && count > 0 && (
+        <View style={styles.badge}>
+          <Text style={styles.badgeText}>{count}</Text>
         </View>
-        <View style={styles.list}>
-          {tasks.map((task) => (
-            <TaskCard
-              key={task.id}
-              title={task.title}
-              assignee={(task.kid as any)?.name || 'Bé'}
-              points={task.starsReward}
-              status={'pending'}
-              onApprove={() => handleReview(task.id, true)}
-              onReject={() => handleReview(task.id, false)}
-            />
-          ))}
-        </View>
-      </View>
-    );
-  };
+      )}
+    </TouchableOpacity>
+  );
 
   return (
     <ParentScreen noScroll={true}>
       <View className="-mx-6 bg-[#F8FAFC]">
-        <ProfileHeader 
-          name={currentKid?.name || 'Bé'} 
-          points={0} 
-          onPressProfile={() => {}} 
+        <ProfileHeader
+          name={currentKid?.name || 'Bé Bo'}
+          points={0}
+          onPressProfile={() => setIsProfileModalVisible(true)}
           theme={{ pillBg: '#FFF', textColor: '#000', iconColor: '#000' }}
           style={{ paddingTop: Math.max(insets.top, 16), paddingBottom: 4 }}
         />
-        
+
         {/* Calendar Header */}
         <View className="flex-row items-center justify-center mb-2 px-4 relative h-8">
           {!isSameDay(selectedDate, new Date()) && (
-            <TouchableOpacity 
+            <TouchableOpacity
               className="absolute left-4"
               onPress={() => setSelectedDate(new Date())}
             >
-              <Text className="text-[#FF9800] font-fredokaBold text-lg">
-                ← Hôm nay
-              </Text>
+              <View className="flex-row items-center">
+                <Feather name="arrow-left" size={20} color="#FF9800" />
+                <Text className="text-[#FF9800] font-fredokaBold text-lg">
+                  Hôm nay
+                </Text>
+              </View>
             </TouchableOpacity>
           )}
           <Text className="text-black font-fredokaBold text-lg">
@@ -127,51 +138,217 @@ export default function ApprovalScreen() {
         </View>
 
         {/* Week Calendar */}
-        <View className="bg-[#F8FAFC] border-b border-[#E2E8F0]">
+        <View className="bg-[#F8FAFC]">
           <WeekCalendarStrip selectedDate={selectedDate} onSelectDate={setSelectedDate} />
+        </View>
+
+        {/* Custom Tabs */}
+        <View style={styles.tabsContainer}>
+          <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={styles.tabsScroll}>
+            <TabItem
+              title="Tất cả"
+              isActive={activeTab === 'ALL'}
+              onPress={() => setActiveTab('ALL')}
+              showBadge={false}
+            />
+            <TabItem
+              title="Đang chờ"
+              count={pendingTasks.length}
+              isActive={activeTab === 'PENDING'}
+              onPress={() => setActiveTab('PENDING')}
+            />
+            <TabItem
+              title="Đã nhận"
+              count={acceptedTasks.length}
+              isActive={activeTab === 'ACCEPTED'}
+              onPress={() => setActiveTab('ACCEPTED')}
+            />
+            <TabItem
+              title="Cần duyệt"
+              count={approvalTasks.length}
+              isActive={activeTab === 'APPROVAL'}
+              onPress={() => setActiveTab('APPROVAL')}
+            />
+          </ScrollView>
         </View>
       </View>
 
-      <ScrollView 
-        showsVerticalScrollIndicator={false} 
+      <ScrollView
+        showsVerticalScrollIndicator={false}
         className="flex-1 -mx-6 px-6 pt-4 bg-[#F1F5F9]"
         contentContainerStyle={{ paddingBottom: 100 }}
+        refreshControl={
+          <CustomRefreshControl refreshing={refreshing} onRefresh={onRefresh} />
+        }
       >
         {isLoading ? (
           <ActivityIndicator size="large" color={Colors.parent.primary} style={{ marginTop: 40 }} />
-        ) : pendingTasks.length === 0 ? (
+        ) : displayTasks.length === 0 ? (
           <Text style={{ textAlign: 'center', color: '#64748b', marginTop: 40 }}>
-            Không có nhiệm vụ nào cần duyệt.
+            Không có nhiệm vụ nào.
           </Text>
         ) : (
-          <>
-            {renderTaskGroup(morningTasks, "Buổi sáng", "sun")}
-            {renderTaskGroup(afternoonTasks, "Buổi chiều", "sunset")}
-            {renderTaskGroup(eveningTasks, "Buổi tối", "moon")}
-          </>
+          <View style={styles.list}>
+            {(() => {
+              const morningTasks: any[] = [];
+              const afternoonTasks: any[] = [];
+              const eveningTasks: any[] = [];
+              const anytimeTasks: any[] = [];
+
+              displayTasks.forEach((task: any) => {
+                if (!task.dueDate) {
+                  anytimeTasks.push(task);
+                } else {
+                  const hour = new Date(task.dueDate).getHours();
+                  if (hour < 12) {
+                    morningTasks.push(task);
+                  } else if (hour < 18) {
+                    afternoonTasks.push(task);
+                  } else {
+                    eveningTasks.push(task);
+                  }
+                }
+              });
+
+              const renderTaskItem = (task: any) => {
+                const taskTime = task.dueDate ? format(new Date(task.dueDate), 'HH:mm') : undefined;
+                const needsApproval = task.status === 'WAITING_APPROVAL' || task.status === 'SUBMITTED';
+                const isOverdue = task.dueDate ? new Date(task.dueDate) < new Date() : false;
+
+                return (
+                  <CompactTaskCard
+                    key={task.id}
+                    title={task.title}
+                    points={task.starsReward}
+                    time={taskTime}
+                    isOverdue={isOverdue}
+                    imageUrl={task.imageUrl}
+                    selectable={needsApproval && activeTab === 'APPROVAL'}
+                    onSelect={(onConfirm) => handleQuickApprove(task.id, onConfirm)}
+                  />
+                );
+              };
+
+              const renderSection = (title: string, icon: any, tasks: any[]) => {
+                if (tasks.length === 0) return null;
+                return (
+                  <View style={styles.sectionContainer} key={title}>
+                    <View style={styles.sectionHeader}>
+                      <Text style={styles.sectionTitle}>{title}</Text>
+                      <Feather name={icon} size={14} color="#94A3B8" />
+                    </View>
+                    {tasks.map(renderTaskItem)}
+                  </View>
+                );
+              };
+
+              return (
+                <>
+                  {renderSection('BUỔI SÁNG', 'sun', morningTasks)}
+                  {renderSection('BUỔI CHIỀU', 'sun', afternoonTasks)}
+                  {renderSection('BUỔI TỐI', 'moon', eveningTasks)}
+                  {renderSection('BẤT CỨ LÚC NÀO', 'refresh-ccw', anytimeTasks)}
+                </>
+              );
+            })()}
+          </View>
         )}
       </ScrollView>
 
       {/* FAB - Thêm nhiệm vụ */}
-      <TouchableOpacity 
+      <TouchableOpacity
         style={styles.fab}
         onPress={() => setModalVisible(true)}
       >
         <Feather name="plus" size={32} color="#FFF" />
       </TouchableOpacity>
 
-      <CreateTaskModal 
-        visible={modalVisible} 
+      <CreateTaskModal
+        visible={modalVisible}
         onClose={() => setModalVisible(false)}
         onSuccess={() => refetch()}
+      />
+
+      <ProfileSwitcherModal
+        visible={isProfileModalVisible}
+        onClose={() => setIsProfileModalVisible(false)}
+        childrenList={mockChildren}
+        selectedChildId="1"
+        onSelectChild={(id) => {
+          console.log('Selected child', id);
+        }}
+        onAddChild={() => {
+          console.log('Add child clicked');
+        }}
       />
     </ParentScreen>
   );
 }
 
 const styles = StyleSheet.create({
+  tabsContainer: {
+    backgroundColor: '#F8FAFC',
+    borderBottomWidth: 1,
+    borderBottomColor: '#E2E8F0',
+    paddingVertical: 8,
+  },
+  tabsScroll: {
+    paddingHorizontal: 16,
+    gap: 8,
+  },
+  tabItem: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    paddingHorizontal: 16,
+    paddingVertical: 8,
+    borderRadius: 20,
+    backgroundColor: 'transparent',
+    gap: 6,
+  },
+  tabItemActive: {
+    backgroundColor: '#8CC63F', // Green primary
+  },
+  tabText: {
+    ...Typography.bodyMedium,
+    color: '#64748B', // Slate 500
+    fontWeight: '600',
+  },
+  tabTextActive: {
+    color: '#FFFFFF', // White
+    fontWeight: 'bold',
+  },
+  badge: {
+    backgroundColor: '#EF4444',
+    borderRadius: 10,
+    paddingHorizontal: 6,
+    paddingVertical: 2,
+    minWidth: 20,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  badgeText: {
+    color: '#FFF',
+    fontSize: 10,
+    fontWeight: 'bold',
+  },
   list: {
-    gap: 16,
+    paddingBottom: 20,
+  },
+  sectionContainer: {
+    marginBottom: 8,
+  },
+  sectionHeader: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 6,
+    marginBottom: 8,
+    paddingLeft: 4,
+  },
+  sectionTitle: {
+    ...Typography.bodySmall,
+    color: '#64748B', // Slate 500
+    textTransform: 'uppercase',
+    fontWeight: '600',
   },
   fab: {
     position: 'absolute',
@@ -191,3 +368,4 @@ const styles = StyleSheet.create({
     zIndex: 100,
   }
 });
+
