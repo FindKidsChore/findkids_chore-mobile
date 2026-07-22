@@ -1,21 +1,31 @@
 import React from 'react';
-import { View, Text, StyleSheet, TouchableOpacity, ScrollView, ActivityIndicator } from 'react-native';
+import { View, Text, StyleSheet, TouchableOpacity, ScrollView, ActivityIndicator, Modal, Image, Alert } from 'react-native';
 import { Typography } from '../../src/constants/Typography';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { LinearGradient } from 'expo-linear-gradient';
-import { AntDesign } from '@expo/vector-icons';
+import { AntDesign, Ionicons } from '@expo/vector-icons';
 import LottieView from 'lottie-react-native';
-import { useChoreControllerGetKidChores } from '../../src/api/chores-management/chores-management';
+import { useChoreControllerGetKidChores, useChoreControllerSubmitChore } from '../../src/api/chores-management/chores-management';
 import { useAuthStore } from '../../src/store/useAuthStore';
 import { TaskCard } from '../../src/components/ui/TaskCard';
+import * as ImagePicker from 'expo-image-picker';
+import { ChoreDto } from '../../src/api/endpoints.schemas';
+import { useQueryClient } from '@tanstack/react-query';
+import { getChoreControllerGetKidChoresQueryKey } from '../../src/api/chores-management/chores-management';
 
 export default function ChoresScreen() {
   const insets = useSafeAreaInsets();
   const { userId, name } = useAuthStore();
   const { data: chores, isLoading } = useChoreControllerGetKidChores(userId || '');
-  
+  const { mutateAsync: submitChore, isPending: isSubmitting } = useChoreControllerSubmitChore();
+  const queryClient = useQueryClient();
+
+  const [selectedChore, setSelectedChore] = React.useState<ChoreDto | null>(null);
+  const [proofImage, setProofImage] = React.useState<string | null>(null);
+  const [showSuccess, setShowSuccess] = React.useState(false);
+
   const hour = new Date().getHours();
-  
+
   let theme = {
     bgColors: ['#E0F2FE', '#F8FAFC'] as [string, string],
     mainBg: '#F8FAFC',
@@ -58,7 +68,7 @@ export default function ChoresScreen() {
         colors={theme.bgColors}
         style={[styles.background, { height: insets.top + 200 }]}
       />
-      
+
       {/* Header */}
       <View style={[styles.header, { paddingTop: Math.max(insets.top, 16) }]}>
         <TouchableOpacity style={[styles.profileBtn, { backgroundColor: theme.pillBg }]}>
@@ -94,6 +104,11 @@ export default function ChoresScreen() {
               assignee={name || 'Bé'}
               points={chore.starsReward}
               status={chore.status.toLowerCase() === 'completed' || chore.status.toLowerCase() === 'approved' ? 'approved' : 'pending'}
+              onPress={() => {
+                if (chore.status.toLowerCase() === 'pending') {
+                  setSelectedChore(chore);
+                }
+              }}
             />
           ))}
           <View style={{ height: 40 }} />
@@ -111,14 +126,105 @@ export default function ChoresScreen() {
           <Text style={[styles.emptyText, { color: theme.emptyTextColor }]}>Ngày không có nhiệm vụ</Text>
         </View>
       )}
+
+      {/* Modal for Submission */}
+      <Modal visible={!!selectedChore} transparent animationType="slide">
+        <View style={styles.modalOverlay}>
+          <View style={styles.modalContent}>
+            <Text style={styles.modalTitle}>Hoàn thành nhiệm vụ!</Text>
+            <Text style={styles.modalSubtitle}>{selectedChore?.title}</Text>
+
+            {proofImage ? (
+              <Image source={{ uri: proofImage }} style={styles.proofImage} />
+            ) : (
+              <View style={styles.imagePlaceholder}>
+                <Ionicons name="camera" size={40} color="#94A3B8" />
+                <Text style={styles.placeholderText}>Chụp ảnh thành quả của bé nhé!</Text>
+              </View>
+            )}
+
+            <View style={styles.modalButtons}>
+              <TouchableOpacity style={styles.cameraBtn} onPress={async () => {
+                const result = await ImagePicker.launchCameraAsync({
+                  mediaTypes: ['images'],
+                  allowsEditing: true,
+                  quality: 0.5,
+                  base64: true,
+                });
+                if (!result.canceled && result.assets[0].base64) {
+                  setProofImage(`data:image/jpeg;base64,${result.assets[0].base64}`);
+                }
+              }}>
+                <Ionicons name="camera" size={24} color="#FFF" />
+                <Text style={styles.cameraBtnText}>{proofImage ? "Chụp lại" : "Chụp ảnh"}</Text>
+              </TouchableOpacity>
+
+              {proofImage && (
+                <TouchableOpacity
+                  style={styles.submitBtn}
+                  disabled={isSubmitting}
+                  onPress={async () => {
+                    if (!selectedChore) return;
+                    try {
+                      await submitChore({
+                        id: selectedChore.id,
+                        data: { proofImageUrl: proofImage }
+                      });
+                      setSelectedChore(null);
+                      setProofImage(null);
+                      setShowSuccess(true);
+                      queryClient.invalidateQueries({ queryKey: getChoreControllerGetKidChoresQueryKey(userId || '') });
+                      setTimeout(() => setShowSuccess(false), 3000);
+                    } catch (error) {
+                      Alert.alert("Lỗi", "Không thể nộp bài, vui lòng thử lại!");
+                    }
+                  }}
+                >
+                  {isSubmitting ? (
+                    <ActivityIndicator color="#FFF" />
+                  ) : (
+                    <>
+                      <Ionicons name="send" size={20} color="#FFF" />
+                      <Text style={styles.submitBtnText}>Gửi kết quả</Text>
+                    </>
+                  )}
+                </TouchableOpacity>
+              )}
+            </View>
+
+            <TouchableOpacity
+              style={styles.cancelBtn}
+              onPress={() => {
+                setSelectedChore(null);
+                setProofImage(null);
+              }}
+            >
+              <Text style={styles.cancelBtnText}>Đóng</Text>
+            </TouchableOpacity>
+          </View>
+        </View>
+      </Modal>
+
+      {/* Success Animation Overlay */}
+      {showSuccess && (
+        <View style={styles.successOverlay}>
+          <LottieView
+            source={{ uri: 'https://assets5.lottiefiles.com/packages/lf20_touohxv0.json' }}
+            autoPlay
+            loop={false}
+            style={{ width: 300, height: 300 }}
+          />
+          <Text style={styles.successText}>Giỏi quá! Đã gửi cho ba mẹ.</Text>
+        </View>
+      )}
     </View>
   );
 }
 
 const styles = StyleSheet.create({
-  container: { 
-    flex: 1, 
-    backgroundColor: '#F8FAFC' 
+  container: {
+    flex: 1,
+    backgroundColor: '#F8FAFC'
   },
   background: {
     position: 'absolute',
@@ -192,13 +298,13 @@ const styles = StyleSheet.create({
   largeTitle: {
     ...Typography.h1,
     color: '#000',
-    fontSize: 34, 
+    fontSize: 34,
   },
   emptyState: {
     flex: 1,
     justifyContent: 'center',
     alignItems: 'center',
-    paddingBottom: 80, 
+    paddingBottom: 80,
   },
   moonGraphic: {
     width: 150,
@@ -223,4 +329,108 @@ const styles = StyleSheet.create({
     color: '#94A3B8',
     fontWeight: '500',
   },
+  modalOverlay: {
+    flex: 1,
+    backgroundColor: 'rgba(0,0,0,0.5)',
+    justifyContent: 'flex-end',
+  },
+  modalContent: {
+    backgroundColor: '#FFF',
+    borderTopLeftRadius: 32,
+    borderTopRightRadius: 32,
+    padding: 24,
+    paddingBottom: 40,
+    alignItems: 'center',
+  },
+  modalTitle: {
+    ...Typography.h2,
+    color: '#0F172A',
+    marginBottom: 4,
+  },
+  modalSubtitle: {
+    ...Typography.bodyMedium,
+    color: '#64748B',
+    marginBottom: 24,
+  },
+  imagePlaceholder: {
+    width: '100%',
+    height: 200,
+    backgroundColor: '#F1F5F9',
+    borderRadius: 16,
+    justifyContent: 'center',
+    alignItems: 'center',
+    marginBottom: 24,
+    borderWidth: 2,
+    borderColor: '#E2E8F0',
+    borderStyle: 'dashed',
+  },
+  placeholderText: {
+    ...Typography.bodyMedium,
+    color: '#94A3B8',
+    marginTop: 8,
+  },
+  proofImage: {
+    width: '100%',
+    height: 200,
+    borderRadius: 16,
+    marginBottom: 24,
+  },
+  modalButtons: {
+    flexDirection: 'row',
+    gap: 12,
+    width: '100%',
+    marginBottom: 16,
+  },
+  cameraBtn: {
+    flex: 1,
+    backgroundColor: '#3B82F6',
+    flexDirection: 'row',
+    justifyContent: 'center',
+    alignItems: 'center',
+    paddingVertical: 14,
+    borderRadius: 16,
+    gap: 8,
+  },
+  cameraBtnText: {
+    ...Typography.bodyLarge,
+    color: '#FFF',
+    fontWeight: 'bold',
+  },
+  submitBtn: {
+    flex: 1,
+    backgroundColor: '#10B981',
+    flexDirection: 'row',
+    justifyContent: 'center',
+    alignItems: 'center',
+    paddingVertical: 14,
+    borderRadius: 16,
+    gap: 8,
+  },
+  submitBtnText: {
+    ...Typography.bodyLarge,
+    color: '#FFF',
+    fontWeight: 'bold',
+  },
+  cancelBtn: {
+    paddingVertical: 12,
+    width: '100%',
+    alignItems: 'center',
+  },
+  cancelBtnText: {
+    ...Typography.bodyLarge,
+    color: '#64748B',
+    fontWeight: '600',
+  },
+  successOverlay: {
+    ...StyleSheet.absoluteFill,
+    backgroundColor: 'rgba(255,255,255,0.95)',
+    justifyContent: 'center',
+    alignItems: 'center',
+    zIndex: 100,
+  },
+  successText: {
+    ...Typography.h2,
+    color: '#10B981',
+    marginTop: -20,
+  }
 });
