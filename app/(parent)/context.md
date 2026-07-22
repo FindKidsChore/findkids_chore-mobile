@@ -26,8 +26,9 @@ Khác với giao diện của Bé (sống động, thay đổi theo thời gian)
 - **Duyệt việc (`approval.tsx`)**
   - Sử dụng `TaskCard` hiển thị danh sách công việc bé báo cáo hoàn thành.
   - Có khối Text tổng quan số lượng nhiệm vụ đang chờ.
+  - Đã tối ưu UI: Xử lý khoảng cách an toàn (SafeArea) khu vực tai thỏ cho `ProfileHeader`, và thu gọn khoảng cách giữa tiêu đề lịch (`WeekCalendarStrip`) với phần header phía trên.
 - **Giao việc (`assign.tsx`)**
-  - Hiển thị danh sách các việc đang diễn ra.
+  - Hiển thị danh sách các việc đang diễn ra. Đã fix lỗi khai báo trùng lặp thuộc tính style `list`.
   - **Tính năng nổi bật:** Khi bấm tạo nhiệm vụ mới, một Form hiện lên dưới dạng **Bottom Sheet Modal** (trên iOS dùng `presentationStyle="pageSheet"`, Android dùng `animationType="slide"`). Form được chia thành các nhóm (Grouped Form) rất giống giao diện native của iOS, bao gồm các ô nhập liệu, switch bật/tắt thời gian, và yêu cầu ảnh xác minh.
 - **Gia đình (`family.tsx`)**
   - Quản lý mã mời: Khối nổi bật hiển thị Mã mời cực lớn kèm nút Copy.

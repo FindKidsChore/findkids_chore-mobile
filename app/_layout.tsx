@@ -3,6 +3,12 @@ import { Stack, useRouter, useSegments } from 'expo-router';
 import { AppProvider } from '../src/providers/AppProvider';
 import { APP_ROLES, useAuthStore } from '../src/store/useAuthStore';
 import { StatusBar } from 'expo-status-bar';
+import { LogBox } from 'react-native';
+import '../global.css';
+
+LogBox.ignoreLogs([
+  "SafeAreaView has been deprecated",
+]);
 
 import { useAuthControllerGetMe } from '../src/api/authentication/authentication';
 

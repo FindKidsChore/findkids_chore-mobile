@@ -1,0 +1,41 @@
+# FindKids Chore - Mobile App Context
+
+Đây là file ngữ cảnh (context) dành cho dự án Mobile App của hệ sinh thái FindKids Chore.
+
+## 1. Tổng quan Dự án (Project Overview)
+- Ứng dụng quản lý việc nhà và trả thưởng thông minh dành cho gia đình.
+- Hỗ trợ 2 luồng người dùng chính: Phụ huynh (Parent) và Trẻ em (Kid).
+
+## 2. Công nghệ cốt lõi (Tech Stack)
+- **Framework**: Expo / React Native
+- **Ngôn ngữ**: TypeScript
+- **Điều hướng (Routing)**: Expo Router (File-based Routing, thư mục `app/`)
+- **Quản lý trạng thái (State Management)**: Zustand (cho Client State như `useAuthStore`)
+- **Tương tác API & Caching**: TanStack React Query + Orval (tự động tạo hooks từ OpenAPI)
+- **UI / Styling**: NativeWind (Tailwind CSS cho React Native) + StyleSheet truyền thống
+- **Icon / Font**: `@expo/vector-icons`, tuỳ chỉnh phông chữ Fredoka / Typography.
+
+## 3. Cấu trúc thư mục (Directory Structure)
+- `app/`: Định nghĩa các màn hình (screens) và luồng điều hướng (routing).
+  - `(auth)/`: Luồng đăng nhập, đăng ký, tham gia gia đình.
+  - `(parent)/`: Giao diện dành cho Phụ huynh (Duyệt việc, Giao việc, Gia đình, Cài đặt).
+  - `(kid)/`: Giao diện dành cho Trẻ em (Xem việc, Nộp minh chứng).
+- `src/`: Mã nguồn tái sử dụng.
+  - `api/`: Hooks và types được gen ra bởi Orval từ Swagger/OpenAPI.
+  - `components/`: Các UI components tái sử dụng (ví dụ: `TaskCard`, `ProfileHeader`, `WeekCalendarStrip`, `ParentScreen`).
+  - `constants/`: Các hằng số về Màu sắc (Colors), Phông chữ (Typography).
+  - `hooks/`: Custom hooks (auth, v.v.).
+  - `store/`: Quản lý state toàn cục (Zustand).
+
+## 4. Tình trạng hiện tại & Các tính năng đã triển khai (Current State)
+- **Giao diện Phụ huynh**:
+  - `approval.tsx`: Màn hình duyệt việc (có hiển thị lịch tuần `WeekCalendarStrip`, danh sách nhiệm vụ đang chờ phân loại theo Buổi sáng/Chiều/Tối).
+  - `assign.tsx`: Màn hình giao việc.
+  - `family.tsx`: Hiển thị thông tin mã mời gia đình và các bé.
+  - Đã xử lý SafeArea (khu vực tai thỏ) cho Header để giao diện không bị lẹm vào status bar của thiết bị Android/iOS.
+- **Giao diện Trẻ em**:
+  - `chores.tsx`: Màn hình xem nhiệm vụ, giao diện thay đổi theo thời gian thực (Sáng/Chiều/Tối). Chức năng chụp ảnh nộp minh chứng (proof image) và tạo animation khi hoàn thành (LottieView).
+- **Thành phần UI**:
+  - Đã khắc phục các lỗi về style bị trùng lặp.
+  - Khắc phục lỗi TypeScript với API (bổ sung type xử lý `dueDate` cho `ChoreDto`).
+  - Căn chỉnh khoảng cách tối ưu giữa tiêu đề lịch và các phần tử UI khác.

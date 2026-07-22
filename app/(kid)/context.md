@@ -12,7 +12,7 @@ Tài liệu này ghi lại các quyết định thiết kế và tính năng c�
     - Tối/Đêm (18:00 - 05:59): Gradient đêm tĩnh mịch (Tím thẫm), Đồ hoạ: 🌙 😴. Màu chữ được "đảo pha" thành trắng để dễ đọc.
   - **Placeholder Đồ hoạ:** Sử dụng **Lottie Animations** (`lottie-react-native`) để mang lại trải nghiệm vector động bắt mắt thay cho trạng thái trống.
   - **Quản lý công việc (Submit Chore):** Khi chạm vào một nhiệm vụ đang `pending`, một Modal hiện lên cho phép bé chụp ảnh thành quả bằng `expo-image-picker` và nộp lên Backend. Nếu gửi thành công sẽ có hiệu ứng Lottie chúc mừng.
-  - **UI/UX Header:** Gồm Avatar Bé và Bộ đếm phần thưởng (⭐) bo tròn, kết hợp shadow nổi nhẹ tạo chiều sâu theo Material/HIG.
+  - **UI/UX Header:** Gồm Avatar Bé và Bộ đếm phần thưởng (⭐) bo tròn, kết hợp shadow nổi nhẹ tạo chiều sâu theo Material/HIG. Đã tối ưu padding cho màn hình tai thỏ (SafeArea) và thu gọn khoảng cách với lịch tuần.
 - **Tối ưu Đa nền tảng (Cross-platform):**
   - **Thanh Điều Hướng (Tab Bar):** Được tích hợp `useSafeAreaInsets()` ở cả thư mục `(kid)` và `(parent)` để tính toán động `paddingBottom` và `height`. Đảm bảo thanh Tab không bị cấn vào Home Indicator trên iOS đời mới nhưng vẫn gọn gàng trên Android.
   - **Trải nghiệm cho Bé:** Font chữ của các Tab (`tabBarLabelStyle`) được phóng to lên size `14`, in đậm (`Fredoka_600SemiBold`) để bé dễ đọc và thao tác hơn.

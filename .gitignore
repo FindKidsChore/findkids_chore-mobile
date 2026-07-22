@@ -42,3 +42,4 @@ coverage/
 .agents/**/.env
 .agents/cache/
 .agents/logs/
+contex.md

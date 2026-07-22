@@ -8,12 +8,12 @@ module.exports = {
       colors: {
         // Brand Colors for FindKids Chore (Sync with Web if applicable)
         primary: {
-          DEFAULT: '#FF5733',
-          light: '#FF7A59',
-          dark: '#E04E2D',
+          DEFAULT: '#8CC63F',
+          light: '#A3D95D',
+          dark: '#6FA32B',
         },
         secondary: {
-          DEFAULT: '#F9A826',
+          DEFAULT: '#FF9800',
           light: '#FBC02D',
           dark: '#F57F17',
         },
