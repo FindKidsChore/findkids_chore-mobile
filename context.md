@@ -41,6 +41,10 @@
   - `chores.tsx`: Màn hình xem nhiệm vụ, giao diện thay đổi theo thời gian thực (Sáng/Chiều/Tối). Chức năng chụp ảnh nộp minh chứng (proof image) và tạo animation khi hoàn thành (LottieView).
 - **Thành phần UI**:
   - `CompactTaskCard`: Thẻ UI nhiệm vụ dạng rút gọn sạch sẽ, hỗ trợ cảnh báo quá hạn.
+  - `CreateTaskModal`: Modal "Nhiệm vụ mới" được nâng cấp toàn diện:
+    - Đồng bộ thời gian thông minh: tự động gán giờ khi bật công tắc "Thời gian", tự động snap (kéo về) ranh giới thời gian hợp lệ nếu chọn sai giờ trong một buổi, ép hiển thị 24 giờ trên DateTimePicker native.
+    - Thêm tùy chọn "Sử dụng AI để kiểm tra" (gắn với cờ `aiReview` trên backend), chỉ hiển thị khi bật "Ảnh xác minh".
+    - Ứng dụng đồng nhất font chữ Roboto thay cho Fredoka ở toàn bộ modal.
   - Cập nhật thêm bộ font chữ Roboto và tinh chỉnh typography.
   - Đã khắc phục các lỗi về style bị trùng lặp.
   - Khắc phục lỗi TypeScript với API (bổ sung type xử lý `dueDate` cho `ChoreDto`).
