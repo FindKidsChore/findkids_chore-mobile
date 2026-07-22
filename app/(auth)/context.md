@@ -25,7 +25,7 @@ Dự án áp dụng cơ chế **Sliding Session** (Session trượt) Stateless b
 
 ## 3. Những lưu ý kỹ thuật (Gotchas)
 
-- **Lỗi UI/React Native (StyleSheet):** Bắt buộc phải sử dụng biến hằng số chuẩn `StyleSheet.absoluteFill` thay vì `StyleSheet.absoluteFillObject`. Tránh các lỗi liên quan đến undefined property trên một số phiên bản React Native/Expo (đặc biệt khi style cho các thẻ `<View>` phủ viền hoặc overlay).
+- **Hệ thống Design & Styling (NativeWind v4):** Toàn bộ dự án đã được chuyển sang sử dụng NativeWind v4 (Tailwind CSS). Không còn sử dụng `StyleSheet` truyền thống. Các thuộc tính giao diện, layout (như `absoluteFill`), và màu sắc phải được khai báo qua class của Tailwind (ví dụ `className="absolute inset-0 bg-primary"`). Điều này giúp UI đồng bộ với Web và dễ bảo trì hơn.
 - **Lỗi Type Mismatch từ API:** Khi làm việc với DTO sinh tự động, API trả về string `Role` có thể bị lỗi type. Phải sử dụng ép kiểu trực tiếp bằng `.toLowerCase() as Role` (như đã áp dụng tại `join.tsx`).
 - **Tối ưu Layout (AuthLayout):**
   - Mọi màn hình Auth đều phải được bọc trong `<AuthLayout>`. Tham số `extraScrollHeight` truyền vào layout để tinh chỉnh khoảng cách đẩy bàn phím riêng cho từng màn (ví dụ: login cần đẩy nhiều hơn do form dài).

@@ -26,8 +26,9 @@ Khác với giao diện của Bé (sống động, thay đổi theo thời gian)
 - **Duyệt việc (`approval.tsx`)**
   - Sử dụng `TaskCard` hiển thị danh sách công việc bé báo cáo hoàn thành.
   - Có khối Text tổng quan số lượng nhiệm vụ đang chờ.
+  - Đã tối ưu UI: Xử lý khoảng cách an toàn (SafeArea) khu vực tai thỏ cho `ProfileHeader`, và thu gọn khoảng cách giữa tiêu đề lịch (`WeekCalendarStrip`) với phần header phía trên.
 - **Giao việc (`assign.tsx`)**
-  - Hiển thị danh sách các việc đang diễn ra.
+  - Hiển thị danh sách các việc đang diễn ra. Đã fix lỗi khai báo trùng lặp thuộc tính style `list`.
   - **Tính năng nổi bật:** Khi bấm tạo nhiệm vụ mới, một Form hiện lên dưới dạng **Bottom Sheet Modal** (trên iOS dùng `presentationStyle="pageSheet"`, Android dùng `animationType="slide"`). Form được chia thành các nhóm (Grouped Form) rất giống giao diện native của iOS, bao gồm các ô nhập liệu, switch bật/tắt thời gian, và yêu cầu ảnh xác minh.
 - **Gia đình (`family.tsx`)**
   - Quản lý mã mời: Khối nổi bật hiển thị Mã mời cực lớn kèm nút Copy.
@@ -39,7 +40,7 @@ Khác với giao diện của Bé (sống động, thay đổi theo thời gian)
 
 ## 3. Những lưu ý kỹ thuật (Gotchas)
 
-- **Lỗi UI/React Native (StyleSheet):** Tương tự các phân hệ khác, khi dùng `StyleSheet` cho các overlay hoặc component toàn màn hình, **bắt buộc** dùng biến hằng số chuẩn `StyleSheet.absoluteFill` thay vì `absoluteFillObject` để tránh lỗi undefined property ở một số phiên bản React Native/Expo gây crash app.
+- **Hệ thống Design & Styling (NativeWind v4):** Toàn bộ dự án đã được chuyển sang sử dụng NativeWind v4 (Tailwind CSS). Không còn sử dụng `StyleSheet` truyền thống. Các thuộc tính giao diện, layout (như `absoluteFill`), và màu sắc phải được khai báo qua class của Tailwind (ví dụ `className="absolute inset-0 bg-primary"`). Điều này giúp UI đồng bộ với Web và dễ bảo trì hơn.
 - **Tích hợp API và TypeScript:** Khi làm việc với các DTO được sinh tự động bởi Orval (ví dụ `ChoreDtoKid`), một số object không xác định định dạng từ Swagger có thể bị gán kiểu `{ [key: string]: unknown }` hoặc `{}`. Cần lưu ý dùng type assertion (ví dụ `(task.kid as any)?.name`) hoặc khai báo lại kiểu dữ liệu chặt chẽ khi component yêu cầu truyền prop tĩnh như `string` (tránh lỗi TS `Type '{}' is not assignable to type 'string'`).
 - **Tối ưu UX Form Nhập Liệu:** Khi thêm form nhập liệu mới, nên tuân thủ cấu trúc Modal vuốt lên (`pageSheet`) như ở `assign.tsx` để tối ưu trải nghiệm sử dụng một tay trên thiết bị di động.
 - **Tính đồng nhất UI:** Luôn sử dụng bộ màu `Colors.parent.xxx` cho các màn hình phụ huynh để giữ vững thiết kế Design System.

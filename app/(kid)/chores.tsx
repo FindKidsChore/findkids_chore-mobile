@@ -12,6 +12,10 @@ import * as ImagePicker from 'expo-image-picker';
 import { ChoreDto } from '../../src/api/endpoints.schemas';
 import { useQueryClient } from '@tanstack/react-query';
 import { getChoreControllerGetKidChoresQueryKey } from '../../src/api/chores-management/chores-management';
+import { WeekCalendarStrip } from '../../src/components/ui/WeekCalendarStrip';
+import { ProfileHeader } from '../../src/components/ui/ProfileHeader';
+import { format } from 'date-fns';
+import { vi } from 'date-fns/locale';
 
 export default function ChoresScreen() {
   const insets = useSafeAreaInsets();
@@ -23,6 +27,7 @@ export default function ChoresScreen() {
   const [selectedChore, setSelectedChore] = React.useState<ChoreDto | null>(null);
   const [proofImage, setProofImage] = React.useState<string | null>(null);
   const [showSuccess, setShowSuccess] = React.useState(false);
+  const [selectedDate, setSelectedDate] = React.useState(new Date());
 
   const hour = new Date().getHours();
 
@@ -70,24 +75,24 @@ export default function ChoresScreen() {
       />
 
       {/* Header */}
-      <View style={[styles.header, { paddingTop: Math.max(insets.top, 16) }]}>
-        <TouchableOpacity style={[styles.profileBtn, { backgroundColor: theme.pillBg }]}>
-          <View style={styles.avatar}>
-            <Text style={styles.avatarEmoji}>👦🏻</Text>
-          </View>
-          <Text style={[styles.profileName, { color: theme.textColor }]}>{name || 'Bé'}</Text>
-          <AntDesign name="down" size={16} color={theme.iconColor} />
-        </TouchableOpacity>
+      <ProfileHeader 
+        name={name || 'Bé'} 
+        points={0} 
+        onPressProfile={() => {}} 
+        theme={theme} 
+        style={{ paddingTop: Math.max(insets.top, 16), paddingBottom: 4 }}
+      />
 
-        <View style={styles.coinPill}>
-          <Text style={styles.coinText}>0</Text>
-          <Text style={styles.coinEmoji}>⭐</Text>
-        </View>
+      {/* Calendar Header */}
+      <View className="px-6 z-10 flex-row justify-center mb-2">
+        <Text className="text-black font-fredokaBold text-lg">
+          {format(selectedDate, "'Hôm nay, thg' M d", { locale: vi })}
+        </Text>
       </View>
 
-      {/* Title */}
-      <View style={styles.titleContainer}>
-        <Text style={[styles.largeTitle, { color: theme.textColor }]}>Nhiệm Vụ Hôm Nay</Text>
+      {/* Week Calendar */}
+      <View className="z-10 bg-white/50 mb-2">
+        <WeekCalendarStrip selectedDate={selectedDate} onSelectDate={setSelectedDate} />
       </View>
 
       {/* Main Content */}

@@ -12,7 +12,7 @@ Tài liệu này ghi lại các quyết định thiết kế và tính năng c�
     - Tối/Đêm (18:00 - 05:59): Gradient đêm tĩnh mịch (Tím thẫm), Đồ hoạ: 🌙 😴. Màu chữ được "đảo pha" thành trắng để dễ đọc.
   - **Placeholder Đồ hoạ:** Sử dụng **Lottie Animations** (`lottie-react-native`) để mang lại trải nghiệm vector động bắt mắt thay cho trạng thái trống.
   - **Quản lý công việc (Submit Chore):** Khi chạm vào một nhiệm vụ đang `pending`, một Modal hiện lên cho phép bé chụp ảnh thành quả bằng `expo-image-picker` và nộp lên Backend. Nếu gửi thành công sẽ có hiệu ứng Lottie chúc mừng.
-  - **UI/UX Header:** Gồm Avatar Bé và Bộ đếm phần thưởng (⭐) bo tròn, kết hợp shadow nổi nhẹ tạo chiều sâu theo Material/HIG.
+  - **UI/UX Header:** Gồm Avatar Bé và Bộ đếm phần thưởng (⭐) bo tròn, kết hợp shadow nổi nhẹ tạo chiều sâu theo Material/HIG. Đã tối ưu padding cho màn hình tai thỏ (SafeArea) và thu gọn khoảng cách với lịch tuần.
 - **Tối ưu Đa nền tảng (Cross-platform):**
   - **Thanh Điều Hướng (Tab Bar):** Được tích hợp `useSafeAreaInsets()` ở cả thư mục `(kid)` và `(parent)` để tính toán động `paddingBottom` và `height`. Đảm bảo thanh Tab không bị cấn vào Home Indicator trên iOS đời mới nhưng vẫn gọn gàng trên Android.
   - **Trải nghiệm cho Bé:** Font chữ của các Tab (`tabBarLabelStyle`) được phóng to lên size `14`, in đậm (`Fredoka_600SemiBold`) để bé dễ đọc và thao tác hơn.
@@ -42,7 +42,7 @@ Tài liệu này ghi lại các quyết định thiết kế và tính năng c�
 
 ## 3. Những lưu ý kỹ thuật (Gotchas)
 
-- **Lỗi UI/React Native (StyleSheet):** Tương tự như màn hình Phụ huynh, khi dùng `StyleSheet` cho các overlay hoặc component toàn màn hình (như LoadingOverlay, EmptyState...), **bắt buộc** dùng biến hằng số chuẩn `StyleSheet.absoluteFill` thay vì `absoluteFillObject` để tránh lỗi Crash App/Undefined Property trên một số thiết bị Android.
+- **Hệ thống Design & Styling (NativeWind v4):** Toàn bộ dự án đã được chuyển sang sử dụng NativeWind v4 (Tailwind CSS). Không còn sử dụng `StyleSheet` truyền thống. Các thuộc tính giao diện, layout (như `absoluteFill`), và màu sắc phải được khai báo qua class của Tailwind (ví dụ `className="absolute inset-0 bg-primary"`). Điều này giúp UI đồng bộ với Web và dễ bảo trì hơn.
 - **Tích hợp API và TypeScript:** Phân hệ của Bé gọi rất nhiều API liên quan đến Nhiệm vụ và Cửa hàng. Các đối tượng trả về từ Orval (như `ChoreDtoKid`) có thể không xác định rõ kiểu (ví dụ `{ [key: string]: unknown }`). Phải hết sức cẩn thận ép kiểu (Type Assertion) khi render các prop tĩnh vào Component để tránh lỗi TypeScript `Type '{}' is not assignable to type...`.
 - **Lỗi Cấu trúc Dữ liệu API (Data Path):** Khi truy cập vào các response data từ custom hook của Orval (ví dụ: `familyData`), cần kiểm tra kỹ API scheme hoặc file interface để đảm bảo đường dẫn đúng. Điển hình là lỗi truy cập `familyData?.data.members` thay vì `familyData?.members` khi sử dụng `FamilyDetailsResponseDto`.
 
