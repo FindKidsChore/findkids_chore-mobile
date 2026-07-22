@@ -1,50 +1,44 @@
-# FindKids Chore - Frontend Repository
+# FindKids Chore - Mobile Application
 
-Chào mừng bạn đến với Repository Frontend của dự án **FindKids Chore**. Hệ thống được quản lý tập trung dưới dạng Monorepo bằng **Turborepo** và ứng dụng chính được xây dựng bằng **Expo (React Native)**.
+Chào mừng bạn đến với Repository Mobile của dự án **FindKids Chore**. Ứng dụng này được phát triển hoàn toàn bằng **Expo (React Native)** và TypeScript, nhắm mục tiêu triển khai đa nền tảng (iOS & Android).
 
 ## 🏗 Kiến trúc Hệ thống (Architecture)
 
-Dự án Frontend được thiết kế để kết nối trực tiếp với Backend REST API và đảm bảo trải nghiệm mượt mà, Native-like trên cả hai nền tảng iOS và Android.
+Dự án được thiết kế để kết nối trực tiếp với Backend REST API và đảm bảo trải nghiệm mượt mà, Native-like trên cả hai nền tảng.
 
-1. **`apps/mobile` (Expo React Native)**:
-   - Ứng dụng di động chính dành cho cả Phụ huynh (Parent) và Trẻ em (Kid).
-   - Tích hợp điều hướng dựa trên tệp (File-based Routing) thông qua **Expo Router**.
-   - Cấu trúc thư mục chia theo các nhóm tính năng (như `(auth)`, `(parent)`, `(kid)`).
-
-2. **`packages/ts-types`**:
-   - Chứa các kiểu dữ liệu và Zod Schemas dùng chung giữa cả Frontend và Backend để đảm bảo đồng nhất kiểu dữ liệu toàn hệ thống.
+- Tích hợp điều hướng dựa trên tệp (File-based Routing) thông qua **Expo Router**.
+- Cấu trúc thư mục chia theo các nhóm tính năng rõ ràng (như `(auth)`, `(parent)`, `(kid)`).
 
 ## 🚀 Công nghệ & Tính năng nổi bật
 
 - **Quản lý State (Zustand)**:
   - Khởi tạo các global stores nhẹ nhàng, linh hoạt như `useAuthStore` để lưu trữ token và trạng thái đăng nhập, có hỗ trợ đồng bộ xuống thiết bị qua AsyncStorage.
 - **Tương tác API (React Query & Orval)**:
-  - Sử dụng **Orval** để đọc file `swagger.json` từ Backend và tự động generate ra toàn bộ Custom Hooks của React Query (`useQuery`, `useMutation`) kèm theo Type tĩnh (TypeScript).
-  - Tích hợp **Axios Interceptors** để cấu hình Token mặc định và bắt các phản hồi lỗi từ server.
+  - Sử dụng **Orval** để đọc cấu trúc `swagger.json` từ Backend và tự động generate ra toàn bộ Custom Hooks của React Query (`useQuery`, `useMutation`) kèm theo Type tĩnh (TypeScript).
+  - Tích hợp **Axios Interceptors** để cấu hình Token mặc định và xử lý lỗi.
 - **Bảo mật & Phiên đăng nhập (Sliding Session)**:
   - **Stateless JWT**: Frontend không còn sử dụng Refresh Token.
-  - Tự động bắt Header `x-token` trả về từ Backend (thông qua Axios Interceptor) để gia hạn phiên đăng nhập một cách âm thầm, giúp người dùng không bao giờ bị văng ra ngoài.
+  - Tự động bắt Header `x-token` trả về từ Backend để gia hạn phiên đăng nhập một cách âm thầm, giúp người dùng không bao giờ bị văng ra ngoài.
 - **UI & UX nâng cao**:
   - Tùy chỉnh font chữ hiện đại (Fredoka và Inter).
   - Thiết kế các Components dùng chung như `BouncingButton` (có hiệu ứng nhún với React Native Reanimated và phản hồi Haptic).
   - Sử dụng `KeyboardAwareScrollView` để tránh bàn phím che khuất Form nhập liệu.
+- **Vị trí & Bản đồ (Live Location)**:
+  - Tích hợp React Native Maps và Socket.io để cập nhật vị trí các thành viên trong gia đình theo thời gian thực.
 
-## 📂 Cấu trúc thư mục (Monorepo)
+## 📂 Cấu trúc thư mục
 
 ```text
 .
-├── apps/
-│   └── mobile/              # Ứng dụng Expo React Native
-│       ├── app/             # Các thư mục chứa màn hình (Expo Router)
-│       ├── src/
-│       │   ├── api/         # Chứa Axios instance và API hooks tự động sinh bởi Orval
-│       │   ├── components/  # Các UI Components dùng chung (BouncingButton, Numpad...)
-│       │   └── store/       # Quản lý Global State (Zustand)
-│       └── orval.config.js  # Cấu hình tự động sinh API Client
-├── packages/
-│   └── ts-types/            # Nơi chia sẻ các Zod Schemas chung toàn dự án
-├── package.json             # Các cấu hình dependencies gốc
-└── turbo.json               # Cấu hình Turborepo
+├── app/             # Các thư mục chứa màn hình (Expo Router)
+├── src/
+│   ├── api/         # Chứa Axios instance và API hooks tự động sinh bởi Orval
+│   ├── components/  # Các UI Components dùng chung (BouncingButton, Numpad...)
+│   ├── hooks/       # Custom hooks (Socket, Location,...)
+│   └── store/       # Quản lý Global State (Zustand)
+├── android/         # Mã nguồn Native Android (được sinh tự động)
+├── ios/             # Mã nguồn Native iOS (được sinh tự động)
+└── orval.config.js  # Cấu hình tự động sinh API Client
 ```
 
 ## 🛠 Hướng dẫn chạy dự án (Development)
@@ -53,34 +47,46 @@ Dự án Frontend được thiết kế để kết nối trực tiếp với Ba
 
 - Node.js (>= 22)
 - npm (>= 10)
-- Expo CLI
-- Android Studio / Xcode (Nếu chạy máy ảo giả lập) hoặc ứng dụng Expo Go trên điện thoại thật.
+- Môi trường phát triển: Android Studio (để giả lập Android) / Xcode (để giả lập iOS).
 
 ### 1. Cài đặt các gói phụ thuộc
 
-Tại thư mục gốc của dự án, chạy lệnh:
+Tại thư mục gốc của dự án, mở Terminal / Command Prompt và chạy lệnh:
 
 ```bash
 npm install
 ```
 
-### 2. Khởi chạy Ứng dụng
+*(Lưu ý: Nếu dùng Windows PowerShell bị lỗi chặn script, hãy dùng **Command Prompt (cmd)** hoặc **Git Bash**).*
 
-Bạn có thể chạy toàn bộ Frontend qua Turborepo bằng lệnh:
+### 2. Cấu hình biến môi trường
 
-```bash
-npm run dev
+Đảm bảo bạn đã có file `.env` ở thư mục gốc. Nếu bạn chạy trên máy ảo Android (Emulator), biến API nên trỏ về IP nội bộ của máy ảo:
+```env
+EXPO_PUBLIC_API_URL=http://10.0.2.2:3000
 ```
 
-Sau khi chạy xong, Terminal sẽ hiện ra một mã **QR Code**. Bạn có thể dùng ứng dụng **Expo Go** (trên iOS/Android) để quét và trải nghiệm trực tiếp ứng dụng trên điện thoại thật, hoặc nhấn phím `i` để mở trên iOS Simulator, `a` để mở trên Android Emulator.
+### 3. Khởi chạy Ứng dụng (Custom Development Client)
 
-### 3. Cập nhật lại API Client (Khi Backend có thay đổi)
+Dự án này có sử dụng một số thư viện chứa mã native (như `expo-image-picker`, `react-native-maps`). Vì vậy thay vì dùng ứng dụng Expo Go thông thường, bạn cần build ứng dụng native trên máy trước:
 
-Mỗi khi Backend thêm mới hoặc thay đổi cấu trúc API (Swagger), bạn chỉ cần chạy lệnh sau tại thư mục `apps/mobile`:
+- **Chạy trên Android**:
+  ```bash
+  npx expo run:android
+  ```
+- **Chạy trên iOS**:
+  ```bash
+  npx expo run:ios
+  ```
+
+*(Lệnh này sẽ tiến hành biên dịch mã native và khởi chạy ứng dụng trực tiếp trên máy ảo của bạn, đồng thời bật luôn Metro Bundler).*
+
+### 4. Cập nhật lại API Client (Khi Backend thay đổi)
+
+Mỗi khi Backend cập nhật API, bạn chỉ cần chạy lệnh sau:
 
 ```bash
-cd apps/mobile
 npm run generate:api
 ```
 
-Lệnh này sẽ tự động tải file Swagger mới nhất và cập nhật lại toàn bộ React Query hooks của dự án.
+Lệnh này sẽ tự động tải file Swagger mới nhất từ server và cập nhật lại toàn bộ React Query hooks của dự án.
