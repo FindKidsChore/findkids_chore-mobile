@@ -25,9 +25,10 @@ Dự án Frontend được thiết kế để kết nối trực tiếp với Ba
   - **Stateless JWT**: Frontend không còn sử dụng Refresh Token.
   - Tự động bắt Header `x-token` trả về từ Backend (thông qua Axios Interceptor) để gia hạn phiên đăng nhập một cách âm thầm, giúp người dùng không bao giờ bị văng ra ngoài.
 - **UI & UX nâng cao**:
-  - Tùy chỉnh font chữ hiện đại (Fredoka và Inter).
+  - Tùy chỉnh font chữ hiện đại (Fredoka, Inter, và Roboto cho Native UI).
   - Thiết kế các Components dùng chung như `BouncingButton` (có hiệu ứng nhún với React Native Reanimated và phản hồi Haptic).
   - Sử dụng `KeyboardAwareScrollView` để tránh bàn phím che khuất Form nhập liệu.
+  - Nâng cấp Modal "Nhiệm vụ mới" với thiết kế Bottom Sheet chuyên nghiệp, tự động căn chỉnh và giới hạn thời gian (Time Snapping) thông minh, cùng tính năng xác thực công việc bằng AI.
 
 ## 📂 Cấu trúc thư mục (Monorepo)
 
