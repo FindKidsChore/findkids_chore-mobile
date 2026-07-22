@@ -10,6 +10,14 @@ LogBox.ignoreLogs([
   "SafeAreaView has been deprecated",
 ]);
 
+const originalWarn = console.warn;
+console.warn = (...args) => {
+  if (args[0] && typeof args[0] === 'string' && args[0].includes('SafeAreaView has been deprecated')) {
+    return;
+  }
+  originalWarn(...args);
+};
+
 import { useAuthControllerGetMe } from '../src/api/authentication/authentication';
 
 function RootLayoutNav() {

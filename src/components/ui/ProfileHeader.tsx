@@ -15,16 +15,16 @@ export interface ProfileHeaderProps {
   style?: any;
 }
 
-export function ProfileHeader({ 
-  name, 
-  points, 
+export function ProfileHeader({
+  name,
+  points,
   onPressProfile,
   theme = { pillBg: '#F1F5F9', textColor: '#000', iconColor: '#000' },
   style
 }: ProfileHeaderProps) {
   return (
     <View style={[styles.header, style]}>
-      <TouchableOpacity 
+      <TouchableOpacity
         style={[styles.profileBtn, { backgroundColor: theme.pillBg }]}
         onPress={onPressProfile}
         disabled={!onPressProfile}
@@ -33,7 +33,7 @@ export function ProfileHeader({
           <Text style={styles.avatarEmoji}>👦🏻</Text>
         </View>
         <Text style={[styles.profileName, { color: theme.textColor }]}>{name}</Text>
-        {onPressProfile && <AntDesign name="down" size={16} color={theme.iconColor} />}
+        {onPressProfile && <AntDesign name="down" size={14} color={theme.iconColor} />}
       </TouchableOpacity>
 
       <View style={styles.coinPill}>
@@ -59,6 +59,8 @@ const styles = StyleSheet.create({
     paddingRight: 16,
     borderRadius: 30,
     gap: 8,
+    borderWidth: 1,
+    borderColor: '#E2E8F0',
   },
   avatar: {
     width: 32,
@@ -73,7 +75,8 @@ const styles = StyleSheet.create({
   },
   profileName: {
     ...Typography.bodyMedium,
-    fontWeight: '600',
+    fontFamily: 'Roboto_700Bold',
+    fontWeight: 'bold',
   },
   coinPill: {
     flexDirection: 'row',

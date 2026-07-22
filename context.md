@@ -29,13 +29,19 @@
 
 ## 4. Tình trạng hiện tại & Các tính năng đã triển khai (Current State)
 - **Giao diện Phụ huynh**:
-  - `approval.tsx`: Màn hình duyệt việc (có hiển thị lịch tuần `WeekCalendarStrip`, danh sách nhiệm vụ đang chờ phân loại theo Buổi sáng/Chiều/Tối).
+  - `approval.tsx`: Màn hình duyệt việc đã được thiết kế lại UI hoàn chỉnh. Bao gồm:
+    - Thanh điều hướng Tab ngang (Tất cả, Đang chờ, Đã nhận, Cần duyệt) hiển thị theo trạng thái.
+    - Danh sách nhiệm vụ tự động nhóm theo thời gian (Buổi Sáng, Buổi Chiều, Buổi Tối, Bất cứ lúc nào) với icon tương ứng.
+    - Tính năng "Duyệt nhanh" khi bấm vào nút viền đứt nét ở bên trái nhiệm vụ.
+  - Tích hợp Modal chuyển đổi hồ sơ bé (`ProfileSwitcherModal`) từ dạng Bottom Sheet mượt mà khi nhấn vào Profile Góc trái.
   - `assign.tsx`: Màn hình giao việc.
   - `family.tsx`: Hiển thị thông tin mã mời gia đình và các bé.
   - Đã xử lý SafeArea (khu vực tai thỏ) cho Header để giao diện không bị lẹm vào status bar của thiết bị Android/iOS.
 - **Giao diện Trẻ em**:
   - `chores.tsx`: Màn hình xem nhiệm vụ, giao diện thay đổi theo thời gian thực (Sáng/Chiều/Tối). Chức năng chụp ảnh nộp minh chứng (proof image) và tạo animation khi hoàn thành (LottieView).
 - **Thành phần UI**:
+  - `CompactTaskCard`: Thẻ UI nhiệm vụ dạng rút gọn sạch sẽ, hỗ trợ cảnh báo quá hạn.
+  - Cập nhật thêm bộ font chữ Roboto và tinh chỉnh typography.
   - Đã khắc phục các lỗi về style bị trùng lặp.
   - Khắc phục lỗi TypeScript với API (bổ sung type xử lý `dueDate` cho `ChoreDto`).
   - Căn chỉnh khoảng cách tối ưu giữa tiêu đề lịch và các phần tử UI khác.

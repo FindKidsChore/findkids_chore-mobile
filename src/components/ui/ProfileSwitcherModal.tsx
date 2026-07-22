@@ -1,0 +1,214 @@
+import React from 'react';
+import { View, Text, TouchableOpacity, StyleSheet, Modal, TouchableWithoutFeedback, Dimensions } from 'react-native';
+import { Feather, AntDesign } from '@expo/vector-icons';
+import { Typography } from '../../constants/Typography';
+import { Colors } from '../../constants/Colors';
+
+const { width, height } = Dimensions.get('window');
+
+interface ChildProfile {
+  id: string;
+  name: string;
+  avatarEmoji?: string;
+  points: number;
+  tasksCount: number;
+}
+
+export interface ProfileSwitcherModalProps {
+  visible: boolean;
+  onClose: () => void;
+  childrenList: ChildProfile[];
+  selectedChildId?: string;
+  onSelectChild: (id: string) => void;
+  onAddChild: () => void;
+}
+
+export function ProfileSwitcherModal({
+  visible,
+  onClose,
+  childrenList,
+  selectedChildId,
+  onSelectChild,
+  onAddChild
+}: ProfileSwitcherModalProps) {
+  return (
+    <Modal
+      visible={visible}
+      transparent={true}
+      animationType="slide"
+      onRequestClose={onClose}
+    >
+      <TouchableOpacity 
+        style={styles.overlay} 
+        activeOpacity={1} 
+        onPress={onClose}
+      >
+        <TouchableWithoutFeedback>
+          <View style={styles.modalContainer}>
+            <View style={styles.header}>
+              <Text style={styles.headerTitle}>Hồ sơ của các bé</Text>
+              <TouchableOpacity style={styles.closeButton} onPress={onClose}>
+                <Feather name="x" size={20} color="#64748B" />
+              </TouchableOpacity>
+            </View>
+
+            <View style={styles.listContainer}>
+              {childrenList.map((child) => {
+                const isSelected = child.id === selectedChildId;
+                return (
+                  <TouchableOpacity
+                    key={child.id}
+                    style={[
+                      styles.childCard,
+                      isSelected && styles.childCardSelected
+                    ]}
+                    onPress={() => {
+                      onSelectChild(child.id);
+                      onClose();
+                    }}
+                  >
+                    <View style={styles.childInfo}>
+                      <View style={styles.avatar}>
+                        <Text style={styles.avatarEmoji}>{child.avatarEmoji || '👦🏻'}</Text>
+                      </View>
+                      <View>
+                        <Text style={styles.childName}>{child.name}</Text>
+                        <Text style={styles.childSubtitle}>
+                          {child.tasksCount} Nhiệm vụ Hạn Hôm Nay
+                        </Text>
+                      </View>
+                    </View>
+                    
+                    <View style={styles.childRight}>
+                      <Text style={styles.pointsText}>{child.points} ⭐</Text>
+                      <Feather name="chevron-right" size={20} color="#CBD5E1" style={{ marginLeft: 4 }} />
+                    </View>
+                  </TouchableOpacity>
+                );
+              })}
+            </View>
+
+            <TouchableOpacity style={styles.addButton} onPress={onAddChild}>
+              <View style={styles.addIconContainer}>
+                <Feather name="plus" size={20} color="#F59E0B" />
+              </View>
+              <Text style={styles.addText}>Thêm Hồ Sơ Của Bé 💎</Text>
+            </TouchableOpacity>
+          </View>
+        </TouchableWithoutFeedback>
+      </TouchableOpacity>
+    </Modal>
+  );
+}
+
+const styles = StyleSheet.create({
+  overlay: {
+    flex: 1,
+    backgroundColor: 'rgba(0, 0, 0, 0.4)',
+    justifyContent: 'flex-end',
+  },
+  modalContainer: {
+    backgroundColor: '#F8FAFC',
+    borderTopLeftRadius: 24,
+    borderTopRightRadius: 24,
+    padding: 24,
+    paddingBottom: 40,
+    width: '100%',
+  },
+  header: {
+    flexDirection: 'row',
+    justifyContent: 'center',
+    alignItems: 'center',
+    position: 'relative',
+    marginBottom: 24,
+  },
+  headerTitle: {
+    ...Typography.bodyLarge,
+    fontWeight: 'bold',
+    color: '#0F172A',
+  },
+  closeButton: {
+    position: 'absolute',
+    right: 0,
+    width: 32,
+    height: 32,
+    borderRadius: 16,
+    backgroundColor: '#E2E8F0',
+    justifyContent: 'center',
+    alignItems: 'center',
+  },
+  listContainer: {
+    gap: 12,
+    marginBottom: 16,
+  },
+  childCard: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+    backgroundColor: '#FFF',
+    padding: 16,
+    borderRadius: 16,
+    borderWidth: 1,
+    borderColor: '#E2E8F0',
+  },
+  childCardSelected: {
+    borderColor: '#F59E0B',
+    backgroundColor: '#FFFBEB',
+  },
+  childInfo: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 12,
+  },
+  avatar: {
+    width: 48,
+    height: 48,
+    borderRadius: 24,
+    backgroundColor: '#F1F5F9',
+    justifyContent: 'center',
+    alignItems: 'center',
+  },
+  avatarEmoji: {
+    fontSize: 24,
+  },
+  childName: {
+    ...Typography.bodyLarge,
+    fontWeight: 'bold',
+    color: '#0F172A',
+    marginBottom: 4,
+  },
+  childSubtitle: {
+    ...Typography.bodySmall,
+    color: '#64748B',
+  },
+  childRight: {
+    flexDirection: 'row',
+    alignItems: 'center',
+  },
+  pointsText: {
+    ...Typography.bodyLarge,
+    fontWeight: 'bold',
+    color: '#F59E0B',
+  },
+  addButton: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    backgroundColor: '#FFF',
+    padding: 16,
+    borderRadius: 16,
+    gap: 16,
+  },
+  addIconContainer: {
+    width: 48,
+    height: 48,
+    borderRadius: 24,
+    backgroundColor: '#FFFBEB',
+    justifyContent: 'center',
+    alignItems: 'center',
+  },
+  addText: {
+    ...Typography.bodyLarge,
+    fontWeight: 'bold',
+    color: '#F59E0B',
+  },
+});

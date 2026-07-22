@@ -14,6 +14,7 @@ import { useFamilyControllerGetFamilyDetails } from '../../src/api/family-manage
 import { APP_ROLES } from '../../src/store/useAuthStore';
 import { CreateTaskModal } from '../../src/components/chores/CreateTaskModal';
 import { ProfileHeader } from '../../src/components/ui/ProfileHeader';
+import { ProfileSwitcherModal } from '../../src/components/ui/ProfileSwitcherModal';
 import { Feather } from '@expo/vector-icons';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
@@ -26,7 +27,12 @@ export default function ApprovalScreen() {
   const [selectedDate, setSelectedDate] = useState(new Date());
   const [modalVisible, setModalVisible] = useState(false);
   const [activeTab, setActiveTab] = useState<'ALL' | 'PENDING' | 'ACCEPTED' | 'APPROVAL'>('ALL');
+  const [isProfileModalVisible, setIsProfileModalVisible] = useState(false);
   const [refreshing, setRefreshing] = useState(false);
+
+  const mockChildren = [
+    { id: '1', name: 'Bé Bo', points: 0, tasksCount: 2, avatarEmoji: '👦🏻' }
+  ];
 
   const onRefresh = React.useCallback(() => {
     setRefreshing(true);
@@ -102,9 +108,9 @@ export default function ApprovalScreen() {
     <ParentScreen noScroll={true}>
       <View className="-mx-6 bg-[#F8FAFC]">
         <ProfileHeader
-          name={currentKid?.name || 'Bé'}
+          name={currentKid?.name || 'Bé Bo'}
           points={0}
-          onPressProfile={() => { }}
+          onPressProfile={() => setIsProfileModalVisible(true)}
           theme={{ pillBg: '#FFF', textColor: '#000', iconColor: '#000' }}
           style={{ paddingTop: Math.max(insets.top, 16), paddingBottom: 4 }}
         />
@@ -140,7 +146,7 @@ export default function ApprovalScreen() {
         <View style={styles.tabsContainer}>
           <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={styles.tabsScroll}>
             <TabItem
-              title="ALL"
+              title="Tất cả"
               isActive={activeTab === 'ALL'}
               onPress={() => setActiveTab('ALL')}
               showBadge={false}
@@ -183,25 +189,68 @@ export default function ApprovalScreen() {
           </Text>
         ) : (
           <View style={styles.list}>
-            {displayTasks.map((task: any) => {
-              const taskTime = task.dueDate ? format(new Date(task.dueDate), 'HH:mm') : 'Trong ngày';
-              // Check if it needs approval and we are viewing it
-              const needsApproval = task.status === 'WAITING_APPROVAL' || task.status === 'SUBMITTED';
-              const isOverdue = task.dueDate ? new Date(task.dueDate) < new Date() : false;
+            {(() => {
+              const morningTasks: any[] = [];
+              const afternoonTasks: any[] = [];
+              const eveningTasks: any[] = [];
+              const anytimeTasks: any[] = [];
+
+              displayTasks.forEach((task: any) => {
+                if (!task.dueDate) {
+                  anytimeTasks.push(task);
+                } else {
+                  const hour = new Date(task.dueDate).getHours();
+                  if (hour < 12) {
+                    morningTasks.push(task);
+                  } else if (hour < 18) {
+                    afternoonTasks.push(task);
+                  } else {
+                    eveningTasks.push(task);
+                  }
+                }
+              });
+
+              const renderTaskItem = (task: any) => {
+                const taskTime = task.dueDate ? format(new Date(task.dueDate), 'HH:mm') : undefined;
+                const needsApproval = task.status === 'WAITING_APPROVAL' || task.status === 'SUBMITTED';
+                const isOverdue = task.dueDate ? new Date(task.dueDate) < new Date() : false;
+
+                return (
+                  <CompactTaskCard
+                    key={task.id}
+                    title={task.title}
+                    points={task.starsReward}
+                    time={taskTime}
+                    isOverdue={isOverdue}
+                    imageUrl={task.imageUrl}
+                    selectable={needsApproval && activeTab === 'APPROVAL'}
+                    onSelect={(onConfirm) => handleQuickApprove(task.id, onConfirm)}
+                  />
+                );
+              };
+
+              const renderSection = (title: string, icon: any, tasks: any[]) => {
+                if (tasks.length === 0) return null;
+                return (
+                  <View style={styles.sectionContainer} key={title}>
+                    <View style={styles.sectionHeader}>
+                      <Text style={styles.sectionTitle}>{title}</Text>
+                      <Feather name={icon} size={14} color="#94A3B8" />
+                    </View>
+                    {tasks.map(renderTaskItem)}
+                  </View>
+                );
+              };
 
               return (
-                <CompactTaskCard
-                  key={task.id}
-                  title={task.title}
-                  points={task.starsReward}
-                  time={taskTime}
-                  isOverdue={isOverdue}
-                  imageUrl={task.imageUrl}
-                  selectable={needsApproval && activeTab === 'APPROVAL'}
-                  onSelect={(onConfirm) => handleQuickApprove(task.id, onConfirm)}
-                />
+                <>
+                  {renderSection('BUỔI SÁNG', 'sun', morningTasks)}
+                  {renderSection('BUỔI CHIỀU', 'sun', afternoonTasks)}
+                  {renderSection('BUỔI TỐI', 'moon', eveningTasks)}
+                  {renderSection('BẤT CỨ LÚC NÀO', 'refresh-ccw', anytimeTasks)}
+                </>
               );
-            })}
+            })()}
           </View>
         )}
       </ScrollView>
@@ -218,6 +267,19 @@ export default function ApprovalScreen() {
         visible={modalVisible}
         onClose={() => setModalVisible(false)}
         onSuccess={() => refetch()}
+      />
+
+      <ProfileSwitcherModal
+        visible={isProfileModalVisible}
+        onClose={() => setIsProfileModalVisible(false)}
+        childrenList={mockChildren}
+        selectedChildId="1"
+        onSelectChild={(id) => {
+          console.log('Selected child', id);
+        }}
+        onAddChild={() => {
+          console.log('Add child clicked');
+        }}
       />
     </ParentScreen>
   );
@@ -270,7 +332,23 @@ const styles = StyleSheet.create({
     fontWeight: 'bold',
   },
   list: {
-    gap: 8, // Changed to 8 because CompactTaskCard has marginBottom 12
+    paddingBottom: 20,
+  },
+  sectionContainer: {
+    marginBottom: 8,
+  },
+  sectionHeader: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 6,
+    marginBottom: 8,
+    paddingLeft: 4,
+  },
+  sectionTitle: {
+    ...Typography.bodySmall,
+    color: '#64748B', // Slate 500
+    textTransform: 'uppercase',
+    fontWeight: '600',
   },
   fab: {
     position: 'absolute',

@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import { useState } from 'react';
 import { View, Text, StyleSheet, TouchableOpacity, Image } from 'react-native';
 import { Feather, Ionicons } from '@expo/vector-icons';
 import { Typography } from '../../constants/Typography';
@@ -16,7 +16,7 @@ export interface CompactTaskCardProps {
 
 export function CompactTaskCard({
   title,
-  time = '07:00',
+  time,
   isOverdue = false,
   points,
   imageUrl,
@@ -43,9 +43,9 @@ export function CompactTaskCard({
           </View>
         </TouchableOpacity>
       )}
-      
-      <TouchableOpacity 
-        style={styles.card} 
+
+      <TouchableOpacity
+        style={styles.card}
         onPress={onPress}
         activeOpacity={onPress ? 0.7 : 1}
         disabled={!onPress}
@@ -59,10 +59,12 @@ export function CompactTaskCard({
         </View>
 
         <View style={styles.content}>
-          <View style={styles.timeRow}>
-            <Feather name="clock" size={12} color={isOverdue ? "#EF4444" : "#94A3B8"} />
-            <Text style={[styles.timeText, { color: isOverdue ? "#EF4444" : "#94A3B8" }]}>{time}</Text>
-          </View>
+          {time ? (
+            <View style={styles.timeRow}>
+              <Feather name="clock" size={12} color={isOverdue ? "#EF4444" : "#94A3B8"} />
+              <Text style={[styles.timeText, { color: isOverdue ? "#EF4444" : "#94A3B8" }]}>{time}</Text>
+            </View>
+          ) : null}
           <Text style={styles.title} numberOfLines={1}>{title}</Text>
         </View>
 

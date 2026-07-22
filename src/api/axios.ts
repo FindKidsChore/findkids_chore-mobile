@@ -5,7 +5,7 @@ import { useAuthStore } from '../store/useAuthStore';
 // Assuming the API URL is defined in an environment variable or hardcoded for now
 // Expo uses process.env.EXPO_PUBLIC_API_URL
 export const AXIOS_INSTANCE = Axios.create({
-  baseURL: process.env.EXPO_PUBLIC_API_URL || 'http://localhost:3000',
+  baseURL: process.env.EXPO_PUBLIC_API_URL || 'http://10.0.2.2:3000',
 });
 
 // Interceptor to add the bearer token
