@@ -32,6 +32,9 @@ Khác với giao diện của Bé (sống động, thay đổi theo thời gian)
 - **Giao việc (`assign.tsx`)**
   - Hiển thị danh sách các việc đang diễn ra. Đã fix lỗi khai báo trùng lặp thuộc tính style `list`.
   - **Tính năng nổi bật:** Khi bấm tạo nhiệm vụ mới, một Form hiện lên dưới dạng **Bottom Sheet Modal** (trên iOS dùng `presentationStyle="pageSheet"`, Android dùng `animationType="slide"`). Form được chia thành các nhóm (Grouped Form) rất giống giao diện native của iOS, bao gồm các ô nhập liệu, switch bật/tắt thời gian, và yêu cầu ảnh xác minh.
+    - Giao diện form tạo nhiệm vụ (`CreateTaskModal`) đã được ép dùng font `Roboto` toàn bộ để tạo độ chuyên nghiệp, Native UI.
+    - Cải tiến logic thời gian thông minh: tự động gán thời gian, tự động kéo thời gian (snap) về mốc gần nhất theo quy định Buổi sáng/Chiều/Tối nếu người dùng chọn giờ sai.
+    - Cập nhật thêm tính năng "Sử dụng AI để kiểm tra" liên kết với công tắc "Ảnh xác minh".
 - **Gia đình (`family.tsx`)**
   - Quản lý mã mời: Khối nổi bật hiển thị Mã mời cực lớn kèm nút Copy.
   - Quản lý thành viên: Sử dụng lưới (Grid) hiển thị các bé thông qua `AvatarBadge`.
