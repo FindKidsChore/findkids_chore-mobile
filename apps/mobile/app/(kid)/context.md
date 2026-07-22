@@ -2,7 +2,7 @@
 
 Tài liệu này ghi lại các quyết định thiết kế và tính năng cốt lõi cho phần giao diện của Bé (thư mục `(kid)`).
 
-## Cấu trúc hiện tại
+## 1. Cấu trúc hiện tại
 
 - **Điều hướng (Tabs):** Giữ nguyên 4 tabs cơ bản: Nhiệm vụ (`chores`), Cửa hàng/Phần thưởng (`store`), Gia đình (`family`), và Hồ sơ (`profile`).
 - **Màn hình Nhiệm vụ của Bé (`chores.tsx`):**
@@ -21,6 +21,8 @@ Tài liệu này ghi lại các quyết định thiết kế và tính năng c�
 - **UI Components nổi bật:**
   - `CandyCard`: Khối Card được thiết kế siêu bo tròn, ngộ nghĩnh mang phong cách Gamification dành riêng cho Bé.
 
+## 2. Các Màn hình Chức năng
+
 - **Cửa hàng Đổi thưởng (store.tsx):**
   - Xây dựng giao diện "Candy-style UI" cho phép trẻ em mua quà bằng số sao tích lũy.
   - Sử dụng Component `CandyCard` kết hợp với `BouncingButton` để hiển thị vật phẩm dạng Grid 2 cột.
@@ -31,9 +33,13 @@ Tài liệu này ghi lại các quyết định thiết kế và tính năng c�
   - Hiển thị "Kho đồ của bạn" dạng Grid bằng cách fetch từ `useShopControllerGetInventory`.
   - Hỗ trợ Mặc/Tháo vật phẩm ảo bằng `useShopControllerEquipItem`.
 
-## Tình trạng (TODOs)
+## 3. Những lưu ý kỹ thuật (Gotchas)
 
-- Tích hợp Lottie animation cho trạng thái trống (Empty State) để tăng độ sống động.
+- **Lỗi UI/React Native (StyleSheet):** Tương tự như màn hình Phụ huynh, khi dùng `StyleSheet` cho các overlay hoặc component toàn màn hình (như LoadingOverlay, EmptyState...), **bắt buộc** dùng biến hằng số chuẩn `StyleSheet.absoluteFill` thay vì `absoluteFillObject` để tránh lỗi Crash App/Undefined Property trên một số thiết bị Android.
+- **Tích hợp API và TypeScript:** Phân hệ của Bé gọi rất nhiều API liên quan đến Nhiệm vụ và Cửa hàng. Các đối tượng trả về từ Orval (như `ChoreDtoKid`) có thể không xác định rõ kiểu (ví dụ `{ [key: string]: unknown }`). Phải hết sức cẩn thận ép kiểu (Type Assertion) khi render các prop tĩnh vào Component để tránh lỗi TypeScript `Type '{}' is not assignable to type...`.
+
+## 4. Tình trạng (TODOs)
+
+- Tích hợp Lottie animation cho trạng thái trống (Empty State) ở tab Nhiệm vụ để tăng độ sống động.
 - Liên kết API lấy danh sách nhiệm vụ thay cho trạng thái trống.
-- ĐÃ XONG: Hoàn thiện UI cho màn hình Cửa Hàng và Hồ Sơ của Bé.
 - Tiếp theo: Giao diện Gia Đình (Family tab) cho bé.

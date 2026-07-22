@@ -8,9 +8,14 @@ import { CandyCard } from '../../src/components/ui/CandyCard';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useShopControllerGetInventory, useShopControllerEquipItem } from '../../src/api/shop-inventory/shop-inventory';
 import { Ionicons } from '@expo/vector-icons';
+import { useLogout } from '../../src/hooks/useAuthQueries';
+import { useRouter } from 'expo-router';
+import { LoadingOverlay } from '../../src/components/ui/LoadingOverlay';
 
 export default function ProfileScreen() {
   const { name, avatarUrl, logout, token } = useAuthStore();
+  const { mutate: logoutApi, isPending: isLoggingOut } = useLogout();
+  const router = useRouter();
   const insets = useSafeAreaInsets();
 
   const { data: inventory = [], isLoading, refetch } = useShopControllerGetInventory({
@@ -120,8 +125,29 @@ export default function ProfileScreen() {
       </View>
 
       <View style={styles.footer}>
-        <BouncingButton title="Đăng xuất" variant="danger" onPress={logout} />
+        <BouncingButton 
+          title="Đăng xuất" 
+          variant="danger" 
+          onPress={() => {
+            Alert.alert('Đăng xuất', 'Bạn có chắc chắn muốn đăng xuất không?', [
+              { text: 'Hủy', style: 'cancel' },
+              {
+                text: 'Đăng xuất',
+                style: 'destructive',
+                onPress: () => {
+                  logoutApi(undefined, {
+                    onSettled: () => {
+                      logout();
+                      router.replace('/(auth)/sign-in');
+                    }
+                  });
+                }
+              }
+            ]);
+          }} 
+        />
       </View>
+      <LoadingOverlay visible={isLoggingOut} message="Đang đăng xuất..." />
     </View>
   );
 }

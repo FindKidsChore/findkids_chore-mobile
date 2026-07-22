@@ -8,7 +8,7 @@ import { AuthLayout } from '../../src/components/layout/AuthLayout';
 import { TrustBadge } from '../../src/components/ui/TrustBadge';
 import { useLogin } from '../../src/hooks/useAuthQueries';
 import { Alert } from 'react-native';
-import { APP_ROLES } from '../../src/store/useAuthStore';
+import { APP_ROLES, useAuthStore } from '../../src/store/useAuthStore';
 
 export default function SignInScreen() {
   const router = useRouter();
@@ -31,9 +31,14 @@ export default function SignInScreen() {
       { data: { email, password } },
       {
         onSuccess: (data) => {
-          // If login success, useAuthStore is updated.
-          // We can route based on role or just let the layout handle it.
-          // Wait, if it succeeds, the layout will auto-redirect, but we can also manually push
+          useAuthStore.getState().setAuth(
+            data.accessToken,
+            data.user.role as typeof APP_ROLES.PARENT | typeof APP_ROLES.KID,
+            data.user.id,
+            data.user.fullName,
+            data.user.avatarUrl
+          );
+
           if (data.user.role === APP_ROLES.PARENT) {
             router.replace('/(parent)/approval');
           } else {
@@ -41,7 +46,9 @@ export default function SignInScreen() {
           }
         },
         onError: (error: any) => {
-          if (error?.response?.data?.message === 'UNVERIFIED_EMAIL') {
+          if (!error.response) {
+            Alert.alert('Lỗi kết nối', 'Không thể kết nối đến máy chủ. Vui lòng kiểm tra lại cấu hình IP/Network.');
+          } else if (error.response?.data?.message === 'UNVERIFIED_EMAIL') {
             Alert.alert('Chưa xác thực', 'Tài khoản của bạn chưa được xác thực. Chúng tôi đã gửi lại mã OTP.', [
               { text: 'Xác thực ngay', onPress: () => router.push(`/(auth)/verify-otp?email=${encodeURIComponent(email)}`) }
             ]);

@@ -2,11 +2,14 @@ import { View, Text, StyleSheet, TouchableOpacity, Alert, Image } from 'react-na
 import { Ionicons } from '@expo/vector-icons';
 import { ParentScreen } from '../../src/components/layout/ParentScreen';
 import { useAuthStore } from '../../src/store/useAuthStore';
+import { useLogout } from '../../src/hooks/useAuthQueries';
+import { LoadingOverlay } from '../../src/components/ui/LoadingOverlay';
 
 import { useRouter } from 'expo-router';
 
 export default function SettingsScreen() {
   const { logout, name, avatarUrl } = useAuthStore();
+  const { mutate: logoutApi, isPending: isLoggingOut } = useLogout();
   const router = useRouter();
 
   const userName = name || 'User';
@@ -18,8 +21,12 @@ export default function SettingsScreen() {
         text: 'Đăng xuất',
         style: 'destructive',
         onPress: () => {
-          logout();
-          router.replace('/(auth)/sign-in');
+          logoutApi(undefined, {
+            onSettled: () => {
+              logout();
+              router.replace('/(auth)/sign-in');
+            }
+          });
         }
       }
     ]);
@@ -133,7 +140,7 @@ export default function SettingsScreen() {
           iconName="shield-checkmark"
           iconBgColor="#34c759"
           title="Mã PIN bảo mật"
-          onPress={() => router.push('/(parent)/set-pin')}
+          onPress={() => router.push('/set-pin')}
         />
         <View style={styles.divider} />
         <SettingItem
@@ -145,6 +152,7 @@ export default function SettingsScreen() {
         />
       </View>
 
+      <LoadingOverlay visible={isLoggingOut} message="Đang đăng xuất..." />
     </ParentScreen>
   );
 }

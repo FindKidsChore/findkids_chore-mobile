@@ -2,7 +2,7 @@
 
 Tài liệu này ghi lại các quyết định thiết kế, UI/UX và cấu trúc Component cho phân hệ Phụ huynh `app/(parent)`.
 
-## 1. Thiết kế UI/UX (Design System)
+## 1. Thiết kế UI/UX & Cấu trúc Component
 
 Khác với giao diện của Bé (sống động, thay đổi theo thời gian), giao diện của Phụ huynh được thiết kế theo hướng **chuyên nghiệp, sạch sẽ và quyền lực**.
 
@@ -16,48 +16,35 @@ Khác với giao diện của Bé (sống động, thay đổi theo thời gian)
 - **Quản lý Trạng thái (State):** Sử dụng các store Zustand dùng chung như `useChoreStore` (để duyệt/giao việc) và `useFamilyStore` (để hiển thị thành viên).
 - **Trải nghiệm Tương tác (UX):** Áp dụng `expo-haptics` cho các phản hồi chạm (Haptic Feedback) vào các nút quan trọng như "Duyệt" hoặc "Hủy" nhằm tạo cảm giác bấm vật lý chắc chắn.
 
-## 2. Cấu trúc Component Tái sử dụng
+**Cấu trúc Component Tái sử dụng:**
+- **`ParentScreen`** (`src/components/layout/ParentScreen.tsx`): Bộ khung chuẩn (Layout Wrapper). Tự động xử lý vùng an toàn (SafeArea `insets.top`) cho Header, thêm `paddingBottom` 100px để danh sách không bị che bởi Bottom Tab Bar. Hỗ trợ hiển thị Tiêu đề lớn (Title).
+- **`TaskCard`** (`src/components/ui/TaskCard.tsx`): Thẻ hiển thị một nhiệm vụ. Nếu ở màn hình "Duyệt việc", Card sẽ hiển thị thêm 2 nút hành động (Làm lại / Duyệt) rất nổi bật.
+- **`AvatarBadge`** (`src/components/ui/AvatarBadge.tsx`): Hiển thị ảnh đại diện của bé (hoặc chữ cái đầu tên) kèm theo tổng số sao hiện tại. Dùng nhiều ở màn hình Gia đình.
 
-Để giảm lặp code, các thành phần UI chung được tách riêng tại `src/components`:
+## 2. Các Màn hình Chức năng
 
-### `ParentScreen` (`src/components/layout/ParentScreen.tsx`)
+- **Duyệt việc (`approval.tsx`)**
+  - Sử dụng `TaskCard` hiển thị danh sách công việc bé báo cáo hoàn thành.
+  - Có khối Text tổng quan số lượng nhiệm vụ đang chờ.
+- **Giao việc (`assign.tsx`)**
+  - Hiển thị danh sách các việc đang diễn ra.
+  - **Tính năng nổi bật:** Khi bấm tạo nhiệm vụ mới, một Form hiện lên dưới dạng **Bottom Sheet Modal** (trên iOS dùng `presentationStyle="pageSheet"`, Android dùng `animationType="slide"`). Form được chia thành các nhóm (Grouped Form) rất giống giao diện native của iOS, bao gồm các ô nhập liệu, switch bật/tắt thời gian, và yêu cầu ảnh xác minh.
+- **Gia đình (`family.tsx`)**
+  - Quản lý mã mời: Khối nổi bật hiển thị Mã mời cực lớn kèm nút Copy.
+  - Quản lý thành viên: Sử dụng lưới (Grid) hiển thị các bé thông qua `AvatarBadge`.
+- **Cài đặt (`settings.tsx`)**
+  - Giao diện danh sách (List) các menu tùy chọn.
+  - Hiển thị trực tiếp ảnh đại diện (Avatar) của phụ huynh thông qua trường `avatarUrl` lấy từ `useAuthStore`.
+  - Xử lý xác nhận trước khi Đăng xuất thông qua `Alert`.
 
-- **Mục đích:** Bộ khung chuẩn (Layout Wrapper) cho tất cả các màn hình trong Tab Phụ huynh (`approval.tsx`, `family.tsx`, `settings.tsx`...).
-- **Cấu trúc:** Tự động xử lý vùng an toàn (SafeArea `insets.top`) cho Header, thêm `paddingBottom` 100px để danh sách không bị che bởi Bottom Tab Bar. Hỗ trợ hiển thị Tiêu đề lớn (Title).
+## 3. Những lưu ý kỹ thuật (Gotchas)
 
-### `TaskCard` (`src/components/ui/TaskCard.tsx`)
+- **Lỗi UI/React Native (StyleSheet):** Tương tự các phân hệ khác, khi dùng `StyleSheet` cho các overlay hoặc component toàn màn hình, **bắt buộc** dùng biến hằng số chuẩn `StyleSheet.absoluteFill` thay vì `absoluteFillObject` để tránh lỗi undefined property ở một số phiên bản React Native/Expo gây crash app.
+- **Tích hợp API và TypeScript:** Khi làm việc với các DTO được sinh tự động bởi Orval (ví dụ `ChoreDtoKid`), một số object không xác định định dạng từ Swagger có thể bị gán kiểu `{ [key: string]: unknown }` hoặc `{}`. Cần lưu ý dùng type assertion (ví dụ `(task.kid as any)?.name`) hoặc khai báo lại kiểu dữ liệu chặt chẽ khi component yêu cầu truyền prop tĩnh như `string` (tránh lỗi TS `Type '{}' is not assignable to type 'string'`).
+- **Tối ưu UX Form Nhập Liệu:** Khi thêm form nhập liệu mới, nên tuân thủ cấu trúc Modal vuốt lên (`pageSheet`) như ở `assign.tsx` để tối ưu trải nghiệm sử dụng một tay trên thiết bị di động.
+- **Tính đồng nhất UI:** Luôn sử dụng bộ màu `Colors.parent.xxx` cho các màn hình phụ huynh để giữ vững thiết kế Design System.
 
-- **Mục đích:** Thẻ hiển thị một nhiệm vụ.
-- **Tính năng:** Hiển thị tên người nhận, tên nhiệm vụ, số sao thưởng. Nếu ở màn hình "Duyệt việc", Card sẽ hiển thị thêm 2 nút hành động (Làm lại / Duyệt) rất nổi bật.
+## 4. Tình trạng (TODOs)
 
-### `AvatarBadge` (`src/components/ui/AvatarBadge.tsx`)
-
-- **Mục đích:** Hiển thị ảnh đại diện của bé (hoặc chữ cái đầu tên) kèm theo tổng số sao hiện tại. Dùng nhiều ở màn hình Gia đình.
-
-## 3. Các Màn hình Chính
-
-### Duyệt việc (`approval.tsx`)
-
-- Sử dụng `TaskCard` hiển thị danh sách công việc bé báo cáo hoàn thành.
-- Có khối Text tổng quan số lượng nhiệm vụ đang chờ.
-
-### Giao việc (`assign.tsx`)
-
-- Hiển thị danh sách các việc đang diễn ra.
-- **Tính năng nổi bật:** Khi bấm tạo nhiệm vụ mới, một Form hiện lên dưới dạng **Bottom Sheet Modal** (trên iOS dùng `presentationStyle="pageSheet"`, Android dùng `animationType="slide"`). Form được chia thành các nhóm (Grouped Form) rất giống giao diện native của iOS, bao gồm các ô nhập liệu, switch bật/tắt thời gian, và yêu cầu ảnh xác minh.
-
-### Gia đình (`family.tsx`)
-
-- Quản lý mã mời: Khối nổi bật hiển thị Mã mời cực lớn kèm nút Copy.
-- Quản lý thành viên: Sử dụng lưới (Grid) hiển thị các bé thông qua `AvatarBadge`.
-
-### Cài đặt (`settings.tsx`)
-
-- Giao diện danh sách (List) các menu tùy chọn.
-- Hiển thị trực tiếp ảnh đại diện (Avatar) của phụ huynh thông qua trường `avatarUrl` lấy từ `useAuthStore`.
-- Xử lý xác nhận trước khi Đăng xuất thông qua `Alert`.
-
-## 4. Lưu ý khi phát triển tiếp
-
-- Luôn sử dụng `Colors.parent.xxx` cho các màn hình phụ huynh để giữ tính đồng nhất.
-- Khi thêm form nhập liệu, nên dùng cấu trúc Modal vuốt lên (`pageSheet`) như ở `assign.tsx` để tối ưu trải nghiệm một tay trên di động.
+- Hoàn thiện luồng duyệt ảnh tự động bằng AI (AI Scoring) để hiển thị nhãn dán "AI đã duyệt" trên `TaskCard` cho phụ huynh.
+- Tích hợp biểu đồ thống kê (Analytics) cho phụ huynh theo dõi tiến độ của bé.

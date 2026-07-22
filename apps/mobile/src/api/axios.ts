@@ -1,4 +1,5 @@
 import Axios, { AxiosRequestConfig } from 'axios';
+import { Platform } from 'react-native';
 import { useAuthStore } from '../store/useAuthStore';
 
 // Assuming the API URL is defined in an environment variable or hardcoded for now

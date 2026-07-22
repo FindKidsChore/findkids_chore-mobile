@@ -3,6 +3,7 @@ import {
   View, Text, StyleSheet, TouchableOpacity, Modal, 
   TextInput, Switch, ScrollView, Platform 
 } from 'react-native';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { Ionicons, Feather, MaterialIcons } from '@expo/vector-icons';
 import { ParentScreen } from '../../src/components/layout/ParentScreen';
 import { TaskCard } from '../../src/components/ui/TaskCard';
@@ -25,8 +26,9 @@ export default function AssignScreen() {
   const { data: chores, refetch, isLoading } = useChoreControllerGetFamilyChores();
   const { data: family } = useFamilyControllerGetFamilyDetails();
   const createMutation = useChoreControllerCreateChore();
+  const insets = useSafeAreaInsets();
 
-  const kids = family?.members.filter(m => m.role === APP_ROLES.KID) || [];
+  const kids = family?.members?.filter(m => m.role === APP_ROLES.KID) || [];
   const [selectedKidId, setSelectedKidId] = useState<string | null>(null);
 
   React.useEffect(() => {
@@ -87,7 +89,7 @@ export default function AssignScreen() {
           <TaskCard
             key={task.id}
             title={task.title}
-            assignee={task.kid?.name || 'Bé'}
+            assignee={(task.kid as any)?.name || 'Bé'}
             points={task.starsReward}
             status={'doing'} // giả lập UI doing
           />
@@ -106,7 +108,7 @@ export default function AssignScreen() {
       >
         <View style={styles.modalContainer}>
           {/* Header */}
-          <View style={styles.modalHeader}>
+          <View style={[styles.modalHeader, { paddingTop: Math.max(insets.top, 16) }]}>
             <TouchableOpacity onPress={() => setModalVisible(false)} style={styles.headerBtn}>
               <Text style={styles.cancelText}>Hủy</Text>
             </TouchableOpacity>
@@ -288,7 +290,6 @@ const styles = StyleSheet.create({
     justifyContent: 'space-between',
     alignItems: 'center',
     paddingHorizontal: 16,
-    paddingTop: Platform.OS === 'ios' ? 16 : 24,
     paddingBottom: 16,
     backgroundColor: '#F3F4F6',
   },
