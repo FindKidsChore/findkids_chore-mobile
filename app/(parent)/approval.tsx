@@ -106,7 +106,7 @@ export default function ApprovalScreen() {
 
   return (
     <ParentScreen noScroll={true}>
-      <View className="-mx-6 bg-[#F8FAFC]">
+      <View className="-mx-4 bg-[#F8FAFC]">
         <ProfileHeader
           name={currentKid?.name || 'Bé Bo'}
           points={0}
@@ -175,7 +175,7 @@ export default function ApprovalScreen() {
 
       <ScrollView
         showsVerticalScrollIndicator={false}
-        className="flex-1 -mx-6 px-6 pt-4 bg-[#F1F5F9]"
+        className="flex-1 -mx-4 px-4 pt-4 bg-[#F1F5F9]"
         contentContainerStyle={{ paddingBottom: 100 }}
         refreshControl={
           <CustomRefreshControl refreshing={refreshing} onRefresh={onRefresh} />
