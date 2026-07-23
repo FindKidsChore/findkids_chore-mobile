@@ -223,7 +223,7 @@ export function CreateTaskModal({ visible, onClose, onSuccess }: CreateTaskModal
 
             <View style={styles.inputRow}>
               <TextInput
-                style={[styles.textInput, { fontFamily: 'Roboto_500Medium' }]}
+                style={[styles.textInput, { fontWeight: '500', }]}
                 placeholder="Tên nhiệm vụ"
                 placeholderTextColor={Colors.parent.textMuted}
                 value={taskName}
@@ -533,12 +533,12 @@ const styles = StyleSheet.create({
   cancelText: {
     ...Typography.bodyLarge,
     color: '#F59E0B', // Orange
-    fontFamily: 'Roboto_400Regular',
+    
   },
   addText: {
     ...Typography.bodyLarge,
     color: '#9CA3AF',
-    fontFamily: 'Roboto_700Bold',
+    fontWeight: 'bold',
     textAlign: 'right',
   },
   addTextActive: {
@@ -548,7 +548,7 @@ const styles = StyleSheet.create({
     ...Typography.h3,
     color: Colors.parent.text,
     fontSize: 18,
-    fontFamily: 'Roboto_700Bold',
+    fontWeight: 'bold',
   },
   modalScroll: {
     flex: 1,
@@ -613,7 +613,7 @@ const styles = StyleSheet.create({
     ...Typography.bodyMedium,
     color: Colors.parent.text,
     height: '100%',
-    fontFamily: 'Roboto_400Regular',
+    
   },
   templateBtn: {
     flexDirection: 'row',
@@ -623,7 +623,7 @@ const styles = StyleSheet.create({
   templateText: {
     ...Typography.bodySmall,
     color: '#F59E0B',
-    fontFamily: 'Roboto_500Medium',
+    fontWeight: '500',
   },
 
   sectionLabel: {
@@ -632,7 +632,7 @@ const styles = StyleSheet.create({
     marginBottom: 8,
     marginLeft: 8,
     textTransform: 'uppercase',
-    fontFamily: 'Roboto_400Regular',
+    
   },
   pointsRow: {
     flexDirection: 'row',
@@ -662,13 +662,13 @@ const styles = StyleSheet.create({
   pointValue: {
     ...Typography.h2,
     color: Colors.parent.text,
-    fontFamily: 'Roboto_700Bold',
+    fontWeight: 'bold',
   },
 
   rowLabel: {
     ...Typography.bodyMedium,
     color: Colors.parent.text,
-    fontFamily: 'Roboto_400Regular',
+    
   },
   grayPill: {
     backgroundColor: '#F3F4F6',
@@ -679,7 +679,7 @@ const styles = StyleSheet.create({
   grayPillText: {
     ...Typography.bodyMedium,
     color: Colors.parent.text,
-    fontFamily: 'Roboto_400Regular',
+    
   },
   valueWithIcon: {
     flexDirection: 'row',
@@ -689,7 +689,7 @@ const styles = StyleSheet.create({
   valueText: {
     ...Typography.bodyMedium,
     color: '#9CA3AF',
-    fontFamily: 'Roboto_400Regular',
+    
   },
   daysContainer: {
     flexDirection: 'row',

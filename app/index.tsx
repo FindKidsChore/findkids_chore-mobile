@@ -5,6 +5,7 @@ import { useRouter } from 'expo-router';
 import { LinearGradient } from 'expo-linear-gradient';
 import { Typography } from '../src/constants/Typography';
 import { BouncingButton } from '../src/components/ui/BouncingButton';
+import { Ionicons } from '@expo/vector-icons';
 
 export default function WelcomeScreen() {
   const router = useRouter();
@@ -106,8 +107,8 @@ const Slide1 = ({ width }: { width: number }) => (
   <View style={[styles.slide, { width }]}>
     <Text style={styles.title}>Nhiệm Vụ Nhỏ{'\n'}Thói Quen Lớn</Text>
     <View style={styles.slideContent}>
-      <Card icon="🧸" title="Cất đồ chơi" reward="2 ⭐" />
-      <Card icon="👕" title="Gấp quần áo" reward="1 ⭐" />
+      <Card icon="🧸" title="Cất đồ chơi" reward="2" />
+      <Card icon="👕" title="Gấp quần áo" reward="1" />
       <Card icon="🧺" title="Giặt đồ" completed />
     </View>
   </View>
@@ -120,8 +121,8 @@ const Slide2 = ({ width }: { width: number }) => (
       <View style={styles.familyGraphic}>
         <Text style={{ fontSize: 80, textAlign: 'center' }}>👨‍👩‍👧‍👦</Text>
       </View>
-      <ProfileCard name="Nika" taskCount="2 Nhiệm Vụ Đến Hạn Hôm Nay" stars="3 ⭐" avatar="👧" />
-      <ProfileCard name="Mark" taskCount="3 Nhiệm Vụ Đến Hạn Hôm Nay" stars="10 ⭐" avatar="👦" />
+      <ProfileCard name="Nika" taskCount="2 Nhiệm Vụ Đến Hạn Hôm Nay" stars="3" avatar="👧" />
+      <ProfileCard name="Mark" taskCount="3 Nhiệm Vụ Đến Hạn Hôm Nay" stars="10" avatar="👦" />
     </View>
   </View>
 );
@@ -130,11 +131,11 @@ const Slide3 = ({ width }: { width: number }) => (
   <View style={[styles.slide, { width }]}>
     <Text style={styles.title}>Động Viên Bằng Phần{'\n'}Thưởng</Text>
     <View style={[styles.slideContent, styles.grid]}>
-      <SquareCard icon="📺" title="Xem một bộ phim" reward="2 ⭐" />
-      <SquareCard icon="🧸" title="Mua một món đồ chơi" reward="10 ⭐" />
-      <SquareCard icon="🎢" title="Đi đến sân chơi" reward="5 ⭐" />
-      <SquareCard icon="🍽️" title="Bữa tối đặc biệt" reward="2 ⭐" />
-      <SquareCard icon="💵" title="Tiền" reward="20 ⭐" />
+      <SquareCard icon="📺" title="Xem một bộ phim" reward="2" />
+      <SquareCard icon="🧸" title="Mua một món đồ chơi" reward="10" />
+      <SquareCard icon="🎢" title="Đi đến sân chơi" reward="5" />
+      <SquareCard icon="🍽️" title="Bữa tối đặc biệt" reward="2" />
+      <SquareCard icon="💵" title="Tiền" reward="20" />
     </View>
   </View>
 );
@@ -154,7 +155,12 @@ const Card = ({ icon, title, reward, completed }: any) => (
         <View style={styles.iconBox}><Text style={styles.icon}>{icon}</Text></View>
         <Text style={styles.cardTitle}>{title}</Text>
       </View>
-      {reward && <Text style={styles.rewardText}>{reward}</Text>}
+      {reward && (
+        <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6 }}>
+          <Text style={styles.rewardText}>{reward}</Text>
+          <Ionicons name="star" size={24} color="#F59E0B" />
+        </View>
+      )}
     </View>
   </View>
 );
@@ -166,7 +172,10 @@ const ProfileCard = ({ name, taskCount, stars, avatar }: any) => (
       <Text style={styles.profileName}>{name}</Text>
       <Text style={styles.profileTask}>{taskCount}</Text>
     </View>
-    <Text style={styles.rewardText}>{stars}</Text>
+    <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6 }}>
+      <Text style={styles.rewardText}>{stars}</Text>
+      <Ionicons name="star" size={24} color="#F59E0B" />
+    </View>
   </View>
 );
 
@@ -174,7 +183,10 @@ const SquareCard = ({ icon, title, reward }: any) => (
   <View style={styles.squareCard}>
     <Text style={styles.squareIcon}>{icon}</Text>
     <Text style={styles.squareTitle}>{title}</Text>
-    <Text style={styles.rewardText}>{reward}</Text>
+    <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6 }}>
+      <Text style={styles.rewardText}>{reward}</Text>
+      <Ionicons name="star" size={24} color="#F59E0B" />
+    </View>
   </View>
 );
 
@@ -185,6 +197,7 @@ const styles = StyleSheet.create({
   slide: { flex: 1, padding: 20, paddingTop: 20 },
   title: {
     ...Typography.h1,
+    fontWeight: '900',
     color: '#000',
     textAlign: 'center',
     marginBottom: 24,
@@ -221,9 +234,9 @@ const styles = StyleSheet.create({
     elevation: 20,
   },
   btnParent: { flex: 1, backgroundColor: '#8DC63F', paddingVertical: 18, borderRadius: 16 },
-  btnParentText: { color: '#FFF' },
+  btnParentText: { color: '#FFF', fontWeight: '900' },
   btnKid: { flex: 1, backgroundColor: '#D9E88B', paddingVertical: 18, borderRadius: 16 },
-  btnKidText: { color: '#1A1A2E' },
+  btnKidText: { color: '#1A1A2E', fontWeight: '900' },
 
   // Row Card
   cardRow: { flexDirection: 'row', alignItems: 'center', marginBottom: 12, width: '100%' },

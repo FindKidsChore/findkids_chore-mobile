@@ -1,5 +1,5 @@
 import React from 'react';
-import { View, Text, TouchableOpacity, StyleSheet, Modal, TouchableWithoutFeedback, Dimensions } from 'react-native';
+import { View, Text, TouchableOpacity, StyleSheet, Modal, TouchableWithoutFeedback, Dimensions, Image } from 'react-native';
 import { Feather, AntDesign } from '@expo/vector-icons';
 import { Typography } from '../../constants/Typography';
 import { Colors } from '../../constants/Colors';
@@ -10,6 +10,7 @@ interface ChildProfile {
   id: string;
   name: string;
   avatarEmoji?: string;
+  imageUrl?: string;
   points: number;
   tasksCount: number;
 }
@@ -38,9 +39,9 @@ export function ProfileSwitcherModal({
       animationType="slide"
       onRequestClose={onClose}
     >
-      <TouchableOpacity 
-        style={styles.overlay} 
-        activeOpacity={1} 
+      <TouchableOpacity
+        style={styles.overlay}
+        activeOpacity={1}
         onPress={onClose}
       >
         <TouchableWithoutFeedback>
@@ -68,9 +69,10 @@ export function ProfileSwitcherModal({
                     }}
                   >
                     <View style={styles.childInfo}>
-                      <View style={styles.avatar}>
-                        <Text style={styles.avatarEmoji}>{child.avatarEmoji || '👦🏻'}</Text>
-                      </View>
+                      <Image
+                        source={{ uri: child.imageUrl || `https://ui-avatars.com/api/?name=${encodeURIComponent(child.name)}&background=E2E8F0&color=333333` }}
+                        style={styles.avatar}
+                      />
                       <View>
                         <Text style={styles.childName}>{child.name}</Text>
                         <Text style={styles.childSubtitle}>
@@ -78,7 +80,7 @@ export function ProfileSwitcherModal({
                         </Text>
                       </View>
                     </View>
-                    
+
                     <View style={styles.childRight}>
                       <Text style={styles.pointsText}>{child.points} ⭐</Text>
                       <Feather name="chevron-right" size={20} color="#CBD5E1" style={{ marginLeft: 4 }} />
@@ -165,11 +167,6 @@ const styles = StyleSheet.create({
     height: 48,
     borderRadius: 24,
     backgroundColor: '#F1F5F9',
-    justifyContent: 'center',
-    alignItems: 'center',
-  },
-  avatarEmoji: {
-    fontSize: 24,
   },
   childName: {
     ...Typography.bodyLarge,

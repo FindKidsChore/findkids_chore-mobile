@@ -85,7 +85,7 @@ export default function ChoresScreen() {
 
       {/* Calendar Header */}
       <View className="px-6 z-10 flex-row justify-center mb-2">
-        <Text className="text-black font-fredokaBold text-lg">
+        <Text className="text-black font-bold text-lg">
           {format(selectedDate, "'Hôm nay, thg' M d", { locale: vi })}
         </Text>
       </View>

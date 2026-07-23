@@ -84,11 +84,15 @@ function RootLayoutNav() {
   );
 }
 
+import { StarAnimationProvider } from '../src/providers/StarAnimationProvider';
+
 export default function RootLayout() {
   return (
     <AppProvider>
-      <StatusBar style="dark" />
-      <RootLayoutNav />
+      <StarAnimationProvider>
+        <StatusBar style="dark" />
+        <RootLayoutNav />
+      </StarAnimationProvider>
     </AppProvider>
   );
 }

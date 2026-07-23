@@ -1,7 +1,8 @@
-import { useState } from 'react';
-import { View, Text, StyleSheet, TouchableOpacity, Image } from 'react-native';
+import { useState, useRef } from 'react';
+import { View, Text, StyleSheet, TouchableOpacity, Image, DeviceEventEmitter } from 'react-native';
 import { Feather, Ionicons } from '@expo/vector-icons';
 import { Typography } from '../../constants/Typography';
+import { useStarAnimation } from '../../providers/StarAnimationProvider';
 
 export interface CompactTaskCardProps {
   title: string;
@@ -25,19 +26,50 @@ export function CompactTaskCard({
   onPress,
 }: CompactTaskCardProps) {
   const [isChecked, setIsChecked] = useState(false);
+  const { animateStar } = useStarAnimation();
+  const checkBtnRef = useRef<any>(null);
+
+  const [coordinates, setCoordinates] = useState({ x: 100, y: 100 });
+
+  const handleLayout = () => {
+    // Measure after a short delay to ensure layout is complete
+    setTimeout(() => {
+      checkBtnRef.current?.measure((x: number, y: number, w: number, h: number, pageX: number, pageY: number) => {
+        if (typeof pageX === 'number' && !isNaN(pageX)) {
+          setCoordinates({ x: pageX + w / 2, y: pageY + h / 2 });
+        }
+      });
+    }, 500);
+  };
 
   const handleSelect = () => {
+    const triggerAnimation = () => {
+      animateStar(coordinates.x, coordinates.y, points, () => {
+        DeviceEventEmitter.emit('STAR_ARRIVED', points);
+      });
+    };
+
     if (onSelect) {
-      onSelect(() => setIsChecked(true));
+      onSelect(() => {
+        setIsChecked(true);
+        setTimeout(triggerAnimation, 50); 
+      });
     } else {
       setIsChecked(true);
+      triggerAnimation();
     }
   };
 
   return (
     <View style={styles.container}>
       {selectable && (
-        <TouchableOpacity style={styles.checkButton} onPress={handleSelect} disabled={isChecked}>
+        <TouchableOpacity 
+          ref={checkBtnRef} 
+          style={styles.checkButton} 
+          onPress={handleSelect} 
+          onLayout={handleLayout}
+          disabled={isChecked}
+        >
           <View style={[styles.checkCircle, isChecked && styles.checkedCircle]}>
             {isChecked && <Feather name="check" size={14} color="#FFF" />}
           </View>
@@ -45,12 +77,19 @@ export function CompactTaskCard({
       )}
 
       <TouchableOpacity
-        style={styles.card}
+        style={[
+          styles.card,
+          isChecked && {
+            backgroundColor: 'rgba(140, 198, 63, 0.5)',
+            elevation: 0,
+            shadowOpacity: 0
+          }
+        ]}
         onPress={onPress}
         activeOpacity={onPress ? 0.7 : 1}
         disabled={!onPress}
       >
-        <View style={styles.iconContainer}>
+        <View style={[styles.iconContainer, isChecked && { opacity: 0.7 }]}>
           {imageUrl ? (
             <Image source={{ uri: imageUrl }} style={styles.imageIcon} />
           ) : (
@@ -68,10 +107,12 @@ export function CompactTaskCard({
           <Text style={styles.title} numberOfLines={1}>{title}</Text>
         </View>
 
-        <View style={styles.pointsBadge}>
-          <Text style={styles.pointsText}>{points}</Text>
-          <Ionicons name="star" size={16} color="#F59E0B" />
-        </View>
+        {!isChecked && (
+          <View style={styles.pointsBadge}>
+            <Text style={styles.pointsText}>{points}</Text>
+            <Ionicons name="star" size={16} color="#F59E0B" />
+          </View>
+        )}
       </TouchableOpacity>
     </View>
   );
@@ -118,8 +159,10 @@ const styles = StyleSheet.create({
   iconContainer: {
     width: 48,
     height: 48,
-    borderRadius: 12,
-    backgroundColor: '#F3E8FF', // Light purple
+    borderRadius: 24, // Tròn
+    backgroundColor: '#FFFFFF', // Trắng
+    borderWidth: 1,
+    borderColor: '#E2E8F0', // Viền xám
     justifyContent: 'center',
     alignItems: 'center',
     marginRight: 12,
