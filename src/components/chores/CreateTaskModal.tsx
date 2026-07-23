@@ -1,10 +1,10 @@
 import React, { useState } from 'react';
 import {
   View, Text, StyleSheet, TouchableOpacity, Modal,
-  TextInput, Switch, ScrollView, Image, Platform
+  TextInput, Switch, ScrollView, Image, Platform, Alert, ActionSheetIOS
 } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
-import { Ionicons, Feather, MaterialIcons } from '@expo/vector-icons';
+import { Ionicons, Feather, MaterialIcons, Entypo } from '@expo/vector-icons';
 import { Typography } from '../../constants/Typography';
 import { Colors } from '../../constants/Colors';
 import { useChoreControllerCreateChore } from '../../api/chores-management/chores-management';
@@ -12,6 +12,7 @@ import { useFamilyControllerGetFamilyDetails } from '../../api/family-management
 import * as Haptics from 'expo-haptics';
 import { APP_ROLES } from '../../store/useAuthStore';
 import { IconPickerModal } from './IconPickerModal';
+import { TemplatePickerModal } from './TemplatePickerModal';
 import { DropdownMenu } from '../ui/DropdownMenu';
 import { Calendar, LocaleConfig } from 'react-native-calendars';
 import DateTimePicker from '@react-native-community/datetimepicker';
@@ -39,6 +40,7 @@ export function CreateTaskModal({ visible, onClose, onSuccess }: CreateTaskModal
   const [requirePhoto, setRequirePhoto] = useState(true);
   const [requireAI, setRequireAI] = useState(false);
   const [isIconPickerVisible, setIsIconPickerVisible] = useState(false);
+  const [isTemplatePickerVisible, setIsTemplatePickerVisible] = useState(false);
   const [selectedIconUrl, setSelectedIconUrl] = useState<string | null>(null);
 
   const [isCalendarVisible, setIsCalendarVisible] = useState(false);
@@ -46,6 +48,9 @@ export function CreateTaskModal({ visible, onClose, onSuccess }: CreateTaskModal
 
   const [isRepeatMenuVisible, setIsRepeatMenuVisible] = useState(false);
   const [repeatType, setRepeatType] = useState('Mỗi ngày');
+  const [selectedDays, setSelectedDays] = useState<number[]>([]);
+
+  const DAYS_OF_WEEK = ['CN', 'TH 2', 'TH 3', 'TH 4', 'TH 5', 'TH 6', 'TH 7'];
 
   const [isTimeOfDayMenuVisible, setIsTimeOfDayMenuVisible] = useState(false);
   const [timeOfDay, setTimeOfDay] = useState('Bất cứ lúc nào');
@@ -66,8 +71,14 @@ export function CreateTaskModal({ visible, onClose, onSuccess }: CreateTaskModal
     }
   }, [kids]);
 
-  const handleIncrementPoints = () => setPoints(p => p + 1);
-  const handleDecrementPoints = () => setPoints(p => (p > 0 ? p - 1 : 0));
+  const handleIncrementPoints = () => {
+    Haptics.selectionAsync();
+    setPoints(p => p + 1);
+  };
+  const handleDecrementPoints = () => {
+    Haptics.selectionAsync();
+    setPoints(p => (p > 0 ? p - 1 : 0));
+  };
 
   const handleTimeOfDayChange = (selectedVal: string) => {
     setTimeOfDay(selectedVal);
@@ -85,6 +96,36 @@ export function CreateTaskModal({ visible, onClose, onSuccess }: CreateTaskModal
         newTime.setHours(19, 0, 0, 0);
         setSelectedTime(newTime);
       }
+    }
+  };
+
+  const handleClose = () => {
+    if (taskName || notes || points > 0 || selectedIconUrl) {
+      if (Platform.OS === 'ios') {
+        ActionSheetIOS.showActionSheetWithOptions(
+          {
+            options: ['Hủy', 'Hủy Bỏ Thay Đổi'],
+            destructiveButtonIndex: 1,
+            cancelButtonIndex: 0,
+          },
+          (buttonIndex) => {
+            if (buttonIndex === 1) {
+              onClose();
+            }
+          }
+        );
+      } else {
+        Alert.alert(
+          "Hủy bỏ thay đổi",
+          "Bạn có chắc chắn muốn thoát? Các thay đổi sẽ không được lưu.",
+          [
+            { text: "Hủy", style: "cancel" },
+            { text: "Hủy Bỏ Thay Đổi", style: "destructive", onPress: onClose }
+          ]
+        );
+      }
+    } else {
+      onClose();
     }
   };
 
@@ -126,12 +167,12 @@ export function CreateTaskModal({ visible, onClose, onSuccess }: CreateTaskModal
       visible={visible}
       animationType="slide"
       presentationStyle="pageSheet"
-      onRequestClose={onClose}
+      onRequestClose={handleClose}
     >
       <View style={styles.modalContainer}>
         {/* Header */}
         <View style={[styles.modalHeader, { paddingTop: Math.max(insets.top, 16) }]}>
-          <TouchableOpacity onPress={onClose} style={styles.headerBtn}>
+          <TouchableOpacity onPress={handleClose} style={styles.headerBtn}>
             <Text style={styles.cancelText}>Hủy</Text>
           </TouchableOpacity>
           <Text style={styles.modalTitle}>Nhiệm vụ mới</Text>
@@ -188,7 +229,7 @@ export function CreateTaskModal({ visible, onClose, onSuccess }: CreateTaskModal
                 value={taskName}
                 onChangeText={setTaskName}
               />
-              <TouchableOpacity style={styles.templateBtn}>
+              <TouchableOpacity style={styles.templateBtn} onPress={() => setIsTemplatePickerVisible(true)}>
                 <Ionicons name="search" size={12} color="#F59E0B" />
                 <Text style={styles.templateText}>Sử dụng mẫu có sẵn</Text>
               </TouchableOpacity>
@@ -208,8 +249,8 @@ export function CreateTaskModal({ visible, onClose, onSuccess }: CreateTaskModal
           {/* Points Section */}
           <Text style={styles.sectionLabel}>SỐ SAO NHẬN ĐƯỢC MỖI LẦN HOÀN THÀNH</Text>
           <View style={styles.pointsRow}>
-            <TouchableOpacity style={styles.pointBtn} onPress={handleDecrementPoints}>
-              <Feather name="minus" size={24} color={Colors.parent.textMuted} />
+            <TouchableOpacity style={styles.pointBtn} activeOpacity={1} onPress={handleDecrementPoints}>
+              <Entypo name="minus" size={24} color={Colors.parent.textMuted} />
             </TouchableOpacity>
 
             <View style={styles.pointValueBox}>
@@ -217,8 +258,8 @@ export function CreateTaskModal({ visible, onClose, onSuccess }: CreateTaskModal
               <Ionicons name="star" size={20} color={Colors.parent.warning} />
             </View>
 
-            <TouchableOpacity style={styles.pointBtn} onPress={handleIncrementPoints}>
-              <Feather name="plus" size={24} color={Colors.parent.success} />
+            <TouchableOpacity style={styles.pointBtn} activeOpacity={1} onPress={handleIncrementPoints}>
+              <Entypo name="plus" size={24} color={Colors.parent.success} />
             </TouchableOpacity>
           </View>
 
@@ -236,10 +277,41 @@ export function CreateTaskModal({ visible, onClose, onSuccess }: CreateTaskModal
             <TouchableOpacity style={styles.inputRow} onPress={() => setIsRepeatMenuVisible(true)}>
               <Text style={styles.rowLabel}>Lặp lại</Text>
               <View style={styles.valueWithIcon}>
-                <Text style={styles.valueText}>{repeatType}</Text>
+                <Text style={styles.valueText}>
+                  {repeatType === 'Ngày cụ thể' ? 'Vào Những Ngày Cụ Thể' : repeatType}
+                </Text>
                 <Ionicons name="chevron-expand" size={16} color={Colors.parent.textMuted} />
               </View>
             </TouchableOpacity>
+
+            {repeatType === 'Ngày cụ thể' && (
+              <>
+                <View style={styles.divider} />
+                <View style={styles.daysContainer}>
+                  {DAYS_OF_WEEK.map((day, index) => {
+                    const isSelected = selectedDays.includes(index);
+                    return (
+                      <TouchableOpacity
+                        key={index}
+                        activeOpacity={1}
+                        style={[styles.dayCircle, isSelected && styles.dayCircleSelected]}
+                        onPress={() => {
+                          if (isSelected) {
+                            setSelectedDays(prev => prev.filter(d => d !== index));
+                          } else {
+                            setSelectedDays(prev => [...prev, index]);
+                          }
+                        }}
+                      >
+                        <Text style={[styles.dayText, isSelected && styles.dayTextSelected]}>
+                          {day}
+                        </Text>
+                      </TouchableOpacity>
+                    );
+                  })}
+                </View>
+              </>
+            )}
           </View>
 
           {/* Time Settings */}
@@ -426,6 +498,17 @@ export function CreateTaskModal({ visible, onClose, onSuccess }: CreateTaskModal
         selectedValue={timeOfDay}
         onSelect={handleTimeOfDayChange}
       />
+
+      <TemplatePickerModal
+        visible={isTemplatePickerVisible}
+        onClose={() => setIsTemplatePickerVisible(false)}
+        onSelectTemplate={(template) => {
+          setTaskName(template.name);
+          setPoints(template.points);
+          setSelectedIconUrl(template.iconUrl);
+          setIsTemplatePickerVisible(false);
+        }}
+      />
     </Modal>
   );
 }
@@ -477,7 +560,8 @@ const styles = StyleSheet.create({
 
   iconSelection: {
     alignItems: 'center',
-    marginVertical: 24,
+    marginTop: 4,
+    marginBottom: 12,
   },
   iconCircle: {
     width: 80,
@@ -554,7 +638,7 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'space-between',
-    marginBottom: 24,
+    marginBottom: 16,
     gap: 12,
   },
   pointBtn: {
@@ -607,12 +691,37 @@ const styles = StyleSheet.create({
     color: '#9CA3AF',
     fontFamily: 'Roboto_400Regular',
   },
+  daysContainer: {
+    flexDirection: 'row',
+    justifyContent: 'space-between',
+    paddingHorizontal: 16,
+    paddingVertical: 12,
+  },
+  dayCircle: {
+    width: 36,
+    height: 36,
+    borderRadius: 18,
+    backgroundColor: '#F3F4F6',
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  dayCircleSelected: {
+    backgroundColor: '#F59E0B',
+  },
+  dayText: {
+    fontFamily: 'Roboto_500Medium',
+    fontSize: 13,
+    color: '#9CA3AF',
+  },
+  dayTextSelected: {
+    color: '#FFF',
+  },
   hintText: {
     ...Typography.bodySmall,
     color: Colors.parent.textMuted,
     marginHorizontal: 16,
     marginTop: -8,
-    marginBottom: 24,
+    marginBottom: 12,
     fontFamily: 'Roboto_400Regular',
   },
   calendarOverlay: {

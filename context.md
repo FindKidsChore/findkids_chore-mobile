@@ -43,6 +43,10 @@
   - `CompactTaskCard`: Thẻ UI nhiệm vụ dạng rút gọn sạch sẽ, hỗ trợ cảnh báo quá hạn.
   - `CreateTaskModal`: Modal "Nhiệm vụ mới" được nâng cấp toàn diện:
     - Đồng bộ thời gian thông minh: tự động gán giờ khi bật công tắc "Thời gian", tự động snap (kéo về) ranh giới thời gian hợp lệ nếu chọn sai giờ trong một buổi, ép hiển thị 24 giờ trên DateTimePicker native.
+    - Tích hợp tính năng "Sử dụng mẫu có sẵn" (`TemplatePickerModal` dạng Bottom Sheet với 25 mẫu mặc định) tự động điền dữ liệu (Tên, Số sao, Icon).
+    - Cập nhật tùy chọn lặp lại "Vào Những Ngày Cụ Thể" (chọn từng ngày trong tuần bằng giao diện trực quan).
+    - Thêm hộp thoại xác nhận thông minh khi hủy tạo nhiệm vụ (dùng `ActionSheetIOS` trên iOS và `Alert` trên Android).
+    - Thêm hiệu ứng xúc giác (Haptics) và tinh chỉnh độ phản hồi (`activeOpacity`) cho các nút tương tác.
     - Thêm tùy chọn "Sử dụng AI để kiểm tra" (gắn với cờ `aiReview` trên backend), chỉ hiển thị khi bật "Ảnh xác minh".
     - Ứng dụng đồng nhất font chữ Roboto thay cho Fredoka ở toàn bộ modal.
   - Cập nhật thêm bộ font chữ Roboto và tinh chỉnh typography.
