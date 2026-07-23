@@ -35,7 +35,7 @@ export function WeekCalendarStrip({ selectedDate, onSelectDate }: WeekCalendarSt
               opacity: pressed ? 0.7 : 1
             })}
           >
-            <Text className={`text-[12px] font-fredokaBold mb-2 uppercase ${isSelected ? 'text-black' : 'text-gray-800'}`}>
+            <Text className={`text-[12px] font-bold mb-2 uppercase ${isSelected ? 'text-black' : 'text-gray-800'}`}>
               {dayNamesShort[date.getDay()]}
             </Text>
             
@@ -46,7 +46,7 @@ export function WeekCalendarStrip({ selectedDate, onSelectDate }: WeekCalendarSt
                 borderColor: isSelected ? '#FF9800' : 'transparent'
               }}
             >
-              <Text className={`text-[20px] font-fredokaBold ${
+              <Text className={`text-[20px] font-bold ${
                 isSelected ? 'text-white' : (isToday ? 'text-[#FF9800]' : 'text-black')
               }`}>
                 {format(date, 'd')}

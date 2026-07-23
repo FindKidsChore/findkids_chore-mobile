@@ -140,7 +140,7 @@ const styles = StyleSheet.create({
   backText: {
     color: '#F59E0B',
     fontSize: 18,
-    fontFamily: 'Inter_500Medium',
+    fontWeight: '500',
     marginLeft: 4,
   },
   headerSmallTitle: {

@@ -1,11 +1,15 @@
-import React from 'react';
-import { View, Text, TouchableOpacity, StyleSheet } from 'react-native';
-import { AntDesign } from '@expo/vector-icons';
-import { Typography } from '../../constants/Typography';
+import React, { useState, useEffect, useRef } from 'react';
+import { View, Text, TouchableOpacity, StyleSheet, Animated, DeviceEventEmitter, Image } from 'react-native';
+import { AntDesign, Ionicons } from '@expo/vector-icons';
+import { Typography, FontFamily } from '../../constants/Typography';
+import { StarBalanceModal } from './StarBalanceModal';
+import { Colors } from '../../constants/Colors';
+import { useStarAnimation } from '../../providers/StarAnimationProvider';
 
 export interface ProfileHeaderProps {
   name: string;
   points: number;
+  imageUrl?: string;
   onPressProfile?: () => void;
   theme?: {
     pillBg: string;
@@ -18,28 +22,79 @@ export interface ProfileHeaderProps {
 export function ProfileHeader({
   name,
   points,
+  imageUrl,
   onPressProfile,
   theme = { pillBg: '#F1F5F9', textColor: '#000', iconColor: '#000' },
   style
 }: ProfileHeaderProps) {
+  const [isStarBalanceVisible, setIsStarBalanceVisible] = useState(false);
+  const { registerDestination } = useStarAnimation();
+  const [optimisticPoints, setOptimisticPoints] = useState(points);
+  const scale = useRef(new Animated.Value(1)).current;
+  const pillRef = useRef<any>(null);
+
+  useEffect(() => {
+    setOptimisticPoints(points);
+  }, [points]);
+
+  useEffect(() => {
+    const sub = DeviceEventEmitter.addListener('STAR_ARRIVED', (amount: number) => {
+      setOptimisticPoints(prev => prev + amount);
+      Animated.sequence([
+        Animated.timing(scale, { toValue: 1.3, duration: 150, useNativeDriver: true }),
+        Animated.timing(scale, { toValue: 1, duration: 150, useNativeDriver: true }),
+      ]).start();
+    });
+    return () => sub.remove();
+  }, [scale]);
+
   return (
     <View style={[styles.header, style]}>
       <TouchableOpacity
-        style={[styles.profileBtn, { backgroundColor: theme.pillBg }]}
+        style={styles.profileBtn}
         onPress={onPressProfile}
         disabled={!onPressProfile}
       >
-        <View style={styles.avatar}>
-          <Text style={styles.avatarEmoji}>👦🏻</Text>
-        </View>
+        <Image 
+          source={{ uri: imageUrl || 'https://ui-avatars.com/api/?name=B%C3%A9+Bo&background=E2E8F0&color=333333' }} 
+          style={styles.avatarImage} 
+        />
         <Text style={[styles.profileName, { color: theme.textColor }]}>{name}</Text>
         {onPressProfile && <AntDesign name="down" size={14} color={theme.iconColor} />}
       </TouchableOpacity>
 
-      <View style={styles.coinPill}>
-        <Text style={styles.coinText}>{points}</Text>
-        <Text style={styles.coinEmoji}>⭐</Text>
-      </View>
+      <TouchableOpacity 
+        ref={pillRef}
+        style={styles.coinPill} 
+        onPress={() => setIsStarBalanceVisible(true)}
+        onLayout={() => {
+          console.log('ProfileHeader onLayout triggered');
+          const tryMeasure = (attempts = 0) => {
+            pillRef.current?.measure((x: number, y: number, w: number, h: number, pageX: number, pageY: number) => {
+              console.log('ProfileHeader pillRef measured:', {x, y, w, h, pageX, pageY});
+              if (typeof pageX === 'number' && !isNaN(pageX) && pageX > 0) {
+                // Register near the star icon which is at the right of the pill
+                registerDestination(pageX + w - 16, pageY + h / 2);
+              } else if (attempts < 5) {
+                setTimeout(() => tryMeasure(attempts + 1), 500);
+              }
+            });
+          };
+          setTimeout(() => tryMeasure(0), 500);
+        }}
+      >
+        <Animated.View style={{ flexDirection: 'row', alignItems: 'center', gap: 6, transform: [{ scale }] }}>
+          <Text style={styles.coinText}>{optimisticPoints}</Text>
+          <Ionicons name="star" size={16} color={Colors.parent.warning} />
+        </Animated.View>
+      </TouchableOpacity>
+
+      <StarBalanceModal
+        visible={isStarBalanceVisible}
+        onClose={() => setIsStarBalanceVisible(false)}
+        kidName={name}
+        points={optimisticPoints}
+      />
     </View>
   );
 }
@@ -55,27 +110,18 @@ const styles = StyleSheet.create({
   profileBtn: {
     flexDirection: 'row',
     alignItems: 'center',
-    padding: 8,
-    paddingRight: 16,
-    borderRadius: 30,
     gap: 8,
+  },
+  avatarImage: {
+    width: 36,
+    height: 36,
+    borderRadius: 18,
     borderWidth: 1,
     borderColor: '#E2E8F0',
-  },
-  avatar: {
-    width: 32,
-    height: 32,
-    borderRadius: 16,
     backgroundColor: '#FFF',
-    justifyContent: 'center',
-    alignItems: 'center',
-  },
-  avatarEmoji: {
-    fontSize: 18,
   },
   profileName: {
     ...Typography.bodyMedium,
-    fontFamily: 'Roboto_700Bold',
     fontWeight: 'bold',
   },
   coinPill: {
@@ -90,11 +136,8 @@ const styles = StyleSheet.create({
     borderColor: '#E2E8F0',
   },
   coinText: {
-    ...Typography.bodyMedium,
+    ...Typography.bodyLarge,
     color: '#F59E0B',
     fontWeight: 'bold',
-  },
-  coinEmoji: {
-    fontSize: 16,
   },
 });

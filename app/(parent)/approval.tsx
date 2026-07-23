@@ -124,13 +124,13 @@ export default function ApprovalScreen() {
             >
               <View className="flex-row items-center">
                 <Feather name="arrow-left" size={20} color="#FF9800" />
-                <Text className="text-[#FF9800] font-fredokaBold text-lg">
+                <Text className="text-[#FF9800] font-bold text-lg">
                   Hôm nay
                 </Text>
               </View>
             </TouchableOpacity>
           )}
-          <Text className="text-black font-fredokaBold text-lg">
+          <Text className="text-black font-bold text-lg">
             {isSameDay(selectedDate, new Date())
               ? format(selectedDate, "'Hôm nay, thg 'M d", { locale: vi })
               : format(selectedDate, "E', thg 'M d", { locale: vi })}
@@ -219,7 +219,7 @@ export default function ApprovalScreen() {
                   <CompactTaskCard
                     key={task.id}
                     title={task.title}
-                    points={task.starsReward}
+                    points={task.reward || task.starsReward || 0}
                     time={taskTime}
                     isOverdue={isOverdue}
                     imageUrl={task.imageUrl}

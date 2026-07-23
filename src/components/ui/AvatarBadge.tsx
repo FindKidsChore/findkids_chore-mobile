@@ -1,5 +1,6 @@
 import React from 'react';
 import { View, Text, StyleSheet, Image, ViewStyle, StyleProp } from 'react-native';
+import { Ionicons } from '@expo/vector-icons';
 import { Colors } from '../../constants/Colors';
 import { Typography } from '../../constants/Typography';
 
@@ -13,7 +14,7 @@ interface AvatarBadgeProps {
 
 export function AvatarBadge({ name, points, imageUrl, size = 'medium', style }: AvatarBadgeProps) {
   const getDimensions = () => {
-    switch(size) {
+    switch (size) {
       case 'small': return { width: 40, height: 40, fontSize: 16 };
       case 'large': return { width: 80, height: 80, fontSize: 32 };
       default: return { width: 60, height: 60, fontSize: 24 };
@@ -26,7 +27,7 @@ export function AvatarBadge({ name, points, imageUrl, size = 'medium', style }: 
   return (
     <View style={[styles.container, style]}>
       <View style={[
-        styles.avatar, 
+        styles.avatar,
         { width: dims.width, height: dims.height, borderRadius: dims.width / 2 }
       ]}>
         {imageUrl ? (
@@ -37,7 +38,10 @@ export function AvatarBadge({ name, points, imageUrl, size = 'medium', style }: 
       </View>
       <Text style={styles.name} numberOfLines={1}>{name}</Text>
       {points !== undefined && (
-        <Text style={styles.points}>{points} ⭐</Text>
+        <View style={styles.pointsBadge}>
+          <Text style={styles.points}>{points}</Text>
+          <Ionicons name="star" size={14} color={Colors.parent.warning} />
+        </View>
       )}
     </View>
   );
@@ -69,7 +73,6 @@ const styles = StyleSheet.create({
   initials: {
     color: Colors.parent.card,
     fontWeight: 'bold',
-    fontFamily: 'Inter_700Bold',
   },
   name: {
     ...Typography.bodyMedium,
@@ -77,8 +80,15 @@ const styles = StyleSheet.create({
     fontWeight: '600',
     marginTop: 4,
   },
+  pointsBadge: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 4,
+    marginTop: 2,
+  },
   points: {
     ...Typography.bodySmall,
-    color: Colors.parent.textMuted,
-  }
+    color: '#F59E0B',
+    fontWeight: 'bold',
+  },
 });
