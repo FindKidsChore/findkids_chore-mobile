@@ -35,15 +35,14 @@
       "backgroundColor": "#FFFDD0"
     },
     "plugins": [
-      "expo-image",
       "expo-font",
       "expo-router",
       "expo-splash-screen",
       [
         "expo-image-picker",
         {
-          "photosPermission": "Ứng dụng FindKids Chore cần quyền truy cập thư viện ảnh để bạn có thể chọn hình ảnh làm biểu tượng nhiệm vụ hoặc minh chứng hoàn thành.",
-          "cameraPermission": "Ứng dụng FindKids Chore cần quyền sử dụng camera để bạn có thể chụp ảnh trực tiếp làm biểu tượng hoặc nộp minh chứng công việc."
+          "photosPermission": "Ứng dụng FindKids Chore cần quyền truy cập thư viện ảnh của bạn.",
+          "cameraPermission": "Ứng dụng FindKids Chore cần quyền sử dụng camera của bạn."
         }
       ],
       "@react-native-community/datetimepicker"

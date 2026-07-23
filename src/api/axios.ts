@@ -1,11 +1,11 @@
 import Axios, { AxiosRequestConfig } from 'axios';
 import { Platform } from 'react-native';
 import { useAuthStore } from '../store/useAuthStore';
+import { getApiUrl } from '../configs/envConfig';
 
-// Assuming the API URL is defined in an environment variable or hardcoded for now
-// Expo uses process.env.EXPO_PUBLIC_API_URL
+// Dynamically determine the API URL based on environment (emulator vs physical device)
 export const AXIOS_INSTANCE = Axios.create({
-  baseURL: process.env.EXPO_PUBLIC_API_URL || 'http://10.0.2.2:3000',
+  baseURL: getApiUrl(),
 });
 
 // Interceptor to add the bearer token

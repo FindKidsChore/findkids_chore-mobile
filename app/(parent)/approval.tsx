@@ -5,7 +5,7 @@ import { CompactTaskCard } from '../../src/components/ui/CompactTaskCard';
 import { CustomRefreshControl } from '../../src/components/ui/CustomRefreshControl';
 import { Typography } from '../../src/constants/Typography';
 import { Colors } from '../../src/constants/Colors';
-import { useChoreControllerGetFamilyChores, useChoreControllerReviewChore } from '../../src/api/chores-management/chores-management';
+import { useChoreControllerGetFamilyChores, useChoreControllerReviewChore, useChoreControllerDeleteChore } from '../../src/api/chores-management/chores-management';
 import * as Haptics from 'expo-haptics';
 import { WeekCalendarStrip } from '../../src/components/ui/WeekCalendarStrip';
 import { format, isSameDay } from 'date-fns';
@@ -23,6 +23,7 @@ export default function ApprovalScreen() {
   const { data: chores, isLoading, refetch } = useChoreControllerGetFamilyChores();
   const { data: family } = useFamilyControllerGetFamilyDetails();
   const reviewMutation = useChoreControllerReviewChore();
+  const deleteMutation = useChoreControllerDeleteChore();
 
   const [selectedDate, setSelectedDate] = useState(new Date());
   const [modalVisible, setModalVisible] = useState(false);
@@ -59,6 +60,30 @@ export default function ApprovalScreen() {
                 onSuccess: () => refetch(),
               }
             );
+          }
+        }
+      ]
+    );
+  };
+
+  const handleDeleteTask = (id: string) => {
+    Alert.alert(
+      "Xóa nhiệm vụ",
+      "Bạn có chắc chắn muốn xóa nhiệm vụ này không?",
+      [
+        { text: "Hủy", style: "cancel" },
+        {
+          text: "Xóa",
+          style: "destructive",
+          onPress: () => {
+            Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success);
+            deleteMutation.mutate(
+              { id },
+              {
+                onSuccess: () => refetch(),
+              }
+            );
+            // Xóa mock trên UI tạm thời nếu dùng MOCK (bạn có thể bỏ qua bước này trong code thực tế, refetch sẽ lo)
           }
         }
       ]
@@ -215,6 +240,9 @@ export default function ApprovalScreen() {
                 const needsApproval = task.status === 'WAITING_APPROVAL' || task.status === 'SUBMITTED';
                 const isOverdue = task.dueDate ? new Date(task.dueDate) < new Date() : false;
 
+                const isPending = task.status === 'PENDING';
+                const canDelete = isPending && (activeTab === 'PENDING' || activeTab === 'ALL');
+
                 return (
                   <CompactTaskCard
                     key={task.id}
@@ -225,6 +253,7 @@ export default function ApprovalScreen() {
                     imageUrl={task.imageUrl}
                     selectable={needsApproval && activeTab === 'APPROVAL'}
                     onSelect={(onConfirm) => handleQuickApprove(task.id, onConfirm)}
+                    onDelete={canDelete ? () => handleDeleteTask(task.id) : undefined}
                   />
                 );
               };

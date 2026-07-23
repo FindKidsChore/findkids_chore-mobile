@@ -1,8 +1,9 @@
 import { useState, useRef } from 'react';
-import { View, Text, StyleSheet, TouchableOpacity, Image, DeviceEventEmitter } from 'react-native';
+import { View, Text, StyleSheet, TouchableOpacity, Image, DeviceEventEmitter, Animated } from 'react-native';
 import { Feather, Ionicons } from '@expo/vector-icons';
 import { Typography } from '../../constants/Typography';
 import { useStarAnimation } from '../../providers/StarAnimationProvider';
+import { Swipeable } from 'react-native-gesture-handler';
 
 export interface CompactTaskCardProps {
   title: string;
@@ -13,6 +14,7 @@ export interface CompactTaskCardProps {
   selectable?: boolean;
   onSelect?: (onConfirm: () => void) => void;
   onPress?: () => void;
+  onDelete?: () => void;
 }
 
 export function CompactTaskCard({
@@ -24,6 +26,7 @@ export function CompactTaskCard({
   selectable = false,
   onSelect,
   onPress,
+  onDelete,
 }: CompactTaskCardProps) {
   const [isChecked, setIsChecked] = useState(false);
   const { animateStar } = useStarAnimation();
@@ -60,7 +63,39 @@ export function CompactTaskCard({
     }
   };
 
-  return (
+  const swipeableRef = useRef<Swipeable>(null);
+
+  const handleDelete = () => {
+    swipeableRef.current?.close();
+    if (onDelete) {
+      onDelete();
+    }
+  };
+
+  const renderRightActions = (progress: Animated.AnimatedInterpolation<number>, dragX: Animated.AnimatedInterpolation<number>) => {
+    if (!onDelete) return null;
+
+    const scale = dragX.interpolate({
+      inputRange: [-80, 0],
+      outputRange: [1, 0.5],
+      extrapolate: 'clamp',
+    });
+
+    return (
+      <TouchableOpacity 
+        style={styles.deleteAction} 
+        onPress={handleDelete}
+        activeOpacity={0.8}
+      >
+        <Animated.View style={[styles.deleteActionContent, { transform: [{ scale }] }]}>
+          <Feather name="trash-2" size={24} color="#FFF" />
+          <Text style={styles.deleteActionText}>Xóa</Text>
+        </Animated.View>
+      </TouchableOpacity>
+    );
+  };
+
+  const renderCardContent = () => (
     <View style={styles.container}>
       {selectable && (
         <TouchableOpacity 
@@ -116,6 +151,26 @@ export function CompactTaskCard({
       </TouchableOpacity>
     </View>
   );
+
+  if (onDelete) {
+    return (
+      <Swipeable
+        ref={swipeableRef}
+        renderRightActions={renderRightActions}
+        onSwipeableOpen={(direction) => {
+          if (direction === 'right') {
+            handleDelete();
+          }
+        }}
+        rightThreshold={80}
+        overshootRight={false}
+      >
+        {renderCardContent()}
+      </Swipeable>
+    );
+  }
+
+  return renderCardContent();
 }
 
 const styles = StyleSheet.create({
@@ -202,5 +257,24 @@ const styles = StyleSheet.create({
     ...Typography.bodyLarge,
     color: '#F59E0B', // Amber
     fontWeight: 'bold',
+  },
+  deleteAction: {
+    backgroundColor: '#EF4444',
+    justifyContent: 'center',
+    alignItems: 'center',
+    width: 80,
+    marginBottom: 12,
+    borderRadius: 16,
+    marginLeft: 12,
+  },
+  deleteActionContent: {
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  deleteActionText: {
+    ...Typography.bodySmall,
+    color: '#FFF',
+    fontWeight: 'bold',
+    marginTop: 4,
   }
 });

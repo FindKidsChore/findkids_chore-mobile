@@ -427,7 +427,7 @@ const styles = StyleSheet.create({
     fontWeight: '600',
   },
   successOverlay: {
-    ...StyleSheet.absoluteFill,
+    ...StyleSheet.absoluteFillObject,
     backgroundColor: 'rgba(255,255,255,0.95)',
     justifyContent: 'center',
     alignItems: 'center',

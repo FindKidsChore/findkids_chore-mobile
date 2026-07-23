@@ -1,12 +1,9 @@
 import { useEffect, useRef, useState } from 'react';
 import { io, Socket } from 'socket.io-client';
 import { useAuthStore } from '../store/useAuthStore';
+import { getApiUrl } from '../configs/envConfig';
 
-// Determine base URL, ensure it has http/https
-let BASE_URL = process.env.EXPO_PUBLIC_API_URL || 'http://localhost:3000';
-if (!BASE_URL.startsWith('http')) {
-  BASE_URL = `http://${BASE_URL}`;
-}
+const BASE_URL = getApiUrl();
 
 export const useSocket = () => {
   const { token, role, userId } = useAuthStore();
