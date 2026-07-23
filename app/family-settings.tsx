@@ -1,0 +1,203 @@
+import { HapticTouchableOpacity as TouchableOpacity } from '../src/components/ui/HapticTouchableOpacity';
+import React from 'react';
+import { View, Text, StyleSheet, Image, ScrollView, Platform } from 'react-native';
+import { useRouter, Stack } from 'expo-router';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
+import { Ionicons } from '@expo/vector-icons';
+import { Colors } from '../src/constants/Colors';
+import { useAuthStore } from '../src/store/useAuthStore';
+
+export default function FamilySettingsScreen() {
+  const router = useRouter();
+  const insets = useSafeAreaInsets();
+  const { name, avatarUrl } = useAuthStore();
+  const userName = name || 'User';
+
+  const kids = [
+    { id: '1', name: 'Bé Bo', avatarUrl: 'https://api.dicebear.com/9.x/fun-emoji/png?seed=Felix' },
+  ]; // Mock data matching the screenshot
+
+  return (
+    <View style={styles.container}>
+      <Stack.Screen options={{ headerShown: false }} />
+
+      {/* Header */}
+      <View style={[styles.header, { paddingTop: insets.top + 12 }]}>
+        <TouchableOpacity style={styles.headerBtn} onPress={() => router.back()}>
+          <Ionicons name="chevron-back" size={24} color={Colors.parent.secondary} />
+          <Text style={styles.backText}>Quay lại</Text>
+        </TouchableOpacity>
+
+        <Text style={styles.headerTitle}>Gia đình</Text>
+
+        <TouchableOpacity style={styles.headerBtnRight} onPress={() => { }}>
+          <Text style={styles.addText}>Thêm</Text>
+        </TouchableOpacity>
+      </View>
+
+      <ScrollView contentContainerStyle={styles.content}>
+        {/* Người Lớn Section */}
+        <Text style={styles.sectionTitle}>NGƯỜI LỚN</Text>
+        <View style={styles.card}>
+          <TouchableOpacity style={styles.userRow} activeOpacity={0.7}>
+            {avatarUrl ? (
+              <Image source={{ uri: avatarUrl }} style={styles.avatarImage} />
+            ) : (
+              <View style={styles.avatarPlaceholder}>
+                <Ionicons name="person" size={24} color="#d1d1d6" />
+              </View>
+            )}
+            <View style={styles.userInfo}>
+              <Text style={styles.userName}>{userName}</Text>
+              <Text style={styles.userRole}>Chủ sở hữu</Text>
+            </View>
+          </TouchableOpacity>
+        </View>
+
+        {/* Em Bé Section */}
+        <Text style={styles.sectionTitle}>EM BÉ</Text>
+        <View style={styles.card}>
+          {kids.map((kid, index) => (
+            <React.Fragment key={kid.id}>
+              <TouchableOpacity style={styles.userRow} activeOpacity={0.7}>
+                <View style={styles.kidAvatarContainer}>
+                  <Image source={{ uri: kid.avatarUrl }} style={styles.kidAvatarImage} />
+                </View>
+                <View style={styles.kidInfo}>
+                  <Text style={styles.userName}>{kid.name}</Text>
+                </View>
+                <Ionicons name="chevron-forward" size={20} color="#c7c7cc" />
+              </TouchableOpacity>
+              {index < kids.length - 1 && <View style={styles.divider} />}
+            </React.Fragment>
+          ))}
+        </View>
+      </ScrollView>
+    </View>
+  );
+}
+
+const styles = StyleSheet.create({
+  container: {
+    flex: 1,
+    backgroundColor: '#F2F2F7',
+  },
+  header: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+    paddingHorizontal: 16,
+    paddingBottom: 12,
+    backgroundColor: 'transparent',
+  },
+  headerBtn: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    minWidth: 80,
+  },
+  headerBtnRight: {
+    minWidth: 80,
+    alignItems: 'flex-end',
+    justifyContent: 'center',
+  },
+  backText: {
+    color: Colors.parent.secondary,
+    fontSize: 17,
+    marginLeft: 2,
+    fontFamily: 'Roboto_400Regular',
+  },
+  addText: {
+    color: Colors.parent.secondary,
+    fontSize: 17,
+    fontWeight: "bold",
+  },
+  headerTitle: {
+    fontSize: 17,
+    fontWeight: '600',
+    color: '#000',
+    fontFamily: 'Roboto_700Bold',
+  },
+  content: {
+    padding: 16,
+    paddingTop: 24,
+  },
+  sectionTitle: {
+    fontSize: 13,
+    color: '#8E8E93',
+    marginLeft: 16,
+    marginBottom: 8,
+    fontFamily: 'Roboto_400Regular',
+  },
+  card: {
+    backgroundColor: '#fff',
+    borderRadius: 12,
+    overflow: 'hidden',
+    marginBottom: 24,
+  },
+  userRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    padding: 12,
+    minHeight: 76,
+  },
+  avatarPlaceholder: {
+    width: 64,
+    height: 64,
+    borderRadius: 32,
+    backgroundColor: '#f2f2f7',
+    alignItems: 'center',
+    justifyContent: 'center',
+    marginRight: 12,
+    borderWidth: 1,
+    borderColor: '#e5e5ea',
+  },
+  avatarImage: {
+    width: 64,
+    height: 64,
+    borderRadius: 32,
+    marginRight: 12,
+    borderWidth: StyleSheet.hairlineWidth,
+    borderColor: '#c7c7cc',
+  },
+  kidAvatarContainer: {
+    width: 64,
+    height: 64,
+    borderRadius: 32,
+    marginRight: 12,
+    borderWidth: 1,
+    borderColor: '#e5e5ea',
+    alignItems: 'center',
+    justifyContent: 'center',
+    overflow: 'hidden',
+    backgroundColor: '#fff',
+  },
+  kidAvatarImage: {
+    width: 64,
+    height: 64,
+    borderRadius: 24,
+  },
+  userInfo: {
+    flex: 1,
+    justifyContent: 'center',
+  },
+  kidInfo: {
+    flex: 1,
+    justifyContent: 'center',
+  },
+  userName: {
+    fontSize: 17,
+    color: '#000',
+    marginBottom: 2,
+    fontWeight: "bold",
+  },
+  userRole: {
+    fontSize: 15,
+    color: '#8E8E93',
+    fontFamily: 'Roboto_400Regular',
+  },
+  divider: {
+    height: StyleSheet.hairlineWidth,
+    backgroundColor: '#c7c7cc',
+    marginLeft: 76,
+  },
+});

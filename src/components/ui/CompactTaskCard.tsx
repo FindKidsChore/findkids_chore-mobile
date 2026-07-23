@@ -195,7 +195,7 @@ const styles = StyleSheet.create({
   title: {
     ...Typography.bodyMedium,
     color: '#0F172A',
-    fontWeight: '600',
+    fontWeight: '400',
   },
   pointsBadge: {
     flexDirection: 'row',

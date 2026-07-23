@@ -32,7 +32,7 @@ export default function ApprovalScreen() {
   const [activeTab, setActiveTab] = useState<'ALL' | 'PENDING' | 'ACCEPTED' | 'APPROVAL'>('ALL');
   const [isProfileModalVisible, setIsProfileModalVisible] = useState(false);
   const [refreshing, setRefreshing] = useState(false);
-  
+
   const [selectedTaskForEdit, setSelectedTaskForEdit] = useState<any>(null);
   const [isEditModalVisible, setIsEditModalVisible] = useState(false);
 
@@ -274,15 +274,15 @@ export default function ApprovalScreen() {
       </TouchableOpacity>
 
       {/* Modals */}
-      <CreateTaskModal 
-        visible={modalVisible} 
+      <CreateTaskModal
+        visible={modalVisible}
         onClose={() => {
           setModalVisible(false);
           refetch(); // Refresh list after adding
-        }} 
+        }}
       />
 
-      <EditTaskModal 
+      <EditTaskModal
         visible={isEditModalVisible}
         task={selectedTaskForEdit}
         onClose={() => {

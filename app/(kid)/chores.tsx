@@ -76,11 +76,11 @@ export default function ChoresScreen() {
       />
 
       {/* Header */}
-      <ProfileHeader 
-        name={name || 'Bé'} 
-        points={0} 
-        onPressProfile={() => {}} 
-        theme={theme} 
+      <ProfileHeader
+        name={name || 'Bé'}
+        points={0}
+        onPressProfile={() => { }}
+        theme={theme}
         style={{ paddingTop: Math.max(insets.top, 16), paddingBottom: 4 }}
       />
 

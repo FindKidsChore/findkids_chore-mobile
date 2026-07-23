@@ -35,7 +35,9 @@
     - Tính năng "Duyệt nhanh" khi bấm vào nút viền đứt nét ở bên trái nhiệm vụ.
   - Tích hợp Modal chuyển đổi hồ sơ bé (`ProfileSwitcherModal`) từ dạng Bottom Sheet mượt mà khi nhấn vào Profile Góc trái.
   - `assign.tsx`: Màn hình giao việc.
-  - `family.tsx`: Hiển thị thông tin mã mời gia đình và các bé.
+  - `family.tsx` (Tab Gia đình): Hiện tại được giữ lại để định hướng phát triển thành giao diện **Chat Gia đình (Family Chat)**.
+  - `settings.tsx`: Màn hình cài đặt chung. Đã tích hợp luồng chuyển hướng (Stack) cho mục "Gia đình".
+  - `family-settings.tsx`: Màn hình "Cài đặt Gia đình" (truy cập từ Cài đặt). Được thiết kế riêng dạng Stack Screen trượt ngang, giao diện chuẩn iOS Settings với hai phân nhóm: NGƯỜI LỚN (Chủ sở hữu) và EM BÉ (danh sách các bé).
   - Đã xử lý SafeArea (khu vực tai thỏ) cho Header để giao diện không bị lẹm vào status bar của thiết bị Android/iOS.
 - **Giao diện Trẻ em**:
   - `chores.tsx`: Màn hình xem nhiệm vụ, giao diện thay đổi theo thời gian thực (Sáng/Chiều/Tối). Chức năng chụp ảnh nộp minh chứng (proof image) và tạo animation khi hoàn thành (LottieView).
@@ -54,9 +56,10 @@
   - Khắc phục lỗi TypeScript với API (bổ sung type xử lý `dueDate` cho `ChoreDto`).
   - Căn chỉnh khoảng cách tối ưu giữa tiêu đề lịch và các phần tử UI khác.
   - **Cập nhật UI tinh chỉnh (Gần đây nhất)**:
+    - `WeekCalendarStrip`: Giảm kích thước chữ hiển thị thứ trong tuần (từ 14px xuống 12px) và giảm độ đậm (từ `font-bold` xuống `font-semibold`) giúp thanh lịch hơn.
     - `ProfileHeader`: Đổi avatar từ dạng text emoji sang dùng thẻ `<Image>` (hỗ trợ `imageUrl`), sử dụng ảnh placeholder động từ `ui-avatars.com` nếu chưa có ảnh, giao diện gọn gàng hơn (bỏ viền bọc nút).
     - `ProfileSwitcherModal` (Hồ sơ các bé): Đồng bộ sử dụng thẻ `<Image>` cho avatar của các bé tương tự như Header.
-    - `CompactTaskCard`: Đổi hình nền của icon nhiệm vụ thành dạng tròn (circle) màu trắng với viền xám nhạt, thay vì hình vuông bo góc màu tím mờ.
+    - `CompactTaskCard`: Đổi hình nền của icon nhiệm vụ thành dạng tròn (circle) màu trắng với viền xám nhạt. Đồng bộ màu sao và vòng tròn check theo `Colors.parent` (secondary/primary) thay vì `Colors.task`, đồng thời tinh chỉnh giảm độ đậm (fontWeight: '400') của tiêu đề nhiệm vụ để giao diện trông thanh thoát hơn.
     - `Hiệu ứng (Animations)`: Gỡ bỏ hiệu ứng sao bay và nổ hạt (SparkleEffect) do thiếu ổn định, đưa về luồng hoạt động đơn giản (cộng sao trực tiếp lên header kèm nháy scale nhẹ) để đảm bảo độ mượt mà tuyệt đối.
     - Khắc phục lỗi TypeScript (`points` vs `stars`) tại màn hình `rewards.tsx`.
     - Đồng bộ logic hiển thị dữ liệu giả (`mockChildren`) ở Modal danh sách bé giữa màn hình Nhiệm vụ và Phần thưởng khi dữ liệu API rỗng, tránh hiện tượng màn hình hiển thị bất nhất.

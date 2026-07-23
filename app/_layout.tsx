@@ -76,10 +76,11 @@ function RootLayoutNav() {
     <Stack screenOptions={{ headerShown: false }}>
       <Stack.Screen name="index" />
       <Stack.Screen name="(auth)" options={{ animation: 'fade', presentation: 'transparentModal' }} />
-      <Stack.Screen name="(kid)" options={{ animation: 'slide_from_bottom' }} />
-      <Stack.Screen name="(parent)" options={{ animation: 'slide_from_bottom' }} />
+      <Stack.Screen name="(kid)" options={{ animation: 'slide_from_right' }} />
+      <Stack.Screen name="(parent)" options={{ animation: 'slide_from_right' }} />
       <Stack.Screen name="pin-lock" options={{ presentation: 'modal' }} />
       <Stack.Screen name="set-pin" />
+      <Stack.Screen name="family-settings" options={{ animation: 'slide_from_right' }} />
     </Stack>
   );
 }

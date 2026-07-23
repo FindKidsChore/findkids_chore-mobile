@@ -6,6 +6,7 @@ import { Typography, FontFamily } from '../../constants/Typography';
 import { StarBalanceModal } from './StarBalanceModal';
 import { Colors } from '../../constants/Colors';
 import { useStarAnimation } from '../../providers/StarAnimationProvider';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 export interface ProfileHeaderProps {
   name: string;
@@ -33,6 +34,7 @@ export function ProfileHeader({
   const [optimisticPoints, setOptimisticPoints] = useState(points);
   const scale = useRef(new Animated.Value(1)).current;
   const pillRef = useRef<any>(null);
+  const insets = useSafeAreaInsets();
 
   useEffect(() => {
     setOptimisticPoints(points);
@@ -50,7 +52,7 @@ export function ProfileHeader({
   }, [scale]);
 
   return (
-    <View style={[styles.header, style]}>
+    <View style={[styles.header, { paddingTop: 24 }, style]}>
       <TouchableOpacity
         style={styles.profileBtn}
         onPress={onPressProfile}
