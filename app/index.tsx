@@ -4,7 +4,7 @@ import { SafeAreaView, useSafeAreaInsets } from 'react-native-safe-area-context'
 import { useRouter } from 'expo-router';
 import { LinearGradient } from 'expo-linear-gradient';
 import { Typography } from '../src/constants/Typography';
-import { BouncingButton } from '../src/components/ui/BouncingButton';
+import { PrimaryButton } from '../src/components/ui/PrimaryButton';
 import { Ionicons } from '@expo/vector-icons';
 
 export default function WelcomeScreen() {
@@ -85,13 +85,13 @@ export default function WelcomeScreen() {
         </View>
 
         <View style={[styles.bottomBar, { paddingBottom: Math.max(insets.bottom + 32, 40) }]}>
-          <BouncingButton
+          <PrimaryButton
             title="Phụ huynh"
             onPress={() => router.push('/(auth)/login')}
             style={styles.btnParent}
             textStyle={styles.btnParentText}
           />
-          <BouncingButton
+          <PrimaryButton
             title="Con cái"
             onPress={() => router.push('/(auth)/join')}
             style={styles.btnKid}

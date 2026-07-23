@@ -4,7 +4,7 @@ import { useRouter } from 'expo-router';
 import { AntDesign } from '@expo/vector-icons';
 import { Typography } from '../../src/constants/Typography';
 import { useAuthStore, Role, APP_ROLES } from '../../src/store/useAuthStore';
-import { BouncingButton } from '../../src/components/ui/BouncingButton';
+import { PrimaryButton } from '../../src/components/ui/PrimaryButton';
 import { AuthLayout } from '../../src/components/layout/AuthLayout';
 import { OtpInput } from '../../src/components/ui/OtpInput';
 import { useAuthControllerParentJoin, useAuthControllerKidJoin } from '../../src/api/authentication/authentication';
@@ -98,7 +98,7 @@ export default function JoinScreen() {
         <OtpInput code={code} setCode={setCode} length={6} autoFocus={true} />
 
         {/* Submit Button */}
-        <BouncingButton
+        <PrimaryButton
           title={parentJoinMutation.isPending || kidJoinMutation.isPending ? "ĐANG XỬ LÝ..." : "THAM GIA"}
           style={[styles.joinBtn, isCodeComplete && styles.joinBtnActive]}
           textStyle={[styles.joinBtnText, isCodeComplete && styles.joinBtnTextActive]}

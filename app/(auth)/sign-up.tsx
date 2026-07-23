@@ -1,9 +1,10 @@
+import { HapticTouchableOpacity as TouchableOpacity } from '../../src/components/ui/HapticTouchableOpacity';
 import React, { useState, useRef } from 'react';
-import { View, Text, TextInput, TouchableOpacity, StyleSheet, Keyboard, Alert } from 'react-native';
+import { View, Text, TextInput, StyleSheet, Keyboard, Alert } from 'react-native';
 import { useRouter, Link } from 'expo-router';
 import { Feather } from '@expo/vector-icons';
 import { Typography } from '../../src/constants/Typography';
-import { BouncingButton } from '../../src/components/ui/BouncingButton';
+import { PrimaryButton } from '../../src/components/ui/PrimaryButton';
 import { AuthLayout } from '../../src/components/layout/AuthLayout';
 import { useRegister } from '../../src/hooks/useAuthQueries';
 
@@ -141,7 +142,7 @@ export default function SignUpScreen() {
           </TouchableOpacity>
         </View>
 
-        <BouncingButton
+        <PrimaryButton
           title={isPending ? 'Đang xử lý...' : 'Đăng ký ngay'}
           style={styles.registerBtn}
           textStyle={styles.registerBtnText}

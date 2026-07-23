@@ -3,7 +3,7 @@ import { View, Text, StyleSheet, FlatList, Image, Alert, ActivityIndicator } fro
 import { Typography } from '../../src/constants/Typography';
 import { Colors } from '../../src/constants/Colors';
 import { CandyCard } from '../../src/components/ui/CandyCard';
-import { BouncingButton } from '../../src/components/ui/BouncingButton';
+import { PrimaryButton } from '../../src/components/ui/PrimaryButton';
 import { useShopControllerGetShopItems, useShopControllerBuyItem } from '../../src/api/shop-inventory/shop-inventory';
 import { useAuthStore } from '../../src/store/useAuthStore';
 import { Ionicons } from '@expo/vector-icons';
@@ -59,7 +59,7 @@ export default function StoreScreen() {
       </View>
       <Text style={styles.itemName} numberOfLines={2}>{item.name}</Text>
       
-      <BouncingButton 
+      <PrimaryButton 
         title={`${item.price} ⭐`} 
         onPress={() => handleBuy(item.id, item.name, item.price)}
         disabled={isBuying}

@@ -5,7 +5,7 @@ import { AntDesign } from '@expo/vector-icons';
 import { Typography } from '../../src/constants/Typography';
 import { Colors } from '../../src/constants/Colors';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
-import { BouncingButton } from '../../src/components/ui/BouncingButton';
+import { PrimaryButton } from '../../src/components/ui/PrimaryButton';
 
 export default function LoginScreen() {
   const router = useRouter();
@@ -19,20 +19,20 @@ export default function LoginScreen() {
 
       <View style={[styles.sheet, { paddingBottom: Math.max(insets.bottom, 24) }]}>
         {Platform.OS === 'ios' && (
-          <BouncingButton title="Apple" style={[styles.btn, styles.btnApple]} onPress={() => { }}>
+          <PrimaryButton title="Apple" style={[styles.btn, styles.btnApple]} onPress={() => { }}>
             <AntDesign name="apple" size={20} color="#FFF" style={styles.icon} />
             <Text style={[styles.btnText, styles.btnTextApple]}>Tiếp tục với Apple</Text>
-          </BouncingButton>
+          </PrimaryButton>
         )}
 
-        <BouncingButton title="Google" style={[styles.btn, styles.btnGoogle]} onPress={() => { }}>
+        <PrimaryButton title="Google" style={[styles.btn, styles.btnGoogle]} onPress={() => { }}>
           <AntDesign name="google" size={20} color="#000" style={styles.icon} />
           <Text style={[styles.btnText, styles.btnTextGoogle]}>Tiếp tục với Google</Text>
-        </BouncingButton>
-        <BouncingButton title="Email" style={[styles.btn, styles.btnGoogle]} onPress={() => router.push('/(auth)/sign-in')}>
+        </PrimaryButton>
+        <PrimaryButton title="Email" style={[styles.btn, styles.btnGoogle]} onPress={() => router.push('/(auth)/sign-in')}>
           <AntDesign name="login" size={20} color="#000" style={styles.icon} />
           <Text style={[styles.btnText, styles.btnTextLogin]}>Đăng nhập</Text>
-        </BouncingButton>
+        </PrimaryButton>
 
         <View style={styles.dividerContainer}>
           <View style={styles.dividerLine} />
@@ -40,9 +40,9 @@ export default function LoginScreen() {
           <View style={styles.dividerLine} />
         </View>
 
-        <BouncingButton title="Tham Gia Gia Đình Bằng Mã" style={[styles.btn, styles.btnCode]} onPress={() => router.push('/(auth)/join')}>
+        <PrimaryButton title="Tham Gia Gia Đình Bằng Mã" style={[styles.btn, styles.btnCode]} onPress={() => router.push('/(auth)/join')}>
           <Text style={[styles.btnText, styles.btnTextCode]}>Tham Gia Gia Đình Bằng Mã</Text>
-        </BouncingButton>
+        </PrimaryButton>
 
         <Text style={styles.footerText}>
           Bằng cách đăng ký, bạn đồng ý với{' '}

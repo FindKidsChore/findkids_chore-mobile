@@ -2,7 +2,7 @@ import { View, Text, StyleSheet, FlatList, ActivityIndicator, Alert, Image } fro
 import { Typography } from '../../src/constants/Typography';
 import { Colors } from '../../src/constants/Colors';
 import { useAuthStore } from '../../src/store/useAuthStore';
-import { BouncingButton } from '../../src/components/ui/BouncingButton';
+import { PrimaryButton } from '../../src/components/ui/PrimaryButton';
 import { AvatarBadge } from '../../src/components/ui/AvatarBadge';
 import { CandyCard } from '../../src/components/ui/CandyCard';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
@@ -68,7 +68,7 @@ export default function ProfileScreen() {
         </View>
         <Text style={styles.itemName} numberOfLines={2}>{shopItem?.name}</Text>
 
-        <BouncingButton
+        <PrimaryButton
           title={isEquipped ? "Đang dùng" : "Sử dụng"}
           variant={isEquipped ? "secondary" : "primary"}
           onPress={() => handleEquip(item.id, shopItem?.name, isEquipped)}
@@ -125,7 +125,7 @@ export default function ProfileScreen() {
       </View>
 
       <View style={styles.footer}>
-        <BouncingButton 
+        <PrimaryButton 
           title="Đăng xuất" 
           variant="danger" 
           onPress={() => {

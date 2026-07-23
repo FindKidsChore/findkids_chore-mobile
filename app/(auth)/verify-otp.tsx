@@ -3,7 +3,7 @@ import { View, StyleSheet, Keyboard } from 'react-native';
 import { useRouter, useLocalSearchParams } from 'expo-router';
 import { Typography } from '../../src/constants/Typography';
 import { Colors } from '../../src/constants/Colors';
-import { BouncingButton } from '../../src/components/ui/BouncingButton';
+import { PrimaryButton } from '../../src/components/ui/PrimaryButton';
 import { AuthLayout } from '../../src/components/layout/AuthLayout';
 import { OtpInput } from '../../src/components/ui/OtpInput';
 import { useVerifyOtp } from '../../src/hooks/useAuthQueries';
@@ -72,7 +72,7 @@ export default function VerifyOtpScreen() {
         {/* OTP Input */}
         <OtpInput code={code} setCode={setCode} length={6} autoFocus={true} />
 
-        <BouncingButton
+        <PrimaryButton
           title={isPending ? "Đang xử lý..." : "Xác nhận"}
           style={[styles.loginBtn, code.length === 6 && { backgroundColor: '#F59E0B' }]}
           textStyle={styles.loginBtnText}

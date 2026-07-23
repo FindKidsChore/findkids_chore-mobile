@@ -1,5 +1,6 @@
+import { HapticTouchableOpacity as TouchableOpacity } from '../../src/components/ui/HapticTouchableOpacity';
 import React from 'react';
-import { View, Text, StyleSheet, TouchableOpacity, ScrollView } from 'react-native';
+import { View, Text, StyleSheet, ScrollView } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
 import { ParentScreen } from '../../src/components/layout/ParentScreen';
 import { AvatarBadge } from '../../src/components/ui/AvatarBadge';

@@ -1,5 +1,6 @@
+import { HapticTouchableOpacity as TouchableOpacity } from '../../src/components/ui/HapticTouchableOpacity';
 import React, { useState } from 'react';
-import { View, Text, StyleSheet, TouchableOpacity, Image, Dimensions } from 'react-native';
+import { View, Text, StyleSheet, Image, Dimensions } from 'react-native';
 import { ParentScreen } from '../../src/components/layout/ParentScreen';
 import { Typography } from '../../src/constants/Typography';
 import { Colors } from '../../src/constants/Colors';

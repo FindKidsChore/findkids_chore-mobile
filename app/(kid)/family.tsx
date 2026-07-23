@@ -1,5 +1,6 @@
+import { HapticTouchableOpacity as TouchableOpacity } from '../../src/components/ui/HapticTouchableOpacity';
 import React, { useRef, useState, useEffect } from 'react';
-import { View, StyleSheet, TouchableOpacity, Text, ScrollView, Switch, Image } from 'react-native';
+import { View, StyleSheet, Text, ScrollView, Switch, Image } from 'react-native';
 import MapView, { Marker, PROVIDER_DEFAULT } from 'react-native-maps';
 import { Typography } from '../../src/constants/Typography';
 import { useFamilyControllerGetFamilyDetails } from '../../src/api/family-management/family-management';

@@ -1,8 +1,9 @@
 import { useState, useRef } from 'react';
-import { View, Text, StyleSheet, TouchableOpacity, Image, DeviceEventEmitter } from 'react-native';
+import { View, Text, StyleSheet, TouchableOpacity, Image, DeviceEventEmitter, Animated } from 'react-native';
 import { Feather, Ionicons } from '@expo/vector-icons';
 import { Typography } from '../../constants/Typography';
 import { useStarAnimation } from '../../providers/StarAnimationProvider';
+import * as Haptics from 'expo-haptics';
 
 export interface CompactTaskCardProps {
   title: string;
@@ -13,6 +14,7 @@ export interface CompactTaskCardProps {
   selectable?: boolean;
   onSelect?: (onConfirm: () => void) => void;
   onPress?: () => void;
+  onDelete?: () => void;
 }
 
 export function CompactTaskCard({
@@ -24,6 +26,7 @@ export function CompactTaskCard({
   selectable = false,
   onSelect,
   onPress,
+  onDelete,
 }: CompactTaskCardProps) {
   const [isChecked, setIsChecked] = useState(false);
   const { animateStar } = useStarAnimation();
@@ -52,7 +55,7 @@ export function CompactTaskCard({
     if (onSelect) {
       onSelect(() => {
         setIsChecked(true);
-        setTimeout(triggerAnimation, 50); 
+        setTimeout(triggerAnimation, 50);
       });
     } else {
       setIsChecked(true);
@@ -63,10 +66,10 @@ export function CompactTaskCard({
   return (
     <View style={styles.container}>
       {selectable && (
-        <TouchableOpacity 
-          ref={checkBtnRef} 
-          style={styles.checkButton} 
-          onPress={handleSelect} 
+        <TouchableOpacity
+          ref={checkBtnRef}
+          style={styles.checkButton}
+          onPress={() => { Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light); handleSelect(); }}
           onLayout={handleLayout}
           disabled={isChecked}
         >
@@ -85,7 +88,12 @@ export function CompactTaskCard({
             shadowOpacity: 0
           }
         ]}
-        onPress={onPress}
+        onPress={() => {
+          if (onPress) {
+            Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
+            onPress();
+          }
+        }}
         activeOpacity={onPress ? 0.7 : 1}
         disabled={!onPress}
       >
@@ -202,5 +210,24 @@ const styles = StyleSheet.create({
     ...Typography.bodyLarge,
     color: '#F59E0B', // Amber
     fontWeight: 'bold',
+  },
+  deleteAction: {
+    backgroundColor: '#EF4444',
+    justifyContent: 'center',
+    alignItems: 'center',
+    width: 80,
+    marginBottom: 12,
+    borderRadius: 16,
+    marginLeft: 12,
+  },
+  deleteActionContent: {
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  deleteActionText: {
+    ...Typography.bodySmall,
+    color: '#FFF',
+    fontWeight: 'bold',
+    marginTop: 4,
   }
 });

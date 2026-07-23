@@ -1,47 +1,28 @@
+import { HapticTouchableOpacity as TouchableOpacity } from '../../../src/components/ui/HapticTouchableOpacity';
 import React from 'react';
-import { StyleSheet, Text, Pressable, PressableProps, ViewStyle, TextStyle, StyleProp } from 'react-native';
-import Animated, {
-  useAnimatedStyle,
-  useSharedValue,
-  withSpring,
-  withTiming,
-} from 'react-native-reanimated';
+import { StyleSheet, Text, TouchableOpacityProps, ViewStyle, TextStyle, StyleProp } from 'react-native';
 import { Colors } from '../../constants/Colors';
 import { Typography } from '../../constants/Typography';
-import * as Haptics from 'expo-haptics';
 import { useColorScheme } from 'react-native';
 
-const AnimatedPressable = Animated.createAnimatedComponent(Pressable);
-
-interface BouncingButtonProps extends PressableProps {
+interface PrimaryButtonProps extends TouchableOpacityProps {
   title: string;
   variant?: 'primary' | 'success' | 'danger' | 'secondary';
   style?: StyleProp<ViewStyle>;
   textStyle?: StyleProp<TextStyle>;
-  activeScale?: number;
 }
 
-export const BouncingButton: React.FC<BouncingButtonProps> = ({
+export const PrimaryButton: React.FC<PrimaryButtonProps> = ({
   title,
   variant = 'primary',
   style,
   textStyle,
-  activeScale = 0.96,
   onPress,
   children,
   ...props
 }) => {
-  const scale = useSharedValue(1);
-  const opacity = useSharedValue(1);
   const colorScheme = useColorScheme();
   const theme = colorScheme === 'dark' ? Colors.dark : Colors.light;
-
-  const animatedStyle = useAnimatedStyle(() => {
-    return {
-      transform: [{ scale: scale.value }],
-      opacity: opacity.value,
-    };
-  });
 
   const getBgColor = () => {
     switch (variant) {
@@ -58,34 +39,21 @@ export const BouncingButton: React.FC<BouncingButtonProps> = ({
     }
   };
 
-  const handlePressIn = () => {
-    scale.value = withSpring(activeScale, { damping: 10, stiffness: 400 });
-    opacity.value = withTiming(0.9, { duration: 100 });
-    Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
-  };
-
-  const handlePressOut = () => {
-    scale.value = withSpring(1, { damping: 10, stiffness: 400 });
-    opacity.value = withTiming(1, { duration: 100 });
-  };
-
   return (
-    <AnimatedPressable
-      onPressIn={handlePressIn}
-      onPressOut={handlePressOut}
+    <TouchableOpacity
+      activeOpacity={0.7}
       onPress={onPress}
       style={[
         styles.button,
         { backgroundColor: getBgColor() },
         style,
-        animatedStyle,
       ]}
       {...props}
     >
       {children ? children : (
         <Text style={[styles.text, { color: variant === 'secondary' ? theme.text : '#1A1A2E' }, textStyle]}>{title}</Text>
       )}
-    </AnimatedPressable>
+    </TouchableOpacity>
   );
 };
 
