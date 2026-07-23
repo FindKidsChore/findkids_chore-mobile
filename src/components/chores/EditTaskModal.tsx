@@ -1,0 +1,510 @@
+import { HapticTouchableOpacity as TouchableOpacity } from '../../../src/components/ui/HapticTouchableOpacity';
+import React, { useState, useEffect } from 'react';
+import {
+  View, Text, StyleSheet, Modal,
+  TextInput, Switch, ScrollView, Image, Platform, Alert, ActionSheetIOS,
+  KeyboardAvoidingView
+} from 'react-native';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
+import { Colors } from '../../constants/Colors';
+import { Typography } from '../../constants/Typography';
+import { Feather, Ionicons, MaterialIcons } from '@expo/vector-icons';
+import { format } from 'date-fns';
+import { IconPickerModal } from './IconPickerModal';
+import { DropdownMenu } from '../ui/DropdownMenu';
+import DateTimePickerModal from "react-native-modal-datetime-picker";
+import * as Haptics from 'expo-haptics';
+import { useChoreControllerDeleteChore } from '../../api/chores-management/chores-management';
+
+export interface EditTaskModalProps {
+  visible: boolean;
+  onClose: () => void;
+  task: any; // Task object from API
+}
+
+export function EditTaskModal({ visible, onClose, task }: EditTaskModalProps) {
+  const insets = useSafeAreaInsets();
+  const deleteMutation = useChoreControllerDeleteChore();
+
+  // Form State
+  const [taskName, setTaskName] = useState('');
+  const [notes, setNotes] = useState('');
+  const [points, setPoints] = useState(1);
+  const [selectedIconUrl, setSelectedIconUrl] = useState<string | null>(null);
+
+  const [repeatType, setRepeatType] = useState('Một lần');
+  const [timeOfDay, setTimeOfDay] = useState('Bất cứ lúc nào');
+  const [isTimeEnabled, setIsTimeEnabled] = useState(false);
+  const [selectedTime, setSelectedTime] = useState(new Date());
+
+  const [requirePhoto, setRequirePhoto] = useState(false);
+  const [requireAI, setRequireAI] = useState(false);
+
+  // Modal Visibility States
+  const [isIconPickerVisible, setIsIconPickerVisible] = useState(false);
+  const [isRepeatMenuVisible, setIsRepeatMenuVisible] = useState(false);
+  const [isTimeOfDayMenuVisible, setIsTimeOfDayMenuVisible] = useState(false);
+  const [isDatePickerVisible, setDatePickerVisibility] = useState(false);
+
+  // Sync with task prop when visible
+  useEffect(() => {
+    if (visible && task) {
+      setTaskName(task.title || '');
+      setNotes(task.description || '');
+      setPoints(task.reward || task.starsReward || 1);
+      setSelectedIconUrl(task.imageUrl || null);
+
+      // Basic defaults, since actual API might differ in how it stores these
+      setRepeatType('Một lần'); // or parse from task
+      setTimeOfDay('Bất cứ lúc nào');
+      setIsTimeEnabled(!!task.dueDate);
+      if (task.dueDate) {
+        setSelectedTime(new Date(task.dueDate));
+      } else {
+        setSelectedTime(new Date());
+      }
+
+      setRequirePhoto(!!task.requireImageProof);
+      setRequireAI(false); // If there is an AI field, map it here
+    }
+  }, [visible, task]);
+
+  const hasChanges =
+    taskName !== (task?.title || '') ||
+    notes !== (task?.description || '') ||
+    points !== (task?.reward || task?.starsReward || 1) ||
+    selectedIconUrl !== (task?.imageUrl || null) ||
+    isTimeEnabled !== !!task?.dueDate ||
+    requirePhoto !== !!task?.requireImageProof;
+
+  const handleClose = () => {
+
+    if (hasChanges) {
+      Alert.alert(
+        "Hủy bỏ thay đổi",
+        "Bạn có chắc chắn muốn thoát? Các thay đổi sẽ không được lưu.",
+        [
+          { text: "Hủy", style: "cancel" },
+          { text: "Hủy bỏ thay đổi", style: "destructive", onPress: onClose }
+        ]
+      );
+    } else {
+      onClose();
+    }
+  };
+
+  const handleUpdate = () => {
+    if (!taskName) return;
+
+    // Giả định gọi API Update ở đây (Backend chưa có endpoint)
+    console.log("UPDATE TASK", {
+      id: task?.id,
+      title: taskName,
+      description: notes,
+      reward: points,
+      imageUrl: selectedIconUrl,
+      dueDate: isTimeEnabled ? selectedTime.toISOString() : undefined,
+      requireImageProof: requirePhoto,
+    });
+
+    // Simulate success
+    Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success);
+    onClose();
+  };
+
+  const handleDelete = () => {
+    if (!task?.id) return;
+
+    const performDelete = () => {
+      deleteMutation.mutate({ id: task.id }, {
+        onSuccess: () => {
+          Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success);
+          onClose();
+        }
+      });
+    };
+
+    Alert.alert(
+      "Xóa Nhiệm vụ",
+      "Bạn có chắc muốn xóa nhiệm vụ này cho hôm nay và tất cả các ngày sắp tới không?",
+      [
+        { text: "Hủy", style: "cancel" },
+        { text: "Xóa", style: "destructive", onPress: performDelete }
+      ]
+    );
+  };
+
+  return (
+    <Modal
+      visible={visible}
+      animationType="slide"
+      presentationStyle="pageSheet"
+      onRequestClose={handleClose}
+    >
+      <KeyboardAvoidingView
+        style={styles.modalContainer}
+        behavior={Platform.OS === 'ios' ? 'padding' : undefined}
+      >
+        {/* Header */}
+        <View style={[styles.modalHeader, { paddingTop: Math.max(insets.top, 16) }]}>
+          <TouchableOpacity onPress={handleClose} style={styles.headerBtn}>
+            <Text style={styles.cancelText}>Hủy</Text>
+          </TouchableOpacity>
+          <Text style={styles.modalTitle}>Chỉnh Sửa Nhiệm Vụ</Text>
+          <TouchableOpacity style={styles.headerBtn} disabled={!taskName || !hasChanges} onPress={handleUpdate}>
+            <Text style={[styles.addText, hasChanges ? styles.addTextActive : {}]}>Xong</Text>
+          </TouchableOpacity>
+        </View>
+
+        <ScrollView style={styles.modalScroll} contentContainerStyle={styles.modalContent} showsVerticalScrollIndicator={false}>
+          {/* Icon Selection */}
+          <View style={styles.iconSelection}>
+            <TouchableOpacity style={styles.iconCircle} onPress={() => setIsIconPickerVisible(true)}>
+              {selectedIconUrl ? (
+                <Image source={{ uri: selectedIconUrl }} style={{ width: 56, height: 56, resizeMode: 'contain' }} />
+              ) : (
+                <Ionicons name="shirt" size={40} color={Colors.parent.secondary} />
+              )}
+              <View style={styles.editIconBadge}>
+                <MaterialIcons name="edit" size={14} color="#FFF" />
+              </View>
+            </TouchableOpacity>
+          </View>
+
+          {/* Input Group 1 */}
+          <View style={styles.inputGroup}>
+            <View style={styles.inputRow}>
+              <TextInput
+                style={[styles.textInput, { fontWeight: '500', }]}
+                placeholder="Tên nhiệm vụ"
+                placeholderTextColor={Colors.parent.textMuted}
+                value={taskName}
+                onChangeText={setTaskName}
+              />
+            </View>
+            <View style={styles.divider} />
+            <View style={styles.inputRow}>
+              <TextInput
+                style={styles.textInput}
+                placeholder="Ghi chú"
+                placeholderTextColor={Colors.parent.textMuted}
+                value={notes}
+                onChangeText={setNotes}
+              />
+            </View>
+          </View>
+
+          {/* Points Section */}
+          <Text style={styles.sectionLabel}>SỐ SAO NHẬN ĐƯỢC MỖI LẦN HOÀN THÀNH</Text>
+          <View style={styles.pointsRow}>
+            <TouchableOpacity style={styles.pointBtn} onPress={() => setPoints(Math.max(1, points - 1))}>
+              <Feather name="minus" size={24} color={Colors.parent.success} />
+            </TouchableOpacity>
+
+            <View style={styles.pointValueBox}>
+              <Text style={styles.pointValue}>{points}</Text>
+              <Ionicons name="star" size={24} color={Colors.parent.secondary} />
+            </View>
+
+            <TouchableOpacity style={styles.pointBtn} onPress={() => setPoints(Math.min(10, points + 1))}>
+              <Feather name="plus" size={24} color={Colors.parent.success} />
+            </TouchableOpacity>
+          </View>
+
+          {/* Schedule Section */}
+          <View style={styles.inputGroup}>
+            <TouchableOpacity style={styles.inputRow} onPress={() => setIsRepeatMenuVisible(true)}>
+              <Text style={styles.rowLabel}>Lặp lại</Text>
+              <View style={styles.valueWithIcon}>
+                <Text style={styles.valueText}>{repeatType}</Text>
+                <Feather name="chevron-down" size={16} color="#9CA3AF" />
+              </View>
+            </TouchableOpacity>
+          </View>
+
+          {/* Time Section */}
+          <View style={styles.inputGroup}>
+            <TouchableOpacity style={styles.inputRow} onPress={() => setIsTimeOfDayMenuVisible(true)}>
+              <Text style={styles.rowLabel}>Thời gian trong ngày</Text>
+              <View style={styles.valueWithIcon}>
+                <Text style={styles.valueText}>{timeOfDay}</Text>
+                <Feather name="chevron-down" size={16} color="#9CA3AF" />
+              </View>
+            </TouchableOpacity>
+            <View style={styles.divider} />
+            <View style={styles.inputRow}>
+              <View>
+                <Text style={styles.rowLabel}>Thời gian</Text>
+                {isTimeEnabled && (
+                  <TouchableOpacity onPress={() => setDatePickerVisibility(true)}>
+                    <Text style={{ color: Colors.parent.secondary, fontSize: 13, marginTop: 2 }}>{format(selectedTime, 'HH:mm')}</Text>
+                  </TouchableOpacity>
+                )}
+              </View>
+              <Switch
+                value={isTimeEnabled}
+                onValueChange={(val) => {
+                  setIsTimeEnabled(val);
+                  if (val) setDatePickerVisibility(true);
+                }}
+                trackColor={{ false: '#E2E8F0', true: Colors.parent.success }}
+                thumbColor="#FFF"
+                ios_backgroundColor="#E2E8F0"
+              />
+            </View>
+          </View>
+          <Text style={styles.hintText}>Đặt thời gian để nhắc nhở bé khi đến hạn</Text>
+
+          {/* Verification Section */}
+          <View style={styles.inputGroup}>
+            <View style={styles.inputRow}>
+              <Text style={styles.rowLabel}>Ảnh xác minh</Text>
+              <Switch
+                value={requirePhoto}
+                onValueChange={(val) => {
+                  setRequirePhoto(val);
+                  if (!val) setRequireAI(false);
+                }}
+                trackColor={{ false: '#E2E8F0', true: Colors.parent.success }}
+                thumbColor="#FFF"
+                ios_backgroundColor="#E2E8F0"
+              />
+            </View>
+            {requirePhoto && (
+              <>
+                <View style={styles.divider} />
+                <View style={styles.inputRow}>
+                  <Text style={styles.rowLabel}>Sử dụng AI kiểm tra</Text>
+                  <Switch
+                    value={requireAI}
+                    onValueChange={setRequireAI}
+                    trackColor={{ false: '#E2E8F0', true: Colors.parent.success }}
+                    thumbColor="#FFF"
+                    ios_backgroundColor="#E2E8F0"
+                  />
+                </View>
+              </>
+            )}
+          </View>
+
+          <View style={{ height: 40 }} />
+
+          <TouchableOpacity style={styles.deleteButtonContainer} onPress={handleDelete}>
+            <Text style={styles.deleteButtonText}>Xóa Nhiệm vụ</Text>
+          </TouchableOpacity>
+          <View style={{ height: 40 }} />
+        </ScrollView>
+      </KeyboardAvoidingView>
+
+      <IconPickerModal
+        visible={isIconPickerVisible}
+        onClose={() => setIsIconPickerVisible(false)}
+        selectedIconUrl={selectedIconUrl}
+        onSelectIcon={(url) => {
+          setSelectedIconUrl(url);
+          setIsIconPickerVisible(false);
+        }}
+      />
+
+      <DropdownMenu
+        visible={isRepeatMenuVisible}
+        onClose={() => setIsRepeatMenuVisible(false)}
+        options={['Mỗi ngày', 'Một lần', 'Ngày cụ thể']}
+        selectedValue={repeatType}
+        onSelect={setRepeatType}
+      />
+
+      <DropdownMenu
+        visible={isTimeOfDayMenuVisible}
+        onClose={() => setIsTimeOfDayMenuVisible(false)}
+        options={['Bất cứ lúc nào', 'Buổi sáng', 'Buổi chiều', 'Buổi tối']}
+        selectedValue={timeOfDay}
+        onSelect={setTimeOfDay}
+      />
+
+      <DateTimePickerModal
+        isVisible={isDatePickerVisible}
+        mode="time"
+        date={selectedTime}
+        onConfirm={(date: any) => {
+          setSelectedTime(date);
+          setDatePickerVisibility(false);
+          setIsTimeEnabled(true);
+        }}
+        onCancel={() => {
+          setDatePickerVisibility(false);
+          if (!isTimeEnabled) setIsTimeEnabled(false);
+        }}
+        cancelTextIOS="Hủy"
+        confirmTextIOS="Xác nhận"
+      />
+    </Modal>
+  );
+}
+
+const styles = StyleSheet.create({
+  modalContainer: {
+    flex: 1,
+    backgroundColor: '#F3F4F6',
+  },
+  modalHeader: {
+    flexDirection: 'row',
+    justifyContent: 'space-between',
+    alignItems: 'center',
+    paddingHorizontal: 16,
+    paddingBottom: 16,
+    backgroundColor: '#F3F4F6',
+  },
+  headerBtn: {
+    padding: 8,
+    minWidth: 60,
+  },
+  cancelText: {
+    ...Typography.bodyLarge,
+    color: Colors.parent.secondary,
+  },
+  addText: {
+    ...Typography.bodyLarge,
+    color: '#9CA3AF',
+    fontWeight: 'bold',
+    textAlign: 'right',
+  },
+  addTextActive: {
+    color: Colors.parent.secondary,
+  },
+  modalTitle: {
+    ...Typography.h3,
+    color: Colors.parent.text,
+    fontSize: 18,
+    fontWeight: 'bold',
+  },
+  modalScroll: {
+    flex: 1,
+  },
+  modalContent: {
+    paddingHorizontal: 16,
+    paddingBottom: 40,
+  },
+  iconSelection: {
+    alignItems: 'center',
+    marginTop: 4,
+    marginBottom: 12,
+  },
+  iconCircle: {
+    width: 80,
+    height: 80,
+    borderRadius: 40,
+    backgroundColor: '#FFF',
+    alignItems: 'center',
+    justifyContent: 'center',
+    shadowColor: '#000',
+    shadowOffset: { width: 0, height: 2 },
+    shadowOpacity: 0.05,
+    shadowRadius: 8,
+    elevation: 2,
+  },
+  editIconBadge: {
+    position: 'absolute',
+    bottom: 0,
+    right: 0,
+    backgroundColor: Colors.parent.primary,
+    width: 24,
+    height: 24,
+    borderRadius: 12,
+    alignItems: 'center',
+    justifyContent: 'center',
+    borderWidth: 2,
+    borderColor: '#FFF',
+  },
+  inputGroup: {
+    backgroundColor: '#FFF',
+    borderRadius: 12,
+    marginBottom: 16,
+    overflow: 'hidden',
+  },
+  inputRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+    paddingHorizontal: 16,
+    height: 56,
+  },
+  divider: {
+    height: 1,
+    backgroundColor: '#F3F4F6',
+    marginLeft: 16,
+  },
+  textInput: {
+    flex: 1,
+    ...Typography.bodyMedium,
+    color: Colors.parent.text,
+    height: '100%',
+  },
+  sectionLabel: {
+    ...Typography.bodySmall,
+    color: '#9CA3AF',
+    marginBottom: 8,
+    marginLeft: 8,
+    textTransform: 'uppercase',
+  },
+  pointsRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+    marginBottom: 16,
+    gap: 12,
+  },
+  pointBtn: {
+    backgroundColor: '#FFF',
+    width: 56,
+    height: 56,
+    borderRadius: 12,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  pointValueBox: {
+    flex: 1,
+    backgroundColor: '#FFF',
+    height: 56,
+    borderRadius: 12,
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'center',
+    gap: 8,
+  },
+  pointValue: {
+    ...Typography.h2,
+    color: Colors.parent.text,
+    fontWeight: 'bold',
+  },
+  rowLabel: {
+    ...Typography.bodyMedium,
+    color: Colors.parent.text,
+  },
+  valueWithIcon: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 4,
+  },
+  valueText: {
+    ...Typography.bodyMedium,
+    color: '#9CA3AF',
+  },
+  hintText: {
+    ...Typography.bodySmall,
+    color: Colors.parent.textMuted,
+    marginHorizontal: 16,
+    marginTop: -8,
+    marginBottom: 12,
+    fontFamily: 'Roboto_400Regular',
+  },
+  deleteButtonContainer: {
+    alignItems: 'center',
+    justifyContent: 'center',
+    paddingVertical: 16,
+  },
+  deleteButtonText: {
+    ...Typography.bodyLarge,
+    color: '#EF4444', // Red
+  }
+});

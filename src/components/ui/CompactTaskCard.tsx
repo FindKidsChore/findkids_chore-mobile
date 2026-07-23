@@ -4,6 +4,7 @@ import { Feather, Ionicons } from '@expo/vector-icons';
 import { Typography } from '../../constants/Typography';
 import { useStarAnimation } from '../../providers/StarAnimationProvider';
 import * as Haptics from 'expo-haptics';
+import { Colors } from '../../constants/Colors';
 
 export interface CompactTaskCardProps {
   title: string;
@@ -118,7 +119,7 @@ export function CompactTaskCard({
         {!isChecked && (
           <View style={styles.pointsBadge}>
             <Text style={styles.pointsText}>{points}</Text>
-            <Ionicons name="star" size={16} color="#F59E0B" />
+            <Ionicons name="star" size={16} color={Colors.parent.secondary} />
           </View>
         )}
       </TouchableOpacity>
@@ -147,8 +148,8 @@ const styles = StyleSheet.create({
     alignItems: 'center',
   },
   checkedCircle: {
-    backgroundColor: '#8CC63F',
-    borderColor: '#8CC63F',
+    backgroundColor: Colors.parent.primary,
+    borderColor: Colors.parent.primary,
     borderStyle: 'solid',
   },
   card: {
@@ -158,10 +159,6 @@ const styles = StyleSheet.create({
     backgroundColor: '#FFFFFF',
     borderRadius: 16,
     padding: 12,
-    shadowColor: '#000',
-    shadowOffset: { width: 0, height: 2 },
-    shadowOpacity: 0.05,
-    shadowRadius: 8,
     elevation: 2,
   },
   iconContainer: {

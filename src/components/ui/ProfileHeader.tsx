@@ -56,23 +56,23 @@ export function ProfileHeader({
         onPress={onPressProfile}
         disabled={!onPressProfile}
       >
-        <Image 
-          source={{ uri: imageUrl || 'https://ui-avatars.com/api/?name=B%C3%A9+Bo&background=E2E8F0&color=333333' }} 
-          style={styles.avatarImage} 
+        <Image
+          source={{ uri: imageUrl || 'https://ui-avatars.com/api/?name=B%C3%A9+Bo&background=E2E8F0&color=333333' }}
+          style={styles.avatarImage}
         />
         <Text style={[styles.profileName, { color: theme.textColor }]}>{name}</Text>
         {onPressProfile && <AntDesign name="down" size={14} color={theme.iconColor} />}
       </TouchableOpacity>
 
-      <TouchableOpacity 
+      <TouchableOpacity
         ref={pillRef}
-        style={styles.coinPill} 
+        style={styles.coinPill}
         onPress={() => setIsStarBalanceVisible(true)}
         onLayout={() => {
           console.log('ProfileHeader onLayout triggered');
           const tryMeasure = (attempts = 0) => {
             pillRef.current?.measure((x: number, y: number, w: number, h: number, pageX: number, pageY: number) => {
-              console.log('ProfileHeader pillRef measured:', {x, y, w, h, pageX, pageY});
+              console.log('ProfileHeader pillRef measured:', { x, y, w, h, pageX, pageY });
               if (typeof pageX === 'number' && !isNaN(pageX) && pageX > 0) {
                 // Register near the star icon which is at the right of the pill
                 registerDestination(pageX + w - 16, pageY + h / 2);
@@ -124,6 +124,7 @@ const styles = StyleSheet.create({
   profileName: {
     ...Typography.bodyMedium,
     fontWeight: 'bold',
+    fontSize: 20,
   },
   coinPill: {
     flexDirection: 'row',

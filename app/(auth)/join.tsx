@@ -102,7 +102,6 @@ export default function JoinScreen() {
           title={parentJoinMutation.isPending || kidJoinMutation.isPending ? "ĐANG XỬ LÝ..." : "THAM GIA"}
           style={[styles.joinBtn, isCodeComplete && styles.joinBtnActive]}
           textStyle={[styles.joinBtnText, isCodeComplete && styles.joinBtnTextActive]}
-          activeScale={0.98}
           onPress={handleJoin}
           disabled={!isCodeComplete || parentJoinMutation.isPending || kidJoinMutation.isPending}
         />

@@ -26,28 +26,28 @@ export default function ParentTabLayout() {
         name="approval"
         options={{
           title: 'Nhiệm vụ',
-          tabBarIcon: ({ color }) => <Ionicons name="checkmark-circle" size={24} color={color} />,
+          tabBarIcon: ({ color }) => <Ionicons name="checkmark-circle" size={28} color={color} />,
         }}
       />
       <Tabs.Screen
         name="rewards"
         options={{
           title: 'Phần thưởng',
-          tabBarIcon: ({ color }) => <Ionicons name="star" size={24} color={color} />,
+          tabBarIcon: ({ color }) => <Ionicons name="star" size={28} color={color} />,
         }}
       />
       <Tabs.Screen
         name="family"
         options={{
           title: 'Gia đình',
-          tabBarIcon: ({ color }) => <Ionicons name="chatbubbles" size={24} color={color} />,
+          tabBarIcon: ({ color }) => <Ionicons name="chatbubbles" size={28} color={color} />,
         }}
       />
       <Tabs.Screen
         name="settings"
         options={{
           title: 'Cài đặt',
-          tabBarIcon: ({ color }) => <Ionicons name="settings" size={24} color={color} />,
+          tabBarIcon: ({ color }) => <Ionicons name="settings" size={28} color={color} />,
         }}
       />
     </Tabs>

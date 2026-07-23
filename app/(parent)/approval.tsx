@@ -14,6 +14,7 @@ import { vi } from 'date-fns/locale';
 import { useFamilyControllerGetFamilyDetails } from '../../src/api/family-management/family-management';
 import { APP_ROLES } from '../../src/store/useAuthStore';
 import { CreateTaskModal } from '../../src/components/chores/CreateTaskModal';
+import { EditTaskModal } from '../../src/components/chores/EditTaskModal';
 import { ProfileHeader } from '../../src/components/ui/ProfileHeader';
 import { ProfileSwitcherModal } from '../../src/components/ui/ProfileSwitcherModal';
 import { Feather } from '@expo/vector-icons';
@@ -31,6 +32,9 @@ export default function ApprovalScreen() {
   const [activeTab, setActiveTab] = useState<'ALL' | 'PENDING' | 'ACCEPTED' | 'APPROVAL'>('ALL');
   const [isProfileModalVisible, setIsProfileModalVisible] = useState(false);
   const [refreshing, setRefreshing] = useState(false);
+  
+  const [selectedTaskForEdit, setSelectedTaskForEdit] = useState<any>(null);
+  const [isEditModalVisible, setIsEditModalVisible] = useState(false);
 
   const mockChildren = [
     { id: '1', name: 'Bé Bo', points: 0, tasksCount: 2, avatarEmoji: '👦🏻' }
@@ -61,30 +65,6 @@ export default function ApprovalScreen() {
                 onSuccess: () => refetch(),
               }
             );
-          }
-        }
-      ]
-    );
-  };
-
-  const handleDeleteTask = (id: string) => {
-    Alert.alert(
-      "Xóa nhiệm vụ",
-      "Bạn có chắc chắn muốn xóa nhiệm vụ này không?",
-      [
-        { text: "Hủy", style: "cancel" },
-        {
-          text: "Xóa",
-          style: "destructive",
-          onPress: () => {
-            Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success);
-            deleteMutation.mutate(
-              { id },
-              {
-                onSuccess: () => refetch(),
-              }
-            );
-            // Xóa mock trên UI tạm thời nếu dùng MOCK (bạn có thể bỏ qua bước này trong code thực tế, refetch sẽ lo)
           }
         }
       ]
@@ -242,7 +222,7 @@ export default function ApprovalScreen() {
                 const isOverdue = task.dueDate ? new Date(task.dueDate) < new Date() : false;
 
                 const isPending = task.status === 'PENDING';
-                const canDelete = isPending && (activeTab === 'PENDING' || activeTab === 'ALL');
+                const canEdit = isPending && (activeTab === 'PENDING' || activeTab === 'ALL');
 
                 return (
                   <CompactTaskCard
@@ -254,7 +234,7 @@ export default function ApprovalScreen() {
                     imageUrl={task.imageUrl}
                     selectable={needsApproval && activeTab === 'APPROVAL'}
                     onSelect={(onConfirm) => handleQuickApprove(task.id, onConfirm)}
-                    onDelete={canDelete ? () => handleDeleteTask(task.id) : undefined}
+                    onPress={canEdit ? () => { setSelectedTaskForEdit(task); setIsEditModalVisible(true); } : undefined}
                   />
                 );
               };
@@ -293,22 +273,45 @@ export default function ApprovalScreen() {
         <Feather name="plus" size={32} color="#FFF" />
       </TouchableOpacity>
 
-      <CreateTaskModal
-        visible={modalVisible}
-        onClose={() => setModalVisible(false)}
-        onSuccess={() => refetch()}
+      {/* Modals */}
+      <CreateTaskModal 
+        visible={modalVisible} 
+        onClose={() => {
+          setModalVisible(false);
+          refetch(); // Refresh list after adding
+        }} 
+      />
+
+      <EditTaskModal 
+        visible={isEditModalVisible}
+        task={selectedTaskForEdit}
+        onClose={() => {
+          setIsEditModalVisible(false);
+          setSelectedTaskForEdit(null);
+          refetch(); // Refresh list after editing/deleting
+        }}
       />
 
       <ProfileSwitcherModal
         visible={isProfileModalVisible}
         onClose={() => setIsProfileModalVisible(false)}
-        childrenList={mockChildren}
-        selectedChildId="1"
+        childrenList={kids.length > 0 ? kids.map((k: any) => ({
+          id: k.id,
+          name: k.name || '',
+          points: k.stars || 0,
+          tasksCount: 0,
+          imageUrl: k.avatarUrl
+        })) : mockChildren}
+        selectedChildId={currentKid?.id}
         onSelectChild={(id) => {
-          console.log('Selected child', id);
+          // Implement switch kid logic
+          console.log('Switch to kid:', id);
+          setIsProfileModalVisible(false);
         }}
         onAddChild={() => {
-          console.log('Add child clicked');
+          // Navigate to add kid screen
+          console.log('Navigate to add kid');
+          setIsProfileModalVisible(false);
         }}
       />
     </ParentScreen>

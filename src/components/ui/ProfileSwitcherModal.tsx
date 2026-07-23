@@ -1,7 +1,7 @@
 import { HapticTouchableOpacity as TouchableOpacity } from '../../../src/components/ui/HapticTouchableOpacity';
 import React from 'react';
 import { View, Text, StyleSheet, Modal, TouchableWithoutFeedback, Dimensions, Image } from 'react-native';
-import { Feather, AntDesign } from '@expo/vector-icons';
+import { Feather, AntDesign, Ionicons } from '@expo/vector-icons';
 import { Typography } from '../../constants/Typography';
 import { Colors } from '../../constants/Colors';
 
@@ -55,7 +55,7 @@ export function ProfileSwitcherModal({
             </View>
 
             <View style={styles.listContainer}>
-              {childrenList.map((child) => {
+              {(childrenList || []).map((child) => {
                 const isSelected = child.id === selectedChildId;
                 return (
                   <TouchableOpacity
@@ -83,7 +83,8 @@ export function ProfileSwitcherModal({
                     </View>
 
                     <View style={styles.childRight}>
-                      <Text style={styles.pointsText}>{child.points} ⭐</Text>
+                      <Text style={[styles.pointsText, { marginRight: 4 }]}>{child.points}</Text>
+                      <Ionicons name="star" size={16} color={Colors.parent.warning} />
                       <Feather name="chevron-right" size={20} color="#CBD5E1" style={{ marginLeft: 4 }} />
                     </View>
                   </TouchableOpacity>

@@ -1,6 +1,6 @@
 import { HapticTouchableOpacity as TouchableOpacity } from '../../../src/components/ui/HapticTouchableOpacity';
 import React from 'react';
-import { View, Text, StyleSheet} from 'react-native';
+import { View, Text, StyleSheet } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
 import { Colors } from '../../constants/Colors';
 import { Typography } from '../../constants/Typography';
@@ -17,9 +17,9 @@ export interface TaskCardProps {
 
 export function TaskCard({ title, assignee, points, status, onPress, onApprove, onReject }: TaskCardProps) {
   return (
-    <TouchableOpacity 
-      style={styles.card} 
-      onPress={onPress} 
+    <TouchableOpacity
+      style={styles.card}
+      onPress={onPress}
       activeOpacity={onPress ? 0.7 : 1}
       disabled={!onPress}
     >
@@ -32,7 +32,7 @@ export function TaskCard({ title, assignee, points, status, onPress, onApprove, 
           </View>
         </View>
         <Text style={styles.title}>{title}</Text>
-        
+
         {status === 'pending' && onApprove && onReject && (
           <View style={styles.actions}>
             <TouchableOpacity style={[styles.actionBtn, styles.rejectBtn]} onPress={onReject}>

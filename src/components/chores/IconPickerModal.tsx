@@ -3,6 +3,7 @@ import { View, Text, StyleSheet, Modal, FlatList, Image, Dimensions, Alert } fro
 import * as ImagePicker from 'expo-image-picker';
 import { Ionicons, Feather } from '@expo/vector-icons';
 import { Typography } from '../../constants/Typography';
+import { Colors } from '../../constants/Colors';
 import { MockIcons } from '../../constants/MockIcons';
 
 interface IconPickerModalProps {
@@ -206,7 +207,7 @@ const styles = StyleSheet.create({
     justifyContent: 'center',
   },
   iconItemSelected: {
-    borderColor: '#84CC16', // Lime green from screenshot
+    borderColor: Colors.parent.primary, // Lime green from screenshot
     borderWidth: 1.5,
   },
   itemImage: {
