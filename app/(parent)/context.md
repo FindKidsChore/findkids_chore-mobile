@@ -41,6 +41,12 @@ Khác với giao diện của Bé (sống động, thay đổi theo thời gian)
 - **Gia đình (`family.tsx`)**
   - Quản lý mã mời: Khối nổi bật hiển thị Mã mời cực lớn kèm nút Copy.
   - Quản lý thành viên: Sử dụng lưới (Grid) hiển thị các bé thông qua `AvatarBadge`.
+- **Phần thưởng (`rewards.tsx`)**
+  - Hiển thị danh sách phần thưởng, tích hợp component `ProfileSwitcherModal` cho phép phụ huynh dễ dàng chuyển đổi nhanh giữa các bé để xem/quản lý phần thưởng của từng bé.
+  - Giao diện "Trống" (Empty State) với thông điệp động viên và nút "Thêm phần thưởng" nổi bật.
+  - Tích hợp `CreateRewardModal` (Bottom Sheet Form) để tạo phần thưởng:
+    - Danh sách các mẫu phần thưởng (Template) được cấu trúc hóa vào file constant `RewardTemplate.ts` tách biệt, dùng icon màu (color flat icons) từ Icons8.
+    - Cải thiện UX/UI: Đồng bộ font chữ đậm (`fontWeight: 'bold'`) cho Tiêu đề modal, nút "Thêm phần thưởng tùy chỉnh" và tên các phần thưởng trong lưới (Grid) nhằm mang lại cảm giác nhất quán, chuyên nghiệp giống form tạo nhiệm vụ.
 - **Cài đặt (`settings.tsx`)**
   - Giao diện danh sách (List) các menu tùy chọn.
   - Hiển thị trực tiếp ảnh đại diện (Avatar) của phụ huynh thông qua trường `avatarUrl` lấy từ `useAuthStore`.

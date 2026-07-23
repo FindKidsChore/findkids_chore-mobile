@@ -5,6 +5,7 @@ import { Typography } from '../../src/constants/Typography';
 import { Colors } from '../../src/constants/Colors';
 import { ProfileHeader } from '../../src/components/ui/ProfileHeader';
 import { ProfileSwitcherModal } from '../../src/components/ui/ProfileSwitcherModal';
+import { CreateRewardModal } from '../../src/components/ui/CreateRewardModal';
 import { useFamilyControllerGetFamilyDetails } from '../../src/api/family-management/family-management';
 import { APP_ROLES } from '../../src/store/useAuthStore';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
@@ -16,6 +17,7 @@ export default function RewardsScreen() {
   const insets = useSafeAreaInsets();
   const { data: family } = useFamilyControllerGetFamilyDetails();
   const [isProfileModalVisible, setIsProfileModalVisible] = useState(false);
+  const [isRewardModalVisible, setIsRewardModalVisible] = useState(false);
 
   const kids = family?.members?.filter(m => m.role === APP_ROLES.KID) || [];
   const currentKid = kids[0];
@@ -26,14 +28,14 @@ export default function RewardsScreen() {
 
   const handleAddReward = () => {
     Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Medium);
-    // TODO: Navigate to add reward screen or open modal
+    setIsRewardModalVisible(true);
   };
 
   return (
     <ParentScreen noScroll>
       <View className="-mx-4 bg-[#F8FAFC]">
-        <ProfileHeader 
-          name={currentKid?.name || 'Bé Bo'} 
+        <ProfileHeader
+          name={currentKid?.name || 'Bé Bo'}
           points={currentKid?.stars || 0}
           imageUrl={currentKid?.avatarUrl}
           onPressProfile={() => setIsProfileModalVisible(true)}
@@ -76,6 +78,14 @@ export default function RewardsScreen() {
           setIsProfileModalVisible(false);
         }}
       />
+
+      <CreateRewardModal
+        visible={isRewardModalVisible}
+        onClose={() => setIsRewardModalVisible(false)}
+        onSelectReward={(reward) => {
+          console.log('Selected reward:', reward);
+        }}
+      />
     </ParentScreen>
   );
 }
@@ -102,7 +112,8 @@ const styles = StyleSheet.create({
   },
   emptyText: {
     ...Typography.bodyLarge,
-    fontFamily: 'Roboto_500Medium',
+    // fontFamily: 'Roboto_500Medium',
+    fontWeight: "bold",
     color: '#0F172A',
     textAlign: 'center',
     marginBottom: 40,
@@ -123,7 +134,8 @@ const styles = StyleSheet.create({
   },
   addButtonText: {
     ...Typography.bodyLarge,
-    fontFamily: 'Roboto_700Bold',
+    // fontFamily: 'Roboto_700Bold',
+    fontWeight: "bold",
     color: '#FFFFFF',
   },
 });

@@ -61,3 +61,4 @@
     - Khắc phục lỗi TypeScript (`points` vs `stars`) tại màn hình `rewards.tsx`.
     - Đồng bộ logic hiển thị dữ liệu giả (`mockChildren`) ở Modal danh sách bé giữa màn hình Nhiệm vụ và Phần thưởng khi dữ liệu API rỗng, tránh hiện tượng màn hình hiển thị bất nhất.
     - Chuẩn hoá toàn bộ lề (padding ngang) của luồng Phụ huynh từ 24px xuống 16px (thông qua `ParentScreen`, `ProfileHeader`, `-mx-4`) để giao diện Header không bị thục quá sâu và thẳng hàng hoàn hảo với các Tabs/Lịch.
+    - `rewards.tsx` & `CreateRewardModal`: Xây dựng giao diện danh sách phần thưởng, màn hình trống (Empty State) và Modal tạo phần thưởng mới. Tách danh sách mẫu (24 mẫu) sang file `src/constants/RewardTemplate.tsx` giúp code gọn gàng. Đồng bộ thiết kế chữ đậm (`fontWeight: 'bold'`) cho tiêu đề, nút "Thêm phần thưởng tùy chỉnh" và tên phần thưởng để đồng nhất với form Nhiệm vụ. Sửa lỗi đường dẫn icon 404 (ví dụ đổi `slide.png` sang `playground.png`).
