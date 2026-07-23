@@ -58,3 +58,6 @@
     - `ProfileSwitcherModal` (Hồ sơ các bé): Đồng bộ sử dụng thẻ `<Image>` cho avatar của các bé tương tự như Header.
     - `CompactTaskCard`: Đổi hình nền của icon nhiệm vụ thành dạng tròn (circle) màu trắng với viền xám nhạt, thay vì hình vuông bo góc màu tím mờ.
     - `Hiệu ứng (Animations)`: Gỡ bỏ hiệu ứng sao bay và nổ hạt (SparkleEffect) do thiếu ổn định, đưa về luồng hoạt động đơn giản (cộng sao trực tiếp lên header kèm nháy scale nhẹ) để đảm bảo độ mượt mà tuyệt đối.
+    - Khắc phục lỗi TypeScript (`points` vs `stars`) tại màn hình `rewards.tsx`.
+    - Đồng bộ logic hiển thị dữ liệu giả (`mockChildren`) ở Modal danh sách bé giữa màn hình Nhiệm vụ và Phần thưởng khi dữ liệu API rỗng, tránh hiện tượng màn hình hiển thị bất nhất.
+    - Chuẩn hoá toàn bộ lề (padding ngang) của luồng Phụ huynh từ 24px xuống 16px (thông qua `ParentScreen`, `ProfileHeader`, `-mx-4`) để giao diện Header không bị thục quá sâu và thẳng hàng hoàn hảo với các Tabs/Lịch.

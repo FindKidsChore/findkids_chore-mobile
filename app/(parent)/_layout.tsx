@@ -25,15 +25,15 @@ export default function ParentTabLayout() {
       <Tabs.Screen
         name="approval"
         options={{
-          title: 'Duyệt việc',
+          title: 'Nhiệm vụ',
           tabBarIcon: ({ color }) => <Ionicons name="checkmark-circle" size={24} color={color} />,
         }}
       />
       <Tabs.Screen
-        name="assign"
+        name="rewards"
         options={{
-          title: 'Giao việc',
-          tabBarIcon: ({ color }) => <Ionicons name="add-circle" size={24} color={color} />,
+          title: 'Phần thưởng',
+          tabBarIcon: ({ color }) => <Ionicons name="star" size={24} color={color} />,
         }}
       />
       <Tabs.Screen

@@ -66,7 +66,7 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     justifyContent: 'space-between',
     alignItems: 'center',
-    paddingHorizontal: 24,
+    paddingHorizontal: 16,
     paddingBottom: 16,
     backgroundColor: Colors.parent.background,
   },
@@ -76,11 +76,11 @@ const styles = StyleSheet.create({
     fontSize: 28,
   },
   scrollContent: {
-    paddingHorizontal: 24,
+    paddingHorizontal: 16,
     paddingBottom: 100, // Extra padding for bottom tabs
   },
   content: {
     flex: 1,
-    paddingHorizontal: 24,
+    paddingHorizontal: 16,
   }
 });
