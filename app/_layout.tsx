@@ -1,4 +1,4 @@
-import React, { useEffect } from 'react';
+import { useEffect } from 'react';
 import { Stack, useRouter, useSegments } from 'expo-router';
 import { AppProvider } from '../src/providers/AppProvider';
 import { APP_ROLES, useAuthStore } from '../src/store/useAuthStore';
@@ -36,10 +36,10 @@ function RootLayoutNav() {
   useEffect(() => {
     if (userProfile && token) {
       setAuth(
-        token, 
-        userProfile.role as typeof role, 
-        userProfile.id, 
-        userProfile.fullName, 
+        token,
+        userProfile.role as typeof role,
+        userProfile.id,
+        userProfile.fullName,
         userProfile.avatarUrl
       );
     }
@@ -54,7 +54,7 @@ function RootLayoutNav() {
   useEffect(() => {
     // Basic Middleware for Role-based Navigation
     const inAuthGroup = segments[0] === '(auth)';
-    
+
     if (!role || !token) {
       // Not authenticated
       if (!inAuthGroup && segments[0] !== undefined) {

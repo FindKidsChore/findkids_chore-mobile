@@ -1,0 +1,174 @@
+import React from 'react';
+import { View, Text, StyleSheet, TouchableOpacity, Modal, ScrollView, Image, Dimensions } from 'react-native';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
+import { Ionicons } from '@expo/vector-icons';
+import { Typography } from '../../constants/Typography';
+import { Colors } from '../../constants/Colors';
+import * as Haptics from 'expo-haptics';
+
+import { RewardTemplate, REWARD_TEMPLATES } from '../../constants/RewardTemplate';
+
+interface CreateRewardModalProps {
+  visible: boolean;
+  onClose: () => void;
+  onSelectReward?: (reward: RewardTemplate) => void;
+}
+
+const { width } = Dimensions.get('window');
+const ITEM_WIDTH = (width - 48) / 2; // 2 columns, padding 16*2 + gap 16 = 48
+
+export function CreateRewardModal({ visible, onClose, onSelectReward }: CreateRewardModalProps) {
+  const insets = useSafeAreaInsets();
+
+  const handleSelect = (template: RewardTemplate) => {
+    Haptics.selectionAsync();
+    if (onSelectReward) {
+      onSelectReward(template);
+    }
+    onClose();
+  };
+
+  const handleCustomReward = () => {
+    Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Medium);
+    // Handle custom reward logic
+    onClose();
+  };
+
+  return (
+    <Modal
+      visible={visible}
+      animationType="slide"
+      presentationStyle="pageSheet"
+      onRequestClose={onClose}
+    >
+      <View style={styles.container}>
+        {/* Header */}
+        <View style={[styles.header, { paddingTop: Math.max(insets.top, 16) }]}>
+          <TouchableOpacity onPress={onClose} style={styles.headerBtnLeft}>
+            <Text style={styles.cancelText}>Hủy</Text>
+          </TouchableOpacity>
+          <Text style={styles.headerTitle}>Phần thưởng mới</Text>
+          <View style={styles.headerBtnRight} />
+        </View>
+
+        <ScrollView showsVerticalScrollIndicator={false} contentContainerStyle={styles.scrollContent}>
+          {/* Custom Reward Button */}
+          <TouchableOpacity style={styles.customBtn} onPress={handleCustomReward}>
+            <View style={styles.customBtnContent}>
+              {/* <Ionicons name="diamond" size={20} color="#FF9800" /> */}
+              <Text style={styles.customBtnText}>Thêm phần thưởng tùy chỉnh</Text>
+            </View>
+          </TouchableOpacity>
+
+          <Text style={styles.sectionTitle}>PHẦN THƯỞNG</Text>
+
+          {/* Grid */}
+          <View style={styles.grid}>
+            {REWARD_TEMPLATES.map((item) => (
+              <TouchableOpacity key={item.id} style={styles.card} onPress={() => handleSelect(item)}>
+                <Image source={{ uri: item.iconUrl }} style={styles.cardImage} />
+                <Text style={styles.cardText} numberOfLines={1}>{item.name}</Text>
+              </TouchableOpacity>
+            ))}
+          </View>
+        </ScrollView>
+      </View>
+    </Modal>
+  );
+}
+
+const styles = StyleSheet.create({
+  container: {
+    flex: 1,
+    backgroundColor: '#F8FAFC',
+  },
+  header: {
+    flexDirection: 'row',
+    justifyContent: 'space-between',
+    alignItems: 'center',
+    paddingHorizontal: 16,
+    paddingBottom: 16,
+    backgroundColor: '#F8FAFC',
+  },
+  headerBtnLeft: {
+    minWidth: 60,
+    alignItems: 'flex-start',
+  },
+  headerBtnRight: {
+    minWidth: 60,
+  },
+  cancelText: {
+    ...Typography.bodyLarge,
+    color: '#FF9800',
+    fontFamily: 'Roboto_400Regular',
+  },
+  headerTitle: {
+    ...Typography.h3,
+    color: '#000',
+    fontWeight: 'bold',
+    fontSize: 18,
+  },
+  scrollContent: {
+    padding: 16,
+    paddingBottom: 40,
+  },
+  customBtn: {
+    backgroundColor: '#FFF',
+    paddingVertical: 16,
+    borderRadius: 16,
+    marginBottom: 24,
+    shadowColor: '#000',
+    shadowOffset: { width: 0, height: 1 },
+    shadowOpacity: 0.05,
+    shadowRadius: 4,
+    elevation: 2,
+  },
+  customBtnContent: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'center',
+    gap: 8,
+  },
+  customBtnText: {
+    ...Typography.bodyLarge,
+    color: '#FF9800',
+    fontWeight: 'bold',
+  },
+  sectionTitle: {
+    ...Typography.bodySmall,
+    color: '#94A3B8',
+    fontWeight: "bold",
+    marginBottom: 12,
+    marginLeft: 4,
+  },
+  grid: {
+    flexDirection: 'row',
+    flexWrap: 'wrap',
+    justifyContent: 'space-between',
+  },
+  card: {
+    width: ITEM_WIDTH,
+    backgroundColor: '#FFF',
+    borderRadius: 16,
+    padding: 16,
+    alignItems: 'center',
+    marginBottom: 16,
+    shadowColor: '#000',
+    shadowOffset: { width: 0, height: 1 },
+    shadowOpacity: 0.05,
+    shadowRadius: 4,
+    elevation: 2,
+    position: 'relative',
+  },
+  cardImage: {
+    width: 48,
+    height: 48,
+    marginBottom: 12,
+  },
+  cardText: {
+    ...Typography.bodyMedium,
+    color: '#1E293B',
+    fontWeight: 700,
+    textAlign: 'center',
+  },
+});
