@@ -72,6 +72,26 @@ export function CreateTaskModal({ visible, onClose, onSuccess }: CreateTaskModal
     }
   }, [kids]);
 
+  const resetForm = () => {
+    setTaskName('');
+    setNotes('');
+    setPoints(0);
+    setHasTime(false);
+    setRequirePhoto(true);
+    setRequireAI(false);
+    setSelectedIconUrl(null);
+    setStartDate(new Date().toISOString().split('T')[0]);
+    setRepeatType('Mỗi ngày');
+    setSelectedDays([]);
+    setTimeOfDay('Bất cứ lúc nào');
+    setSelectedTime(new Date());
+    if (kids.length > 0) {
+      setSelectedKidId(kids[0].id);
+    } else {
+      setSelectedKidId(null);
+    }
+  };
+
   const handleIncrementPoints = () => {
     Haptics.selectionAsync();
     setPoints(p => p + 1);
@@ -102,30 +122,23 @@ export function CreateTaskModal({ visible, onClose, onSuccess }: CreateTaskModal
 
   const handleClose = () => {
     if (taskName || notes || points > 0 || selectedIconUrl) {
-      if (Platform.OS === 'ios') {
-        ActionSheetIOS.showActionSheetWithOptions(
+      Alert.alert(
+        "Hủy bỏ thay đổi",
+        "Bạn có chắc chắn muốn thoát? Các thay đổi sẽ không được lưu.",
+        [
+          { text: "Hủy", style: "cancel" },
           {
-            options: ['Hủy', 'Hủy Bỏ Thay Đổi'],
-            destructiveButtonIndex: 1,
-            cancelButtonIndex: 0,
-          },
-          (buttonIndex) => {
-            if (buttonIndex === 1) {
+            text: "Hủy Bỏ Thay Đổi",
+            style: "destructive",
+            onPress: () => {
+              resetForm();
               onClose();
             }
           }
-        );
-      } else {
-        Alert.alert(
-          "Hủy bỏ thay đổi",
-          "Bạn có chắc chắn muốn thoát? Các thay đổi sẽ không được lưu.",
-          [
-            { text: "Hủy", style: "cancel" },
-            { text: "Hủy Bỏ Thay Đổi", style: "destructive", onPress: onClose }
-          ]
-        );
-      }
+        ]
+      );
     } else {
+      resetForm();
       onClose();
     }
   };
@@ -149,11 +162,8 @@ export function CreateTaskModal({ visible, onClose, onSuccess }: CreateTaskModal
     }, {
       onSuccess: () => {
         Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success);
+        resetForm();
         onClose();
-        setTaskName('');
-        setNotes('');
-        setPoints(0);
-        setSelectedIconUrl(null);
         if (onSuccess) onSuccess();
       },
       onError: (err) => {
@@ -231,7 +241,7 @@ export function CreateTaskModal({ visible, onClose, onSuccess }: CreateTaskModal
                 onChangeText={setTaskName}
               />
               <TouchableOpacity style={styles.templateBtn} onPress={() => setIsTemplatePickerVisible(true)}>
-                <Ionicons name="search" size={12} color="#F59E0B" />
+                <Ionicons name="search" size={12} color={Colors.parent.secondary} />
                 <Text style={styles.templateText}>Sử dụng mẫu có sẵn</Text>
               </TouchableOpacity>
             </View>
@@ -533,8 +543,8 @@ const styles = StyleSheet.create({
   },
   cancelText: {
     ...Typography.bodyLarge,
-    color: '#F59E0B', // Orange
-    
+    color: Colors.parent.secondary, // Orange
+
   },
   addText: {
     ...Typography.bodyLarge,
@@ -543,7 +553,7 @@ const styles = StyleSheet.create({
     textAlign: 'right',
   },
   addTextActive: {
-    color: '#F59E0B',
+    color: Colors.parent.secondary,
   },
   modalTitle: {
     ...Typography.h3,
@@ -581,7 +591,7 @@ const styles = StyleSheet.create({
     position: 'absolute',
     bottom: 0,
     right: 0,
-    backgroundColor: '#84CC16', // Lime green
+    backgroundColor: Colors.parent.primary, // Lime green
     width: 24,
     height: 24,
     borderRadius: 12,
@@ -614,7 +624,7 @@ const styles = StyleSheet.create({
     ...Typography.bodyMedium,
     color: Colors.parent.text,
     height: '100%',
-    
+
   },
   templateBtn: {
     flexDirection: 'row',
@@ -623,7 +633,7 @@ const styles = StyleSheet.create({
   },
   templateText: {
     ...Typography.bodySmall,
-    color: '#F59E0B',
+    color: Colors.parent.secondary,
     fontWeight: '500',
   },
 
@@ -633,7 +643,7 @@ const styles = StyleSheet.create({
     marginBottom: 8,
     marginLeft: 8,
     textTransform: 'uppercase',
-    
+
   },
   pointsRow: {
     flexDirection: 'row',
@@ -669,7 +679,7 @@ const styles = StyleSheet.create({
   rowLabel: {
     ...Typography.bodyMedium,
     color: Colors.parent.text,
-    
+
   },
   grayPill: {
     backgroundColor: '#F3F4F6',
@@ -680,7 +690,7 @@ const styles = StyleSheet.create({
   grayPillText: {
     ...Typography.bodyMedium,
     color: Colors.parent.text,
-    
+
   },
   valueWithIcon: {
     flexDirection: 'row',
@@ -690,7 +700,7 @@ const styles = StyleSheet.create({
   valueText: {
     ...Typography.bodyMedium,
     color: '#9CA3AF',
-    
+
   },
   daysContainer: {
     flexDirection: 'row',
@@ -707,7 +717,7 @@ const styles = StyleSheet.create({
     justifyContent: 'center',
   },
   dayCircleSelected: {
-    backgroundColor: '#F59E0B',
+    backgroundColor: Colors.parent.secondary,
   },
   dayText: {
     fontFamily: 'Roboto_500Medium',

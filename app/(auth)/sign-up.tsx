@@ -146,7 +146,6 @@ export default function SignUpScreen() {
           title={isPending ? 'Đang xử lý...' : 'Đăng ký ngay'}
           style={styles.registerBtn}
           textStyle={styles.registerBtnText}
-          activeScale={0.98}
           onPress={handleRegister}
           accessibilityRole="button"
           accessibilityLabel="Đăng ký ngay"

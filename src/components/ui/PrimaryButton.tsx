@@ -1,4 +1,4 @@
-import { HapticTouchableOpacity as TouchableOpacity } from '../../../src/components/ui/HapticTouchableOpacity';
+import { HapticTouchableOpacity as TouchableOpacity } from './HapticTouchableOpacity';
 import React from 'react';
 import { StyleSheet, Text, TouchableOpacityProps, ViewStyle, TextStyle, StyleProp } from 'react-native';
 import { Colors } from '../../constants/Colors';

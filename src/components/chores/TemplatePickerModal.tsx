@@ -66,7 +66,7 @@ export function TemplatePickerModal({ visible, onClose, onSelectTemplate }: Temp
         {/* Header */}
         <View style={[styles.modalHeader, { paddingTop: Math.max(insets.top, 16) }]}>
           <TouchableOpacity onPress={onClose} style={styles.headerBtn}>
-            <Ionicons name="chevron-back" size={24} color="#F59E0B" />
+            <Ionicons name="chevron-back" size={24} color={Colors.parent.secondary} />
             <Text style={styles.backText}>Quay lại</Text>
           </TouchableOpacity>
           <Text style={styles.modalTitle}>Chọn Nhiệm Vụ Có Sẵn</Text>
@@ -119,7 +119,7 @@ const styles = StyleSheet.create({
   },
   backText: {
     ...Typography.bodyLarge,
-    color: '#F59E0B', // Orange
+    color: Colors.parent.secondary, // Orange
     fontFamily: 'Roboto_400Regular',
   },
   modalTitle: {

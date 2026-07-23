@@ -63,3 +63,12 @@
     - Chuẩn hoá toàn bộ lề (padding ngang) của luồng Phụ huynh từ 24px xuống 16px (thông qua `ParentScreen`, `ProfileHeader`, `-mx-4`) để giao diện Header không bị thục quá sâu và thẳng hàng hoàn hảo với các Tabs/Lịch.
     - `rewards.tsx` & `CreateRewardModal`: Xây dựng giao diện danh sách phần thưởng, màn hình trống (Empty State) và Modal tạo phần thưởng mới. Tách danh sách mẫu (24 mẫu) sang file `src/constants/RewardTemplate.tsx` giúp code gọn gàng. Đồng bộ thiết kế chữ đậm (`fontWeight: 'bold'`) cho tiêu đề, nút "Thêm phần thưởng tùy chỉnh" và tên phần thưởng để đồng nhất với form Nhiệm vụ. Sửa lỗi đường dẫn icon 404 (ví dụ đổi `slide.png` sang `playground.png`).
     - Gỡ bỏ hoàn toàn tính năng vuốt (swipe-to-delete) sử dụng `react-native-gesture-handler` và `react-native-reanimated` tại `CompactTaskCard` để khắc phục triệt để lỗi crash ứng dụng, đưa giao diện thẻ về trạng thái hiển thị nguyên bản, tối giản và ổn định nhất.
+    - Xây dựng `EditTaskModal` cho phép bấm vào các nhiệm vụ đang chờ (PENDING) để chỉnh sửa và xóa trực tiếp thay vì vuốt.
+    - Tối ưu `EditTaskModal`: Nút "Xong" tự động đổi màu Cam khi có dữ liệu thay đổi, bật cảnh báo xác nhận khi bấm "Hủy" nếu đang chỉnh sửa dở dang. Thay thế `ActionSheetIOS` bằng `Alert.alert` gốc để khắc phục lỗi mất nút Hủy trên thiết bị iOS.
+    - Tối ưu `CreateTaskModal`: Áp dụng `Alert.alert` tương tự để đồng nhất giao diện iOS. Tự động dọn dẹp, làm trống (`resetForm`) toàn bộ dữ liệu form khi bấm "Hủy" hoặc tạo thành công, đảm bảo form luôn mới trong lần mở tiếp theo.
+    - Phóng to các icon ở thanh điều hướng dưới cùng (Bottom Tabs) của cả Phụ huynh và Bé từ size 24 lên 28 để dễ nhìn hơn.
+    - **Đồng bộ màu sắc toàn hệ thống**: Thống nhất mã màu `primary` (`#84CC16` - Xanh lá) và `secondary` (`#F59E0B` - Cam) cho luồng Phụ huynh (`Colors.parent`) áp dụng xuyên suốt ứng dụng (đặc biệt là tab Nhiệm vụ).
+    - Đồng bộ màu icon Ngôi sao thưởng thành vàng ánh sao (`#FFC107`) qua biến `Colors.parent.warning` trên tất cả màn hình (ProfileHeader, Thẻ nhiệm vụ, ProfileSwitcherModal, v.v.).
+    - Khắc phục triệt để lỗi cú pháp đóng tag JSX (`Animated.View`) gây lỗi compile trong `ProfileSwitcherModal`.
+  - **YÊU CẦU BACKEND (Cần bổ sung)**:
+    - Cần tạo API `PATCH /chores/{id}` (và hook `useChoreControllerUpdateChore`) để cho phép cập nhật các thông tin của một nhiệm vụ (như tên, ghi chú, số sao, lặp lại, giờ, ảnh xác minh) đang ở trạng thái PENDING.

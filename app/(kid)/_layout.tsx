@@ -32,28 +32,28 @@ export default function KidTabLayout() {
         name="chores"
         options={{
           title: 'Nhiệm vụ',
-          tabBarIcon: ({ color }) => <Ionicons name="list" size={24} color={color} />,
+          tabBarIcon: ({ color }) => <Ionicons name="list" size={28} color={color} />,
         }}
       />
       <Tabs.Screen
         name="store"
         options={{
           title: 'Cửa hàng',
-          tabBarIcon: ({ color }) => <Ionicons name="gift" size={24} color={color} />,
+          tabBarIcon: ({ color }) => <Ionicons name="gift" size={28} color={color} />,
         }}
       />
       <Tabs.Screen
         name="family"
         options={{
           title: 'Gia đình',
-          tabBarIcon: ({ color }) => <Ionicons name="people" size={24} color={color} />,
+          tabBarIcon: ({ color }) => <Ionicons name="people" size={28} color={color} />,
         }}
       />
       <Tabs.Screen
         name="profile"
         options={{
           title: 'Hồ sơ',
-          tabBarIcon: ({ color }) => <Ionicons name="person" size={24} color={color} />,
+          tabBarIcon: ({ color }) => <Ionicons name="person" size={28} color={color} />,
         }}
       />
     </Tabs>

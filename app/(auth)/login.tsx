@@ -144,6 +144,6 @@ const styles = StyleSheet.create({
     paddingHorizontal: 8,
   },
   linkText: {
-    color: '#84CC16',
+    color: Colors.parent.primary,
   },
 });

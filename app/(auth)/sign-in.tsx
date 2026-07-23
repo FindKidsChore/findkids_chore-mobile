@@ -62,7 +62,7 @@ export default function SignInScreen() {
   };
 
   return (
-    <AuthLayout title="Đăng nhập" extraScrollHeight={320}>
+    <AuthLayout title="Đăng nhập">
       <TrustBadge />
 
       {/* Form */}
@@ -123,7 +123,6 @@ export default function SignInScreen() {
           title={isPending ? "Đang xử lý..." : "Đăng nhập"}
           style={styles.loginBtn}
           textStyle={styles.loginBtnText}
-          activeScale={0.98}
           onPress={handleLogin}
           accessibilityRole="button"
           accessibilityLabel="Đăng nhập"

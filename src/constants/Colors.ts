@@ -1,7 +1,7 @@
 export const Colors = {
   parent: {
-    primary: '#0F172A', // Slate 900 - Dark Blue
-    secondary: '#3B82F6', // Blue 500
+    primary: '#84CC16', // Lime Green (Primary app color)
+    secondary: '#F59E0B', // Amber (Secondary app color)
     background: '#F8FAFC', // Slate 50
     card: '#FFFFFF', // Pure White
     text: '#1E293B', // Slate 800
@@ -9,7 +9,7 @@ export const Colors = {
     border: '#E2E8F0', // Slate 200
     success: '#22C55E', // Green 500
     danger: '#EF4444', // Red 500
-    warning: '#F59E0B', // Amber 500
+    warning: '#FFC107', // Star Gold (Unified star color)
   },
   light: {
     text: '#1A1A2E',

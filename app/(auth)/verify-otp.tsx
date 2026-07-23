@@ -76,7 +76,6 @@ export default function VerifyOtpScreen() {
           title={isPending ? "Đang xử lý..." : "Xác nhận"}
           style={[styles.loginBtn, code.length === 6 && { backgroundColor: '#F59E0B' }]}
           textStyle={styles.loginBtnText}
-          activeScale={0.98}
           onPress={handleVerify}
           accessibilityRole="button"
           accessibilityLabel="Xác nhận OTP"

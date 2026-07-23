@@ -40,7 +40,6 @@ export default function ForgotPasswordScreen() {
           title="Tiếp tục"
           style={styles.loginBtn}
           textStyle={styles.loginBtnText}
-          activeScale={0.98}
           onPress={() => {
             Keyboard.dismiss();
             router.push({ pathname: '/(auth)/verify-otp', params: { email } });
