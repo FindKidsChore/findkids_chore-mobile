@@ -72,6 +72,12 @@
     - Phóng to các icon ở thanh điều hướng dưới cùng (Bottom Tabs) của cả Phụ huynh và Bé từ size 24 lên 28 để dễ nhìn hơn.
     - **Đồng bộ màu sắc toàn hệ thống**: Thống nhất mã màu `primary` (`#84CC16` - Xanh lá) và `secondary` (`#F59E0B` - Cam) cho luồng Phụ huynh (`Colors.parent`) áp dụng xuyên suốt ứng dụng (đặc biệt là tab Nhiệm vụ).
     - Đồng bộ màu icon Ngôi sao thưởng thành vàng ánh sao (`#FFC107`) qua biến `Colors.parent.warning` trên tất cả màn hình (ProfileHeader, Thẻ nhiệm vụ, ProfileSwitcherModal, v.v.).
-    - Khắc phục triệt để lỗi cú pháp đóng tag JSX (`Animated.View`) gây lỗi compile trong `ProfileSwitcherModal`.
+    - Gỡ bỏ thư viện `react-native-modal` và chuyển sang dùng `Modal` gốc của `react-native` để đảm bảo độ tương thích và tránh lỗi hiển thị chéo phiên bản (theo đúng AGENTS rule).
+    - Khắc phục lỗi lệch dọc (misalignment) của component `Switch` trên thiết bị iOS bằng cách bọc trong `View` có chiều cao cố định (32px) và dùng `alignSelf: 'center'`. Đã đồng bộ cách xử lý này ở các màn hình như `kid-profile`, `family` và các Modal (Tạo/Sửa nhiệm vụ).
+    - Tối ưu màn hình Tham gia Gia đình (`join.tsx`) & component `OtpInput`:
+      - Xử lý triệt để lỗi không hiện bàn phím OS và không hiện menu "Dán" (Paste) mặc định bằng cách phủ một thẻ `TextInput` gốc (chỉnh màu trong suốt `transparent`, `opacity: 1`) lên toàn bộ vùng bấm OTP. Kỹ thuật này giúp kích hoạt hoàn hảo bàn phím số (number-pad) và context menu chuẩn của cả iOS lẫn Android.
+      - Gỡ bỏ hoàn toàn bộ phím ảo tự chế `CustomNumpad` để nhường chỗ cho trải nghiệm bàn phím native.
+      - Khắc phục lỗi xuất hiện mảng trắng lớn bên dưới màn hình khi bàn phím bật lên bằng cách gỡ bỏ logic tự động cuộn (`scrollToEnd`) ép buộc bằng tay; nhường quyền kiểm soát độ cao cuộn hoàn toàn cho `KeyboardAwareScrollView` mặc định xử lý một cách chuẩn xác.
+      - Thêm logic tự động gửi (auto-submit) khi người dùng nhập hoặc dán đủ 6 số, giúp chuyển trạng thái nút sang "ĐANG XỬ LÝ..." ngay lập tức để trải nghiệm mượt mà hơn.
   - **YÊU CẦU BACKEND (Cần bổ sung)**:
     - Cần tạo API `PATCH /chores/{id}` (và hook `useChoreControllerUpdateChore`) để cho phép cập nhật các thông tin của một nhiệm vụ (như tên, ghi chú, số sao, lặp lại, giờ, ảnh xác minh) đang ở trạng thái PENDING.

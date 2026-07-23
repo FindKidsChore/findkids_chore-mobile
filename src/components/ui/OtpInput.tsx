@@ -13,11 +13,13 @@ export function OtpInput({ code, setCode, length = 6, autoFocus = true }: OtpInp
   const inputRef = useRef<TextInput>(null);
 
   useEffect(() => {
-    if (autoFocus) {
-      // Small delay to ensure keyboard aware scroll view has mounted
-      setTimeout(() => {
+    // We let the native autoFocus handle the initial focus,
+    // but keep a fallback just in case
+    if (autoFocus && inputRef.current) {
+      const timeout = setTimeout(() => {
         inputRef.current?.focus();
-      }, 100);
+      }, 600);
+      return () => clearTimeout(timeout);
     }
   }, [autoFocus]);
 
@@ -48,12 +50,16 @@ export function OtpInput({ code, setCode, length = 6, autoFocus = true }: OtpInp
           );
         })}
       </TouchableOpacity>
+
       <TextInput
         ref={inputRef}
         value={code}
         onChangeText={(text) => setCode(text.replace(/[^0-9]/g, '').slice(0, length))}
         keyboardType="number-pad"
         style={styles.hiddenInput}
+        maxLength={length}
+        caretHidden={true}
+        autoFocus={autoFocus}
       />
     </View>
   );
@@ -96,8 +102,10 @@ const styles = StyleSheet.create({
   },
   hiddenInput: {
     position: 'absolute',
-    width: 1,
-    height: 1,
-    opacity: 0,
+    width: '100%',
+    height: '100%',
+    opacity: 1,
+    color: 'transparent',
+    backgroundColor: 'transparent',
   },
 });

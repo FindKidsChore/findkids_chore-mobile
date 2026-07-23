@@ -20,17 +20,17 @@ export default function JoinScreen() {
   const scrollRef = useRef<any>(null);
 
   // Listen to keyboard to push scroll up specifically for form
-  useEffect(() => {
-    const showSub = Keyboard.addListener('keyboardDidShow', () => {
-      // Small delay to let keyboard appear
-      setTimeout(() => {
-        scrollRef.current?.scrollToEnd(true);
-      }, 100);
-    });
-    return () => {
-      showSub.remove();
-    };
-  }, []);
+  // useEffect(() => {
+  //   const showSub = Keyboard.addListener('keyboardDidShow', () => {
+  //     // Small delay to let keyboard appear
+  //     setTimeout(() => {
+  //       scrollRef.current?.scrollToEnd(true);
+  //     }, 100);
+  //   });
+  //   return () => {
+  //     showSub.remove();
+  //   };
+  // }, []);
 
   const parentJoinMutation = useAuthControllerParentJoin();
   const kidJoinMutation = useAuthControllerKidJoin();
@@ -77,11 +77,19 @@ export default function JoinScreen() {
     }
   };
 
+  // Tự động gọi API khi nhập đủ 6 số
+  useEffect(() => {
+    if (isCodeComplete) {
+      handleJoin();
+    }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [isCodeComplete]);
+
   return (
     <AuthLayout
       title="Tham gia gia đình"
       subtitle="Nhập mã gồm 6 chữ số do phụ huynh cung cấp để kết nối với gia đình của bạn."
-      extraScrollHeight={120}
+      // extraScrollHeight={120}
       scrollRef={scrollRef}
     >
       <View style={styles.form}>

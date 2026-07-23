@@ -241,16 +241,19 @@ export function EditTaskModal({ visible, onClose, task }: EditTaskModalProps) {
                   </TouchableOpacity>
                 )}
               </View>
-              <Switch
-                value={isTimeEnabled}
-                onValueChange={(val) => {
-                  setIsTimeEnabled(val);
-                  if (val) setDatePickerVisibility(true);
-                }}
-                trackColor={{ false: '#E2E8F0', true: Colors.parent.success }}
-                thumbColor="#FFF"
-                ios_backgroundColor="#E2E8F0"
-              />
+              <View style={{ height: 32, justifyContent: 'center' }}>
+                <Switch
+                  value={isTimeEnabled}
+                  onValueChange={(val) => {
+                    setIsTimeEnabled(val);
+                    if (val) setDatePickerVisibility(true);
+                  }}
+                  trackColor={{ false: '#E2E8F0', true: Colors.parent.success }}
+                  thumbColor="#FFF"
+                  ios_backgroundColor="#E2E8F0"
+                  style={{ alignSelf: 'center' }}
+                />
+              </View>
             </View>
           </View>
           <Text style={styles.hintText}>Đặt thời gian để nhắc nhở bé khi đến hạn</Text>
@@ -259,29 +262,35 @@ export function EditTaskModal({ visible, onClose, task }: EditTaskModalProps) {
           <View style={styles.inputGroup}>
             <View style={styles.inputRow}>
               <Text style={styles.rowLabel}>Ảnh xác minh</Text>
-              <Switch
-                value={requirePhoto}
-                onValueChange={(val) => {
-                  setRequirePhoto(val);
-                  if (!val) setRequireAI(false);
-                }}
-                trackColor={{ false: '#E2E8F0', true: Colors.parent.success }}
-                thumbColor="#FFF"
-                ios_backgroundColor="#E2E8F0"
-              />
+              <View style={{ height: 32, justifyContent: 'center' }}>
+                <Switch
+                  value={requirePhoto}
+                  onValueChange={(val) => {
+                    setRequirePhoto(val);
+                    if (!val) setRequireAI(false);
+                  }}
+                  trackColor={{ false: '#E2E8F0', true: Colors.parent.success }}
+                  thumbColor="#FFF"
+                  ios_backgroundColor="#E2E8F0"
+                  style={{ alignSelf: 'center' }}
+                />
+              </View>
             </View>
             {requirePhoto && (
               <>
                 <View style={styles.divider} />
                 <View style={styles.inputRow}>
                   <Text style={styles.rowLabel}>Sử dụng AI kiểm tra</Text>
-                  <Switch
-                    value={requireAI}
-                    onValueChange={setRequireAI}
-                    trackColor={{ false: '#E2E8F0', true: Colors.parent.success }}
-                    thumbColor="#FFF"
-                    ios_backgroundColor="#E2E8F0"
-                  />
+                  <View style={{ height: 32, justifyContent: 'center' }}>
+                    <Switch
+                      value={requireAI}
+                      onValueChange={setRequireAI}
+                      trackColor={{ false: '#E2E8F0', true: Colors.parent.success }}
+                      thumbColor="#FFF"
+                      ios_backgroundColor="#E2E8F0"
+                      style={{ alignSelf: 'center' }}
+                    />
+                  </View>
                 </View>
               </>
             )}

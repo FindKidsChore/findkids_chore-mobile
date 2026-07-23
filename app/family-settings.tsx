@@ -59,7 +59,11 @@ export default function FamilySettingsScreen() {
         <View style={styles.card}>
           {kids.map((kid, index) => (
             <React.Fragment key={kid.id}>
-              <TouchableOpacity style={styles.userRow} activeOpacity={0.7}>
+              <TouchableOpacity 
+                style={styles.userRow} 
+                activeOpacity={0.7}
+                onPress={() => router.push({ pathname: '/kid-profile', params: { kidId: kid.id, name: kid.name, avatarUrl: kid.avatarUrl } })}
+              >
                 <View style={styles.kidAvatarContainer}>
                   <Image source={{ uri: kid.avatarUrl }} style={styles.kidAvatarImage} />
                 </View>
@@ -141,9 +145,9 @@ const styles = StyleSheet.create({
     minHeight: 76,
   },
   avatarPlaceholder: {
-    width: 64,
-    height: 64,
-    borderRadius: 32,
+    width: 52,
+    height: 52,
+    borderRadius: 26,
     backgroundColor: '#f2f2f7',
     alignItems: 'center',
     justifyContent: 'center',
@@ -152,17 +156,17 @@ const styles = StyleSheet.create({
     borderColor: '#e5e5ea',
   },
   avatarImage: {
-    width: 64,
-    height: 64,
-    borderRadius: 32,
+    width: 52,
+    height: 52,
+    borderRadius: 26,
     marginRight: 12,
     borderWidth: StyleSheet.hairlineWidth,
     borderColor: '#c7c7cc',
   },
   kidAvatarContainer: {
-    width: 64,
-    height: 64,
-    borderRadius: 32,
+    width: 52,
+    height: 52,
+    borderRadius: 26,
     marginRight: 12,
     borderWidth: 1,
     borderColor: '#e5e5ea',
@@ -172,9 +176,9 @@ const styles = StyleSheet.create({
     backgroundColor: '#fff',
   },
   kidAvatarImage: {
-    width: 64,
-    height: 64,
-    borderRadius: 24,
+    width: 52,
+    height: 52,
+    borderRadius: 26,
   },
   userInfo: {
     flex: 1,

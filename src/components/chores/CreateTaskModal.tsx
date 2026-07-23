@@ -344,34 +344,37 @@ export function CreateTaskModal({ visible, onClose, onSuccess }: CreateTaskModal
                   </Text>
                 )}
               </TouchableOpacity>
-              <Switch
-                value={hasTime}
-                onValueChange={(val) => {
-                  setHasTime(val);
-                  if (val) {
-                    if (Platform.OS === 'android') {
-                      setShowTimePicker(true);
-                    }
-                    if (timeOfDay !== 'Bất cứ lúc nào') {
-                      const currentHour = selectedTime.getHours();
-                      const newTime = new Date(selectedTime);
-                      if (timeOfDay === 'Buổi sáng' && currentHour >= 12) {
-                        newTime.setHours(8, 0, 0, 0);
-                        setSelectedTime(newTime);
-                      } else if (timeOfDay === 'Buổi chiều' && (currentHour < 12 || currentHour >= 18)) {
-                        newTime.setHours(14, 0, 0, 0);
-                        setSelectedTime(newTime);
-                      } else if (timeOfDay === 'Buổi tối' && currentHour < 18) {
-                        newTime.setHours(19, 0, 0, 0);
-                        setSelectedTime(newTime);
+              <View style={{ height: 32, justifyContent: 'center' }}>
+                <Switch
+                  value={hasTime}
+                  onValueChange={(val) => {
+                    setHasTime(val);
+                    if (val) {
+                      if (Platform.OS === 'android') {
+                        setShowTimePicker(true);
+                      }
+                      if (timeOfDay !== 'Bất cứ lúc nào') {
+                        const currentHour = selectedTime.getHours();
+                        const newTime = new Date(selectedTime);
+                        if (timeOfDay === 'Buổi sáng' && currentHour >= 12) {
+                          newTime.setHours(8, 0, 0, 0);
+                          setSelectedTime(newTime);
+                        } else if (timeOfDay === 'Buổi chiều' && (currentHour < 12 || currentHour >= 18)) {
+                          newTime.setHours(14, 0, 0, 0);
+                          setSelectedTime(newTime);
+                        } else if (timeOfDay === 'Buổi tối' && currentHour < 18) {
+                          newTime.setHours(19, 0, 0, 0);
+                          setSelectedTime(newTime);
+                        }
                       }
                     }
-                  }
-                }}
-                trackColor={{ false: '#E2E8F0', true: Colors.parent.success }}
-                thumbColor="#FFF"
-                ios_backgroundColor="#E2E8F0"
-              />
+                  }}
+                  trackColor={{ false: '#E2E8F0', true: Colors.parent.success }}
+                  thumbColor="#FFF"
+                  ios_backgroundColor="#E2E8F0"
+                  style={{ alignSelf: 'center' }}
+                />
+              </View>
             </View>
             {(Platform.OS === 'ios' ? hasTime : showTimePicker) && (
               <View style={{ alignItems: 'center', marginVertical: 8 }}>
@@ -427,29 +430,35 @@ export function CreateTaskModal({ visible, onClose, onSuccess }: CreateTaskModal
           <View style={styles.inputGroup}>
             <View style={styles.inputRow}>
               <Text style={styles.rowLabel}>Ảnh xác minh</Text>
-              <Switch
-                value={requirePhoto}
-                onValueChange={(val) => {
-                  setRequirePhoto(val);
-                  if (!val) setRequireAI(false);
-                }}
-                trackColor={{ false: '#E2E8F0', true: Colors.parent.success }}
-                thumbColor="#FFF"
-                ios_backgroundColor="#E2E8F0"
-              />
+              <View style={{ height: 32, justifyContent: 'center' }}>
+                <Switch
+                  value={requirePhoto}
+                  onValueChange={(val) => {
+                    setRequirePhoto(val);
+                    if (!val) setRequireAI(false);
+                  }}
+                  trackColor={{ false: '#E2E8F0', true: Colors.parent.success }}
+                  thumbColor="#FFF"
+                  ios_backgroundColor="#E2E8F0"
+                  style={{ alignSelf: 'center' }}
+                />
+              </View>
             </View>
             {requirePhoto && (
               <>
                 <View style={styles.divider} />
                 <View style={styles.inputRow}>
                   <Text style={styles.rowLabel}>Sử dụng AI kiểm tra</Text>
-                  <Switch
-                    value={requireAI}
-                    onValueChange={setRequireAI}
-                    trackColor={{ false: '#E2E8F0', true: Colors.parent.success }}
-                    thumbColor="#FFF"
-                    ios_backgroundColor="#E2E8F0"
-                  />
+                  <View style={{ height: 32, justifyContent: 'center' }}>
+                    <Switch
+                      value={requireAI}
+                      onValueChange={setRequireAI}
+                      trackColor={{ false: '#E2E8F0', true: Colors.parent.success }}
+                      thumbColor="#FFF"
+                      ios_backgroundColor="#E2E8F0"
+                      style={{ alignSelf: 'center' }}
+                    />
+                  </View>
                 </View>
               </>
             )}
