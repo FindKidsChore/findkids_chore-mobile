@@ -1,5 +1,6 @@
+import { HapticTouchableOpacity as TouchableOpacity } from '../../../src/components/ui/HapticTouchableOpacity';
 import React from 'react';
-import { View, Text, StyleSheet, TouchableOpacity, Modal, ScrollView, Image, Dimensions } from 'react-native';
+import { View, Text, StyleSheet, Modal, ScrollView, Image, Dimensions } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { Ionicons } from '@expo/vector-icons';
 import { Typography } from '../../constants/Typography';

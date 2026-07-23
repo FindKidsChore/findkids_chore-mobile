@@ -1,9 +1,10 @@
+import { HapticTouchableOpacity as TouchableOpacity } from '../../src/components/ui/HapticTouchableOpacity';
 import React, { useState, useRef } from 'react';
-import { View, Text, TextInput, TouchableOpacity, StyleSheet, Keyboard } from 'react-native';
+import { View, Text, TextInput, StyleSheet, Keyboard } from 'react-native';
 import { useRouter, Link } from 'expo-router';
 import { Feather } from '@expo/vector-icons';
 import { Typography } from '../../src/constants/Typography';
-import { BouncingButton } from '../../src/components/ui/BouncingButton';
+import { PrimaryButton } from '../../src/components/ui/PrimaryButton';
 import { AuthLayout } from '../../src/components/layout/AuthLayout';
 import { TrustBadge } from '../../src/components/ui/TrustBadge';
 import { useLogin } from '../../src/hooks/useAuthQueries';
@@ -118,7 +119,7 @@ export default function SignInScreen() {
           <Text style={styles.forgotText}>Quên mật khẩu?</Text>
         </TouchableOpacity>
 
-        <BouncingButton
+        <PrimaryButton
           title={isPending ? "Đang xử lý..." : "Đăng nhập"}
           style={styles.loginBtn}
           textStyle={styles.loginBtnText}

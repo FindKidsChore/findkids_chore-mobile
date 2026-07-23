@@ -1,5 +1,6 @@
+import { HapticTouchableOpacity as TouchableOpacity } from '../../../src/components/ui/HapticTouchableOpacity';
 import React from 'react';
-import { View, Text, StyleSheet, Modal, TouchableOpacity, Dimensions } from 'react-native';
+import { View, Text, StyleSheet, Modal, Dimensions } from 'react-native';
 import { Feather } from '@expo/vector-icons';
 
 interface DropdownMenuProps {

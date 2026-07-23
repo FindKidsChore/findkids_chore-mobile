@@ -1,5 +1,6 @@
+import { HapticTouchableOpacity as TouchableOpacity } from '../../../src/components/ui/HapticTouchableOpacity';
 import React from 'react';
-import { View, Text, TouchableOpacity, StyleSheet, Modal, TouchableWithoutFeedback, Dimensions, Image } from 'react-native';
+import { View, Text, StyleSheet, Modal, TouchableWithoutFeedback, Dimensions, Image } from 'react-native';
 import { Feather, AntDesign } from '@expo/vector-icons';
 import { Typography } from '../../constants/Typography';
 import { Colors } from '../../constants/Colors';

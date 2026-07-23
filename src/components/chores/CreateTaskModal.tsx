@@ -1,6 +1,7 @@
+import { HapticTouchableOpacity as TouchableOpacity } from '../../../src/components/ui/HapticTouchableOpacity';
 import React, { useState } from 'react';
 import {
-  View, Text, StyleSheet, TouchableOpacity, Modal,
+  View, Text, StyleSheet, Modal,
   TextInput, Switch, ScrollView, Image, Platform, Alert, ActionSheetIOS
 } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';

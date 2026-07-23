@@ -3,7 +3,7 @@ import { View, Text, StyleSheet, TouchableOpacity, Image, DeviceEventEmitter, An
 import { Feather, Ionicons } from '@expo/vector-icons';
 import { Typography } from '../../constants/Typography';
 import { useStarAnimation } from '../../providers/StarAnimationProvider';
-import { Swipeable } from 'react-native-gesture-handler';
+import * as Haptics from 'expo-haptics';
 
 export interface CompactTaskCardProps {
   title: string;
@@ -55,7 +55,7 @@ export function CompactTaskCard({
     if (onSelect) {
       onSelect(() => {
         setIsChecked(true);
-        setTimeout(triggerAnimation, 50); 
+        setTimeout(triggerAnimation, 50);
       });
     } else {
       setIsChecked(true);
@@ -63,45 +63,13 @@ export function CompactTaskCard({
     }
   };
 
-  const swipeableRef = useRef<Swipeable>(null);
-
-  const handleDelete = () => {
-    swipeableRef.current?.close();
-    if (onDelete) {
-      onDelete();
-    }
-  };
-
-  const renderRightActions = (progress: Animated.AnimatedInterpolation<number>, dragX: Animated.AnimatedInterpolation<number>) => {
-    if (!onDelete) return null;
-
-    const scale = dragX.interpolate({
-      inputRange: [-80, 0],
-      outputRange: [1, 0.5],
-      extrapolate: 'clamp',
-    });
-
-    return (
-      <TouchableOpacity 
-        style={styles.deleteAction} 
-        onPress={handleDelete}
-        activeOpacity={0.8}
-      >
-        <Animated.View style={[styles.deleteActionContent, { transform: [{ scale }] }]}>
-          <Feather name="trash-2" size={24} color="#FFF" />
-          <Text style={styles.deleteActionText}>Xóa</Text>
-        </Animated.View>
-      </TouchableOpacity>
-    );
-  };
-
-  const renderCardContent = () => (
+  return (
     <View style={styles.container}>
       {selectable && (
-        <TouchableOpacity 
-          ref={checkBtnRef} 
-          style={styles.checkButton} 
-          onPress={handleSelect} 
+        <TouchableOpacity
+          ref={checkBtnRef}
+          style={styles.checkButton}
+          onPress={() => { Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light); handleSelect(); }}
           onLayout={handleLayout}
           disabled={isChecked}
         >
@@ -120,7 +88,12 @@ export function CompactTaskCard({
             shadowOpacity: 0
           }
         ]}
-        onPress={onPress}
+        onPress={() => {
+          if (onPress) {
+            Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
+            onPress();
+          }
+        }}
         activeOpacity={onPress ? 0.7 : 1}
         disabled={!onPress}
       >
@@ -151,26 +124,6 @@ export function CompactTaskCard({
       </TouchableOpacity>
     </View>
   );
-
-  if (onDelete) {
-    return (
-      <Swipeable
-        ref={swipeableRef}
-        renderRightActions={renderRightActions}
-        onSwipeableOpen={(direction) => {
-          if (direction === 'right') {
-            handleDelete();
-          }
-        }}
-        rightThreshold={80}
-        overshootRight={false}
-      >
-        {renderCardContent()}
-      </Swipeable>
-    );
-  }
-
-  return renderCardContent();
 }
 
 const styles = StyleSheet.create({

@@ -1,5 +1,6 @@
+import { HapticTouchableOpacity as TouchableOpacity } from '../../../src/components/ui/HapticTouchableOpacity';
 import React, { useState, useEffect, useRef } from 'react';
-import { View, Text, TouchableOpacity, StyleSheet, Animated, DeviceEventEmitter, Image } from 'react-native';
+import { View, Text, StyleSheet, Animated, DeviceEventEmitter, Image } from 'react-native';
 import { AntDesign, Ionicons } from '@expo/vector-icons';
 import { Typography, FontFamily } from '../../constants/Typography';
 import { StarBalanceModal } from './StarBalanceModal';

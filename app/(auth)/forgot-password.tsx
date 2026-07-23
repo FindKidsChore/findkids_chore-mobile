@@ -2,7 +2,7 @@ import React, { useState } from 'react';
 import { View, Text, TextInput, StyleSheet, Keyboard } from 'react-native';
 import { useRouter } from 'expo-router';
 import { Typography } from '../../src/constants/Typography';
-import { BouncingButton } from '../../src/components/ui/BouncingButton';
+import { PrimaryButton } from '../../src/components/ui/PrimaryButton';
 import { AuthLayout } from '../../src/components/layout/AuthLayout';
 
 export default function ForgotPasswordScreen() {
@@ -36,7 +36,7 @@ export default function ForgotPasswordScreen() {
           />
         </View>
 
-        <BouncingButton
+        <PrimaryButton
           title="Tiếp tục"
           style={styles.loginBtn}
           textStyle={styles.loginBtnText}

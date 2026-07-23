@@ -1,5 +1,6 @@
+import { HapticTouchableOpacity as TouchableOpacity } from '../src/components/ui/HapticTouchableOpacity';
 import React, { useState, useRef, useEffect } from 'react';
-import { View, StyleSheet, Text, ActivityIndicator, TextInput, TouchableOpacity, Keyboard } from 'react-native';
+import { View, StyleSheet, Text, ActivityIndicator, TextInput, Keyboard } from 'react-native';
 import { useRouter } from 'expo-router';
 import { Colors } from '../src/constants/Colors';
 import { Typography } from '../src/constants/Typography';

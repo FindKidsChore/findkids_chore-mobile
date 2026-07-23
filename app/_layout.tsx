@@ -85,14 +85,17 @@ function RootLayoutNav() {
 }
 
 import { StarAnimationProvider } from '../src/providers/StarAnimationProvider';
+import { GestureHandlerRootView } from 'react-native-gesture-handler';
 
 export default function RootLayout() {
   return (
-    <AppProvider>
-      <StarAnimationProvider>
-        <StatusBar style="dark" />
-        <RootLayoutNav />
-      </StarAnimationProvider>
-    </AppProvider>
+    <GestureHandlerRootView style={{ flex: 1 }}>
+      <AppProvider>
+        <StarAnimationProvider>
+          <StatusBar style="dark" />
+          <RootLayoutNav />
+        </StarAnimationProvider>
+      </AppProvider>
+    </GestureHandlerRootView>
   );
 }

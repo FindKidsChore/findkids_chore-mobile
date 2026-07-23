@@ -1,5 +1,6 @@
+import { HapticTouchableOpacity as TouchableOpacity } from '../../src/components/ui/HapticTouchableOpacity';
 import React, { useState } from 'react';
-import { View, Text, StyleSheet, ActivityIndicator, TouchableOpacity, ScrollView, Alert } from 'react-native';
+import { View, Text, StyleSheet, ActivityIndicator, ScrollView, Alert } from 'react-native';
 import { ParentScreen } from '../../src/components/layout/ParentScreen';
 import { CompactTaskCard } from '../../src/components/ui/CompactTaskCard';
 import { CustomRefreshControl } from '../../src/components/ui/CustomRefreshControl';

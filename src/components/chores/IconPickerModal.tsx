@@ -1,4 +1,5 @@
-import { View, Text, StyleSheet, Modal, TouchableOpacity, FlatList, Image, Dimensions, Alert } from 'react-native';
+import { HapticTouchableOpacity as TouchableOpacity } from '../../../src/components/ui/HapticTouchableOpacity';
+import { View, Text, StyleSheet, Modal, FlatList, Image, Dimensions, Alert } from 'react-native';
 import * as ImagePicker from 'expo-image-picker';
 import { Ionicons, Feather } from '@expo/vector-icons';
 import { Typography } from '../../constants/Typography';
