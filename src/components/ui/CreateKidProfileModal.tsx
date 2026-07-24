@@ -12,6 +12,7 @@ import * as Haptics from 'expo-haptics';
 import * as ImagePicker from 'expo-image-picker';
 import { useFamilyControllerCreateFamilyMember } from '../../api/family-management/family-management';
 import { useQueryClient } from '@tanstack/react-query';
+import { AvatarSelectionModal } from './AvatarSelectionModal';
 
 interface CreateKidProfileModalProps {
   visible: boolean;
@@ -24,6 +25,7 @@ export function CreateKidProfileModal({ visible, onClose }: CreateKidProfileModa
   const [name, setName] = useState('');
   const [birthday, setBirthday] = useState<Date | null>(null);
   const [isDatePickerVisible, setDatePickerVisibility] = useState(false);
+  const [isAvatarModalVisible, setIsAvatarModalVisible] = useState(false);
   const [avatarUri, setAvatarUri] = useState<string | null>(null);
 
   const { mutate: createMember, isPending } = useFamilyControllerCreateFamilyMember({
@@ -47,21 +49,8 @@ export function CreateKidProfileModal({ visible, onClose }: CreateKidProfileModa
     onClose();
   };
 
-  const handlePickImage = async () => {
-    try {
-      const result = await ImagePicker.launchImageLibraryAsync({
-        mediaTypes: ImagePicker.MediaTypeOptions.Images,
-        allowsEditing: true,
-        aspect: [1, 1],
-        quality: 0.5,
-      });
-
-      if (!result.canceled && result.assets && result.assets.length > 0) {
-        setAvatarUri(result.assets[0].uri);
-      }
-    } catch (error) {
-      console.log('Error picking image', error);
-    }
+  const handlePickImage = () => {
+    setIsAvatarModalVisible(true);
   };
 
   const handleConfirmDate = (date: Date) => {
@@ -173,6 +162,13 @@ export function CreateKidProfileModal({ visible, onClose }: CreateKidProfileModa
             confirmTextIOS="Xác nhận"
             cancelTextIOS="Hủy"
             locale="vi-VN"
+          />
+
+          <AvatarSelectionModal
+            visible={isAvatarModalVisible}
+            onClose={() => setIsAvatarModalVisible(false)}
+            currentAvatar={avatarUri}
+            onSelectAvatar={(uri) => setAvatarUri(uri)}
           />
         </KeyboardAvoidingView>
       </TouchableWithoutFeedback>
