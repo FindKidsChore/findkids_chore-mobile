@@ -1,0 +1,17 @@
+export const MockAvatars = [
+  { id: 'av1', url: 'https://api.dicebear.com/7.x/adventurer/png?seed=Felix&backgroundColor=b6e3f4' },
+  { id: 'av2', url: 'https://api.dicebear.com/7.x/adventurer/png?seed=Aneka&backgroundColor=c0aede' },
+  { id: 'av3', url: 'https://api.dicebear.com/7.x/adventurer/png?seed=Mimi&backgroundColor=ffdfbf' },
+  { id: 'av4', url: 'https://api.dicebear.com/7.x/adventurer/png?seed=Buster&backgroundColor=d1d4f9' },
+  { id: 'av5', url: 'https://api.dicebear.com/7.x/adventurer/png?seed=Salem&backgroundColor=ffd5dc' },
+  { id: 'av6', url: 'https://api.dicebear.com/7.x/adventurer/png?seed=Sasha&backgroundColor=b6e3f4' },
+  { id: 'av7', url: 'https://api.dicebear.com/7.x/adventurer/png?seed=Oscar&backgroundColor=ffdfbf' },
+  { id: 'av8', url: 'https://api.dicebear.com/7.x/adventurer/png?seed=Zoe&backgroundColor=c0aede' },
+  { id: 'av9', url: 'https://api.dicebear.com/7.x/adventurer/png?seed=Max&backgroundColor=ffd5dc' },
+  { id: 'av10', url: 'https://api.dicebear.com/7.x/adventurer/png?seed=Lola&backgroundColor=d1d4f9' },
+  { id: 'av11', url: 'https://api.dicebear.com/7.x/adventurer/png?seed=Sam&backgroundColor=b6e3f4' },
+  { id: 'av12', url: 'https://api.dicebear.com/7.x/adventurer/png?seed=Mia&backgroundColor=ffdfbf' },
+  { id: 'av13', url: 'https://api.dicebear.com/7.x/adventurer/png?seed=Leo&backgroundColor=c0aede' },
+  { id: 'av14', url: 'https://api.dicebear.com/7.x/adventurer/png?seed=Luna&backgroundColor=ffd5dc' },
+  { id: 'av15', url: 'https://api.dicebear.com/7.x/adventurer/png?seed=Charlie&backgroundColor=d1d4f9' },
+];

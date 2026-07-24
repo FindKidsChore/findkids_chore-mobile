@@ -2,21 +2,21 @@ import { HapticTouchableOpacity as TouchableOpacity } from '../../src/components
 import React, { useState } from 'react';
 import { View, Text, StyleSheet, ActivityIndicator, ScrollView, Alert } from 'react-native';
 import { ParentScreen } from '../../src/components/layout/ParentScreen';
-import { CompactTaskCard } from '../../src/components/ui/CompactTaskCard';
+import { CompactTaskCard } from '../../src/components/chores/CompactTaskCard';
 import { CustomRefreshControl } from '../../src/components/ui/CustomRefreshControl';
 import { Typography } from '../../src/constants/Typography';
 import { Colors } from '../../src/constants/Colors';
 import { useChoreControllerGetFamilyChores, useChoreControllerReviewChore, useChoreControllerDeleteChore } from '../../src/api/chores-management/chores-management';
 import * as Haptics from 'expo-haptics';
-import { WeekCalendarStrip } from '../../src/components/ui/WeekCalendarStrip';
+import { WeekCalendarStrip } from '../../src/components/chores/WeekCalendarStrip';
 import { format, isSameDay } from 'date-fns';
 import { vi } from 'date-fns/locale';
 import { useFamilyControllerGetFamilyDetails } from '../../src/api/family-management/family-management';
 import { APP_ROLES } from '../../src/store/useAuthStore';
 import { CreateTaskModal } from '../../src/components/chores/CreateTaskModal';
 import { EditTaskModal } from '../../src/components/chores/EditTaskModal';
-import { ProfileHeader } from '../../src/components/ui/ProfileHeader';
-import { ProfileSwitcherModal } from '../../src/components/ui/ProfileSwitcherModal';
+import { ProfileHeader } from '../../src/components/profile/ProfileHeader';
+import { ProfileSwitcherModal } from '../../src/components/profile/ProfileSwitcherModal';
 import { Feather } from '@expo/vector-icons';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
@@ -32,7 +32,7 @@ export default function ApprovalScreen() {
   const [activeTab, setActiveTab] = useState<'ALL' | 'PENDING' | 'ACCEPTED' | 'APPROVAL'>('ALL');
   const [isProfileModalVisible, setIsProfileModalVisible] = useState(false);
   const [refreshing, setRefreshing] = useState(false);
-  
+
   const [selectedTaskForEdit, setSelectedTaskForEdit] = useState<any>(null);
   const [isEditModalVisible, setIsEditModalVisible] = useState(false);
 
@@ -45,7 +45,8 @@ export default function ApprovalScreen() {
     refetch().finally(() => setRefreshing(false));
   }, [refetch]);
 
-  const kids = family?.members?.filter(m => m.role === APP_ROLES.KID) || [];
+  const allMembers = (family as any)?.users || (family as any)?.members || [];
+  const kids = allMembers.filter((m: any) => m.role === APP_ROLES.KID);
   const currentKid = kids[0];
 
   const handleQuickApprove = (id: string, onConfirm: () => void) => {
@@ -274,15 +275,15 @@ export default function ApprovalScreen() {
       </TouchableOpacity>
 
       {/* Modals */}
-      <CreateTaskModal 
-        visible={modalVisible} 
+      <CreateTaskModal
+        visible={modalVisible}
         onClose={() => {
           setModalVisible(false);
           refetch(); // Refresh list after adding
-        }} 
+        }}
       />
 
-      <EditTaskModal 
+      <EditTaskModal
         visible={isEditModalVisible}
         task={selectedTaskForEdit}
         onClose={() => {

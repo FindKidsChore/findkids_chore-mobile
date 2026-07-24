@@ -12,20 +12,20 @@ interface ParentScreenProps extends ScrollViewProps {
   noScroll?: boolean;
 }
 
-export function ParentScreen({ 
-  title, 
-  children, 
-  headerRight, 
+export function ParentScreen({
+  title,
+  children,
+  headerRight,
   contentContainerStyle,
   noScroll = false,
-  ...scrollViewProps 
+  ...scrollViewProps
 }: ParentScreenProps) {
   const insets = useSafeAreaInsets();
 
   const Header = () => {
     if (!title && !headerRight) return null;
     return (
-      <View style={[styles.header, { paddingTop: Math.max(insets.top, 16) }]}>
+      <View style={[styles.header, { paddingTop: insets.top + 24 }]}>
         {title ? <Text style={styles.title}>{title}</Text> : <View />}
         {headerRight && <View>{headerRight}</View>}
       </View>
@@ -72,7 +72,7 @@ const styles = StyleSheet.create({
   },
   title: {
     ...Typography.h1,
-    color: Colors.parent.primary,
+    color: Colors.parent.text,
     fontSize: 28,
   },
   scrollContent: {

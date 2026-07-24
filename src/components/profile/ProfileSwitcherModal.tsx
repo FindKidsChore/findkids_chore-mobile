@@ -1,11 +1,11 @@
-import { HapticTouchableOpacity as TouchableOpacity } from '../../../src/components/ui/HapticTouchableOpacity';
-import React from 'react';
-import { View, Text, StyleSheet, Modal, TouchableWithoutFeedback, Dimensions, Image } from 'react-native';
-import { Feather, AntDesign, Ionicons } from '@expo/vector-icons';
+import { HapticTouchableOpacity as TouchableOpacity } from '../ui/HapticTouchableOpacity';
+import React, { useState } from 'react';
+import { View, Text, StyleSheet, Modal, TouchableWithoutFeedback, Dimensions, Image, ScrollView } from 'react-native';
+import { Feather, Ionicons } from '@expo/vector-icons';
 import { Typography } from '../../constants/Typography';
 import { Colors } from '../../constants/Colors';
-
-const { width, height } = Dimensions.get('window');
+import { CreateKidProfileModal } from './CreateKidProfileModal';
+import { MockAvatars } from '../../constants/MockAvatars';
 
 interface ChildProfile {
   id: string;
@@ -22,7 +22,7 @@ export interface ProfileSwitcherModalProps {
   childrenList: ChildProfile[];
   selectedChildId?: string;
   onSelectChild: (id: string) => void;
-  onAddChild: () => void;
+  onAddChild?: () => void;
 }
 
 export function ProfileSwitcherModal({
@@ -31,8 +31,9 @@ export function ProfileSwitcherModal({
   childrenList,
   selectedChildId,
   onSelectChild,
-  onAddChild
 }: ProfileSwitcherModalProps) {
+  const [isCreateModalVisible, setIsCreateModalVisible] = useState(false);
+
   return (
     <Modal
       visible={visible}
@@ -54,9 +55,17 @@ export function ProfileSwitcherModal({
               </TouchableOpacity>
             </View>
 
-            <View style={styles.listContainer}>
-              {(childrenList || []).map((child) => {
+            <ScrollView 
+              style={{ maxHeight: 360 }} 
+              contentContainerStyle={styles.listContainer}
+              showsVerticalScrollIndicator={true}
+            >
+              {(childrenList || []).map((child, index) => {
                 const isSelected = child.id === selectedChildId;
+                const defaultAvatar = MockAvatars[index % MockAvatars.length].url;
+                const avatar = (child.imageUrl && child.imageUrl.startsWith('http'))
+                  ? child.imageUrl
+                  : defaultAvatar;
                 return (
                   <TouchableOpacity
                     key={child.id}
@@ -71,7 +80,7 @@ export function ProfileSwitcherModal({
                   >
                     <View style={styles.childInfo}>
                       <Image
-                        source={{ uri: child.imageUrl || `https://ui-avatars.com/api/?name=${encodeURIComponent(child.name)}&background=E2E8F0&color=333333` }}
+                        source={{ uri: avatar }}
                         style={styles.avatar}
                       />
                       <View>
@@ -90,17 +99,22 @@ export function ProfileSwitcherModal({
                   </TouchableOpacity>
                 );
               })}
-            </View>
+            </ScrollView>
 
-            <TouchableOpacity style={styles.addButton} onPress={onAddChild}>
+            <TouchableOpacity style={styles.addButton} onPress={() => setIsCreateModalVisible(true)}>
               <View style={styles.addIconContainer}>
                 <Feather name="plus" size={20} color="#F59E0B" />
               </View>
-              <Text style={styles.addText}>Thêm Hồ Sơ Của Bé 💎</Text>
+              <Text style={styles.addText}>Thêm Hồ Sơ Của Bé</Text>
             </TouchableOpacity>
           </View>
         </TouchableWithoutFeedback>
       </TouchableOpacity>
+
+      <CreateKidProfileModal
+        visible={isCreateModalVisible}
+        onClose={() => setIsCreateModalVisible(false)}
+      />
     </Modal>
   );
 }
@@ -187,26 +201,31 @@ const styles = StyleSheet.create({
   pointsText: {
     ...Typography.bodyLarge,
     fontWeight: 'bold',
-    color: '#F59E0B',
+    color: '#0F172A',
   },
   addButton: {
     flexDirection: 'row',
     alignItems: 'center',
+    justifyContent: 'center',
     backgroundColor: '#FFF',
-    padding: 16,
+    borderWidth: 1.5,
+    borderColor: '#F59E0B',
+    borderStyle: 'dashed',
     borderRadius: 16,
-    gap: 16,
+    padding: 16,
+    gap: 8,
+    marginTop: 16,
   },
   addIconContainer: {
-    width: 48,
-    height: 48,
-    borderRadius: 24,
-    backgroundColor: '#FFFBEB',
+    width: 28,
+    height: 28,
+    borderRadius: 14,
+    backgroundColor: '#FEF3C7',
     justifyContent: 'center',
     alignItems: 'center',
   },
   addText: {
-    ...Typography.bodyLarge,
+    ...Typography.bodyMedium,
     fontWeight: 'bold',
     color: '#F59E0B',
   },

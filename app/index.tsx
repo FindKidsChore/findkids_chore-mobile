@@ -234,9 +234,9 @@ const styles = StyleSheet.create({
     elevation: 20,
   },
   btnParent: { flex: 1, backgroundColor: '#8DC63F', paddingVertical: 18, borderRadius: 16 },
-  btnParentText: { color: '#FFF', fontWeight: '900' },
+  btnParentText: { color: '#FFF', fontWeight: '600' },
   btnKid: { flex: 1, backgroundColor: '#D9E88B', paddingVertical: 18, borderRadius: 16 },
-  btnKidText: { color: '#1A1A2E', fontWeight: '900' },
+  btnKidText: { color: '#1A1A2E', fontWeight: '600' },
 
   // Row Card
   cardRow: { flexDirection: 'row', alignItems: 'center', marginBottom: 12, width: '100%' },

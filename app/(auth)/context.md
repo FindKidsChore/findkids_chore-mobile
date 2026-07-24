@@ -18,14 +18,18 @@ Tính năng bao gồm các màn hình xác thực người dùng (Đăng nhập,
 
 ## 2. Kiến trúc Xác thực (Auth Flow & Sliding Session)
 
-Dự án áp dụng cơ chế **Sliding Session** (Session trượt) Stateless bằng JWT kết hợp Response Interceptor, loại bỏ hoàn toàn `refreshToken` truyền thống:
-- Mọi request gọi đi đều được Response Interceptor trong `axios.ts` giám sát.
-- Nếu Backend trả về Header `x-token` (do JWT cũ sắp hết hạn), Interceptor sẽ tự động "hứng" token mới và ghi đè vào `useAuthStore` mà không cần gọi thêm request nào.
-- Khi App khởi động, Component `_layout.tsx` tự động gọi `/api/v1/auth/me` để đồng bộ user data mới nhất và kích hoạt Sliding Session nếu cần.
+Dự án áp dụng cơ chế **Sliding Session** (Session trượt) Stateless bằng thuật toán Dynamic RSA Key Pair (Sinh khóa động trên RAM máy chủ), loại bỏ hoàn toàn `refreshToken` và `JWT_SECRET` tĩnh truyền thống:
+- **Vòng đời Token:** Được gia hạn lên đến 30 ngày (thoải mái cho Mobile).
+- **Ngưỡng gia hạn (Threshold):** 20 ngày. Nếu API Backend phát hiện token hiện tại còn sống dưới 20 ngày, Backend sẽ sinh ra khóa mới và gửi token mới vào Response Header `x-token`.
+- **Nhiệm vụ của Frontend:** Mọi request gọi đi đều được Response Interceptor trong `axios.ts` giám sát. Nếu Backend trả về Header `x-token`, Interceptor sẽ tự động "hứng" token mới và **lưu đè (Overwrite)** vào `useAuthStore` mà không cần gọi thêm request nào. Việc đổi khóa RSA liên tục giúp tự động đăng xuất các thiết bị cũ mà không cần token blacklist rườm rà.
+- Khi App khởi động, Component `_layout.tsx` tự động gọi `/api/v1/auth/me` để đồng bộ user data mới nhất và kích hoạt luồng kiểm tra Sliding Session.
 
 ## 3. Những lưu ý kỹ thuật (Gotchas)
 
 - **Hệ thống Design & Styling (NativeWind v4):** Toàn bộ dự án đã được chuyển sang sử dụng NativeWind v4 (Tailwind CSS). Không còn sử dụng `StyleSheet` truyền thống. Các thuộc tính giao diện, layout (như `absoluteFill`), và màu sắc phải được khai báo qua class của Tailwind (ví dụ `className="absolute inset-0 bg-primary"`). Điều này giúp UI đồng bộ với Web và dễ bảo trì hơn.
+- **Xác thực Liên kết Tài khoản & Tuổi (Social Link & Birthday):**
+  - Khi tham gia gia đình bằng mã mời (`POST /api/v1/auth/join` - API dùng chung cho cả Parent và Kid), API sẽ trả về JWT Token và thông tin User. Nếu trường `email` là `null`, Frontend **BẮT BUỘC** hiển thị luồng Gợi ý Liên kết tài khoản Google/Apple (`POST /api/v1/auth/link-social`). Riêng với Phụ huynh (Parent), hệ thống sẽ ném lỗi 400 Bad Request yêu cầu phải rời gia đình cũ trước khi join bằng mã mời.
+  - Trường `birthday` (chuỗi ISO DateTime) là **không bắt buộc (Optional)** đối với luồng đăng ký của Phụ huynh. Khi tạo thành viên (bé) thì chủ gia đình mới phải nhập. Do đó không cần force nhập ngày sinh ở màn hình Đăng ký/Social Login của Phụ huynh.
 - **Lỗi Type Mismatch từ API:** Khi làm việc với DTO sinh tự động, API trả về string `Role` có thể bị lỗi type. Phải sử dụng ép kiểu trực tiếp bằng `.toLowerCase() as Role` (như đã áp dụng tại `join.tsx`).
 - **Tối ưu Layout (AuthLayout):**
   - Mọi màn hình Auth đều phải được bọc trong `<AuthLayout>`. Tham số `extraScrollHeight` truyền vào layout để tinh chỉnh khoảng cách đẩy bàn phím riêng cho từng màn (ví dụ: login cần đẩy nhiều hơn do form dài).

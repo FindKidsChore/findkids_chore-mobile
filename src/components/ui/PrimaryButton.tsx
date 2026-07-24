@@ -64,10 +64,10 @@ const styles = StyleSheet.create({
     borderRadius: 100, // Candy-style fully rounded
     alignItems: 'center',
     justifyContent: 'center',
-    shadowColor: '#000',
-    shadowOffset: { width: 0, height: 4 },
-    shadowOpacity: 0.15,
-    shadowRadius: 8,
+    // shadowColor: '#000',
+    // shadowOffset: { width: 0, height: 4 },
+    // shadowOpacity: 0.15,
+    // shadowRadius: 8,
     elevation: 5,
   },
   text: {

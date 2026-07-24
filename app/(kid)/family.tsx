@@ -139,12 +139,15 @@ export default function FamilyScreen() {
       <View style={[styles.topControls, { top: insets.top + 16 }]}>
         <View style={styles.shareToggleContainer}>
           <Text style={styles.shareText}>📍 Chia sẻ vị trí</Text>
-          <Switch
-            value={isSharingLocation}
-            onValueChange={setIsSharingLocation}
-            trackColor={{ false: '#CBD5E1', true: '#34D399' }}
-            thumbColor={isSharingLocation ? '#10B981' : '#F8FAFC'}
-          />
+          <View style={{ height: 32, justifyContent: 'center' }}>
+            <Switch
+              value={isSharingLocation}
+              onValueChange={setIsSharingLocation}
+              trackColor={{ false: '#CBD5E1', true: '#34D399' }}
+              thumbColor={isSharingLocation ? '#10B981' : '#F8FAFC'}
+              style={{ alignSelf: 'center' }}
+            />
+          </View>
         </View>
 
         {/* Chat UI Space */}

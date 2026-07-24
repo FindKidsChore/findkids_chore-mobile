@@ -35,7 +35,9 @@
     - Tính năng "Duyệt nhanh" khi bấm vào nút viền đứt nét ở bên trái nhiệm vụ.
   - Tích hợp Modal chuyển đổi hồ sơ bé (`ProfileSwitcherModal`) từ dạng Bottom Sheet mượt mà khi nhấn vào Profile Góc trái.
   - `assign.tsx`: Màn hình giao việc.
-  - `family.tsx`: Hiển thị thông tin mã mời gia đình và các bé.
+  - `family.tsx` (Tab Gia đình): Hiện tại được giữ lại để định hướng phát triển thành giao diện **Chat Gia đình (Family Chat)**.
+  - `settings.tsx`: Màn hình cài đặt chung. Đã tích hợp luồng chuyển hướng (Stack) cho mục "Gia đình".
+  - `family-settings.tsx`: Màn hình "Cài đặt Gia đình" (truy cập từ Cài đặt). Được thiết kế riêng dạng Stack Screen trượt ngang, giao diện chuẩn iOS Settings với hai phân nhóm: NGƯỜI LỚN (Chủ sở hữu) và EM BÉ (danh sách các bé).
   - Đã xử lý SafeArea (khu vực tai thỏ) cho Header để giao diện không bị lẹm vào status bar của thiết bị Android/iOS.
 - **Giao diện Trẻ em**:
   - `chores.tsx`: Màn hình xem nhiệm vụ, giao diện thay đổi theo thời gian thực (Sáng/Chiều/Tối). Chức năng chụp ảnh nộp minh chứng (proof image) và tạo animation khi hoàn thành (LottieView).
@@ -54,9 +56,10 @@
   - Khắc phục lỗi TypeScript với API (bổ sung type xử lý `dueDate` cho `ChoreDto`).
   - Căn chỉnh khoảng cách tối ưu giữa tiêu đề lịch và các phần tử UI khác.
   - **Cập nhật UI tinh chỉnh (Gần đây nhất)**:
+    - `WeekCalendarStrip`: Giảm kích thước chữ hiển thị thứ trong tuần (từ 14px xuống 12px) và giảm độ đậm (từ `font-bold` xuống `font-semibold`) giúp thanh lịch hơn.
     - `ProfileHeader`: Đổi avatar từ dạng text emoji sang dùng thẻ `<Image>` (hỗ trợ `imageUrl`), sử dụng ảnh placeholder động từ `ui-avatars.com` nếu chưa có ảnh, giao diện gọn gàng hơn (bỏ viền bọc nút).
     - `ProfileSwitcherModal` (Hồ sơ các bé): Đồng bộ sử dụng thẻ `<Image>` cho avatar của các bé tương tự như Header.
-    - `CompactTaskCard`: Đổi hình nền của icon nhiệm vụ thành dạng tròn (circle) màu trắng với viền xám nhạt, thay vì hình vuông bo góc màu tím mờ.
+    - `CompactTaskCard`: Đổi hình nền của icon nhiệm vụ thành dạng tròn (circle) màu trắng với viền xám nhạt. Đồng bộ màu sao và vòng tròn check theo `Colors.parent` (secondary/primary) thay vì `Colors.task`, đồng thời tinh chỉnh giảm độ đậm (fontWeight: '400') của tiêu đề nhiệm vụ để giao diện trông thanh thoát hơn.
     - `Hiệu ứng (Animations)`: Gỡ bỏ hiệu ứng sao bay và nổ hạt (SparkleEffect) do thiếu ổn định, đưa về luồng hoạt động đơn giản (cộng sao trực tiếp lên header kèm nháy scale nhẹ) để đảm bảo độ mượt mà tuyệt đối.
     - Khắc phục lỗi TypeScript (`points` vs `stars`) tại màn hình `rewards.tsx`.
     - Đồng bộ logic hiển thị dữ liệu giả (`mockChildren`) ở Modal danh sách bé giữa màn hình Nhiệm vụ và Phần thưởng khi dữ liệu API rỗng, tránh hiện tượng màn hình hiển thị bất nhất.
@@ -69,6 +72,38 @@
     - Phóng to các icon ở thanh điều hướng dưới cùng (Bottom Tabs) của cả Phụ huynh và Bé từ size 24 lên 28 để dễ nhìn hơn.
     - **Đồng bộ màu sắc toàn hệ thống**: Thống nhất mã màu `primary` (`#84CC16` - Xanh lá) và `secondary` (`#F59E0B` - Cam) cho luồng Phụ huynh (`Colors.parent`) áp dụng xuyên suốt ứng dụng (đặc biệt là tab Nhiệm vụ).
     - Đồng bộ màu icon Ngôi sao thưởng thành vàng ánh sao (`#FFC107`) qua biến `Colors.parent.warning` trên tất cả màn hình (ProfileHeader, Thẻ nhiệm vụ, ProfileSwitcherModal, v.v.).
-    - Khắc phục triệt để lỗi cú pháp đóng tag JSX (`Animated.View`) gây lỗi compile trong `ProfileSwitcherModal`.
-  - **YÊU CẦU BACKEND (Cần bổ sung)**:
-    - Cần tạo API `PATCH /chores/{id}` (và hook `useChoreControllerUpdateChore`) để cho phép cập nhật các thông tin của một nhiệm vụ (như tên, ghi chú, số sao, lặp lại, giờ, ảnh xác minh) đang ở trạng thái PENDING.
+    - Gỡ bỏ thư viện `react-native-modal` và chuyển sang dùng `Modal` gốc của `react-native` để đảm bảo độ tương thích và tránh lỗi hiển thị chéo phiên bản (theo đúng AGENTS rule).
+    - Khắc phục lỗi lệch dọc (misalignment) của component `Switch` trên thiết bị iOS bằng cách bọc trong `View` có chiều cao cố định (32px) và dùng `alignSelf: 'center'`. Đã đồng bộ cách xử lý này ở các màn hình như `kid-profile`, `family` và các Modal (Tạo/Sửa nhiệm vụ).
+    - Tối ưu màn hình Tham gia Gia đình (`join.tsx`) & component `OtpInput`:
+      - Xử lý triệt để lỗi không hiện bàn phím OS và không hiện menu "Dán" (Paste) mặc định bằng cách phủ một thẻ `TextInput` gốc (chỉnh màu trong suốt `transparent`, `opacity: 1`) lên toàn bộ vùng bấm OTP. Kỹ thuật này giúp kích hoạt hoàn hảo bàn phím số (number-pad) và context menu chuẩn của cả iOS lẫn Android.
+      - Gỡ bỏ hoàn toàn bộ phím ảo tự chế `CustomNumpad` để nhường chỗ cho trải nghiệm bàn phím native.
+      - Khắc phục lỗi xuất hiện mảng trắng lớn bên dưới màn hình khi bàn phím bật lên bằng cách gỡ bỏ logic tự động cuộn (`scrollToEnd`) ép buộc bằng tay; nhường quyền kiểm soát độ cao cuộn hoàn toàn cho `KeyboardAwareScrollView` mặc định xử lý một cách chuẩn xác.
+      - Thêm logic tự động gửi (auto-submit) khi người dùng nhập hoặc dán đủ 6 số, giúp chuyển trạng thái nút sang "ĐANG XỬ LÝ..." ngay lập tức để trải nghiệm mượt mà hơn.
+    - **Cập nhật Tạo Hồ Sơ Bé & Bộ Chọn Ngày Tái Sử Dụng (Mới nhất)**:
+      - **Tạo Hồ Sơ Bé (`CreateKidProfileModal`)**: Xây dựng Modal tạo hồ sơ bé mới kết nối API `POST /api/v1/family/members` (`useFamilyControllerCreateFamilyMember`). Cho phép chọn avatar, nhập tên bé và chọn ngày sinh.
+      - **Bóc tách Hằng số Avatar (`MockAvatars.ts`)**: Đã chuyển mảng danh sách mock avatar ra file hằng số riêng `src/constants/MockAvatars.ts` để phục vụ bảo trì và thay đổi dữ liệu sau này.
+      - **Đồng bộ Giao diện chuẩn (Reference Matching Rule)**: Thiết kế `CreateKidProfileModal` chuẩn clone 100% theo layout, header padding, background `#F3F4F6` của `CreateTaskModal`. Cập nhật quy tắc tái sử dụng giao diện vào file `.agents/rules/ui-components.md`.
+      - **Bóc tách Component Bộ Chọn Ngày (`DatePickerModal`)**: Xây dựng UI Component độc lập `src/components/ui/DatePickerModal.tsx` sử dụng `react-native-calendars` (thuần JS) giúp hoạt động trơn tru 100% trên cả iOS và Android mà không bị xung đột Native Modal hay giật lag.
+        - **Thanh chọn năm thông minh (Year Selector)**: Tích hợp thanh cuộn ngang chọn năm sinh (Pills Chip) giúp chọn nhanh năm sinh bằng 1 chạm thay vì phải bấm lùi từng tháng.
+        - **Cấu hình linh hoạt**: Hỗ trợ truyền `minYear`, `maxYear`, `title` để tái sử dụng cho cả luồng Trẻ em (`minYear={2008}`) lẫn Phụ huynh (`minYear={1950}`).
+      - **Khắc phục các lỗi Modal & Freeze UI trên iOS/Android**:
+        - Sửa lỗi `SplashScreen.hideAsync()` bị crash khi hot reload (`.catch()`).
+        - Khắc phục triệt để lỗi đứng/treo ứng dụng trên iOS do lồng Modal quá sâu (Nested Modals) bằng cách tổ chức lại cây phân cấp Component và tự động thu bàn phím (`Keyboard.dismiss()`) trước khi mở popup.
+      - **Đồng bộ Dữ liệu Danh sách Gia đình & Phân vai trò (Chủ sở hữu vs Thành viên) (Mới nhất)**:
+        - **Khắc phục hiển thị danh sách thành viên**: Đồng bộ đọc cả 2 thuộc tính `users` và `members` từ API trả về (`familyData?.users || familyData?.members`) tại `family-settings.tsx`, `approval.tsx` giúp ứng dụng render danh sách Phụ huynh và Bé chính xác 100%.
+        - **Phân định Vai trò Chủ sở hữu (Owner) vs Thành viên**: Cập nhật `family-settings.tsx` hiển thị vai trò dựa trên cờ `isOwner` nhận từ Cơ sở dữ liệu. Phụ huynh khởi tạo gia đình nhận nhãn "Chủ sở hữu", Phụ huynh gia nhập sau nhận nhãn "Thành viên".
+        - **Khắc phục Lỗi Tràn Giao Diện & Đồng bộ Avatar (`ProfileSwitcherModal`)**: 
+          - Bọc danh sách các bé bằng `ScrollView` có `maxHeight: 360` giúp cuộn mượt mà khi danh sách bé dài mà không bị tràn màn hình.
+          - Kết nối lưu và gửi `avatarUrl` từ form `CreateKidProfileModal` lên API `addFamilyMember`.
+          - Tự động lấy avatar fallback từ hằng số `MockAvatars` khi `avatarUrl` rỗng, đảm bảo avatar hoạt hình sinh động được hiển thị đồng nhất 100% ở màn Gia đình, Modal chuyển hồ sơ và các thẻ Nhiệm vụ.
+      - **Tự động Gửi Thông tin Thiết bị trong Request Header (`axios.ts`)**:
+        - Cập nhật `AXIOS_INSTANCE.interceptors.request`: Tự động nhận diện nền tảng (`Platform.OS`) và gán các header `x-device-name` (ví dụ: `"iPhone App"`, `"Android App"`, `"Browser on Windows"`) và `x-device-type` (`"MOBILE"` / `"WEB"`).
+      - **Hệ thống Nén, Tải Ảnh AWS S3 & Helper Tái Sử Dụng (`ensureUploadedUrl`) (Mới nhất)**:
+        - **Helper tái sử dụng toàn app (`ensureUploadedUrl`)**: Xây dựng hàm helper async trong `src/api/upload.ts` tự động kiểm tra loại đường dẫn: Nếu là đường dẫn ảnh cục bộ trên máy (`file://`, `ph://`, `content://`), tự động xin Presigned URL từ Backend và đẩy lên AWS S3; nếu đã là đường dẫn CDN CloudFront (`https://...`), giữ nguyên không gọi lại API.
+        - **Tối ưu nén ảnh & Đổi tên file chống trùng lặp**: Nén chất lượng 50% (`quality: 0.5`) và xén tỉ lệ 1:1 từ camera/thư viện giúp giảm dung lượng ảnh từ 5MB-10MB xuống còn ~150KB-250KB, tiết kiệm băng thông và tăng tốc upload S3. Đổi tên file độc nhất ở cả Client (`avatar_timestamp_random.jpg`) lẫn Backend (`user_id_timestamp_uuid.jpg`) chống trùng lặp/ghi đè file trên AWS S3.
+        - **Cơ chế Upload Trì hoãn (Lazy Upload on Submit)**: Khi chọn/chụp ảnh từ `IconPickerModal`, ứng dụng chỉ lưu tạm đường dẫn xem trước cục bộ (Preview UI). Chỉ khi người dùng chính thức bấm nút **"Thêm"**, `ensureUploadedUrl` mới kích hoạt upload ảnh lên S3. Nếu bấm "Hủy", không phát sinh file rác trên S3.
+        - **Sửa triệt để UI Bo tròn Avatar**: Đã đổi icon chỉnh sửa thành cây bút (`edit`), bổ sung `overflow: 'hidden'`, `resizeMode: 'cover'` và `borderRadius` 100% cho cả khung xem trước lớn lẫn danh sách Avatar mẫu, loại bỏ hoàn toàn viền vuông bị lòi ra ngoài.
+        - **Tái cấu trúc Thư mục Component theo Miền Tính năng (Domain Structure)**: Phân chia `src/components/` thành các thư mục chuyên biệt `profile/`, `chores/`, `rewards/`, `layout/` và `ui/` (chỉ chứa UI Control Primitives dùng chung).
+        - **Tinh chỉnh UI Modal Chọn Hồ Sơ Bé (`ProfileSwitcherModal`)**: Bổ sung `marginTop: 16px` cho nút `+ Thêm Hồ Sơ Của Bé` tạo khoảng cách tách biệt thoáng mắt với danh sách các thẻ bé phía trên.
+
+

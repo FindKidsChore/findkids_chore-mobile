@@ -40,7 +40,7 @@ export default function SignUpScreen() {
     const lastName = nameParts.length > 1 ? nameParts.slice(1).join(' ') : '';
 
     register(
-      { data: { email, password, firstName, lastName } },
+      { data: { email, password, firstName, lastName, birthday: undefined as unknown as string } },
       {
         onSuccess: () => {
           // Go to OTP verify screen with email

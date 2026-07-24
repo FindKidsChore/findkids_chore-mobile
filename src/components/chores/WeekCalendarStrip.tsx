@@ -25,30 +25,29 @@ export function WeekCalendarStrip({ selectedDate, onSelectDate }: WeekCalendarSt
       {weekDays.map((date, index) => {
         const isSelected = isSameDay(date, selectedDate);
         const isToday = isSameDay(date, new Date());
-        
+
         return (
-          <Pressable 
-            key={index} 
+          <Pressable
+            key={index}
             className="items-center justify-center flex-1"
             onPress={() => onSelectDate(date)}
             style={({ pressed }) => ({
               opacity: pressed ? 0.7 : 1
             })}
           >
-            <Text className={`text-[12px] font-bold mb-2 uppercase ${isSelected ? 'text-black' : 'text-gray-800'}`}>
+            <Text className={`text-[12px] font-semibold mb-2 uppercase ${isSelected ? 'text-black' : 'text-gray-800'}`}>
               {dayNamesShort[date.getDay()]}
             </Text>
-            
-            <View 
+
+            <View
               className="w-10 h-10 rounded-full items-center justify-center border-2"
               style={{
                 backgroundColor: isSelected ? '#FF9800' : 'transparent',
                 borderColor: isSelected ? '#FF9800' : 'transparent'
               }}
             >
-              <Text className={`text-[20px] font-bold ${
-                isSelected ? 'text-white' : (isToday ? 'text-[#FF9800]' : 'text-black')
-              }`}>
+              <Text className={`text-[20px] font-bold ${isSelected ? 'text-white' : (isToday ? 'text-[#FF9800]' : 'text-black')
+                }`}>
                 {format(date, 'd')}
               </Text>
             </View>

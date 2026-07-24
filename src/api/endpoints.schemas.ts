@@ -13,6 +13,7 @@ export interface RegisterDto {
   firstName: string;
   /** @minLength 1 */
   lastName: string;
+  birthday: string;
 }
 
 export interface RegisterResponseDto {
@@ -56,41 +57,47 @@ export interface SocialLoginDto {
   /** @minLength 1 */
   token: string;
   deviceToken?: string;
+  birthday?: string;
 }
 
 export interface CreateInviteCodeDto {
-  /** @minLength 2 */
-  childName: string;
+  userId: string;
 }
 
 export interface InviteCodeResponseDto {
   inviteCode: string;
   expiresAt: string;
-  childId?: string;
+  userId: string;
 }
 
-export interface ParentJoinDto {
-  inviteCode: string;
-}
-
-export interface ParentJoinResponseDto {
-  success: boolean;
-  familyId: string;
-}
-
-export interface KidJoinDto {
+export interface JoinFamilyDto {
   inviteCode: string;
   deviceToken?: string;
 }
 
-export interface ParentPinDto {
-  /** @pattern ^\d+$ */
-  pin: string;
+export type LinkSocialDtoProvider = typeof LinkSocialDtoProvider[keyof typeof LinkSocialDtoProvider];
+
+
+// eslint-disable-next-line @typescript-eslint/no-redeclare
+export const LinkSocialDtoProvider = {
+  GOOGLE: 'GOOGLE',
+  APPLE: 'APPLE',
+} as const;
+
+export interface LinkSocialDto {
+  provider: LinkSocialDtoProvider;
+  /** @minLength 1 */
+  token: string;
 }
 
 export interface SuccessResponseDto {
   success: boolean;
   message?: string;
+}
+
+export interface ParentPinDto {
+  /** @pattern ^\d+$ */
+  pin: string;
 }
 
 export interface SendOtpDto {
@@ -115,6 +122,22 @@ export interface FamilyDetailsResponseDto {
   name: string;
   inviteCode?: string;
   members: FamilyMemberDto[];
+}
+
+export type CreateFamilyMemberDtoRole = typeof CreateFamilyMemberDtoRole[keyof typeof CreateFamilyMemberDtoRole];
+
+
+// eslint-disable-next-line @typescript-eslint/no-redeclare
+export const CreateFamilyMemberDtoRole = {
+  PARENT: 'PARENT',
+  KID: 'KID',
+} as const;
+
+export interface CreateFamilyMemberDto {
+  /** @minLength 1 */
+  name: string;
+  role: CreateFamilyMemberDtoRole;
+  birthday: string;
 }
 
 export interface UpdateKidProfileDto {

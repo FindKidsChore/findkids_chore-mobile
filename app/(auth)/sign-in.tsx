@@ -32,11 +32,12 @@ export default function SignInScreen() {
       { data: { email, password } },
       {
         onSuccess: (data) => {
+          const userName = (data.user as any).fullName || (data.user as any).name;
           useAuthStore.getState().setAuth(
             data.accessToken,
             data.user.role as typeof APP_ROLES.PARENT | typeof APP_ROLES.KID,
             data.user.id,
-            data.user.fullName,
+            userName,
             data.user.avatarUrl
           );
 

@@ -18,9 +18,11 @@ Khác với giao diện của Bé (sống động, thay đổi theo thời gian)
 
 **Cấu trúc Component Tái sử dụng:**
 - **`ParentScreen`** (`src/components/layout/ParentScreen.tsx`): Bộ khung chuẩn (Layout Wrapper). Tự động xử lý vùng an toàn (SafeArea `insets.top`) cho Header, thêm `paddingBottom` 100px để danh sách không bị che bởi Bottom Tab Bar. Hỗ trợ hiển thị Tiêu đề lớn (Title).
-- **`TaskCard`** (`src/components/ui/TaskCard.tsx`): Thẻ hiển thị một nhiệm vụ. Nếu ở màn hình "Duyệt việc", Card sẽ hiển thị thêm 2 nút hành động (Làm lại / Duyệt) rất nổi bật.
+- **`TaskCard`** (`src/components/chores/TaskCard.tsx`): Thẻ hiển thị một nhiệm vụ. Nếu ở màn hình "Duyệt việc", Card sẽ hiển thị thêm 2 nút hành động (Làm lại / Duyệt) rất nổi bật.
 - **`CustomRefreshControl`** (`src/components/ui/CustomRefreshControl.tsx`): Component bọc (Wrapper) cho `RefreshControl` mặc định, giúp đồng bộ màu xanh chủ đạo cho thao tác kéo để làm mới ở mọi màn hình.
-- **`AvatarBadge`** (`src/components/ui/AvatarBadge.tsx`): Hiển thị ảnh đại diện của bé (hoặc chữ cái đầu tên) kèm theo tổng số sao hiện tại. Dùng nhiều ở màn hình Gia đình.
+- **`AvatarBadge`** (`src/components/profile/AvatarBadge.tsx`): Hiển thị ảnh đại diện của bé (hoặc chữ cái đầu tên) kèm theo tổng số sao hiện tại. Dùng nhiều ở màn hình Gia đình.
+- **`ProfileSwitcherModal`** (`src/components/profile/ProfileSwitcherModal.tsx`): Modal chọn/chuyển đổi hồ sơ giữa các bé. Nút `+ Thêm Hồ Sơ Của Bé` có `marginTop: 16px` tạo khoảng cách thoáng mắt so với danh sách phía trên.
+
 
 ## 2. Các Màn hình Chức năng
 
@@ -32,7 +34,8 @@ Khác với giao diện của Bé (sống động, thay đổi theo thời gian)
 - **Giao việc (`assign.tsx`)**
   - Hiển thị danh sách các việc đang diễn ra. Đã fix lỗi khai báo trùng lặp thuộc tính style `list`.
   - **Tính năng nổi bật:** Khi bấm tạo nhiệm vụ mới, một Form hiện lên dưới dạng **Bottom Sheet Modal** (trên iOS dùng `presentationStyle="pageSheet"`, Android dùng `animationType="slide"`). Form được chia thành các nhóm (Grouped Form) rất giống giao diện native của iOS, bao gồm các ô nhập liệu, switch bật/tắt thời gian, và yêu cầu ảnh xác minh.
-    - Giao diện form tạo nhiệm vụ (`CreateTaskModal`) đã được ép dùng font `Roboto` toàn bộ để tạo độ chuyên nghiệp, Native UI.
+    - Giao diện form tạo nhiệm vụ (`CreateTaskModal`) đã được ép dùng font `Roboto` toàn bộ để tạo độ chuyên nghiệp, Native UI. Thứ tự trường nhập được tối ưu: Tên nhiệm vụ & Ghi chú lên trên, hàng chọn bé "Giao cho" ở bên dưới.
+    - **Tinh chỉnh UI hàng "Giao cho"**: Tách khoảng cách `marginRight: 16px` giữa nhãn và danh sách bé, tăng `gap: 10px` giữa các pill chọn bé. Ép màu Solid 100% (không dùng mờ/opacity) cho background nút chọn bé (nút chọn dùng xanh `#84CC16` solid với chữ trắng, nút chưa chọn dùng xám nhạt `#F3F4F6` solid).
     - Cải tiến logic thời gian thông minh: tự động gán thời gian, tự động kéo thời gian (snap) về mốc gần nhất theo quy định Buổi sáng/Chiều/Tối nếu người dùng chọn giờ sai.
     - Tích hợp tính năng "Sử dụng mẫu có sẵn" (`TemplatePickerModal` dạng Bottom Sheet) giúp điền nhanh Tên, Icon và Số sao.
     - Mở rộng chức năng "Lặp lại" với tuỳ chọn chọn ngày cụ thể trong tuần.
@@ -47,6 +50,15 @@ Khác với giao diện của Bé (sống động, thay đổi theo thời gian)
   - Tích hợp `CreateRewardModal` (Bottom Sheet Form) để tạo phần thưởng:
     - Danh sách các mẫu phần thưởng (Template) được cấu trúc hóa vào file constant `RewardTemplate.ts` tách biệt, dùng icon màu (color flat icons) từ Icons8.
     - Cải thiện UX/UI: Đồng bộ font chữ đậm (`fontWeight: 'bold'`) cho Tiêu đề modal, nút "Thêm phần thưởng tùy chỉnh" và tên các phần thưởng trong lưới (Grid) nhằm mang lại cảm giác nhất quán, chuyên nghiệp giống form tạo nhiệm vụ.
+- **Cài đặt Gia đình (`family-settings.tsx`) & Tạo Hồ sơ Bé mới (`CreateKidProfileModal.tsx`)**
+  - Đã tích hợp `ProfileSwitcherModal` và `CreateKidProfileModal` cho phép bấm nút "Thêm hồ sơ của bé" để hiển thị Modal tạo bé mới.
+  - Tích hợp hook API `useFamilyControllerCreateFamilyMember` với `role: 'KID'` gửi tên, ngày sinh (`birthday`) và URL avatar (`avatarUrl`).
+  - Sử dụng component dùng chung `DatePickerModal` (tùy chỉnh `minYear={2008}`, `maxYear={2026}`) có tích hợp thanh cuộn chọn năm sinh (Year Selector) nhanh chóng.
+  - **Tối ưu hóa Luồng Tải ảnh & Avatar (`IconPickerModal` & `ensureUploadedUrl`)**:
+    - **Helper tái sử dụng toàn app (`ensureUploadedUrl` trong `src/api/upload.ts`)**: Tự động phân loại đường dẫn ảnh: Nếu là đường dẫn file máy (`file://`, `ph://`, `content://`), hệ thống tự động xin Presigned URL từ Backend và tải lên AWS S3; nếu đã là URL CDN CloudFront (`https://...`), hệ thống giữ nguyên không gọi lại API.
+    - **Tối ưu nén ảnh & Tên file duy nhất**: Nén chất lượng 50% (`quality: 0.5`) và xén tỉ lệ 1:1 giúp giảm dung lượng ảnh từ 5MB-10MB xuống ~150KB-250KB. Đổi tên file ở cả Client (`avatar_timestamp_random.jpg`) lẫn Backend (`user_id_timestamp_uuid.jpg`) để đảm bảo không bao giờ bị trùng lặp hay ghi đè file trên AWS S3.
+    - **Cơ chế Upload Trì hoãn (Lazy Upload on Submit)**: Khi chụp/chọn ảnh từ `IconPickerModal`, hệ thống chỉ lưu tạm đường dẫn xem trước cục bộ (Preview UI). Chỉ khi người dùng bấm nút **"Thêm"**, `ensureUploadedUrl` mới kích hoạt upload ảnh lên S3. Nếu bấm "Hủy", không có bất kỳ file rác nào bị gửi lên S3.
+    - **Sửa triệt để UI Bo tròn Avatar**: Đã đồng bộ icon cây bút (`edit`), bổ sung `overflow: 'hidden'`, `resizeMode: 'cover'` và `borderRadius` 100% cho cả khung xem trước lớn lẫn danh sách Avatar mẫu, loại bỏ hoàn toàn viền vuông bị lòi ra ngoài.
 - **Cài đặt (`settings.tsx`)**
   - Giao diện danh sách (List) các menu tùy chọn.
   - Hiển thị trực tiếp ảnh đại diện (Avatar) của phụ huynh thông qua trường `avatarUrl` lấy từ `useAuthStore`.

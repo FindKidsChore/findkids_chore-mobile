@@ -82,7 +82,7 @@ export default function SettingsScreen() {
           iconName="people"
           iconBgColor="#00b9e8"
           title="Gia đình"
-          onPress={() => router.push('/(auth)/join')}
+          onPress={() => router.push('/family-settings')}
         />
       </View>
 

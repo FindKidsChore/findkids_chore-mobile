@@ -1,9 +1,10 @@
 import { useState, useRef } from 'react';
-import { View, Text, StyleSheet, TouchableOpacity, Image, DeviceEventEmitter, Animated } from 'react-native';
+import { View, Text, StyleSheet, TouchableOpacity, Image, DeviceEventEmitter } from 'react-native';
 import { Feather, Ionicons } from '@expo/vector-icons';
 import { Typography } from '../../constants/Typography';
 import { useStarAnimation } from '../../providers/StarAnimationProvider';
 import * as Haptics from 'expo-haptics';
+import { ensureUploadedUrl } from '../../api/upload';
 import { Colors } from '../../constants/Colors';
 
 export interface CompactTaskCardProps {
@@ -27,7 +28,6 @@ export function CompactTaskCard({
   selectable = false,
   onSelect,
   onPress,
-  onDelete,
 }: CompactTaskCardProps) {
   const [isChecked, setIsChecked] = useState(false);
   const { animateStar } = useStarAnimation();
@@ -36,7 +36,6 @@ export function CompactTaskCard({
   const [coordinates, setCoordinates] = useState({ x: 100, y: 100 });
 
   const handleLayout = () => {
-    // Measure after a short delay to ensure layout is complete
     setTimeout(() => {
       checkBtnRef.current?.measure((x: number, y: number, w: number, h: number, pageX: number, pageY: number) => {
         if (typeof pageX === 'number' && !isNaN(pageX)) {
@@ -46,7 +45,11 @@ export function CompactTaskCard({
     }, 500);
   };
 
-  const handleSelect = () => {
+  const handleSelect = async () => {
+    if (imageUrl) {
+      await ensureUploadedUrl(imageUrl, 'chores');
+    }
+
     const triggerAnimation = () => {
       animateStar(coordinates.x, coordinates.y, points, () => {
         DeviceEventEmitter.emit('STAR_ARRIVED', points);
@@ -164,10 +167,10 @@ const styles = StyleSheet.create({
   iconContainer: {
     width: 48,
     height: 48,
-    borderRadius: 24, // Tròn
-    backgroundColor: '#FFFFFF', // Trắng
+    borderRadius: 24,
+    backgroundColor: '#FFFFFF',
     borderWidth: 1,
-    borderColor: '#E2E8F0', // Viền xám
+    borderColor: '#E2E8F0',
     justifyContent: 'center',
     alignItems: 'center',
     marginRight: 12,
@@ -189,13 +192,13 @@ const styles = StyleSheet.create({
   },
   timeText: {
     ...Typography.bodySmall,
-    color: '#EF4444', // Red
+    color: '#EF4444',
     fontWeight: '600',
   },
   title: {
     ...Typography.bodyMedium,
     color: '#0F172A',
-    fontWeight: '600',
+    fontWeight: '400',
   },
   pointsBadge: {
     flexDirection: 'row',
@@ -205,26 +208,7 @@ const styles = StyleSheet.create({
   },
   pointsText: {
     ...Typography.bodyLarge,
-    color: '#F59E0B', // Amber
+    color: '#F59E0B',
     fontWeight: 'bold',
   },
-  deleteAction: {
-    backgroundColor: '#EF4444',
-    justifyContent: 'center',
-    alignItems: 'center',
-    width: 80,
-    marginBottom: 12,
-    borderRadius: 16,
-    marginLeft: 12,
-  },
-  deleteActionContent: {
-    alignItems: 'center',
-    justifyContent: 'center',
-  },
-  deleteActionText: {
-    ...Typography.bodySmall,
-    color: '#FFF',
-    fontWeight: 'bold',
-    marginTop: 4,
-  }
 });

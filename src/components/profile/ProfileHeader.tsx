@@ -1,11 +1,12 @@
-import { HapticTouchableOpacity as TouchableOpacity } from '../../../src/components/ui/HapticTouchableOpacity';
+import { HapticTouchableOpacity as TouchableOpacity } from '../ui/HapticTouchableOpacity';
 import React, { useState, useEffect, useRef } from 'react';
 import { View, Text, StyleSheet, Animated, DeviceEventEmitter, Image } from 'react-native';
 import { AntDesign, Ionicons } from '@expo/vector-icons';
-import { Typography, FontFamily } from '../../constants/Typography';
-import { StarBalanceModal } from './StarBalanceModal';
+import { Typography } from '../../constants/Typography';
+import { StarBalanceModal } from '../rewards/StarBalanceModal';
 import { Colors } from '../../constants/Colors';
 import { useStarAnimation } from '../../providers/StarAnimationProvider';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 export interface ProfileHeaderProps {
   name: string;
@@ -50,7 +51,7 @@ export function ProfileHeader({
   }, [scale]);
 
   return (
-    <View style={[styles.header, style]}>
+    <View style={[styles.header, { paddingTop: 24 }, style]}>
       <TouchableOpacity
         style={styles.profileBtn}
         onPress={onPressProfile}
@@ -69,12 +70,9 @@ export function ProfileHeader({
         style={styles.coinPill}
         onPress={() => setIsStarBalanceVisible(true)}
         onLayout={() => {
-          console.log('ProfileHeader onLayout triggered');
           const tryMeasure = (attempts = 0) => {
             pillRef.current?.measure((x: number, y: number, w: number, h: number, pageX: number, pageY: number) => {
-              console.log('ProfileHeader pillRef measured:', { x, y, w, h, pageX, pageY });
               if (typeof pageX === 'number' && !isNaN(pageX) && pageX > 0) {
-                // Register near the star icon which is at the right of the pill
                 registerDestination(pageX + w - 16, pageY + h / 2);
               } else if (attempts < 5) {
                 setTimeout(() => tryMeasure(attempts + 1), 500);

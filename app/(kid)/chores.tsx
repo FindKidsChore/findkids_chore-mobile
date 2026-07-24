@@ -8,15 +8,16 @@ import { AntDesign, Ionicons } from '@expo/vector-icons';
 import LottieView from 'lottie-react-native';
 import { useChoreControllerGetKidChores, useChoreControllerSubmitChore } from '../../src/api/chores-management/chores-management';
 import { useAuthStore } from '../../src/store/useAuthStore';
-import { TaskCard } from '../../src/components/ui/TaskCard';
+import { TaskCard } from '../../src/components/chores/TaskCard';
 import * as ImagePicker from 'expo-image-picker';
 import { ChoreDto } from '../../src/api/endpoints.schemas';
 import { useQueryClient } from '@tanstack/react-query';
 import { getChoreControllerGetKidChoresQueryKey } from '../../src/api/chores-management/chores-management';
-import { WeekCalendarStrip } from '../../src/components/ui/WeekCalendarStrip';
-import { ProfileHeader } from '../../src/components/ui/ProfileHeader';
+import { WeekCalendarStrip } from '../../src/components/chores/WeekCalendarStrip';
+import { ProfileHeader } from '../../src/components/profile/ProfileHeader';
 import { format } from 'date-fns';
 import { vi } from 'date-fns/locale';
+import { ensureUploadedUrl } from '../../src/api/upload';
 
 export default function ChoresScreen() {
   const insets = useSafeAreaInsets();
@@ -76,11 +77,11 @@ export default function ChoresScreen() {
       />
 
       {/* Header */}
-      <ProfileHeader 
-        name={name || 'Bé'} 
-        points={0} 
-        onPressProfile={() => {}} 
-        theme={theme} 
+      <ProfileHeader
+        name={name || 'Bé'}
+        points={0}
+        onPressProfile={() => { }}
+        theme={theme}
         style={{ paddingTop: Math.max(insets.top, 16), paddingBottom: 4 }}
       />
 
@@ -172,9 +173,10 @@ export default function ChoresScreen() {
                   onPress={async () => {
                     if (!selectedChore) return;
                     try {
+                      const cdnProofUrl = await ensureUploadedUrl(proofImage, 'proofs');
                       await submitChore({
                         id: selectedChore.id,
-                        data: { proofImageUrl: proofImage }
+                        data: { proofImageUrl: cdnProofUrl }
                       });
                       setSelectedChore(null);
                       setProofImage(null);

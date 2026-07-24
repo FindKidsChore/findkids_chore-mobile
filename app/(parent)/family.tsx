@@ -3,7 +3,7 @@ import React from 'react';
 import { View, Text, StyleSheet, ScrollView } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
 import { ParentScreen } from '../../src/components/layout/ParentScreen';
-import { AvatarBadge } from '../../src/components/ui/AvatarBadge';
+import { AvatarBadge } from '../../src/components/profile/AvatarBadge';
 import { Typography } from '../../src/constants/Typography';
 import { Colors } from '../../src/constants/Colors';
 

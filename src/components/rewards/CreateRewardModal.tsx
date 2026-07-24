@@ -1,10 +1,8 @@
-import { HapticTouchableOpacity as TouchableOpacity } from '../../../src/components/ui/HapticTouchableOpacity';
+import { HapticTouchableOpacity as TouchableOpacity } from '../ui/HapticTouchableOpacity';
 import React from 'react';
 import { View, Text, StyleSheet, Modal, ScrollView, Image, Dimensions } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
-import { Ionicons } from '@expo/vector-icons';
 import { Typography } from '../../constants/Typography';
-import { Colors } from '../../constants/Colors';
 import * as Haptics from 'expo-haptics';
 
 import { RewardTemplate, REWARD_TEMPLATES } from '../../constants/RewardTemplate';
@@ -31,7 +29,6 @@ export function CreateRewardModal({ visible, onClose, onSelectReward }: CreateRe
 
   const handleCustomReward = () => {
     Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Medium);
-    // Handle custom reward logic
     onClose();
   };
 
@@ -56,7 +53,6 @@ export function CreateRewardModal({ visible, onClose, onSelectReward }: CreateRe
           {/* Custom Reward Button */}
           <TouchableOpacity style={styles.customBtn} onPress={handleCustomReward}>
             <View style={styles.customBtnContent}>
-              {/* <Ionicons name="diamond" size={20} color="#FF9800" /> */}
               <Text style={styles.customBtnText}>Thêm phần thưởng tùy chỉnh</Text>
             </View>
           </TouchableOpacity>
@@ -169,7 +165,7 @@ const styles = StyleSheet.create({
   cardText: {
     ...Typography.bodyMedium,
     color: '#1E293B',
-    fontWeight: 700,
+    fontWeight: '700',
     textAlign: 'center',
   },
 });

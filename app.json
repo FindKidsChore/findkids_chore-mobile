@@ -1,11 +1,11 @@
 {
   "expo": {
-    "name": "mobile",
-    "slug": "mobile",
+    "name": "FindKidsChore",
+    "slug": "findkidscore",
     "scheme": "findkidschore",
     "version": "1.0.0",
     "orientation": "portrait",
-    "icon": "./assets/icon.png",
+    "icon": "./assets/FinKidsChoreIcon.png",
     "userInterfaceStyle": "light",
     "ios": {
       "supportsTablet": true,

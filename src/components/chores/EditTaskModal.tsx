@@ -15,6 +15,7 @@ import { DropdownMenu } from '../ui/DropdownMenu';
 import DateTimePickerModal from "react-native-modal-datetime-picker";
 import * as Haptics from 'expo-haptics';
 import { useChoreControllerDeleteChore } from '../../api/chores-management/chores-management';
+import { ensureUploadedUrl } from '../../api/upload';
 
 export interface EditTaskModalProps {
   visible: boolean;
@@ -93,23 +94,32 @@ export function EditTaskModal({ visible, onClose, task }: EditTaskModalProps) {
     }
   };
 
-  const handleUpdate = () => {
+  const [isUploading, setIsUploading] = useState(false);
+
+  const handleUpdate = async () => {
     if (!taskName) return;
 
-    // Giả định gọi API Update ở đây (Backend chưa có endpoint)
-    console.log("UPDATE TASK", {
-      id: task?.id,
-      title: taskName,
-      description: notes,
-      reward: points,
-      imageUrl: selectedIconUrl,
-      dueDate: isTimeEnabled ? selectedTime.toISOString() : undefined,
-      requireImageProof: requirePhoto,
-    });
+    try {
+      setIsUploading(true);
+      const cdnIconUrl = await ensureUploadedUrl(selectedIconUrl, 'chores');
 
-    // Simulate success
-    Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success);
-    onClose();
+      console.log("UPDATE TASK", {
+        id: task?.id,
+        title: taskName,
+        description: notes,
+        reward: points,
+        imageUrl: cdnIconUrl,
+        dueDate: isTimeEnabled ? selectedTime.toISOString() : undefined,
+        requireImageProof: requirePhoto,
+      });
+
+      Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success);
+      onClose();
+    } catch (error: any) {
+      Alert.alert('Lỗi Tải Ảnh', error?.message || 'Không thể tải ảnh lên hệ thống. Vui lòng thử lại!');
+    } finally {
+      setIsUploading(false);
+    }
   };
 
   const handleDelete = () => {
@@ -241,16 +251,19 @@ export function EditTaskModal({ visible, onClose, task }: EditTaskModalProps) {
                   </TouchableOpacity>
                 )}
               </View>
-              <Switch
-                value={isTimeEnabled}
-                onValueChange={(val) => {
-                  setIsTimeEnabled(val);
-                  if (val) setDatePickerVisibility(true);
-                }}
-                trackColor={{ false: '#E2E8F0', true: Colors.parent.success }}
-                thumbColor="#FFF"
-                ios_backgroundColor="#E2E8F0"
-              />
+              <View style={{ height: 32, justifyContent: 'center' }}>
+                <Switch
+                  value={isTimeEnabled}
+                  onValueChange={(val) => {
+                    setIsTimeEnabled(val);
+                    if (val) setDatePickerVisibility(true);
+                  }}
+                  trackColor={{ false: '#E2E8F0', true: Colors.parent.success }}
+                  thumbColor="#FFF"
+                  ios_backgroundColor="#E2E8F0"
+                  style={{ alignSelf: 'center' }}
+                />
+              </View>
             </View>
           </View>
           <Text style={styles.hintText}>Đặt thời gian để nhắc nhở bé khi đến hạn</Text>
@@ -259,29 +272,35 @@ export function EditTaskModal({ visible, onClose, task }: EditTaskModalProps) {
           <View style={styles.inputGroup}>
             <View style={styles.inputRow}>
               <Text style={styles.rowLabel}>Ảnh xác minh</Text>
-              <Switch
-                value={requirePhoto}
-                onValueChange={(val) => {
-                  setRequirePhoto(val);
-                  if (!val) setRequireAI(false);
-                }}
-                trackColor={{ false: '#E2E8F0', true: Colors.parent.success }}
-                thumbColor="#FFF"
-                ios_backgroundColor="#E2E8F0"
-              />
+              <View style={{ height: 32, justifyContent: 'center' }}>
+                <Switch
+                  value={requirePhoto}
+                  onValueChange={(val) => {
+                    setRequirePhoto(val);
+                    if (!val) setRequireAI(false);
+                  }}
+                  trackColor={{ false: '#E2E8F0', true: Colors.parent.success }}
+                  thumbColor="#FFF"
+                  ios_backgroundColor="#E2E8F0"
+                  style={{ alignSelf: 'center' }}
+                />
+              </View>
             </View>
             {requirePhoto && (
               <>
                 <View style={styles.divider} />
                 <View style={styles.inputRow}>
                   <Text style={styles.rowLabel}>Sử dụng AI kiểm tra</Text>
-                  <Switch
-                    value={requireAI}
-                    onValueChange={setRequireAI}
-                    trackColor={{ false: '#E2E8F0', true: Colors.parent.success }}
-                    thumbColor="#FFF"
-                    ios_backgroundColor="#E2E8F0"
-                  />
+                  <View style={{ height: 32, justifyContent: 'center' }}>
+                    <Switch
+                      value={requireAI}
+                      onValueChange={setRequireAI}
+                      trackColor={{ false: '#E2E8F0', true: Colors.parent.success }}
+                      thumbColor="#FFF"
+                      ios_backgroundColor="#E2E8F0"
+                      style={{ alignSelf: 'center' }}
+                    />
+                  </View>
                 </View>
               </>
             )}

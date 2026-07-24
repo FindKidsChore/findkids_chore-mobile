@@ -9,9 +9,10 @@ export const useLogin = () => {
   return useAuthControllerLogin({
     mutation: {
       onSuccess: (data) => {
-        // data: { accessToken, user: { id, role, fullName, avatarUrl } }
+        // data: { accessToken, user: { id, role, fullName, name, avatarUrl } }
         if (data.accessToken && data.user) {
-          setAuth(data.accessToken, data.user.role as Role, data.user.id, data.user.fullName, data.user.avatarUrl);
+          const userName = (data.user as any).fullName || (data.user as any).name;
+          setAuth(data.accessToken, data.user.role as Role, data.user.id, userName, data.user.avatarUrl);
         }
       },
     },
@@ -29,7 +30,8 @@ export const useVerifyOtp = () => {
     mutation: {
       onSuccess: (data) => {
         if (data.accessToken && data.user) {
-          setAuth(data.accessToken, data.user.role as Role, data.user.id, data.user.fullName, data.user.avatarUrl);
+          const userName = (data.user as any).fullName || (data.user as any).name;
+          setAuth(data.accessToken, data.user.role as Role, data.user.id, userName, data.user.avatarUrl);
         }
       },
     },
