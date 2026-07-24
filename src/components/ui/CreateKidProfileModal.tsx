@@ -100,13 +100,12 @@ export function CreateKidProfileModal({ visible, onClose }: CreateKidProfileModa
   };
 
   return (
-    <>
-      <Modal
-        visible={visible}
-        animationType="slide"
-        presentationStyle="pageSheet"
-        onRequestClose={handleClose}
-      >
+    <Modal
+      visible={visible}
+      animationType="slide"
+      presentationStyle="pageSheet"
+      onRequestClose={handleClose}
+    >
       <KeyboardAvoidingView
         style={styles.container}
         behavior={Platform.OS === 'ios' ? 'padding' : undefined}
@@ -156,7 +155,13 @@ export function CreateKidProfileModal({ visible, onClose }: CreateKidProfileModa
                 />
               </View>
               <View style={styles.divider} />
-              <TouchableOpacity style={styles.inputRow} onPress={() => setDatePickerVisibility(true)}>
+              <TouchableOpacity 
+                style={styles.inputRow} 
+                onPress={() => {
+                  Keyboard.dismiss();
+                  setTimeout(() => setDatePickerVisibility(true), 100);
+                }}
+              >
                 <Text style={styles.rowLabel}>Ngày sinh</Text>
                 <View style={styles.valueRow}>
                   <Text style={[styles.valueText, !birthday && { color: Colors.parent.textMuted }]}>
@@ -188,8 +193,9 @@ export function CreateKidProfileModal({ visible, onClose }: CreateKidProfileModa
         confirmTextIOS="Xác nhận"
         cancelTextIOS="Hủy"
         locale="vi-VN"
+        display={Platform.OS === 'ios' ? 'spinner' : 'default'}
       />
-    </>
+    </Modal>
   );
 }
 

@@ -38,13 +38,12 @@ export function ProfileSwitcherModal({
   const [isCreateModalVisible, setIsCreateModalVisible] = useState(false);
 
   return (
-    <>
-      <Modal
-        visible={visible}
-        transparent={true}
-        animationType="slide"
-        onRequestClose={onClose}
-      >
+    <Modal
+      visible={visible}
+      transparent={true}
+      animationType="slide"
+      onRequestClose={onClose}
+    >
       <TouchableOpacity
         style={styles.overlay}
         activeOpacity={1}
@@ -106,13 +105,12 @@ export function ProfileSwitcherModal({
           </View>
         </TouchableWithoutFeedback>
       </TouchableOpacity>
-      </Modal>
 
       <CreateKidProfileModal
         visible={isCreateModalVisible}
         onClose={() => setIsCreateModalVisible(false)}
       />
-    </>
+    </Modal>
   );
 }
 
