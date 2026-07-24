@@ -4,6 +4,8 @@ import { View, Text, StyleSheet, Modal, TouchableWithoutFeedback, Dimensions, Im
 import { Feather, AntDesign, Ionicons } from '@expo/vector-icons';
 import { Typography } from '../../constants/Typography';
 import { Colors } from '../../constants/Colors';
+import { CreateKidProfileModal } from './CreateKidProfileModal';
+import { useState } from 'react';
 
 const { width, height } = Dimensions.get('window');
 
@@ -33,6 +35,8 @@ export function ProfileSwitcherModal({
   onSelectChild,
   onAddChild
 }: ProfileSwitcherModalProps) {
+  const [isCreateModalVisible, setIsCreateModalVisible] = useState(false);
+
   return (
     <Modal
       visible={visible}
@@ -92,15 +96,20 @@ export function ProfileSwitcherModal({
               })}
             </View>
 
-            <TouchableOpacity style={styles.addButton} onPress={onAddChild}>
+            <TouchableOpacity style={styles.addButton} onPress={() => setIsCreateModalVisible(true)}>
               <View style={styles.addIconContainer}>
                 <Feather name="plus" size={20} color="#F59E0B" />
               </View>
-              <Text style={styles.addText}>Thêm Hồ Sơ Của Bé 💎</Text>
+              <Text style={styles.addText}>Thêm Hồ Sơ Của Bé</Text>
             </TouchableOpacity>
           </View>
         </TouchableWithoutFeedback>
       </TouchableOpacity>
+
+      <CreateKidProfileModal
+        visible={isCreateModalVisible}
+        onClose={() => setIsCreateModalVisible(false)}
+      />
     </Modal>
   );
 }

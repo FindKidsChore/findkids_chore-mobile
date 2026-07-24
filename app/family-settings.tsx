@@ -1,8 +1,9 @@
 import { HapticTouchableOpacity as TouchableOpacity } from '../src/components/ui/HapticTouchableOpacity';
-import React from 'react';
+import React, { useState } from 'react';
 import { View, Text, StyleSheet, Image, ScrollView, Platform } from 'react-native';
 import { useRouter, Stack } from 'expo-router';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
+import { CreateKidProfileModal } from '../src/components/ui/CreateKidProfileModal';
 import { Ionicons } from '@expo/vector-icons';
 import { Colors } from '../src/constants/Colors';
 import { useAuthStore } from '../src/store/useAuthStore';
@@ -10,6 +11,7 @@ import { useAuthStore } from '../src/store/useAuthStore';
 export default function FamilySettingsScreen() {
   const router = useRouter();
   const insets = useSafeAreaInsets();
+  const [isCreateModalVisible, setIsCreateModalVisible] = useState(false);
   const { name, avatarUrl } = useAuthStore();
   const userName = name || 'User';
 
@@ -30,7 +32,7 @@ export default function FamilySettingsScreen() {
 
         <Text style={styles.headerTitle}>Gia đình</Text>
 
-        <TouchableOpacity style={styles.headerBtnRight} onPress={() => { }}>
+        <TouchableOpacity style={styles.headerBtnRight} onPress={() => setIsCreateModalVisible(true)}>
           <Text style={styles.addText}>Thêm</Text>
         </TouchableOpacity>
       </View>
@@ -77,6 +79,11 @@ export default function FamilySettingsScreen() {
           ))}
         </View>
       </ScrollView>
+
+      <CreateKidProfileModal 
+        visible={isCreateModalVisible}
+        onClose={() => setIsCreateModalVisible(false)}
+      />
     </View>
   );
 }
