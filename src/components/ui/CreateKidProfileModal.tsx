@@ -110,7 +110,7 @@ export function CreateKidProfileModal({ visible, onClose }: CreateKidProfileModa
         style={styles.container}
         behavior={Platform.OS === 'ios' ? 'padding' : undefined}
       >
-        <View style={styles.header}>
+        <View style={[styles.header, { paddingTop: Math.max(insets.top, 16) }]}>
           <TouchableOpacity onPress={handleClose} style={styles.headerBtn}>
             <Text style={styles.cancelText}>Hủy</Text>
           </TouchableOpacity>
@@ -198,7 +198,6 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     justifyContent: 'space-between',
     paddingHorizontal: 16,
-    paddingTop: 16,
     paddingBottom: 16,
     backgroundColor: '#F3F4F6',
   },
