@@ -112,7 +112,7 @@ export function CreateKidProfileModal({ visible, onClose }: CreateKidProfileModa
       >
         <View style={styles.header}>
           <TouchableOpacity onPress={handleClose} style={styles.headerBtn}>
-            <Text style={styles.cancelText}>Quay lại</Text>
+            <Text style={styles.cancelText}>Hủy</Text>
           </TouchableOpacity>
           <Text style={styles.headerTitle}>Hồ sơ bé mới</Text>
           <TouchableOpacity style={styles.headerBtn} disabled={!name || isPending} onPress={handleCreate}>
@@ -191,7 +191,7 @@ export function CreateKidProfileModal({ visible, onClose }: CreateKidProfileModa
 const styles = StyleSheet.create({
   container: {
     flex: 1,
-    backgroundColor: Colors.parent.background,
+    backgroundColor: '#F3F4F6',
   },
   header: {
     flexDirection: 'row',
@@ -200,9 +200,7 @@ const styles = StyleSheet.create({
     paddingHorizontal: 16,
     paddingTop: 16,
     paddingBottom: 16,
-    backgroundColor: '#FFF',
-    borderBottomWidth: 1,
-    borderBottomColor: Colors.parent.border,
+    backgroundColor: '#F3F4F6',
   },
   headerBtn: {
     padding: 8,
@@ -210,56 +208,56 @@ const styles = StyleSheet.create({
   },
   cancelText: {
     fontSize: 17,
-    color: Colors.parent.primary,
+    color: Colors.parent.secondary,
   },
   addText: {
     fontSize: 17,
-    fontWeight: '600',
-    color: Colors.parent.textMuted,
+    fontWeight: 'bold',
+    color: '#9CA3AF',
     textAlign: 'right',
   },
   addTextActive: {
-    color: Colors.parent.primary,
+    color: Colors.parent.secondary,
   },
   headerTitle: {
-    fontSize: 17,
-    fontWeight: '600',
-    color: '#000',
+    fontSize: 18,
+    fontWeight: 'bold',
+    color: Colors.parent.text,
   },
   modalScroll: {
     flex: 1,
   },
   modalContent: {
-    padding: 16,
+    paddingHorizontal: 16,
     paddingBottom: 40,
   },
   iconSelection: {
     alignItems: 'center',
-    marginTop: 20,
-    marginBottom: 32,
+    marginTop: 4,
+    marginBottom: 12,
   },
   iconCircle: {
     width: 80,
     height: 80,
     borderRadius: 40,
-    backgroundColor: '#F3F4F6',
+    backgroundColor: '#FFF',
     justifyContent: 'center',
     alignItems: 'center',
     shadowColor: '#000',
     shadowOffset: { width: 0, height: 2 },
-    shadowOpacity: 0.1,
-    shadowRadius: 4,
+    shadowOpacity: 0.05,
+    shadowRadius: 8,
     elevation: 2,
     position: 'relative',
   },
   editIconBadge: {
     position: 'absolute',
-    bottom: -4,
-    right: -4,
+    bottom: 0,
+    right: 0,
     backgroundColor: Colors.parent.primary,
-    width: 28,
-    height: 28,
-    borderRadius: 14,
+    width: 24,
+    height: 24,
+    borderRadius: 12,
     justifyContent: 'center',
     alignItems: 'center',
     borderWidth: 2,
@@ -268,38 +266,38 @@ const styles = StyleSheet.create({
   inputGroup: {
     backgroundColor: '#FFF',
     borderRadius: 12,
-    marginBottom: 24,
+    marginBottom: 16,
     overflow: 'hidden',
   },
   inputRow: {
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'space-between',
-    minHeight: 52,
+    height: 56,
     paddingHorizontal: 16,
   },
   textInput: {
     flex: 1,
-    fontSize: 17,
-    color: '#000',
+    fontSize: 16,
+    color: Colors.parent.text,
     height: '100%',
   },
   rowLabel: {
-    fontSize: 17,
-    color: '#000',
+    fontSize: 16,
+    color: Colors.parent.text,
   },
   valueRow: {
     flexDirection: 'row',
     alignItems: 'center',
   },
   valueText: {
-    fontSize: 17,
-    color: '#000',
+    fontSize: 16,
+    color: Colors.parent.text,
     marginRight: 4,
   },
   divider: {
-    height: StyleSheet.hairlineWidth,
-    backgroundColor: Colors.parent.border,
+    height: 1,
+    backgroundColor: '#F3F4F6',
     marginLeft: 16,
   },
 });
