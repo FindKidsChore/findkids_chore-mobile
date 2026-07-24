@@ -12,9 +12,10 @@ export interface InviteCodeModalProps {
   visible: boolean;
   onClose: () => void;
   kidName: string;
+  kidId: string;
 }
 
-export function InviteCodeModal({ visible, onClose, kidName }: InviteCodeModalProps) {
+export function InviteCodeModal({ visible, onClose, kidName, kidId }: InviteCodeModalProps) {
   const [inviteCode, setInviteCode] = useState<string | null>(null);
   const [expiresAt, setExpiresAt] = useState<string | null>(null);
   const [copied, setCopied] = useState(false);
@@ -38,7 +39,9 @@ export function InviteCodeModal({ visible, onClose, kidName }: InviteCodeModalPr
   }, [visible]);
 
   const handleGenerateCode = () => {
-    createInviteCode({ data: { childName: kidName } });
+    if (kidId) {
+      createInviteCode({ data: { userId: kidId } });
+    }
   };
 
   const handleCopy = async () => {

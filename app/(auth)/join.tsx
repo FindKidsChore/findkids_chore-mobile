@@ -7,7 +7,7 @@ import { useAuthStore, Role, APP_ROLES } from '../../src/store/useAuthStore';
 import { PrimaryButton } from '../../src/components/ui/PrimaryButton';
 import { AuthLayout } from '../../src/components/layout/AuthLayout';
 import { OtpInput } from '../../src/components/ui/OtpInput';
-import { useAuthControllerParentJoin, useAuthControllerKidJoin } from '../../src/api/authentication/authentication';
+import { useAuthControllerJoinFamily } from '../../src/api/authentication/authentication';
 import * as Haptics from 'expo-haptics';
 import { Alert } from 'react-native';
 
@@ -32,8 +32,7 @@ export default function JoinScreen() {
   //   };
   // }, []);
 
-  const parentJoinMutation = useAuthControllerParentJoin();
-  const kidJoinMutation = useAuthControllerKidJoin();
+  const joinMutation = useAuthControllerJoinFamily();
 
   const isCodeComplete = code.length === 6;
 
@@ -41,40 +40,36 @@ export default function JoinScreen() {
     if (!isCodeComplete) return;
     Keyboard.dismiss();
 
-    if (currentRole === APP_ROLES.PARENT && token) {
-      parentJoinMutation.mutate(
-        { data: { inviteCode: code } },
-        {
-          onSuccess: (data) => {
-            Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success);
-            Alert.alert('Thành công', 'Tham gia gia đình thành công!');
-            router.replace('/(parent)/approval');
-          },
-          onError: () => {
-            Haptics.notificationAsync(Haptics.NotificationFeedbackType.Error);
-            alert('Mã mời không hợp lệ hoặc đã hết hạn.');
-          },
-        }
-      );
-    } else {
-      kidJoinMutation.mutate(
-        { data: { inviteCode: code } },
-        {
-          onSuccess: (data) => {
-            Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success);
-            // Assuming response has accessToken and user
-            if (data && data.accessToken && data.user) {
-              setAuth(data.accessToken, data.user.role as Role, data.user.id);
+    joinMutation.mutate(
+      { data: { inviteCode: code } },
+      {
+        onSuccess: (data) => {
+          Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success);
+
+          if (data && data.accessToken && data.user) {
+            setAuth(data.accessToken, data.user.role as Role, data.user.id);
+
+            if (data.user.email === null && data.user.role === APP_ROLES.PARENT) {
+              Alert.alert(
+                'Chú ý',
+                'Bạn đang đăng nhập bằng mã mời. Chức năng liên kết tài khoản (Google/Apple) sẽ sớm được ra mắt để bảo vệ tài khoản của bạn.'
+              );
             }
-            router.replace('/(kid)/chores');
-          },
-          onError: () => {
-            Haptics.notificationAsync(Haptics.NotificationFeedbackType.Error);
-            alert('Mã mời không hợp lệ hoặc đã hết hạn.');
-          },
-        }
-      );
-    }
+
+            if (data.user.role === APP_ROLES.PARENT) {
+              router.replace('/(parent)/approval');
+            } else {
+              router.replace('/(kid)/chores');
+            }
+          }
+        },
+        onError: (error: any) => {
+          Haptics.notificationAsync(Haptics.NotificationFeedbackType.Error);
+          const msg = error?.response?.data?.message || 'Mã mời không hợp lệ hoặc đã hết hạn.';
+          alert(msg);
+        },
+      }
+    );
   };
 
   // Tự động gọi API khi nhập đủ 6 số
@@ -107,11 +102,11 @@ export default function JoinScreen() {
 
         {/* Submit Button */}
         <PrimaryButton
-          title={parentJoinMutation.isPending || kidJoinMutation.isPending ? "ĐANG XỬ LÝ..." : "THAM GIA"}
+          title={joinMutation.isPending ? "ĐANG XỬ LÝ..." : "THAM GIA"}
           style={[styles.joinBtn, isCodeComplete && styles.joinBtnActive]}
           textStyle={[styles.joinBtnText, isCodeComplete && styles.joinBtnTextActive]}
           onPress={handleJoin}
-          disabled={!isCodeComplete || parentJoinMutation.isPending || kidJoinMutation.isPending}
+          disabled={!isCodeComplete || joinMutation.isPending}
         />
       </View>
     </AuthLayout>

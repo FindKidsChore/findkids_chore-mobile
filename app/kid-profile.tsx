@@ -11,6 +11,7 @@ export default function KidProfileScreen() {
   const router = useRouter();
   const insets = useSafeAreaInsets();
   const params = useLocalSearchParams();
+  const kidId = params.id as string || '';
   const kidName = params.name as string || 'Bé Bo';
   const avatarUrl = params.avatarUrl as string || 'https://ui-avatars.com/api/?name=Bé+Bo';
   
@@ -106,6 +107,7 @@ export default function KidProfileScreen() {
         visible={isInviteModalVisible} 
         onClose={() => setIsInviteModalVisible(false)} 
         kidName={kidName}
+        kidId={kidId}
       />
     </View>
   );

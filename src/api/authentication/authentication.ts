@@ -28,11 +28,10 @@ import type {
   AuthUserDto,
   CreateInviteCodeDto,
   InviteCodeResponseDto,
-  KidJoinDto,
+  JoinFamilyDto,
+  LinkSocialDto,
   LoginDto,
   LoginResponseDto,
-  ParentJoinDto,
-  ParentJoinResponseDto,
   ParentPinDto,
   RegisterDto,
   RegisterResponseDto,
@@ -176,6 +175,68 @@ export const useAuthControllerLogin = <TError = void,
       return useMutation(mutationOptions, queryClient);
     }
     /**
+ * @summary Logout and blacklist token
+ */
+export const authControllerLogout = (
+    
+ signal?: AbortSignal
+) => {
+      
+      
+      return customInstance<void>(
+      {url: `/api/v1/auth/logout`, method: 'POST', signal
+    },
+      );
+    }
+  
+
+
+export const getAuthControllerLogoutMutationOptions = <TError = unknown,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof authControllerLogout>>, TError,void, TContext>, }
+): UseMutationOptions<Awaited<ReturnType<typeof authControllerLogout>>, TError,void, TContext> => {
+
+const mutationKey = ['authControllerLogout'];
+const {mutation: mutationOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }};
+
+      
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof authControllerLogout>>, void> = () => {
+          
+
+          return  authControllerLogout()
+        }
+
+        
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type AuthControllerLogoutMutationResult = NonNullable<Awaited<ReturnType<typeof authControllerLogout>>>
+    
+    export type AuthControllerLogoutMutationError = unknown
+
+    /**
+ * @summary Logout and blacklist token
+ */
+export const useAuthControllerLogout = <TError = unknown,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof authControllerLogout>>, TError,void, TContext>, }
+ , queryClient?: QueryClient): UseMutationResult<
+        Awaited<ReturnType<typeof authControllerLogout>>,
+        TError,
+        void,
+        TContext
+      > => {
+
+      const mutationOptions = getAuthControllerLogoutMutationOptions(options);
+
+      return useMutation(mutationOptions, queryClient);
+    }
+    /**
  * @summary Parent Social Login (Google/Apple)
  */
 export const authControllerSocialLogin = (
@@ -240,7 +301,7 @@ export const useAuthControllerSocialLogin = <TError = void | void,
       return useMutation(mutationOptions, queryClient);
     }
     /**
- * @summary Create invite code for a kid
+ * @summary Create invite code for a user (Kid or Parent)
  */
 export const authControllerCreateInviteCode = (
     createInviteCodeDto: CreateInviteCodeDto,
@@ -258,7 +319,7 @@ export const authControllerCreateInviteCode = (
   
 
 
-export const getAuthControllerCreateInviteCodeMutationOptions = <TError = void | void,
+export const getAuthControllerCreateInviteCodeMutationOptions = <TError = void | void | void,
     TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof authControllerCreateInviteCode>>, TError,{data: CreateInviteCodeDto}, TContext>, }
 ): UseMutationOptions<Awaited<ReturnType<typeof authControllerCreateInviteCode>>, TError,{data: CreateInviteCodeDto}, TContext> => {
 
@@ -285,12 +346,12 @@ const {mutation: mutationOptions} = options ?
 
     export type AuthControllerCreateInviteCodeMutationResult = NonNullable<Awaited<ReturnType<typeof authControllerCreateInviteCode>>>
     export type AuthControllerCreateInviteCodeMutationBody = CreateInviteCodeDto
-    export type AuthControllerCreateInviteCodeMutationError = void | void
+    export type AuthControllerCreateInviteCodeMutationError = void | void | void
 
     /**
- * @summary Create invite code for a kid
+ * @summary Create invite code for a user (Kid or Parent)
  */
-export const useAuthControllerCreateInviteCode = <TError = void | void,
+export const useAuthControllerCreateInviteCode = <TError = void | void | void,
     TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof authControllerCreateInviteCode>>, TError,{data: CreateInviteCodeDto}, TContext>, }
  , queryClient?: QueryClient): UseMutationResult<
         Awaited<ReturnType<typeof authControllerCreateInviteCode>>,
@@ -304,155 +365,29 @@ export const useAuthControllerCreateInviteCode = <TError = void | void,
       return useMutation(mutationOptions, queryClient);
     }
     /**
- * @summary Create invite code for another parent
+ * @summary Join family using 6-digit invite code
  */
-export const authControllerCreateParentInviteCode = (
-    
- signal?: AbortSignal
-) => {
-      
-      
-      return customInstance<InviteCodeResponseDto>(
-      {url: `/api/v1/auth/parent/invite-code`, method: 'POST', signal
-    },
-      );
-    }
-  
-
-
-export const getAuthControllerCreateParentInviteCodeMutationOptions = <TError = void,
-    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof authControllerCreateParentInviteCode>>, TError,void, TContext>, }
-): UseMutationOptions<Awaited<ReturnType<typeof authControllerCreateParentInviteCode>>, TError,void, TContext> => {
-
-const mutationKey = ['authControllerCreateParentInviteCode'];
-const {mutation: mutationOptions} = options ?
-      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
-      options
-      : {...options, mutation: {...options.mutation, mutationKey}}
-      : {mutation: { mutationKey, }};
-
-      
-
-
-      const mutationFn: MutationFunction<Awaited<ReturnType<typeof authControllerCreateParentInviteCode>>, void> = () => {
-          
-
-          return  authControllerCreateParentInviteCode()
-        }
-
-        
-
-
-  return  { mutationFn, ...mutationOptions }}
-
-    export type AuthControllerCreateParentInviteCodeMutationResult = NonNullable<Awaited<ReturnType<typeof authControllerCreateParentInviteCode>>>
-    
-    export type AuthControllerCreateParentInviteCodeMutationError = void
-
-    /**
- * @summary Create invite code for another parent
- */
-export const useAuthControllerCreateParentInviteCode = <TError = void,
-    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof authControllerCreateParentInviteCode>>, TError,void, TContext>, }
- , queryClient?: QueryClient): UseMutationResult<
-        Awaited<ReturnType<typeof authControllerCreateParentInviteCode>>,
-        TError,
-        void,
-        TContext
-      > => {
-
-      const mutationOptions = getAuthControllerCreateParentInviteCodeMutationOptions(options);
-
-      return useMutation(mutationOptions, queryClient);
-    }
-    /**
- * @summary Parent joins existing family using invite code
- */
-export const authControllerParentJoin = (
-    parentJoinDto: ParentJoinDto,
- signal?: AbortSignal
-) => {
-      
-      
-      return customInstance<ParentJoinResponseDto>(
-      {url: `/api/v1/auth/parent/join`, method: 'POST',
-      headers: {'Content-Type': 'application/json', },
-      data: parentJoinDto, signal
-    },
-      );
-    }
-  
-
-
-export const getAuthControllerParentJoinMutationOptions = <TError = void | void | void,
-    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof authControllerParentJoin>>, TError,{data: ParentJoinDto}, TContext>, }
-): UseMutationOptions<Awaited<ReturnType<typeof authControllerParentJoin>>, TError,{data: ParentJoinDto}, TContext> => {
-
-const mutationKey = ['authControllerParentJoin'];
-const {mutation: mutationOptions} = options ?
-      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
-      options
-      : {...options, mutation: {...options.mutation, mutationKey}}
-      : {mutation: { mutationKey, }};
-
-      
-
-
-      const mutationFn: MutationFunction<Awaited<ReturnType<typeof authControllerParentJoin>>, {data: ParentJoinDto}> = (props) => {
-          const {data} = props ?? {};
-
-          return  authControllerParentJoin(data,)
-        }
-
-        
-
-
-  return  { mutationFn, ...mutationOptions }}
-
-    export type AuthControllerParentJoinMutationResult = NonNullable<Awaited<ReturnType<typeof authControllerParentJoin>>>
-    export type AuthControllerParentJoinMutationBody = ParentJoinDto
-    export type AuthControllerParentJoinMutationError = void | void | void
-
-    /**
- * @summary Parent joins existing family using invite code
- */
-export const useAuthControllerParentJoin = <TError = void | void | void,
-    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof authControllerParentJoin>>, TError,{data: ParentJoinDto}, TContext>, }
- , queryClient?: QueryClient): UseMutationResult<
-        Awaited<ReturnType<typeof authControllerParentJoin>>,
-        TError,
-        {data: ParentJoinDto},
-        TContext
-      > => {
-
-      const mutationOptions = getAuthControllerParentJoinMutationOptions(options);
-
-      return useMutation(mutationOptions, queryClient);
-    }
-    /**
- * @summary Kid login using 6-digit invite code
- */
-export const authControllerKidJoin = (
-    kidJoinDto: KidJoinDto,
+export const authControllerJoinFamily = (
+    joinFamilyDto: JoinFamilyDto,
  signal?: AbortSignal
 ) => {
       
       
       return customInstance<LoginResponseDto>(
-      {url: `/api/v1/auth/kid/join`, method: 'POST',
+      {url: `/api/v1/auth/join`, method: 'POST',
       headers: {'Content-Type': 'application/json', },
-      data: kidJoinDto, signal
+      data: joinFamilyDto, signal
     },
       );
     }
   
 
 
-export const getAuthControllerKidJoinMutationOptions = <TError = void | void,
-    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof authControllerKidJoin>>, TError,{data: KidJoinDto}, TContext>, }
-): UseMutationOptions<Awaited<ReturnType<typeof authControllerKidJoin>>, TError,{data: KidJoinDto}, TContext> => {
+export const getAuthControllerJoinFamilyMutationOptions = <TError = void | void,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof authControllerJoinFamily>>, TError,{data: JoinFamilyDto}, TContext>, }
+): UseMutationOptions<Awaited<ReturnType<typeof authControllerJoinFamily>>, TError,{data: JoinFamilyDto}, TContext> => {
 
-const mutationKey = ['authControllerKidJoin'];
+const mutationKey = ['authControllerJoinFamily'];
 const {mutation: mutationOptions} = options ?
       options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
       options
@@ -462,10 +397,10 @@ const {mutation: mutationOptions} = options ?
       
 
 
-      const mutationFn: MutationFunction<Awaited<ReturnType<typeof authControllerKidJoin>>, {data: KidJoinDto}> = (props) => {
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof authControllerJoinFamily>>, {data: JoinFamilyDto}> = (props) => {
           const {data} = props ?? {};
 
-          return  authControllerKidJoin(data,)
+          return  authControllerJoinFamily(data,)
         }
 
         
@@ -473,23 +408,87 @@ const {mutation: mutationOptions} = options ?
 
   return  { mutationFn, ...mutationOptions }}
 
-    export type AuthControllerKidJoinMutationResult = NonNullable<Awaited<ReturnType<typeof authControllerKidJoin>>>
-    export type AuthControllerKidJoinMutationBody = KidJoinDto
-    export type AuthControllerKidJoinMutationError = void | void
+    export type AuthControllerJoinFamilyMutationResult = NonNullable<Awaited<ReturnType<typeof authControllerJoinFamily>>>
+    export type AuthControllerJoinFamilyMutationBody = JoinFamilyDto
+    export type AuthControllerJoinFamilyMutationError = void | void
 
     /**
- * @summary Kid login using 6-digit invite code
+ * @summary Join family using 6-digit invite code
  */
-export const useAuthControllerKidJoin = <TError = void | void,
-    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof authControllerKidJoin>>, TError,{data: KidJoinDto}, TContext>, }
+export const useAuthControllerJoinFamily = <TError = void | void,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof authControllerJoinFamily>>, TError,{data: JoinFamilyDto}, TContext>, }
  , queryClient?: QueryClient): UseMutationResult<
-        Awaited<ReturnType<typeof authControllerKidJoin>>,
+        Awaited<ReturnType<typeof authControllerJoinFamily>>,
         TError,
-        {data: KidJoinDto},
+        {data: JoinFamilyDto},
         TContext
       > => {
 
-      const mutationOptions = getAuthControllerKidJoinMutationOptions(options);
+      const mutationOptions = getAuthControllerJoinFamilyMutationOptions(options);
+
+      return useMutation(mutationOptions, queryClient);
+    }
+    /**
+ * @summary Link social account (Google/Apple) to profile
+ */
+export const authControllerLinkSocial = (
+    linkSocialDto: LinkSocialDto,
+ signal?: AbortSignal
+) => {
+      
+      
+      return customInstance<SuccessResponseDto>(
+      {url: `/api/v1/auth/link-social`, method: 'POST',
+      headers: {'Content-Type': 'application/json', },
+      data: linkSocialDto, signal
+    },
+      );
+    }
+  
+
+
+export const getAuthControllerLinkSocialMutationOptions = <TError = void | void,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof authControllerLinkSocial>>, TError,{data: LinkSocialDto}, TContext>, }
+): UseMutationOptions<Awaited<ReturnType<typeof authControllerLinkSocial>>, TError,{data: LinkSocialDto}, TContext> => {
+
+const mutationKey = ['authControllerLinkSocial'];
+const {mutation: mutationOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }};
+
+      
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof authControllerLinkSocial>>, {data: LinkSocialDto}> = (props) => {
+          const {data} = props ?? {};
+
+          return  authControllerLinkSocial(data,)
+        }
+
+        
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type AuthControllerLinkSocialMutationResult = NonNullable<Awaited<ReturnType<typeof authControllerLinkSocial>>>
+    export type AuthControllerLinkSocialMutationBody = LinkSocialDto
+    export type AuthControllerLinkSocialMutationError = void | void
+
+    /**
+ * @summary Link social account (Google/Apple) to profile
+ */
+export const useAuthControllerLinkSocial = <TError = void | void,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof authControllerLinkSocial>>, TError,{data: LinkSocialDto}, TContext>, }
+ , queryClient?: QueryClient): UseMutationResult<
+        Awaited<ReturnType<typeof authControllerLinkSocial>>,
+        TError,
+        {data: LinkSocialDto},
+        TContext
+      > => {
+
+      const mutationOptions = getAuthControllerLinkSocialMutationOptions(options);
 
       return useMutation(mutationOptions, queryClient);
     }

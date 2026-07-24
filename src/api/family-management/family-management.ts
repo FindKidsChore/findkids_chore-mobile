@@ -25,7 +25,9 @@ import type {
 } from '@tanstack/react-query';
 
 import type {
+  CreateFamilyMemberDto,
   FamilyDetailsResponseDto,
+  FamilyMemberDto,
   SuccessResponseDto,
   UpdateFamilyDto,
   UpdateKidProfileDto
@@ -187,6 +189,70 @@ export const useFamilyControllerUpdateFamilyDetails = <TError = void | void,
       > => {
 
       const mutationOptions = getFamilyControllerUpdateFamilyDetailsMutationOptions(options);
+
+      return useMutation(mutationOptions, queryClient);
+    }
+    /**
+ * @summary Create a new family member profile
+ */
+export const familyControllerCreateFamilyMember = (
+    createFamilyMemberDto: CreateFamilyMemberDto,
+ signal?: AbortSignal
+) => {
+      
+      
+      return customInstance<FamilyMemberDto>(
+      {url: `/api/v1/family/members`, method: 'POST',
+      headers: {'Content-Type': 'application/json', },
+      data: createFamilyMemberDto, signal
+    },
+      );
+    }
+  
+
+
+export const getFamilyControllerCreateFamilyMemberMutationOptions = <TError = void | void,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof familyControllerCreateFamilyMember>>, TError,{data: CreateFamilyMemberDto}, TContext>, }
+): UseMutationOptions<Awaited<ReturnType<typeof familyControllerCreateFamilyMember>>, TError,{data: CreateFamilyMemberDto}, TContext> => {
+
+const mutationKey = ['familyControllerCreateFamilyMember'];
+const {mutation: mutationOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }};
+
+      
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof familyControllerCreateFamilyMember>>, {data: CreateFamilyMemberDto}> = (props) => {
+          const {data} = props ?? {};
+
+          return  familyControllerCreateFamilyMember(data,)
+        }
+
+        
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type FamilyControllerCreateFamilyMemberMutationResult = NonNullable<Awaited<ReturnType<typeof familyControllerCreateFamilyMember>>>
+    export type FamilyControllerCreateFamilyMemberMutationBody = CreateFamilyMemberDto
+    export type FamilyControllerCreateFamilyMemberMutationError = void | void
+
+    /**
+ * @summary Create a new family member profile
+ */
+export const useFamilyControllerCreateFamilyMember = <TError = void | void,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof familyControllerCreateFamilyMember>>, TError,{data: CreateFamilyMemberDto}, TContext>, }
+ , queryClient?: QueryClient): UseMutationResult<
+        Awaited<ReturnType<typeof familyControllerCreateFamilyMember>>,
+        TError,
+        {data: CreateFamilyMemberDto},
+        TContext
+      > => {
+
+      const mutationOptions = getFamilyControllerCreateFamilyMemberMutationOptions(options);
 
       return useMutation(mutationOptions, queryClient);
     }
