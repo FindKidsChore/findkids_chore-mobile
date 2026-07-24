@@ -47,6 +47,10 @@ Khác với giao diện của Bé (sống động, thay đổi theo thời gian)
   - Tích hợp `CreateRewardModal` (Bottom Sheet Form) để tạo phần thưởng:
     - Danh sách các mẫu phần thưởng (Template) được cấu trúc hóa vào file constant `RewardTemplate.ts` tách biệt, dùng icon màu (color flat icons) từ Icons8.
     - Cải thiện UX/UI: Đồng bộ font chữ đậm (`fontWeight: 'bold'`) cho Tiêu đề modal, nút "Thêm phần thưởng tùy chỉnh" và tên các phần thưởng trong lưới (Grid) nhằm mang lại cảm giác nhất quán, chuyên nghiệp giống form tạo nhiệm vụ.
+- **Cài đặt Gia đình (`family-settings.tsx`) & Tạo Hồ sơ Bé mới**
+  - Đã tích hợp `ProfileSwitcherModal` và `CreateKidProfileModal` cho phép bấm nút "Thêm hồ sơ của bé" để hiển thị Modal tạo bé mới.
+  - Tích hợp hook API `useFamilyControllerCreateFamilyMember` với `role: 'KID'` gửi tên và ngày sinh (`birthday`).
+  - Sử dụng component dùng chung `DatePickerModal` (tùy chỉnh `minYear={2008}`, `maxYear={2026}`) có tích hợp thanh cuộn chọn năm sinh (Year Selector) nhanh chóng.
 - **Cài đặt (`settings.tsx`)**
   - Giao diện danh sách (List) các menu tùy chọn.
   - Hiển thị trực tiếp ảnh đại diện (Avatar) của phụ huynh thông qua trường `avatarUrl` lấy từ `useAuthStore`.

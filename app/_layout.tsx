@@ -35,11 +35,12 @@ function RootLayoutNav() {
 
   useEffect(() => {
     if (userProfile && token) {
+      const userName = (userProfile as any).fullName || (userProfile as any).name;
       setAuth(
         token,
         userProfile.role as typeof role,
         userProfile.id,
-        userProfile.fullName,
+        userName,
         userProfile.avatarUrl
       );
     }

@@ -7,11 +7,11 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { Ionicons, MaterialIcons } from '@expo/vector-icons';
 import { HapticTouchableOpacity as TouchableOpacity } from './HapticTouchableOpacity';
 import { Colors } from '../../constants/Colors';
-import { useFamilyControllerCreateFamilyMember } from '../../api/family-management/family-management';
+import { useFamilyControllerCreateFamilyMember, getFamilyControllerGetFamilyDetailsQueryKey } from '../../api/family-management/family-management';
 import { useQueryClient } from '@tanstack/react-query';
 import * as Haptics from 'expo-haptics';
 import { IconPickerModal } from '../chores/IconPickerModal';
-import DateTimePickerModal from 'react-native-modal-datetime-picker';
+import { DatePickerModal } from './DatePickerModal';
 import { format } from 'date-fns';
 import { vi } from 'date-fns/locale';
 import { MockAvatars } from '../../constants/MockAvatars';
@@ -26,7 +26,7 @@ export function CreateKidProfileModal({ visible, onClose }: CreateKidProfileModa
   const queryClient = useQueryClient();
   const [name, setName] = useState('');
   const [birthday, setBirthday] = useState<Date | null>(null);
-  const [isDatePickerVisible, setDatePickerVisibility] = useState(false);
+  const [isCalendarVisible, setIsCalendarVisible] = useState(false);
   const [isIconPickerVisible, setIsIconPickerVisible] = useState(false);
   const [avatarUrl, setAvatarUrl] = useState<string | null>(null);
 
@@ -34,7 +34,7 @@ export function CreateKidProfileModal({ visible, onClose }: CreateKidProfileModa
     mutation: {
       onSuccess: () => {
         Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success);
-        queryClient.invalidateQueries({ queryKey: ['/api/v1/family'] });
+        queryClient.invalidateQueries({ queryKey: getFamilyControllerGetFamilyDetailsQueryKey() });
         resetForm();
         onClose();
       },
@@ -74,11 +74,6 @@ export function CreateKidProfileModal({ visible, onClose }: CreateKidProfileModa
     }
   };
 
-  const handleConfirmDate = (date: Date) => {
-    setBirthday(date);
-    setDatePickerVisibility(false);
-  };
-
   const handleCreate = () => {
     if (!name.trim()) {
       Alert.alert('Lỗi', 'Vui lòng nhập tên bé');
@@ -89,13 +84,13 @@ export function CreateKidProfileModal({ visible, onClose }: CreateKidProfileModa
       return;
     }
     
-    // Note: avatarUrl is not sent yet because API CreateFamilyMemberDto does not support it
     createMember({
       data: {
         name: name.trim(),
         role: 'KID',
         birthday: birthday.toISOString(),
-      }
+        avatarUrl: avatarUrl || undefined,
+      } as any
     });
   };
 
@@ -159,7 +154,7 @@ export function CreateKidProfileModal({ visible, onClose }: CreateKidProfileModa
                 style={styles.inputRow} 
                 onPress={() => {
                   Keyboard.dismiss();
-                  setTimeout(() => setDatePickerVisibility(true), 100);
+                  setIsCalendarVisible(true);
                 }}
               >
                 <Text style={styles.rowLabel}>Ngày sinh</Text>
@@ -174,7 +169,6 @@ export function CreateKidProfileModal({ visible, onClose }: CreateKidProfileModa
 
         </ScrollView>
       </KeyboardAvoidingView>
-      </Modal>
 
       <IconPickerModal
         visible={isIconPickerVisible}
@@ -184,16 +178,14 @@ export function CreateKidProfileModal({ visible, onClose }: CreateKidProfileModa
         customIcons={MockAvatars}
       />
       
-      <DateTimePickerModal
-        isVisible={isDatePickerVisible}
-        mode="date"
-        onConfirm={handleConfirmDate}
-        onCancel={() => setDatePickerVisibility(false)}
-        maximumDate={new Date()}
-        confirmTextIOS="Xác nhận"
-        cancelTextIOS="Hủy"
-        locale="vi-VN"
-        display={Platform.OS === 'ios' ? 'spinner' : 'default'}
+      <DatePickerModal
+        visible={isCalendarVisible}
+        onClose={() => setIsCalendarVisible(false)}
+        selectedDate={birthday}
+        onSelectDate={setBirthday}
+        minYear={2008}
+        maxYear={new Date().getFullYear()}
+        title="Chọn Năm Sinh Bé"
       />
     </Modal>
   );

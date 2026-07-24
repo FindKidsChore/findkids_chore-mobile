@@ -1,11 +1,13 @@
 import { HapticTouchableOpacity as TouchableOpacity } from '../../../src/components/ui/HapticTouchableOpacity';
 import React from 'react';
-import { View, Text, StyleSheet, Modal, TouchableWithoutFeedback, Dimensions, Image } from 'react-native';
+import { View, Text, StyleSheet, Modal, TouchableWithoutFeedback, Dimensions, Image, ScrollView } from 'react-native';
 import { Feather, AntDesign, Ionicons } from '@expo/vector-icons';
 import { Typography } from '../../constants/Typography';
 import { Colors } from '../../constants/Colors';
 import { CreateKidProfileModal } from './CreateKidProfileModal';
 import { useState } from 'react';
+
+import { MockAvatars } from '../../constants/MockAvatars';
 
 const { width, height } = Dimensions.get('window');
 
@@ -24,7 +26,7 @@ export interface ProfileSwitcherModalProps {
   childrenList: ChildProfile[];
   selectedChildId?: string;
   onSelectChild: (id: string) => void;
-  onAddChild: () => void;
+  onAddChild?: () => void;
 }
 
 export function ProfileSwitcherModal({
@@ -58,9 +60,17 @@ export function ProfileSwitcherModal({
               </TouchableOpacity>
             </View>
 
-            <View style={styles.listContainer}>
-              {(childrenList || []).map((child) => {
+            <ScrollView 
+              style={{ maxHeight: 360 }} 
+              contentContainerStyle={styles.listContainer}
+              showsVerticalScrollIndicator={true}
+            >
+              {(childrenList || []).map((child, index) => {
                 const isSelected = child.id === selectedChildId;
+                const defaultAvatar = MockAvatars[index % MockAvatars.length].url;
+                const avatar = (child.imageUrl && child.imageUrl.startsWith('http'))
+                  ? child.imageUrl
+                  : defaultAvatar;
                 return (
                   <TouchableOpacity
                     key={child.id}
@@ -75,7 +85,7 @@ export function ProfileSwitcherModal({
                   >
                     <View style={styles.childInfo}>
                       <Image
-                        source={{ uri: child.imageUrl || `https://ui-avatars.com/api/?name=${encodeURIComponent(child.name)}&background=E2E8F0&color=333333` }}
+                        source={{ uri: avatar }}
                         style={styles.avatar}
                       />
                       <View>
@@ -94,7 +104,7 @@ export function ProfileSwitcherModal({
                   </TouchableOpacity>
                 );
               })}
-            </View>
+            </ScrollView>
 
             <TouchableOpacity style={styles.addButton} onPress={() => setIsCreateModalVisible(true)}>
               <View style={styles.addIconContainer}>

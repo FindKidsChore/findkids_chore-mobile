@@ -79,9 +79,20 @@
       - Gỡ bỏ hoàn toàn bộ phím ảo tự chế `CustomNumpad` để nhường chỗ cho trải nghiệm bàn phím native.
       - Khắc phục lỗi xuất hiện mảng trắng lớn bên dưới màn hình khi bàn phím bật lên bằng cách gỡ bỏ logic tự động cuộn (`scrollToEnd`) ép buộc bằng tay; nhường quyền kiểm soát độ cao cuộn hoàn toàn cho `KeyboardAwareScrollView` mặc định xử lý một cách chuẩn xác.
       - Thêm logic tự động gửi (auto-submit) khi người dùng nhập hoặc dán đủ 6 số, giúp chuyển trạng thái nút sang "ĐANG XỬ LÝ..." ngay lập tức để trải nghiệm mượt mà hơn.
-    - **Cập nhật Logic Xác thực (Auth) mới nhất**:
-      - **Bảo mật Dynamic RSA & Sliding Session**: Loại bỏ hoàn toàn `refreshToken` và `JWT_SECRET` tĩnh. Backend sử dụng khóa RSA sinh động trên RAM. Vòng đời Token nâng lên **30 ngày**, ngưỡng gia hạn (Threshold) là **20 ngày**. Khi gọi `/api/v1/auth/me`, nếu token gần hết hạn, Backend tự sinh Token mới và trả về qua Header `x-token`. Frontend (Axios Interceptor) tự động bắt và lưu đè vào `useAuthStore`. Thiết bị cũ sẽ tự động văng (logout) do khóa Public Key bị thay đổi.
-      - **Ngày sinh (Birthday) là Tuỳ chọn (Optional)**: Tham số `birthday` (ISO 8601 string) là không bắt buộc cho luồng đăng ký mới của Phụ huynh. Khi tạo tài khoản bé, chủ gia đình sẽ truyền lên sau.
-      - **Luồng Tham gia Gia đình (Join) và Liên kết Social**: API Nhập mã mời (`POST /auth/join`) nay được **dùng chung** cho cả Phụ huynh và Bé. Phụ huynh chỉ được tham gia nếu chưa thuộc gia đình nào (sẽ lỗi 400 nếu đã có `familyId`). API trả về thẳng JWT Token và thông tin User. Nếu trường `email` trả về là `null` (nghĩa là user chưa liên kết tài khoản), Frontend BẮT BUỘC hiển thị luồng Gợi ý Liên kết tài khoản Google/Apple gọi API (`POST /auth/link-social`).
-  - **YÊU CẦU BACKEND (Cần bổ sung)**:
-    - Cần tạo API `PATCH /chores/{id}` (và hook `useChoreControllerUpdateChore`) để cho phép cập nhật các thông tin của một nhiệm vụ (như tên, ghi chú, số sao, lặp lại, giờ, ảnh xác minh) đang ở trạng thái PENDING.
+    - **Cập nhật Tạo Hồ Sơ Bé & Bộ Chọn Ngày Tái Sử Dụng (Mới nhất)**:
+      - **Tạo Hồ Sơ Bé (`CreateKidProfileModal`)**: Xây dựng Modal tạo hồ sơ bé mới kết nối API `POST /api/v1/family/members` (`useFamilyControllerCreateFamilyMember`). Cho phép chọn avatar, nhập tên bé và chọn ngày sinh.
+      - **Bóc tách Hằng số Avatar (`MockAvatars.ts`)**: Đã chuyển mảng danh sách mock avatar ra file hằng số riêng `src/constants/MockAvatars.ts` để phục vụ bảo trì và thay đổi dữ liệu sau này.
+      - **Đồng bộ Giao diện chuẩn (Reference Matching Rule)**: Thiết kế `CreateKidProfileModal` chuẩn clone 100% theo layout, header padding, background `#F3F4F6` của `CreateTaskModal`. Cập nhật quy tắc tái sử dụng giao diện vào file `.agents/rules/ui-components.md`.
+      - **Bóc tách Component Bộ Chọn Ngày (`DatePickerModal`)**: Xây dựng UI Component độc lập `src/components/ui/DatePickerModal.tsx` sử dụng `react-native-calendars` (thuần JS) giúp hoạt động trơn tru 100% trên cả iOS và Android mà không bị xung đột Native Modal hay giật lag.
+        - **Thanh chọn năm thông minh (Year Selector)**: Tích hợp thanh cuộn ngang chọn năm sinh (Pills Chip) giúp chọn nhanh năm sinh bằng 1 chạm thay vì phải bấm lùi từng tháng.
+        - **Cấu hình linh hoạt**: Hỗ trợ truyền `minYear`, `maxYear`, `title` để tái sử dụng cho cả luồng Trẻ em (`minYear={2008}`) lẫn Phụ huynh (`minYear={1950}`).
+      - **Khắc phục các lỗi Modal & Freeze UI trên iOS/Android**:
+        - Sửa lỗi `SplashScreen.hideAsync()` bị crash khi hot reload (`.catch()`).
+        - Khắc phục triệt để lỗi đứng/treo ứng dụng trên iOS do lồng Modal quá sâu (Nested Modals) bằng cách tổ chức lại cây phân cấp Component và tự động thu bàn phím (`Keyboard.dismiss()`) trước khi mở popup.
+      - **Đồng bộ Dữ liệu Danh sách Gia đình & Phân vai trò (Chủ sở hữu vs Thành viên) (Mới nhất)**:
+        - **Khắc phục hiển thị danh sách thành viên**: Đồng bộ đọc cả 2 thuộc tính `users` và `members` từ API trả về (`familyData?.users || familyData?.members`) tại `family-settings.tsx`, `approval.tsx` giúp ứng dụng render danh sách Phụ huynh và Bé chính xác 100%.
+        - **Phân định Vai trò Chủ sở hữu (Owner) vs Thành viên**: Cập nhật `family-settings.tsx` hiển thị vai trò dựa trên cờ `isOwner` nhận từ Cơ sở dữ liệu. Phụ huynh khởi tạo gia đình nhận nhãn "Chủ sở hữu", Phụ huynh gia nhập sau nhận nhãn "Thành viên".
+        - **Khắc phục Lỗi Tràn Giao Diện & Đồng bộ Avatar (`ProfileSwitcherModal`)**: 
+          - Bọc danh sách các bé bằng `ScrollView` có `maxHeight: 360` giúp cuộn mượt mà khi danh sách bé dài mà không bị tràn màn hình.
+          - Kết nối lưu và gửi `avatarUrl` từ form `CreateKidProfileModal` lên API `addFamilyMember`.
+          - Tự động lấy avatar fallback từ hằng số `MockAvatars` khi `avatarUrl` rỗng, đảm bảo avatar hoạt hình sinh động được hiển thị đồng nhất 100% ở màn Gia đình, Modal chuyển hồ sơ và các thẻ Nhiệm vụ.

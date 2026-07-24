@@ -45,7 +45,8 @@ export default function ApprovalScreen() {
     refetch().finally(() => setRefreshing(false));
   }, [refetch]);
 
-  const kids = family?.members?.filter(m => m.role === APP_ROLES.KID) || [];
+  const allMembers = (family as any)?.users || (family as any)?.members || [];
+  const kids = allMembers.filter((m: any) => m.role === APP_ROLES.KID);
   const currentKid = kids[0];
 
   const handleQuickApprove = (id: string, onConfirm: () => void) => {

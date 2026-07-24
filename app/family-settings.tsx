@@ -8,16 +8,24 @@ import { Ionicons } from '@expo/vector-icons';
 import { Colors } from '../src/constants/Colors';
 import { useAuthStore } from '../src/store/useAuthStore';
 
+import { useFamilyControllerGetFamilyDetails } from '../src/api/family-management/family-management';
+import { MockAvatars } from '../src/constants/MockAvatars';
+
 export default function FamilySettingsScreen() {
   const router = useRouter();
   const insets = useSafeAreaInsets();
   const [isCreateModalVisible, setIsCreateModalVisible] = useState(false);
-  const { name, avatarUrl } = useAuthStore();
-  const userName = name || 'User';
+  const { name: authName, avatarUrl: authAvatarUrl } = useAuthStore();
 
-  const kids = [
-    { id: '1', name: 'Bé Bo', avatarUrl: 'https://api.dicebear.com/9.x/fun-emoji/png?seed=Felix' },
-  ]; // Mock data matching the screenshot
+  const { data: familyData } = useFamilyControllerGetFamilyDetails();
+
+  const allMembers = (familyData as any)?.users || (familyData as any)?.members || [];
+  const adults = allMembers.filter((m: any) => m.role === 'PARENT');
+  const kids = allMembers.filter((m: any) => m.role === 'KID');
+
+  const displayAdults = adults.length > 0 ? adults : [
+    { id: 'me', name: authName || 'User', avatarUrl: authAvatarUrl, role: 'PARENT' }
+  ];
 
   return (
     <View style={styles.container}>
@@ -41,42 +49,61 @@ export default function FamilySettingsScreen() {
         {/* Người Lớn Section */}
         <Text style={styles.sectionTitle}>NGƯỜI LỚN</Text>
         <View style={styles.card}>
-          <TouchableOpacity style={styles.userRow} activeOpacity={0.7}>
-            {avatarUrl ? (
-              <Image source={{ uri: avatarUrl }} style={styles.avatarImage} />
-            ) : (
-              <View style={styles.avatarPlaceholder}>
-                <Ionicons name="person" size={24} color="#d1d1d6" />
-              </View>
-            )}
-            <View style={styles.userInfo}>
-              <Text style={styles.userName}>{userName}</Text>
-              <Text style={styles.userRole}>Chủ sở hữu</Text>
-            </View>
-          </TouchableOpacity>
+          {displayAdults.map((adult: any, index: number) => (
+            <React.Fragment key={adult.id}>
+              <TouchableOpacity style={styles.userRow} activeOpacity={0.7}>
+                {adult.avatarUrl ? (
+                  <Image source={{ uri: adult.avatarUrl }} style={styles.avatarImage} />
+                ) : (
+                  <View style={styles.avatarPlaceholder}>
+                    <Ionicons name="person" size={24} color="#d1d1d6" />
+                  </View>
+                )}
+                <View style={styles.userInfo}>
+                  <Text style={styles.userName}>{adult.name}</Text>
+                  <Text style={styles.userRole}>
+                    {(adult.isOwner ?? index === 0) ? 'Chủ sở hữu' : 'Thành viên'}
+                  </Text>
+                </View>
+              </TouchableOpacity>
+              {index < displayAdults.length - 1 && <View style={styles.divider} />}
+            </React.Fragment>
+          ))}
         </View>
 
         {/* Em Bé Section */}
         <Text style={styles.sectionTitle}>EM BÉ</Text>
         <View style={styles.card}>
-          {kids.map((kid, index) => (
-            <React.Fragment key={kid.id}>
-              <TouchableOpacity 
-                style={styles.userRow} 
-                activeOpacity={0.7}
-                onPress={() => router.push({ pathname: '/kid-profile', params: { kidId: kid.id, name: kid.name, avatarUrl: kid.avatarUrl } })}
-              >
-                <View style={styles.kidAvatarContainer}>
-                  <Image source={{ uri: kid.avatarUrl }} style={styles.kidAvatarImage} />
-                </View>
-                <View style={styles.kidInfo}>
-                  <Text style={styles.userName}>{kid.name}</Text>
-                </View>
-                <Ionicons name="chevron-forward" size={20} color="#c7c7cc" />
-              </TouchableOpacity>
-              {index < kids.length - 1 && <View style={styles.divider} />}
-            </React.Fragment>
-          ))}
+          {kids.length > 0 ? (
+            kids.map((kid: any, index: number) => {
+              const defaultAvatar = MockAvatars[index % MockAvatars.length].url;
+              const avatar = (kid.avatarUrl && kid.avatarUrl.startsWith('http'))
+                ? kid.avatarUrl
+                : defaultAvatar;
+              return (
+                <React.Fragment key={kid.id}>
+                  <TouchableOpacity 
+                    style={styles.userRow} 
+                    activeOpacity={0.7}
+                    onPress={() => router.push({ pathname: '/kid-profile', params: { kidId: kid.id, name: kid.name, avatarUrl: avatar } })}
+                  >
+                    <View style={styles.kidAvatarContainer}>
+                      <Image source={{ uri: avatar }} style={styles.kidAvatarImage} />
+                    </View>
+                    <View style={styles.kidInfo}>
+                      <Text style={styles.userName}>{kid.name}</Text>
+                    </View>
+                    <Ionicons name="chevron-forward" size={20} color="#c7c7cc" />
+                  </TouchableOpacity>
+                  {index < kids.length - 1 && <View style={styles.divider} />}
+                </React.Fragment>
+              );
+            })
+          ) : (
+            <View style={{ padding: 16, alignItems: 'center' }}>
+              <Text style={{ color: '#9CA3AF', fontSize: 14 }}>Chưa có hồ sơ bé nào</Text>
+            </View>
+          )}
         </View>
       </ScrollView>
 
