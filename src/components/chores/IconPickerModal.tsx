@@ -11,12 +11,15 @@ interface IconPickerModalProps {
   onClose: () => void;
   selectedIconUrl: string | null;
   onSelectIcon: (url: string) => void;
+  customIcons?: { id: string; url: string }[];
 }
 
 const { width } = Dimensions.get('window');
 const ICON_SIZE = 64; // Hardcode size to prevent them from becoming too huge
 
-export function IconPickerModal({ visible, onClose, selectedIconUrl, onSelectIcon }: IconPickerModalProps) {
+export function IconPickerModal({ visible, onClose, selectedIconUrl, onSelectIcon, customIcons }: IconPickerModalProps) {
+  const displayIcons = customIcons || MockIcons;
+
   const handleCameraPress = async () => {
     const permissionResult = await ImagePicker.requestCameraPermissionsAsync();
     if (!permissionResult.granted) {
@@ -82,7 +85,7 @@ export function IconPickerModal({ visible, onClose, selectedIconUrl, onSelectIco
           {/* Bottom Section - White Background */}
           <View style={styles.bottomSection}>
             <FlatList
-              data={MockIcons}
+              data={displayIcons}
               keyExtractor={(item) => item.id}
               numColumns={4}
               showsVerticalScrollIndicator={false}
