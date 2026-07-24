@@ -3,7 +3,7 @@ import { Typography } from '../../src/constants/Typography';
 import { Colors } from '../../src/constants/Colors';
 import { useAuthStore } from '../../src/store/useAuthStore';
 import { PrimaryButton } from '../../src/components/ui/PrimaryButton';
-import { AvatarBadge } from '../../src/components/ui/AvatarBadge';
+import { AvatarBadge } from '../../src/components/profile/AvatarBadge';
 import { CandyCard } from '../../src/components/ui/CandyCard';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useShopControllerGetInventory, useShopControllerEquipItem } from '../../src/api/shop-inventory/shop-inventory';

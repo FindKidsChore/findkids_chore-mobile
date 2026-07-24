@@ -15,6 +15,7 @@ import { DropdownMenu } from '../ui/DropdownMenu';
 import DateTimePickerModal from "react-native-modal-datetime-picker";
 import * as Haptics from 'expo-haptics';
 import { useChoreControllerDeleteChore } from '../../api/chores-management/chores-management';
+import { ensureUploadedUrl } from '../../api/upload';
 
 export interface EditTaskModalProps {
   visible: boolean;
@@ -93,23 +94,32 @@ export function EditTaskModal({ visible, onClose, task }: EditTaskModalProps) {
     }
   };
 
-  const handleUpdate = () => {
+  const [isUploading, setIsUploading] = useState(false);
+
+  const handleUpdate = async () => {
     if (!taskName) return;
 
-    // Giả định gọi API Update ở đây (Backend chưa có endpoint)
-    console.log("UPDATE TASK", {
-      id: task?.id,
-      title: taskName,
-      description: notes,
-      reward: points,
-      imageUrl: selectedIconUrl,
-      dueDate: isTimeEnabled ? selectedTime.toISOString() : undefined,
-      requireImageProof: requirePhoto,
-    });
+    try {
+      setIsUploading(true);
+      const cdnIconUrl = await ensureUploadedUrl(selectedIconUrl, 'chores');
 
-    // Simulate success
-    Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success);
-    onClose();
+      console.log("UPDATE TASK", {
+        id: task?.id,
+        title: taskName,
+        description: notes,
+        reward: points,
+        imageUrl: cdnIconUrl,
+        dueDate: isTimeEnabled ? selectedTime.toISOString() : undefined,
+        requireImageProof: requirePhoto,
+      });
+
+      Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success);
+      onClose();
+    } catch (error: any) {
+      Alert.alert('Lỗi Tải Ảnh', error?.message || 'Không thể tải ảnh lên hệ thống. Vui lòng thử lại!');
+    } finally {
+      setIsUploading(false);
+    }
   };
 
   const handleDelete = () => {

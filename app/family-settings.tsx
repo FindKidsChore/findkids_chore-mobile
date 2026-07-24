@@ -3,7 +3,7 @@ import React, { useState } from 'react';
 import { View, Text, StyleSheet, Image, ScrollView, Platform } from 'react-native';
 import { useRouter, Stack } from 'expo-router';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
-import { CreateKidProfileModal } from '../src/components/ui/CreateKidProfileModal';
+import { CreateKidProfileModal } from '../src/components/profile/CreateKidProfileModal';
 import { Ionicons } from '@expo/vector-icons';
 import { Colors } from '../src/constants/Colors';
 import { useAuthStore } from '../src/store/useAuthStore';

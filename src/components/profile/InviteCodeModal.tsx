@@ -3,7 +3,7 @@ import { View, Text, StyleSheet, ActivityIndicator, Share, Modal, TouchableWitho
 import { Colors } from '../../constants/Colors';
 import { Typography } from '../../constants/Typography';
 import { Ionicons } from '@expo/vector-icons';
-import { HapticTouchableOpacity as TouchableOpacity } from './HapticTouchableOpacity';
+import { HapticTouchableOpacity as TouchableOpacity } from '../ui/HapticTouchableOpacity';
 import { useAuthControllerCreateInviteCode } from '../../api/authentication/authentication';
 import * as Clipboard from 'expo-clipboard';
 import * as Haptics from 'expo-haptics';

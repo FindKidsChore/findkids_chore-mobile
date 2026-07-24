@@ -18,9 +18,11 @@ Khác với giao diện của Bé (sống động, thay đổi theo thời gian)
 
 **Cấu trúc Component Tái sử dụng:**
 - **`ParentScreen`** (`src/components/layout/ParentScreen.tsx`): Bộ khung chuẩn (Layout Wrapper). Tự động xử lý vùng an toàn (SafeArea `insets.top`) cho Header, thêm `paddingBottom` 100px để danh sách không bị che bởi Bottom Tab Bar. Hỗ trợ hiển thị Tiêu đề lớn (Title).
-- **`TaskCard`** (`src/components/ui/TaskCard.tsx`): Thẻ hiển thị một nhiệm vụ. Nếu ở màn hình "Duyệt việc", Card sẽ hiển thị thêm 2 nút hành động (Làm lại / Duyệt) rất nổi bật.
+- **`TaskCard`** (`src/components/chores/TaskCard.tsx`): Thẻ hiển thị một nhiệm vụ. Nếu ở màn hình "Duyệt việc", Card sẽ hiển thị thêm 2 nút hành động (Làm lại / Duyệt) rất nổi bật.
 - **`CustomRefreshControl`** (`src/components/ui/CustomRefreshControl.tsx`): Component bọc (Wrapper) cho `RefreshControl` mặc định, giúp đồng bộ màu xanh chủ đạo cho thao tác kéo để làm mới ở mọi màn hình.
-- **`AvatarBadge`** (`src/components/ui/AvatarBadge.tsx`): Hiển thị ảnh đại diện của bé (hoặc chữ cái đầu tên) kèm theo tổng số sao hiện tại. Dùng nhiều ở màn hình Gia đình.
+- **`AvatarBadge`** (`src/components/profile/AvatarBadge.tsx`): Hiển thị ảnh đại diện của bé (hoặc chữ cái đầu tên) kèm theo tổng số sao hiện tại. Dùng nhiều ở màn hình Gia đình.
+- **`ProfileSwitcherModal`** (`src/components/profile/ProfileSwitcherModal.tsx`): Modal chọn/chuyển đổi hồ sơ giữa các bé. Nút `+ Thêm Hồ Sơ Của Bé` có `marginTop: 16px` tạo khoảng cách thoáng mắt so với danh sách phía trên.
+
 
 ## 2. Các Màn hình Chức năng
 

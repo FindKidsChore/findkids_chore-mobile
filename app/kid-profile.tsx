@@ -5,7 +5,7 @@ import { useLocalSearchParams, useRouter } from 'expo-router';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { Ionicons, Feather } from '@expo/vector-icons';
 import { Colors } from '../src/constants/Colors';
-import { InviteCodeModal } from '../src/components/ui/InviteCodeModal';
+import { InviteCodeModal } from '../src/components/profile/InviteCodeModal';
 
 export default function KidProfileScreen() {
   const router = useRouter();

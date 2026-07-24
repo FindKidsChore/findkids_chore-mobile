@@ -1,15 +1,11 @@
-import { HapticTouchableOpacity as TouchableOpacity } from '../../../src/components/ui/HapticTouchableOpacity';
-import React from 'react';
+import { HapticTouchableOpacity as TouchableOpacity } from '../ui/HapticTouchableOpacity';
+import React, { useState } from 'react';
 import { View, Text, StyleSheet, Modal, TouchableWithoutFeedback, Dimensions, Image, ScrollView } from 'react-native';
-import { Feather, AntDesign, Ionicons } from '@expo/vector-icons';
+import { Feather, Ionicons } from '@expo/vector-icons';
 import { Typography } from '../../constants/Typography';
 import { Colors } from '../../constants/Colors';
 import { CreateKidProfileModal } from './CreateKidProfileModal';
-import { useState } from 'react';
-
 import { MockAvatars } from '../../constants/MockAvatars';
-
-const { width, height } = Dimensions.get('window');
 
 interface ChildProfile {
   id: string;
@@ -35,7 +31,6 @@ export function ProfileSwitcherModal({
   childrenList,
   selectedChildId,
   onSelectChild,
-  onAddChild
 }: ProfileSwitcherModalProps) {
   const [isCreateModalVisible, setIsCreateModalVisible] = useState(false);
 
@@ -206,26 +201,31 @@ const styles = StyleSheet.create({
   pointsText: {
     ...Typography.bodyLarge,
     fontWeight: 'bold',
-    color: '#F59E0B',
+    color: '#0F172A',
   },
   addButton: {
     flexDirection: 'row',
     alignItems: 'center',
+    justifyContent: 'center',
     backgroundColor: '#FFF',
-    padding: 16,
+    borderWidth: 1.5,
+    borderColor: '#F59E0B',
+    borderStyle: 'dashed',
     borderRadius: 16,
-    gap: 16,
+    padding: 16,
+    gap: 8,
+    marginTop: 16,
   },
   addIconContainer: {
-    width: 48,
-    height: 48,
-    borderRadius: 24,
-    backgroundColor: '#FFFBEB',
+    width: 28,
+    height: 28,
+    borderRadius: 14,
+    backgroundColor: '#FEF3C7',
     justifyContent: 'center',
     alignItems: 'center',
   },
   addText: {
-    ...Typography.bodyLarge,
+    ...Typography.bodyMedium,
     fontWeight: 'bold',
     color: '#F59E0B',
   },

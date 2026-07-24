@@ -1,17 +1,17 @@
 import React, { useState } from 'react';
 import {
   View, Text, StyleSheet, Modal,
-  TextInput, ScrollView, Image, Platform, Alert, KeyboardAvoidingView, TouchableWithoutFeedback, Keyboard
+  TextInput, ScrollView, Image, Platform, Alert, KeyboardAvoidingView, Keyboard
 } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { Ionicons, MaterialIcons } from '@expo/vector-icons';
-import { HapticTouchableOpacity as TouchableOpacity } from './HapticTouchableOpacity';
+import { HapticTouchableOpacity as TouchableOpacity } from '../ui/HapticTouchableOpacity';
 import { Colors } from '../../constants/Colors';
 import { useFamilyControllerCreateFamilyMember, getFamilyControllerGetFamilyDetailsQueryKey } from '../../api/family-management/family-management';
 import { useQueryClient } from '@tanstack/react-query';
 import * as Haptics from 'expo-haptics';
 import { IconPickerModal } from '../chores/IconPickerModal';
-import { DatePickerModal } from './DatePickerModal';
+import { DatePickerModal } from '../ui/DatePickerModal';
 import { format } from 'date-fns';
 import { vi } from 'date-fns/locale';
 import { MockAvatars } from '../../constants/MockAvatars';

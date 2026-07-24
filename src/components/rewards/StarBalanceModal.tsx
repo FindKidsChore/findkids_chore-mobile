@@ -1,4 +1,4 @@
-import { HapticTouchableOpacity as TouchableOpacity } from '../../../src/components/ui/HapticTouchableOpacity';
+import { HapticTouchableOpacity as TouchableOpacity } from '../ui/HapticTouchableOpacity';
 import { View, Text, StyleSheet, Modal, Image } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { Ionicons } from '@expo/vector-icons';
@@ -95,7 +95,7 @@ export function StarBalanceModal({ visible, onClose, kidName, points, avatarUrl 
 const styles = StyleSheet.create({
   modalContainer: {
     flex: 1,
-    backgroundColor: '#F8FAFC', // light gray bg
+    backgroundColor: '#F8FAFC',
   },
   modalHeader: {
     flexDirection: 'row',
@@ -115,7 +115,6 @@ const styles = StyleSheet.create({
   backText: {
     ...Typography.bodyLarge,
     color: '#F59E0B',
-
   },
   modalTitle: {
     ...Typography.h3,
@@ -247,6 +246,5 @@ const styles = StyleSheet.create({
   emptyText: {
     ...Typography.bodyMedium,
     color: '#94A3B8',
-
   },
 });
