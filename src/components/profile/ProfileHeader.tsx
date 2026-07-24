@@ -58,7 +58,7 @@ export function ProfileHeader({
         disabled={!onPressProfile}
       >
         <Image
-          source={{ uri: imageUrl || 'https://ui-avatars.com/api/?name=B%C3%A9+Bo&background=E2E8F0&color=333333' }}
+          source={{ uri: imageUrl || `https://ui-avatars.com/api/?name=${encodeURIComponent(name || 'Bé')}&background=FEF3C7&color=F59E0B` }}
           style={styles.avatarImage}
         />
         <Text style={[styles.profileName, { color: theme.textColor }]}>{name}</Text>

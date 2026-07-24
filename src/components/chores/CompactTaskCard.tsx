@@ -174,11 +174,13 @@ const styles = StyleSheet.create({
     justifyContent: 'center',
     alignItems: 'center',
     marginRight: 12,
+    overflow: 'hidden',
   },
   imageIcon: {
-    width: 32,
-    height: 32,
-    resizeMode: 'contain',
+    width: '100%',
+    height: '100%',
+    borderRadius: 24,
+    resizeMode: 'cover',
   },
   content: {
     flex: 1,

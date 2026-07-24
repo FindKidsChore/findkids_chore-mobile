@@ -171,7 +171,7 @@ export function EditTaskModal({ visible, onClose, task }: EditTaskModalProps) {
           <View style={styles.iconSelection}>
             <TouchableOpacity style={styles.iconCircle} onPress={() => setIsIconPickerVisible(true)}>
               {selectedIconUrl ? (
-                <Image source={{ uri: selectedIconUrl }} style={{ width: 56, height: 56, resizeMode: 'contain' }} />
+                <Image source={{ uri: selectedIconUrl }} style={{ width: '100%', height: '100%', borderRadius: 40, resizeMode: 'cover' }} />
               ) : (
                 <Ionicons name="shirt" size={40} color={Colors.parent.secondary} />
               )}

@@ -109,6 +109,16 @@ export interface VerifyOtpDto {
   otpCode: string;
 }
 
+export interface SessionResponseDto {
+  sessionId: string;
+  deviceName: string;
+  deviceType: string;
+  ipAddress?: string;
+  createdAt: string;
+  lastActiveAt: string;
+  isCurrentDevice: boolean;
+}
+
 export interface FamilyMemberDto {
   id: string;
   name: string;
@@ -190,6 +200,7 @@ export interface CreateChoreDto {
   aiReview?: boolean;
   repeatSchedule?: CreateChoreDtoRepeatScheduleItem[];
   description?: string;
+  imageUrl?: string;
 }
 
 export type ChoreDtoKid = { [key: string]: unknown };
@@ -198,6 +209,7 @@ export interface ChoreDto {
   id: string;
   title: string;
   description?: string;
+  imageUrl?: string;
   starsReward: number;
   status: string;
   kid?: ChoreDtoKid;
@@ -361,6 +373,29 @@ export interface TitleRoadmapDto {
   requiredStars: number;
   requiredActiveDays: number;
   perksDescription: string;
+}
+
+export interface PresignedFileItemDto {
+  /** MIME type of the file */
+  fileType: string;
+}
+
+export interface PresignedUrlsDto {
+  /** Folder name in S3 (e.g. avatars, chores) */
+  folder?: string;
+  /** List of files to get presigned upload URLs for */
+  files: PresignedFileItemDto[];
+}
+
+export interface PresignedUrlResponseItemDto {
+  /** S3 Presigned URL for HTTP PUT */
+  uploadUrl: string;
+  /** Public CloudFront CDN URL */
+  fileUrl: string;
+}
+
+export interface PresignedUrlsResponseDto {
+  data: PresignedUrlResponseItemDto[];
 }
 
 export type ChoreControllerGetFamilyChoresParams = {

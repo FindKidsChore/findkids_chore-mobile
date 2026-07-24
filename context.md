@@ -103,7 +103,13 @@
         - **Tối ưu nén ảnh & Đổi tên file chống trùng lặp**: Nén chất lượng 50% (`quality: 0.5`) và xén tỉ lệ 1:1 từ camera/thư viện giúp giảm dung lượng ảnh từ 5MB-10MB xuống còn ~150KB-250KB, tiết kiệm băng thông và tăng tốc upload S3. Đổi tên file độc nhất ở cả Client (`avatar_timestamp_random.jpg`) lẫn Backend (`user_id_timestamp_uuid.jpg`) chống trùng lặp/ghi đè file trên AWS S3.
         - **Cơ chế Upload Trì hoãn (Lazy Upload on Submit)**: Khi chọn/chụp ảnh từ `IconPickerModal`, ứng dụng chỉ lưu tạm đường dẫn xem trước cục bộ (Preview UI). Chỉ khi người dùng chính thức bấm nút **"Thêm"**, `ensureUploadedUrl` mới kích hoạt upload ảnh lên S3. Nếu bấm "Hủy", không phát sinh file rác trên S3.
         - **Sửa triệt để UI Bo tròn Avatar**: Đã đổi icon chỉnh sửa thành cây bút (`edit`), bổ sung `overflow: 'hidden'`, `resizeMode: 'cover'` và `borderRadius` 100% cho cả khung xem trước lớn lẫn danh sách Avatar mẫu, loại bỏ hoàn toàn viền vuông bị lòi ra ngoài.
-        - **Tái cấu trúc Thư mục Component theo Miền Tính năng (Domain Structure)**: Phân chia `src/components/` thành các thư mục chuyên biệt `profile/`, `chores/`, `rewards/`, `layout/` và `ui/` (chỉ chứa UI Control Primitives dùng chung).
-        - **Tinh chỉnh UI Modal Chọn Hồ Sơ Bé (`ProfileSwitcherModal`)**: Bổ sung `marginTop: 16px` cho nút `+ Thêm Hồ Sơ Của Bé` tạo khoảng cách tách biệt thoáng mắt với danh sách các thẻ bé phía trên.
+        - **Hoàn thiện Tính năng Thêm Nhiệm vụ cho bé (Create Task Flow) (Mới nhất)**:
+          - Chuyển nhánh phát triển song song `feature/create-task-flow` trên cả 2 repository (Mobile & Backend).
+          - Bổ sung trường `imageUrl String?` vào model `AssignedChore` (Prisma/PostgreSQL) và Zod Schema `CreateChoreSchema` ở `@findkids/ts-types`.
+          - Tự động sinh lại client API Orval (`npm run generate:api`).
+          - Ánh xạ và truyền 100% dữ liệu form từ `CreateTaskModal.tsx` lên API Backend NestJS (`title`, `description`, `kidId`, `starsReward`, `imageUrl`, `dueDate`, `timeOfDay`, `alarmTime`, `requireProof`, `aiReview`, `repeatSchedule`).
+          - Fix triệt để 4 lỗi UI/UX & Data Logic: Ép `format(new Date(), 'yyyy-MM-dd')` GMT+7 cho Lịch focus đúng ngày hiện tại; xử lý state `selectedKidId` động và đếm số `tasksCount` thực tế trong `ProfileSwitcherModal`; tự động phân giải ID avatar mẫu Dicebear (`getAvatarUrl`); ép `resizeMode: 'cover'` & `overflow: 'hidden'` tràn viền tròn xoe 100% cho tất cả Avatar/Icon (`CreateTaskModal`, `EditTaskModal`, `CompactTaskCard`).
+
+
 
 

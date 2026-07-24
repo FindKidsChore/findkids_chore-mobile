@@ -55,8 +55,8 @@ export function ProfileSwitcherModal({
               </TouchableOpacity>
             </View>
 
-            <ScrollView 
-              style={{ maxHeight: 360 }} 
+            <ScrollView
+              style={{ maxHeight: 360 }}
               contentContainerStyle={styles.listContainer}
               showsVerticalScrollIndicator={true}
             >

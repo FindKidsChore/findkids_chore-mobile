@@ -32,6 +32,7 @@ export default function ApprovalScreen() {
   const [activeTab, setActiveTab] = useState<'ALL' | 'PENDING' | 'ACCEPTED' | 'APPROVAL'>('ALL');
   const [isProfileModalVisible, setIsProfileModalVisible] = useState(false);
   const [refreshing, setRefreshing] = useState(false);
+  const [selectedKidId, setSelectedKidId] = useState<string | null>(null);
 
   const [selectedTaskForEdit, setSelectedTaskForEdit] = useState<any>(null);
   const [isEditModalVisible, setIsEditModalVisible] = useState(false);
@@ -47,7 +48,14 @@ export default function ApprovalScreen() {
 
   const allMembers = (family as any)?.users || (family as any)?.members || [];
   const kids = allMembers.filter((m: any) => m.role === APP_ROLES.KID);
-  const currentKid = kids[0];
+  
+  React.useEffect(() => {
+    if (kids.length > 0 && !selectedKidId) {
+      setSelectedKidId(kids[0].id);
+    }
+  }, [kids]);
+
+  const currentKid = kids.find((m: any) => m.id === selectedKidId) || kids[0];
 
   const handleQuickApprove = (id: string, onConfirm: () => void) => {
     Alert.alert(
@@ -84,18 +92,40 @@ export default function ApprovalScreen() {
     { id: '7', title: 'Giúp mẹ gấp quần áo', status: 'PENDING', starsReward: 2, imageUrl: 'https://cdn-icons-png.flaticon.com/512/2913/2913522.png' }, // Không có giờ cụ thể
   ];
 
-  // Ghi đè dữ liệu thật bằng dữ liệu Mock để xem thử (bạn có thể xóa dòng này sau khi xem xong)
-  const safeChores = chores && chores.length > 0 ? chores : MOCK_CHORES;
+  const rawChores = chores && chores.length > 0 ? chores : (chores ? [] : MOCK_CHORES);
 
-  const pendingTasks = safeChores.filter(c => c.status === 'PENDING');
-  // For 'Đã nhận', assuming a status like 'ACCEPTED' or 'IN_PROGRESS' or 'DOING'. If missing, fallback empty array for now.
-  const acceptedTasks = safeChores.filter(c => c.status === 'ACCEPTED' || c.status === 'IN_PROGRESS' || c.status === 'DOING');
-  const approvalTasks = safeChores.filter(c => c.status === 'WAITING_APPROVAL' || c.status === 'SUBMITTED');
+  // Lọc nhiệm vụ theo bé hiện tại được chọn và theo ngày được chọn trên Lịch
+  const safeChores = rawChores.filter((c: any) => {
+    const isKidMatch = currentKid?.id ? (!c.kidId || c.kidId === currentKid.id) : true;
+    const isDateMatch = !c.dueDate || isSameDay(new Date(c.dueDate), selectedDate);
+    return isKidMatch && isDateMatch;
+  });
+
+  const pendingTasks = safeChores.filter((c: any) => c.status === 'PENDING');
+  const acceptedTasks = safeChores.filter((c: any) => c.status === 'ACCEPTED' || c.status === 'IN_PROGRESS' || c.status === 'DOING');
+  const approvalTasks = safeChores.filter((c: any) => c.status === 'WAITING_APPROVAL' || c.status === 'SUBMITTED');
 
   let displayTasks = safeChores;
   if (activeTab === 'PENDING') displayTasks = pendingTasks;
   if (activeTab === 'ACCEPTED') displayTasks = acceptedTasks;
   if (activeTab === 'APPROVAL') displayTasks = approvalTasks;
+
+  // Tính số nhiệm vụ hạn hôm nay cho từng bé trong ProfileSwitcherModal
+  const childrenListData = kids.map((k: any) => {
+    const count = (chores || []).filter((c: any) => {
+      const isKidMatch = c.kidId === k.id;
+      const isDateMatch = !c.dueDate || isSameDay(new Date(c.dueDate), selectedDate);
+      return isKidMatch && isDateMatch;
+    }).length;
+
+    return {
+      id: k.id,
+      name: k.name || 'Bé',
+      points: k.starBalance || k.points || 0,
+      tasksCount: count,
+      imageUrl: k.avatarUrl,
+    };
+  });
 
   const TabItem = ({ title, count, isActive, onPress, showBadge = true }: any) => (
     <TouchableOpacity
@@ -116,7 +146,8 @@ export default function ApprovalScreen() {
       <View className="-mx-4 bg-[#F8FAFC]">
         <ProfileHeader
           name={currentKid?.name || 'Bé Bo'}
-          points={0}
+          points={currentKid?.starBalance || currentKid?.points || 0}
+          imageUrl={currentKid?.avatarUrl}
           onPressProfile={() => setIsProfileModalVisible(true)}
           theme={{ pillBg: '#FFF', textColor: '#000', iconColor: '#000' }}
           style={{ paddingTop: Math.max(insets.top, 16), paddingBottom: 4 }}
@@ -296,22 +327,13 @@ export default function ApprovalScreen() {
       <ProfileSwitcherModal
         visible={isProfileModalVisible}
         onClose={() => setIsProfileModalVisible(false)}
-        childrenList={kids.length > 0 ? kids.map((k: any) => ({
-          id: k.id,
-          name: k.name || '',
-          points: k.stars || 0,
-          tasksCount: 0,
-          imageUrl: k.avatarUrl
-        })) : mockChildren}
+        childrenList={childrenListData.length > 0 ? childrenListData : mockChildren}
         selectedChildId={currentKid?.id}
         onSelectChild={(id) => {
-          // Implement switch kid logic
-          console.log('Switch to kid:', id);
+          setSelectedKidId(id);
           setIsProfileModalVisible(false);
         }}
         onAddChild={() => {
-          // Navigate to add kid screen
-          console.log('Navigate to add kid');
           setIsProfileModalVisible(false);
         }}
       />

@@ -8,8 +8,9 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { Ionicons, Feather, MaterialIcons, Entypo } from '@expo/vector-icons';
 import { Typography } from '../../constants/Typography';
 import { Colors } from '../../constants/Colors';
-import { useChoreControllerCreateChore } from '../../api/chores-management/chores-management';
+import { useChoreControllerCreateChore, getChoreControllerGetFamilyChoresQueryKey } from '../../api/chores-management/chores-management';
 import { useFamilyControllerGetFamilyDetails } from '../../api/family-management/family-management';
+import { useQueryClient } from '@tanstack/react-query';
 import * as Haptics from 'expo-haptics';
 import { APP_ROLES } from '../../store/useAuthStore';
 import { IconPickerModal } from './IconPickerModal';
@@ -17,6 +18,8 @@ import { TemplatePickerModal } from './TemplatePickerModal';
 import { DropdownMenu } from '../ui/DropdownMenu';
 import { Calendar, LocaleConfig } from 'react-native-calendars';
 import DateTimePicker from '@react-native-community/datetimepicker';
+import { ensureUploadedUrl } from '../../api/upload';
+import { format } from 'date-fns';
 
 LocaleConfig.locales['vi'] = {
   monthNames: ['Tháng 1 năm', 'Tháng 2 năm', 'Tháng 3 năm', 'Tháng 4 năm', 'Tháng 5 năm', 'Tháng 6 năm', 'Tháng 7 năm', 'Tháng 8 năm', 'Tháng 9 năm', 'Tháng 10 năm', 'Tháng 11 năm', 'Tháng 12 năm'],
@@ -45,7 +48,7 @@ export function CreateTaskModal({ visible, onClose, onSuccess }: CreateTaskModal
   const [selectedIconUrl, setSelectedIconUrl] = useState<string | null>(null);
 
   const [isCalendarVisible, setIsCalendarVisible] = useState(false);
-  const [startDate, setStartDate] = useState(new Date().toISOString().split('T')[0]);
+  const [startDate, setStartDate] = useState(format(new Date(), 'yyyy-MM-dd'));
 
   const [isRepeatMenuVisible, setIsRepeatMenuVisible] = useState(false);
   const [repeatType, setRepeatType] = useState('Mỗi ngày');
@@ -59,9 +62,11 @@ export function CreateTaskModal({ visible, onClose, onSuccess }: CreateTaskModal
   const [selectedTime, setSelectedTime] = useState(new Date());
   const [showTimePicker, setShowTimePicker] = useState(false);
 
+  const queryClient = useQueryClient();
   const { data: family } = useFamilyControllerGetFamilyDetails();
   const createMutation = useChoreControllerCreateChore();
   const insets = useSafeAreaInsets();
+  const [isUploading, setIsUploading] = useState(false);
 
   const kids = family?.members?.filter(m => m.role === APP_ROLES.KID) || [];
   const [selectedKidId, setSelectedKidId] = useState<string | null>(null);
@@ -80,11 +85,12 @@ export function CreateTaskModal({ visible, onClose, onSuccess }: CreateTaskModal
     setRequirePhoto(true);
     setRequireAI(false);
     setSelectedIconUrl(null);
-    setStartDate(new Date().toISOString().split('T')[0]);
+    setStartDate(format(new Date(), 'yyyy-MM-dd'));
     setRepeatType('Mỗi ngày');
     setSelectedDays([]);
     setTimeOfDay('Bất cứ lúc nào');
     setSelectedTime(new Date());
+    setIsUploading(false);
     if (kids.length > 0) {
       setSelectedKidId(kids[0].id);
     } else {
@@ -143,34 +149,67 @@ export function CreateTaskModal({ visible, onClose, onSuccess }: CreateTaskModal
     }
   };
 
-  const handleCreate = () => {
+  const handleCreate = async () => {
     if (!taskName || !selectedKidId || points <= 0) {
-      alert("Vui lòng nhập tên, chọn bé và thiết lập số sao > 0");
+      Alert.alert("Lỗi", "Vui lòng nhập tên, chọn bé và thiết lập số sao > 0");
       return;
     }
 
-    createMutation.mutate({
-      data: {
-        title: taskName,
-        kidId: selectedKidId,
-        starsReward: points,
-        dueDate: new Date().toISOString(),
-        requireProof: requirePhoto,
-        aiReview: requireAI,
-        description: notes,
-      }
-    }, {
-      onSuccess: () => {
-        Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success);
-        resetForm();
-        onClose();
-        if (onSuccess) onSuccess();
-      },
-      onError: (err) => {
-        alert("Có lỗi xảy ra khi tạo nhiệm vụ");
-        console.error(err);
-      }
-    });
+    try {
+      setIsUploading(true);
+      const finalIconUrl = await ensureUploadedUrl(selectedIconUrl, 'chores');
+
+      // Map timeOfDay
+      let timeOfDayEnum: 'MORNING' | 'AFTERNOON' | 'EVENING' | 'ANYTIME' = 'ANYTIME';
+      if (timeOfDay === 'Buổi sáng') timeOfDayEnum = 'MORNING';
+      else if (timeOfDay === 'Buổi chiều') timeOfDayEnum = 'AFTERNOON';
+      else if (timeOfDay === 'Buổi tối') timeOfDayEnum = 'EVENING';
+
+      // Map alarmTime
+      const alarmTimeStr = hasTime
+        ? `${String(selectedTime.getHours()).padStart(2, '0')}:${String(selectedTime.getMinutes()).padStart(2, '0')}`
+        : undefined;
+
+      // Map repeatSchedule
+      const DAY_MAPPING: Record<number, 'SUN' | 'MON' | 'TUE' | 'WED' | 'THU' | 'FRI' | 'SAT'> = {
+        0: 'SUN', 1: 'MON', 2: 'TUE', 3: 'WED', 4: 'THU', 5: 'FRI', 6: 'SAT'
+      };
+      const mappedDays = repeatType === 'Vào những ngày cụ thể' && selectedDays.length > 0
+        ? selectedDays.map(d => DAY_MAPPING[d])
+        : undefined;
+
+      createMutation.mutate({
+        data: {
+          title: taskName.trim(),
+          kidId: selectedKidId,
+          starsReward: points,
+          dueDate: new Date(startDate).toISOString(),
+          timeOfDay: timeOfDayEnum,
+          alarmTime: alarmTimeStr,
+          requireProof: requirePhoto,
+          aiReview: requireAI,
+          description: notes.trim() || undefined,
+          imageUrl: finalIconUrl || undefined,
+          repeatSchedule: mappedDays,
+        }
+      }, {
+        onSuccess: () => {
+          Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success);
+          queryClient.invalidateQueries({ queryKey: getChoreControllerGetFamilyChoresQueryKey() });
+          resetForm();
+          onClose();
+          if (onSuccess) onSuccess();
+        },
+        onError: (err: any) => {
+          Alert.alert("Lỗi", err?.response?.data?.message || "Có lỗi xảy ra khi tạo nhiệm vụ");
+          console.error(err);
+        }
+      });
+    } catch (error: any) {
+      Alert.alert('Lỗi Tải Ảnh', error?.message || 'Không thể tải ảnh lên hệ thống. Vui lòng thử lại!');
+    } finally {
+      setIsUploading(false);
+    }
   };
 
   return (
@@ -187,9 +226,9 @@ export function CreateTaskModal({ visible, onClose, onSuccess }: CreateTaskModal
             <Text style={styles.cancelText}>Hủy</Text>
           </TouchableOpacity>
           <Text style={styles.modalTitle}>Nhiệm vụ mới</Text>
-          <TouchableOpacity style={styles.headerBtn} disabled={!taskName || createMutation.isPending} onPress={handleCreate}>
-            <Text style={[styles.addText, taskName ? styles.addTextActive : {}]}>
-              {createMutation.isPending ? "Đang tạo..." : "Thêm"}
+          <TouchableOpacity style={styles.headerBtn} disabled={!taskName || createMutation.isPending || isUploading} onPress={handleCreate}>
+            <Text style={[styles.addText, (taskName && !createMutation.isPending && !isUploading) ? styles.addTextActive : {}]}>
+              {isUploading ? "Đang tải ảnh..." : createMutation.isPending ? "Đang tạo..." : "Thêm"}
             </Text>
           </TouchableOpacity>
         </View>
@@ -199,7 +238,7 @@ export function CreateTaskModal({ visible, onClose, onSuccess }: CreateTaskModal
           <View style={styles.iconSelection}>
             <TouchableOpacity style={styles.iconCircle} onPress={() => setIsIconPickerVisible(true)}>
               {selectedIconUrl ? (
-                <Image source={{ uri: selectedIconUrl }} style={{ width: 56, height: 56, resizeMode: 'contain' }} />
+                <Image source={{ uri: selectedIconUrl }} style={{ width: '100%', height: '100%', borderRadius: 40, resizeMode: 'cover' }} />
               ) : (
                 <Ionicons name="shirt" size={40} color={Colors.parent.primary} />
               )}
