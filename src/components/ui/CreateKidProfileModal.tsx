@@ -100,12 +100,13 @@ export function CreateKidProfileModal({ visible, onClose }: CreateKidProfileModa
   };
 
   return (
-    <Modal
-      visible={visible}
-      animationType="slide"
-      presentationStyle="pageSheet"
-      onRequestClose={handleClose}
-    >
+    <>
+      <Modal
+        visible={visible}
+        animationType="slide"
+        presentationStyle="pageSheet"
+        onRequestClose={handleClose}
+      >
       <KeyboardAvoidingView
         style={styles.container}
         behavior={Platform.OS === 'ios' ? 'padding' : undefined}
@@ -168,6 +169,7 @@ export function CreateKidProfileModal({ visible, onClose }: CreateKidProfileModa
 
         </ScrollView>
       </KeyboardAvoidingView>
+      </Modal>
 
       <IconPickerModal
         visible={isIconPickerVisible}
@@ -187,7 +189,7 @@ export function CreateKidProfileModal({ visible, onClose }: CreateKidProfileModa
         cancelTextIOS="Hủy"
         locale="vi-VN"
       />
-    </Modal>
+    </>
   );
 }
 
