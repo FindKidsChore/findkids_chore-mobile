@@ -8,11 +8,28 @@ export const AXIOS_INSTANCE = Axios.create({
   baseURL: getApiUrl(),
 });
 
-// Interceptor to add the bearer token
+const getDeviceName = () => {
+  if (Platform.OS === 'ios') return 'iPhone App';
+  if (Platform.OS === 'android') return 'Android App';
+  if (Platform.OS === 'web') {
+    const userAgent = typeof navigator !== 'undefined' ? navigator.userAgent : '';
+    let osName = 'Windows';
+    if (userAgent.includes('Mac')) osName = 'macOS';
+    if (userAgent.includes('Linux')) osName = 'Linux';
+    return `Browser on ${osName}`;
+  }
+  return 'Mobile App';
+};
+
+// Interceptor to add the bearer token & device headers
 AXIOS_INSTANCE.interceptors.request.use((config) => {
   const token = useAuthStore.getState().token;
-  if (token && config.headers) {
-    config.headers['Authorization'] = `Bearer ${token}`;
+  if (config.headers) {
+    if (token) {
+      config.headers['Authorization'] = `Bearer ${token}`;
+    }
+    config.headers['x-device-name'] = getDeviceName();
+    config.headers['x-device-type'] = Platform.OS === 'web' ? 'WEB' : 'MOBILE';
   }
   return config;
 });

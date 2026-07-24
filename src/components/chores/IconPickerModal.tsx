@@ -33,6 +33,7 @@ export function IconPickerModal({ visible, onClose, selectedIconUrl, onSelectIco
     });
     if (!result.canceled && result.assets && result.assets.length > 0) {
       onSelectIcon(result.assets[0].uri);
+      onClose();
     }
   };
 
@@ -49,6 +50,7 @@ export function IconPickerModal({ visible, onClose, selectedIconUrl, onSelectIco
     });
     if (!result.canceled && result.assets && result.assets.length > 0) {
       onSelectIcon(result.assets[0].uri);
+      onClose();
     }
   };
 
@@ -66,7 +68,7 @@ export function IconPickerModal({ visible, onClose, selectedIconUrl, onSelectIco
               {selectedIconUrl ? (
                 <Image source={{ uri: selectedIconUrl }} style={styles.bigIcon} />
               ) : (
-                <Ionicons name="shirt" size={40} color="#6366F1" />
+                <Ionicons name="person" size={40} color={Colors.parent.primary} />
               )}
             </View>
 
@@ -96,7 +98,10 @@ export function IconPickerModal({ visible, onClose, selectedIconUrl, onSelectIco
                 return (
                   <TouchableOpacity
                     style={[styles.iconItem, isSelected && styles.iconItemSelected]}
-                    onPress={() => onSelectIcon(item.url)}
+                    onPress={() => {
+                      onSelectIcon(item.url);
+                      onClose();
+                    }}
                   >
                     <Image source={{ uri: item.url }} style={styles.itemImage} />
                   </TouchableOpacity>
@@ -156,11 +161,13 @@ const styles = StyleSheet.create({
     elevation: 2,
     marginTop: 20,
     marginBottom: 24,
+    overflow: 'hidden',
   },
   bigIcon: {
-    width: 60,
-    height: 60,
-    resizeMode: 'contain',
+    width: '100%',
+    height: '100%',
+    borderRadius: 50,
+    resizeMode: 'cover',
   },
   actionRow: {
     flexDirection: 'row',
@@ -208,14 +215,16 @@ const styles = StyleSheet.create({
     backgroundColor: '#FFF',
     alignItems: 'center',
     justifyContent: 'center',
+    overflow: 'hidden',
   },
   iconItemSelected: {
-    borderColor: Colors.parent.primary, // Lime green from screenshot
-    borderWidth: 1.5,
+    borderColor: Colors.parent.primary,
+    borderWidth: 2,
   },
   itemImage: {
-    width: ICON_SIZE * 0.6,
-    height: ICON_SIZE * 0.6,
-    resizeMode: 'contain',
+    width: '100%',
+    height: '100%',
+    borderRadius: ICON_SIZE / 2,
+    resizeMode: 'cover',
   },
 });

@@ -47,10 +47,15 @@ Khác với giao diện của Bé (sống động, thay đổi theo thời gian)
   - Tích hợp `CreateRewardModal` (Bottom Sheet Form) để tạo phần thưởng:
     - Danh sách các mẫu phần thưởng (Template) được cấu trúc hóa vào file constant `RewardTemplate.ts` tách biệt, dùng icon màu (color flat icons) từ Icons8.
     - Cải thiện UX/UI: Đồng bộ font chữ đậm (`fontWeight: 'bold'`) cho Tiêu đề modal, nút "Thêm phần thưởng tùy chỉnh" và tên các phần thưởng trong lưới (Grid) nhằm mang lại cảm giác nhất quán, chuyên nghiệp giống form tạo nhiệm vụ.
-- **Cài đặt Gia đình (`family-settings.tsx`) & Tạo Hồ sơ Bé mới**
+- **Cài đặt Gia đình (`family-settings.tsx`) & Tạo Hồ sơ Bé mới (`CreateKidProfileModal.tsx`)**
   - Đã tích hợp `ProfileSwitcherModal` và `CreateKidProfileModal` cho phép bấm nút "Thêm hồ sơ của bé" để hiển thị Modal tạo bé mới.
-  - Tích hợp hook API `useFamilyControllerCreateFamilyMember` với `role: 'KID'` gửi tên và ngày sinh (`birthday`).
+  - Tích hợp hook API `useFamilyControllerCreateFamilyMember` với `role: 'KID'` gửi tên, ngày sinh (`birthday`) và URL avatar (`avatarUrl`).
   - Sử dụng component dùng chung `DatePickerModal` (tùy chỉnh `minYear={2008}`, `maxYear={2026}`) có tích hợp thanh cuộn chọn năm sinh (Year Selector) nhanh chóng.
+  - **Tối ưu hóa Luồng Tải ảnh & Avatar (`IconPickerModal` & `ensureUploadedUrl`)**:
+    - **Helper tái sử dụng toàn app (`ensureUploadedUrl` trong `src/api/upload.ts`)**: Tự động phân loại đường dẫn ảnh: Nếu là đường dẫn file máy (`file://`, `ph://`, `content://`), hệ thống tự động xin Presigned URL từ Backend và tải lên AWS S3; nếu đã là URL CDN CloudFront (`https://...`), hệ thống giữ nguyên không gọi lại API.
+    - **Tối ưu nén ảnh & Tên file duy nhất**: Nén chất lượng 50% (`quality: 0.5`) và xén tỉ lệ 1:1 giúp giảm dung lượng ảnh từ 5MB-10MB xuống ~150KB-250KB. Đổi tên file ở cả Client (`avatar_timestamp_random.jpg`) lẫn Backend (`user_id_timestamp_uuid.jpg`) để đảm bảo không bao giờ bị trùng lặp hay ghi đè file trên AWS S3.
+    - **Cơ chế Upload Trì hoãn (Lazy Upload on Submit)**: Khi chụp/chọn ảnh từ `IconPickerModal`, hệ thống chỉ lưu tạm đường dẫn xem trước cục bộ (Preview UI). Chỉ khi người dùng bấm nút **"Thêm"**, `ensureUploadedUrl` mới kích hoạt upload ảnh lên S3. Nếu bấm "Hủy", không có bất kỳ file rác nào bị gửi lên S3.
+    - **Sửa triệt để UI Bo tròn Avatar**: Đã đồng bộ icon cây bút (`edit`), bổ sung `overflow: 'hidden'`, `resizeMode: 'cover'` và `borderRadius` 100% cho cả khung xem trước lớn lẫn danh sách Avatar mẫu, loại bỏ hoàn toàn viền vuông bị lòi ra ngoài.
 - **Cài đặt (`settings.tsx`)**
   - Giao diện danh sách (List) các menu tùy chọn.
   - Hiển thị trực tiếp ảnh đại diện (Avatar) của phụ huynh thông qua trường `avatarUrl` lấy từ `useAuthStore`.

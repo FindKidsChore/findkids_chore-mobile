@@ -4,6 +4,7 @@ import { Feather, Ionicons } from '@expo/vector-icons';
 import { Typography } from '../../constants/Typography';
 import { useStarAnimation } from '../../providers/StarAnimationProvider';
 import * as Haptics from 'expo-haptics';
+import { ensureUploadedUrl } from '../../api/upload';
 import { Colors } from '../../constants/Colors';
 
 export interface CompactTaskCardProps {
@@ -46,7 +47,12 @@ export function CompactTaskCard({
     }, 500);
   };
 
-  const handleSelect = () => {
+  const handleSelect = async () => {
+    // Tự động kiểm tra & upload ảnh lên S3 nếu imageUrl là file cục bộ
+    if (imageUrl) {
+      await ensureUploadedUrl(imageUrl, 'chores');
+    }
+
     const triggerAnimation = () => {
       animateStar(coordinates.x, coordinates.y, points, () => {
         DeviceEventEmitter.emit('STAR_ARRIVED', points);

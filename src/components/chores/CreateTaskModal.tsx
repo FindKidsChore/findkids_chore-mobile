@@ -691,7 +691,7 @@ const styles = StyleSheet.create({
 
   },
   grayPill: {
-    backgroundColor: '#F3F4F6',
+    // backgroundColor: '#F3F4F6',
     paddingHorizontal: 12,
     paddingVertical: 6,
     borderRadius: 8,
@@ -699,7 +699,6 @@ const styles = StyleSheet.create({
   grayPillText: {
     ...Typography.bodyMedium,
     color: Colors.parent.text,
-
   },
   valueWithIcon: {
     flexDirection: 'row',

@@ -15,6 +15,7 @@ import { DatePickerModal } from './DatePickerModal';
 import { format } from 'date-fns';
 import { vi } from 'date-fns/locale';
 import { MockAvatars } from '../../constants/MockAvatars';
+import { pickImageFromLibrary, ensureUploadedUrl } from '../../api/upload';
 
 interface CreateKidProfileModalProps {
   visible: boolean;
@@ -29,6 +30,17 @@ export function CreateKidProfileModal({ visible, onClose }: CreateKidProfileModa
   const [isCalendarVisible, setIsCalendarVisible] = useState(false);
   const [isIconPickerVisible, setIsIconPickerVisible] = useState(false);
   const [avatarUrl, setAvatarUrl] = useState<string | null>(null);
+  const [isUploading, setIsUploading] = useState(false);
+
+  const handleSelectIcon = (urlOrLocalUri: string) => {
+    // 1. Chỉ lưu đường dẫn xem trước cục bộ (Preview UI), chưa upload S3 ngay để tránh lãng phí
+    setAvatarUrl(urlOrLocalUri);
+  };
+
+  const handleAvatarPress = () => {
+    Keyboard.dismiss();
+    setIsIconPickerVisible(true);
+  };
 
   const { mutate: createMember, isPending } = useFamilyControllerCreateFamilyMember({
     mutation: {
@@ -49,6 +61,7 @@ export function CreateKidProfileModal({ visible, onClose }: CreateKidProfileModa
     setName('');
     setBirthday(null);
     setAvatarUrl(null);
+    setIsUploading(false);
   };
 
   const handleClose = () => {
@@ -74,7 +87,7 @@ export function CreateKidProfileModal({ visible, onClose }: CreateKidProfileModa
     }
   };
 
-  const handleCreate = () => {
+  const handleCreate = async () => {
     if (!name.trim()) {
       Alert.alert('Lỗi', 'Vui lòng nhập tên bé');
       return;
@@ -83,15 +96,24 @@ export function CreateKidProfileModal({ visible, onClose }: CreateKidProfileModa
       Alert.alert('Lỗi', 'Vui lòng chọn ngày sinh');
       return;
     }
-    
-    createMember({
-      data: {
-        name: name.trim(),
-        role: 'KID',
-        birthday: birthday.toISOString(),
-        avatarUrl: avatarUrl || undefined,
-      } as any
-    });
+
+    try {
+      setIsUploading(true);
+      const finalAvatarUrl = await ensureUploadedUrl(avatarUrl, 'avatars');
+
+      createMember({
+        data: {
+          name: name.trim(),
+          role: 'KID',
+          birthday: birthday.toISOString(),
+          avatarUrl: finalAvatarUrl,
+        } as any
+      });
+    } catch (error: any) {
+      Alert.alert('Lỗi Tải Ảnh', error?.message || 'Không thể tải ảnh lên hệ thống. Vui lòng thử lại!');
+    } finally {
+      setIsUploading(false);
+    }
   };
 
   return (
@@ -110,62 +132,62 @@ export function CreateKidProfileModal({ visible, onClose }: CreateKidProfileModa
             <Text style={styles.cancelText}>Hủy</Text>
           </TouchableOpacity>
           <Text style={styles.headerTitle}>Hồ sơ bé mới</Text>
-          <TouchableOpacity style={styles.headerBtn} disabled={!name || isPending} onPress={handleCreate}>
-            <Text style={[styles.addText, name ? styles.addTextActive : {}]}>
-              {isPending ? "Đang tạo..." : "Thêm"}
+          <TouchableOpacity style={styles.headerBtn} disabled={!name || isPending || isUploading} onPress={handleCreate}>
+            <Text style={[styles.addText, (name && !isPending && !isUploading) ? styles.addTextActive : {}]}>
+              {isUploading ? "Đang tải ảnh..." : isPending ? "Đang tạo..." : "Thêm"}
             </Text>
           </TouchableOpacity>
         </View>
 
-        <ScrollView 
-          style={styles.modalScroll} 
-          contentContainerStyle={styles.modalContent} 
+        <ScrollView
+          style={styles.modalScroll}
+          contentContainerStyle={styles.modalContent}
           showsVerticalScrollIndicator={false}
           keyboardShouldPersistTaps="handled"
         >
-            {/* Icon Selection */}
-            <View style={styles.iconSelection}>
-              <TouchableOpacity style={styles.iconCircle} onPress={() => setIsIconPickerVisible(true)}>
-                {avatarUrl ? (
-                  <Image source={{ uri: avatarUrl }} style={{ width: 80, height: 80, borderRadius: 40, resizeMode: 'cover' }} />
-                ) : (
-                  <Ionicons name="person" size={40} color={Colors.parent.secondary} />
-                )}
-                <View style={styles.editIconBadge}>
-                  <MaterialIcons name="edit" size={14} color="#FFF" />
-                </View>
-              </TouchableOpacity>
-            </View>
-
-            {/* Input Group */}
-            <View style={styles.inputGroup}>
-              <View style={styles.inputRow}>
-                <TextInput
-                  style={[styles.textInput, { fontWeight: '500' }]}
-                  placeholder="Tên của bé"
-                  placeholderTextColor={Colors.parent.textMuted}
-                  value={name}
-                  onChangeText={setName}
-                  returnKeyType="done"
-                />
+          {/* Icon Selection */}
+          <View style={styles.iconSelection}>
+            <TouchableOpacity style={styles.iconCircle} onPress={handleAvatarPress} disabled={isUploading}>
+              {avatarUrl ? (
+                <Image source={{ uri: avatarUrl }} style={{ width: 80, height: 80, borderRadius: 40, resizeMode: 'cover' }} />
+              ) : (
+                <Ionicons name="person" size={40} color={Colors.parent.primary} />
+              )}
+              <View style={styles.editIconBadge}>
+                <MaterialIcons name={isUploading ? "sync" : "edit"} size={14} color="#FFF" />
               </View>
-              <View style={styles.divider} />
-              <TouchableOpacity 
-                style={styles.inputRow} 
-                onPress={() => {
-                  Keyboard.dismiss();
-                  setIsCalendarVisible(true);
-                }}
-              >
-                <Text style={styles.rowLabel}>Ngày sinh</Text>
-                <View style={styles.valueRow}>
-                  <Text style={[styles.valueText, !birthday && { color: Colors.parent.textMuted }]}>
-                    {birthday ? format(birthday, 'dd/MM/yyyy', { locale: vi }) : 'Chọn ngày sinh'}
-                  </Text>
-                  <Ionicons name="chevron-forward" size={20} color={Colors.parent.textMuted} />
-                </View>
-              </TouchableOpacity>
+            </TouchableOpacity>
+          </View>
+
+          {/* Input Group */}
+          <View style={styles.inputGroup}>
+            <View style={styles.inputRow}>
+              <TextInput
+                style={[styles.textInput, { fontWeight: '500' }]}
+                placeholder="Tên của bé"
+                placeholderTextColor={Colors.parent.textMuted}
+                value={name}
+                onChangeText={setName}
+                returnKeyType="done"
+              />
             </View>
+            <View style={styles.divider} />
+            <TouchableOpacity
+              style={styles.inputRow}
+              onPress={() => {
+                Keyboard.dismiss();
+                setIsCalendarVisible(true);
+              }}
+            >
+              <Text style={styles.rowLabel}>Ngày sinh</Text>
+              <View style={styles.valueRow}>
+                <Text style={[styles.valueText, !birthday && { color: Colors.parent.textMuted }]}>
+                  {birthday ? format(birthday, 'dd/MM/yyyy', { locale: vi }) : 'Chọn ngày sinh'}
+                </Text>
+                <Ionicons name="chevron-forward" size={20} color={Colors.parent.textMuted} />
+              </View>
+            </TouchableOpacity>
+          </View>
 
         </ScrollView>
       </KeyboardAvoidingView>
@@ -174,10 +196,10 @@ export function CreateKidProfileModal({ visible, onClose }: CreateKidProfileModa
         visible={isIconPickerVisible}
         onClose={() => setIsIconPickerVisible(false)}
         selectedIconUrl={avatarUrl}
-        onSelectIcon={setAvatarUrl}
+        onSelectIcon={handleSelectIcon}
         customIcons={MockAvatars}
       />
-      
+
       <DatePickerModal
         visible={isCalendarVisible}
         onClose={() => setIsCalendarVisible(false)}

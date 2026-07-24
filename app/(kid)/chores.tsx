@@ -17,6 +17,7 @@ import { WeekCalendarStrip } from '../../src/components/ui/WeekCalendarStrip';
 import { ProfileHeader } from '../../src/components/ui/ProfileHeader';
 import { format } from 'date-fns';
 import { vi } from 'date-fns/locale';
+import { ensureUploadedUrl } from '../../src/api/upload';
 
 export default function ChoresScreen() {
   const insets = useSafeAreaInsets();
@@ -172,9 +173,10 @@ export default function ChoresScreen() {
                   onPress={async () => {
                     if (!selectedChore) return;
                     try {
+                      const cdnProofUrl = await ensureUploadedUrl(proofImage, 'proofs');
                       await submitChore({
                         id: selectedChore.id,
-                        data: { proofImageUrl: proofImage }
+                        data: { proofImageUrl: cdnProofUrl }
                       });
                       setSelectedChore(null);
                       setProofImage(null);

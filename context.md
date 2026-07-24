@@ -96,3 +96,13 @@
           - Bọc danh sách các bé bằng `ScrollView` có `maxHeight: 360` giúp cuộn mượt mà khi danh sách bé dài mà không bị tràn màn hình.
           - Kết nối lưu và gửi `avatarUrl` từ form `CreateKidProfileModal` lên API `addFamilyMember`.
           - Tự động lấy avatar fallback từ hằng số `MockAvatars` khi `avatarUrl` rỗng, đảm bảo avatar hoạt hình sinh động được hiển thị đồng nhất 100% ở màn Gia đình, Modal chuyển hồ sơ và các thẻ Nhiệm vụ.
+      - **Tự động Gửi Thông tin Thiết bị trong Request Header (`axios.ts`)**:
+        - Cập nhật `AXIOS_INSTANCE.interceptors.request`: Tự động nhận diện nền tảng (`Platform.OS`) và gán các header `x-device-name` (ví dụ: `"iPhone App"`, `"Android App"`, `"Browser on Windows"`) và `x-device-type` (`"MOBILE"` / `"WEB"`).
+      - **Hệ thống Nén, Tải Ảnh AWS S3 & Helper Tái Sử Dụng (`ensureUploadedUrl`) (Mới nhất)**:
+        - **Helper tái sử dụng toàn app (`ensureUploadedUrl`)**: Xây dựng hàm helper async trong `src/api/upload.ts` tự động kiểm tra loại đường dẫn: Nếu là đường dẫn ảnh cục bộ trên máy (`file://`, `ph://`, `content://`), tự động xin Presigned URL từ Backend và đẩy lên AWS S3; nếu đã là đường dẫn CDN CloudFront (`https://...`), giữ nguyên không gọi lại API.
+        - **Tối ưu nén ảnh & Đổi tên file chống trùng lặp**: Nén chất lượng 50% (`quality: 0.5`) và xén tỉ lệ 1:1 từ camera/thư viện giúp giảm dung lượng ảnh từ 5MB-10MB xuống còn ~150KB-250KB, tiết kiệm băng thông và tăng tốc upload S3. Đổi tên file độc nhất ở cả Client (`avatar_timestamp_random.jpg`) lẫn Backend (`user_id_timestamp_uuid.jpg`) chống trùng lặp/ghi đè file trên AWS S3.
+        - **Cơ chế Upload Trì hoãn (Lazy Upload on Submit)**: Khi chọn/chụp ảnh từ `IconPickerModal`, ứng dụng chỉ lưu tạm đường dẫn xem trước cục bộ (Preview UI). Chỉ khi người dùng chính thức bấm nút **"Thêm"**, `ensureUploadedUrl` mới kích hoạt upload ảnh lên S3. Nếu bấm "Hủy", không phát sinh file rác trên S3.
+        - **Sửa triệt để UI Bo tròn Avatar**: Đã đổi icon chỉnh sửa thành cây bút (`edit`), bổ sung `overflow: 'hidden'`, `resizeMode: 'cover'` và `borderRadius` 100% cho cả khung xem trước lớn lẫn danh sách Avatar mẫu, loại bỏ hoàn toàn viền vuông bị lòi ra ngoài.
+        - **Áp dụng rộng rãi**: Tích hợp đồng nhất helper `ensureUploadedUrl` ở `CreateKidProfileModal.tsx`, `CompactTaskCard.tsx` và `chores.tsx` (Màn hình Trẻ em nộp minh chứng việc nhà).
+
+        - Giúp Backend tự động ghi nhận phiên đăng nhập chính xác 100% mà không đòi hỏi thêm thao tác nào từ phía người dùng.
