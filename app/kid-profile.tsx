@@ -11,7 +11,7 @@ export default function KidProfileScreen() {
   const router = useRouter();
   const insets = useSafeAreaInsets();
   const params = useLocalSearchParams();
-  const kidId = params.id as string || '';
+  const kidId = params.kidId as string || params.id as string || '';
   const kidName = params.name as string || 'Bé Bo';
   const avatarUrl = params.avatarUrl as string || 'https://ui-avatars.com/api/?name=Bé+Bo';
   
