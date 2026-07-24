@@ -201,7 +201,7 @@ export function CreateTaskModal({ visible, onClose, onSuccess }: CreateTaskModal
               {selectedIconUrl ? (
                 <Image source={{ uri: selectedIconUrl }} style={{ width: 56, height: 56, resizeMode: 'contain' }} />
               ) : (
-                <Ionicons name="shirt" size={40} color={Colors.parent.secondary} />
+                <Ionicons name="shirt" size={40} color={Colors.parent.primary} />
               )}
               <View style={styles.editIconBadge}>
                 <MaterialIcons name="edit" size={14} color="#FFF" />
@@ -211,26 +211,6 @@ export function CreateTaskModal({ visible, onClose, onSuccess }: CreateTaskModal
 
           {/* Input Group 1 */}
           <View style={styles.inputGroup}>
-            {/* Chọn bé */}
-            {kids.length > 0 && (
-              <>
-                <View style={styles.inputRow}>
-                  <Text style={styles.rowLabel}>Giao cho</Text>
-                  <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{ gap: 8, alignItems: 'center' }}>
-                    {kids.map(kid => (
-                      <TouchableOpacity
-                        key={kid.id}
-                        onPress={() => setSelectedKidId(kid.id)}
-                        style={[styles.grayPill, selectedKidId === kid.id && { backgroundColor: Colors.parent.primary }]}
-                      >
-                        <Text style={[styles.grayPillText, selectedKidId === kid.id && { color: '#FFF' }]}>{kid.name}</Text>
-                      </TouchableOpacity>
-                    ))}
-                  </ScrollView>
-                </View>
-                <View style={styles.divider} />
-              </>
-            )}
 
             <View style={styles.inputRow}>
               <TextInput
@@ -255,6 +235,48 @@ export function CreateTaskModal({ visible, onClose, onSuccess }: CreateTaskModal
                 onChangeText={setNotes}
               />
             </View>
+            {/* Chọn bé */}
+            {kids.length > 0 && (
+              <>
+                <View style={[styles.inputRow, { paddingVertical: 10 }]}>
+                  <Text style={[styles.rowLabel, { marginRight: 16 }]}>Giao cho</Text>
+                  <ScrollView
+                    horizontal
+                    showsHorizontalScrollIndicator={false}
+                    contentContainerStyle={{ gap: 10, alignItems: 'center' }}
+                  >
+                    {kids.map(kid => {
+                      const isSelected = selectedKidId === kid.id;
+                      return (
+                        <TouchableOpacity
+                          key={kid.id}
+                          onPress={() => setSelectedKidId(kid.id)}
+                          style={[
+                            styles.grayPill,
+                            isSelected
+                              ? { backgroundColor: Colors.parent.primary }
+                              : { backgroundColor: '#F3F4F6' },
+                          ]}
+                          activeOpacity={0.8}
+                        >
+                          <Text
+                            style={[
+                              styles.grayPillText,
+                              isSelected
+                                ? { color: '#FFFFFF', fontWeight: '600' }
+                                : { color: '#4B5563', fontWeight: '500' },
+                            ]}
+                          >
+                            {kid.name}
+                          </Text>
+                        </TouchableOpacity>
+                      );
+                    })}
+                  </ScrollView>
+                </View>
+                <View style={styles.divider} />
+              </>
+            )}
           </View>
 
           {/* Points Section */}
@@ -688,13 +710,12 @@ const styles = StyleSheet.create({
   rowLabel: {
     ...Typography.bodyMedium,
     color: Colors.parent.text,
-
+    fontWeight: 400,
   },
   grayPill: {
-    // backgroundColor: '#F3F4F6',
-    paddingHorizontal: 12,
-    paddingVertical: 6,
-    borderRadius: 8,
+    paddingHorizontal: 14,
+    paddingVertical: 8,
+    borderRadius: 12,
   },
   grayPillText: {
     ...Typography.bodyMedium,

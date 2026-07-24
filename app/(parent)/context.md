@@ -32,7 +32,8 @@ Khác với giao diện của Bé (sống động, thay đổi theo thời gian)
 - **Giao việc (`assign.tsx`)**
   - Hiển thị danh sách các việc đang diễn ra. Đã fix lỗi khai báo trùng lặp thuộc tính style `list`.
   - **Tính năng nổi bật:** Khi bấm tạo nhiệm vụ mới, một Form hiện lên dưới dạng **Bottom Sheet Modal** (trên iOS dùng `presentationStyle="pageSheet"`, Android dùng `animationType="slide"`). Form được chia thành các nhóm (Grouped Form) rất giống giao diện native của iOS, bao gồm các ô nhập liệu, switch bật/tắt thời gian, và yêu cầu ảnh xác minh.
-    - Giao diện form tạo nhiệm vụ (`CreateTaskModal`) đã được ép dùng font `Roboto` toàn bộ để tạo độ chuyên nghiệp, Native UI.
+    - Giao diện form tạo nhiệm vụ (`CreateTaskModal`) đã được ép dùng font `Roboto` toàn bộ để tạo độ chuyên nghiệp, Native UI. Thứ tự trường nhập được tối ưu: Tên nhiệm vụ & Ghi chú lên trên, hàng chọn bé "Giao cho" ở bên dưới.
+    - **Tinh chỉnh UI hàng "Giao cho"**: Tách khoảng cách `marginRight: 16px` giữa nhãn và danh sách bé, tăng `gap: 10px` giữa các pill chọn bé. Ép màu Solid 100% (không dùng mờ/opacity) cho background nút chọn bé (nút chọn dùng xanh `#84CC16` solid với chữ trắng, nút chưa chọn dùng xám nhạt `#F3F4F6` solid).
     - Cải tiến logic thời gian thông minh: tự động gán thời gian, tự động kéo thời gian (snap) về mốc gần nhất theo quy định Buổi sáng/Chiều/Tối nếu người dùng chọn giờ sai.
     - Tích hợp tính năng "Sử dụng mẫu có sẵn" (`TemplatePickerModal` dạng Bottom Sheet) giúp điền nhanh Tên, Icon và Số sao.
     - Mở rộng chức năng "Lặp lại" với tuỳ chọn chọn ngày cụ thể trong tuần.
