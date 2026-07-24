@@ -47,7 +47,13 @@ export default function JoinScreen() {
           Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success);
 
           if (data && data.accessToken && data.user) {
-            setAuth(data.accessToken, data.user.role as Role, data.user.id);
+            setAuth(
+              data.accessToken, 
+              data.user.role as Role, 
+              data.user.id,
+              data.user.fullName,
+              data.user.avatarUrl
+            );
 
             if (data.user.email === null && data.user.role === APP_ROLES.PARENT) {
               Alert.alert(

@@ -68,9 +68,20 @@ export default function KidProfileScreen() {
 
         {/* Info Card */}
         <View style={styles.card}>
-          <TouchableOpacity style={styles.row} activeOpacity={0.7}>
-            <Text style={styles.rowLabel}>{kidName}</Text>
-            <Feather name="edit-2" size={18} color="#C7C7CC" />
+          <TouchableOpacity style={styles.row} activeOpacity={0.7} onPress={() => Alert.alert('Thông báo', 'Tính năng cập nhật tên đang được xây dựng')}>
+            <Text style={styles.rowLabel}>Tên của bé</Text>
+            <View style={styles.rowRight}>
+              <Text style={styles.rowValue}>{kidName}</Text>
+              <Feather name="edit-2" size={16} color="#C7C7CC" />
+            </View>
+          </TouchableOpacity>
+          <View style={styles.divider} />
+          <TouchableOpacity style={styles.row} activeOpacity={0.7} onPress={() => Alert.alert('Thông báo', 'Tính năng cập nhật ngày sinh đang được xây dựng')}>
+            <Text style={styles.rowLabel}>Ngày sinh</Text>
+            <View style={styles.rowRight}>
+              <Text style={styles.rowValue}>15/08/2015</Text>
+              <Feather name="edit-2" size={16} color="#C7C7CC" />
+            </View>
           </TouchableOpacity>
         </View>
 
@@ -200,6 +211,15 @@ const styles = StyleSheet.create({
     fontSize: 16,
     color: '#000',
     fontWeight: '500',
+  },
+  rowRight: {
+    flexDirection: 'row',
+    alignItems: 'center',
+  },
+  rowValue: {
+    fontSize: 16,
+    color: '#8E8E93',
+    marginRight: 8,
   },
   divider: {
     height: StyleSheet.hairlineWidth,

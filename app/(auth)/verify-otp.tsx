@@ -7,7 +7,7 @@ import { PrimaryButton } from '../../src/components/ui/PrimaryButton';
 import { AuthLayout } from '../../src/components/layout/AuthLayout';
 import { OtpInput } from '../../src/components/ui/OtpInput';
 import { useVerifyOtp } from '../../src/hooks/useAuthQueries';
-import { APP_ROLES } from '../../src/store/useAuthStore';
+import { APP_ROLES, useAuthStore } from '../../src/store/useAuthStore';
 import { Alert } from 'react-native';
 
 export default function VerifyOtpScreen() {
@@ -45,6 +45,14 @@ export default function VerifyOtpScreen() {
       {
         onSuccess: (data) => {
           Alert.alert('Thành công', 'Xác thực thành công!');
+          
+          useAuthStore.getState().setAuth(
+            data.accessToken,
+            data.user.role as typeof APP_ROLES.PARENT | typeof APP_ROLES.KID,
+            data.user.id,
+            data.user.fullName,
+            data.user.avatarUrl
+          );
           // Route based on role
           if (data.user.role === APP_ROLES.PARENT) {
             router.replace('/(parent)/approval');
