@@ -122,8 +122,12 @@ export function CreateKidProfileModal({ visible, onClose }: CreateKidProfileModa
           </TouchableOpacity>
         </View>
 
-        <TouchableWithoutFeedback onPress={Keyboard.dismiss}>
-          <ScrollView style={styles.modalScroll} contentContainerStyle={styles.modalContent} showsVerticalScrollIndicator={false}>
+        <ScrollView 
+          style={styles.modalScroll} 
+          contentContainerStyle={styles.modalContent} 
+          showsVerticalScrollIndicator={false}
+          keyboardShouldPersistTaps="handled"
+        >
             {/* Icon Selection */}
             <View style={styles.iconSelection}>
               <TouchableOpacity style={styles.iconCircle} onPress={() => setIsIconPickerVisible(true)}>
@@ -162,8 +166,7 @@ export function CreateKidProfileModal({ visible, onClose }: CreateKidProfileModa
               </TouchableOpacity>
             </View>
 
-          </ScrollView>
-        </TouchableWithoutFeedback>
+        </ScrollView>
       </KeyboardAvoidingView>
 
       <IconPickerModal
