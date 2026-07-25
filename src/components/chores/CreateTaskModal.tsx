@@ -68,11 +68,11 @@ export function CreateTaskModal({ visible, onClose, onSuccess, initialKidId }: C
     if (visible) {
       if (initialKidId) {
         setSelectedKidId(initialKidId);
-      } else if (kids.length > 0 && !selectedKidId) {
+      } else if (kids.length > 0) {
         setSelectedKidId(kids[0].id);
       }
     }
-  }, [visible, initialKidId, kids]);
+  }, [visible]);
 
   const resetForm = () => {
     setTaskName('');
@@ -288,6 +288,7 @@ export function CreateTaskModal({ visible, onClose, onSuccess, initialKidId }: C
             <KidSelector
               kids={kids}
               selectedKidId={selectedKidId}
+              initialKidId={initialKidId}
               onSelectKid={setSelectedKidId}
             />
           </View>

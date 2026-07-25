@@ -318,6 +318,7 @@ export function EditTaskModal({ visible, onClose, task, initialKidId }: EditTask
             <KidSelector
               kids={kids}
               selectedKidId={selectedKidId}
+              initialKidId={initialKidId}
               onSelectKid={setSelectedKidId}
             />
           </View>

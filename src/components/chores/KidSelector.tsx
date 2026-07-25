@@ -13,6 +13,7 @@ export interface KidItem {
 export interface KidSelectorProps {
   kids: KidItem[];
   selectedKidId: string | null;
+  initialKidId?: string | null;
   onSelectKid: (kidId: string) => void;
   showDivider?: boolean;
 }
@@ -20,10 +21,25 @@ export interface KidSelectorProps {
 export function KidSelector({
   kids,
   selectedKidId,
+  initialKidId,
   onSelectKid,
   showDivider = true,
 }: KidSelectorProps) {
   if (!kids || kids.length === 0) return null;
+
+  // Put initial/focused kid at the front of the list, stable during user selection
+  const sortedKids = React.useMemo(() => {
+    if (!kids || kids.length === 0) return [];
+    const focusId = initialKidId || selectedKidId;
+    if (!focusId) return kids;
+
+    const focusIndex = kids.findIndex(k => k.id === focusId);
+    if (focusIndex <= 0) return kids;
+
+    const focusedKid = kids[focusIndex];
+    const otherKids = kids.filter(k => k.id !== focusId);
+    return [focusedKid, ...otherKids];
+  }, [kids, initialKidId]);
 
   return (
     <>
@@ -35,7 +51,7 @@ export function KidSelector({
           showsHorizontalScrollIndicator={false}
           contentContainerStyle={styles.scrollContent}
         >
-          {kids.map(kid => {
+          {sortedKids.map(kid => {
             const isSelected = selectedKidId === kid.id;
             return (
               <TouchableOpacity
