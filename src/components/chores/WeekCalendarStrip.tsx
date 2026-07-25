@@ -31,9 +31,6 @@ export function WeekCalendarStrip({ selectedDate, onSelectDate }: WeekCalendarSt
             key={index}
             className="items-center justify-center flex-1"
             onPress={() => onSelectDate(date)}
-            style={({ pressed }) => ({
-              opacity: pressed ? 0.7 : 1
-            })}
           >
             <Text className={`text-[12px] font-semibold mb-2 uppercase ${isSelected ? 'text-black' : 'text-gray-800'}`}>
               {dayNamesShort[date.getDay()]}

@@ -56,7 +56,7 @@
   - Khắc phục lỗi TypeScript với API (bổ sung type xử lý `dueDate` cho `ChoreDto`).
   - Căn chỉnh khoảng cách tối ưu giữa tiêu đề lịch và các phần tử UI khác.
   - **Cập nhật UI tinh chỉnh (Gần đây nhất)**:
-    - `WeekCalendarStrip`: Giảm kích thước chữ hiển thị thứ trong tuần (từ 14px xuống 12px) và giảm độ đậm (từ `font-bold` xuống `font-semibold`) giúp thanh lịch hơn.
+    - `WeekCalendarStrip`: Giảm kích thước chữ hiển thị thứ trong tuần (từ 14px xuống 12px) và giảm độ đậm (từ `font-bold` xuống `font-semibold`) giúp thanh lịch hơn. Gỡ bỏ hiệu ứng opacity/mờ khi nhấn chọn ngày (đảm bảo độ hiển thị rõ ràng, nét 100%).
     - `ProfileHeader`: Đổi avatar từ dạng text emoji sang dùng thẻ `<Image>` (hỗ trợ `imageUrl`), sử dụng ảnh placeholder động từ `ui-avatars.com` nếu chưa có ảnh, giao diện gọn gàng hơn (bỏ viền bọc nút).
     - `ProfileSwitcherModal` (Hồ sơ các bé): Đồng bộ sử dụng thẻ `<Image>` cho avatar của các bé tương tự như Header.
     - `CompactTaskCard`: Đổi hình nền của icon nhiệm vụ thành dạng tròn (circle) màu trắng với viền xám nhạt. Đồng bộ màu sao và vòng tròn check theo `Colors.parent` (secondary/primary) thay vì `Colors.task`, đồng thời tinh chỉnh giảm độ đậm (fontWeight: '400') của tiêu đề nhiệm vụ để giao diện trông thanh thoát hơn.
