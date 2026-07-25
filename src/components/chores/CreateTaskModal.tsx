@@ -24,13 +24,14 @@ import DateTimePicker from '@react-native-community/datetimepicker';
 import { ensureUploadedUrl } from '../../api/upload';
 import { format } from 'date-fns';
 
-interface CreateTaskModalProps {
+export interface CreateTaskModalProps {
   visible: boolean;
   onClose: () => void;
   onSuccess?: () => void;
+  initialKidId?: string | null;
 }
 
-export function CreateTaskModal({ visible, onClose, onSuccess }: CreateTaskModalProps) {
+export function CreateTaskModal({ visible, onClose, onSuccess, initialKidId }: CreateTaskModalProps) {
   const [taskName, setTaskName] = useState('');
   const [notes, setNotes] = useState('');
   const [points, setPoints] = useState(1);
@@ -64,10 +65,14 @@ export function CreateTaskModal({ visible, onClose, onSuccess }: CreateTaskModal
   const [selectedKidId, setSelectedKidId] = useState<string | null>(null);
 
   React.useEffect(() => {
-    if (kids.length > 0 && !selectedKidId) {
-      setSelectedKidId(kids[0].id);
+    if (visible) {
+      if (initialKidId) {
+        setSelectedKidId(initialKidId);
+      } else if (kids.length > 0 && !selectedKidId) {
+        setSelectedKidId(kids[0].id);
+      }
     }
-  }, [kids]);
+  }, [visible, initialKidId, kids]);
 
   const resetForm = () => {
     setTaskName('');
@@ -83,7 +88,9 @@ export function CreateTaskModal({ visible, onClose, onSuccess }: CreateTaskModal
     setTimeOfDay('Bất cứ lúc nào');
     setSelectedTime(new Date());
     setIsUploading(false);
-    if (kids.length > 0) {
+    if (initialKidId) {
+      setSelectedKidId(initialKidId);
+    } else if (kids.length > 0) {
       setSelectedKidId(kids[0].id);
     } else {
       setSelectedKidId(null);

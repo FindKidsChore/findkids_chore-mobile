@@ -25,6 +25,19 @@ export function KidSelector({
 }: KidSelectorProps) {
   if (!kids || kids.length === 0) return null;
 
+  // Bring selected kid to the top/front of the list
+  const sortedKids = React.useMemo(() => {
+    if (!kids || kids.length === 0) return [];
+    if (!selectedKidId) return kids;
+
+    const selectedIndex = kids.findIndex(k => k.id === selectedKidId);
+    if (selectedIndex <= 0) return kids;
+
+    const selectedKid = kids[selectedIndex];
+    const otherKids = kids.filter(k => k.id !== selectedKidId);
+    return [selectedKid, ...otherKids];
+  }, [kids, selectedKidId]);
+
   return (
     <>
       {showDivider && <View style={styles.divider} />}
@@ -35,7 +48,7 @@ export function KidSelector({
           showsHorizontalScrollIndicator={false}
           contentContainerStyle={styles.scrollContent}
         >
-          {kids.map(kid => {
+          {sortedKids.map(kid => {
             const isSelected = selectedKidId === kid.id;
             return (
               <TouchableOpacity

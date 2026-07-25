@@ -36,7 +36,7 @@ export function ProfileHeader({
   const scale = useRef(new Animated.Value(1)).current;
   const pillRef = useRef<any>(null);
 
-  const paddingTop = Math.max((insets.top || 0) + 16, 48);
+  const paddingTop = Math.max((insets.top || 0) + 12, 38);
 
   useEffect(() => {
     setOptimisticPoints(points);
@@ -54,7 +54,7 @@ export function ProfileHeader({
   }, [scale]);
 
   return (
-    <View style={[styles.header, { paddingTop }, style]}>
+    <View style={[{ paddingTop, paddingBottom: 12 }, styles.header, style]}>
       <TouchableOpacity
         style={styles.profileBtn}
         onPress={onPressProfile}

@@ -31,9 +31,10 @@ export interface EditTaskModalProps {
   visible: boolean;
   onClose: () => void;
   task: any; // Task object from API
+  initialKidId?: string | null;
 }
 
-export function EditTaskModal({ visible, onClose, task }: EditTaskModalProps) {
+export function EditTaskModal({ visible, onClose, task, initialKidId }: EditTaskModalProps) {
   const insets = useSafeAreaInsets();
   const queryClient = useQueryClient();
   const updateMutation = useChoreControllerUpdateChore();
@@ -132,6 +133,8 @@ export function EditTaskModal({ visible, onClose, task }: EditTaskModalProps) {
 
       if (task.assignedToId || task.kidId) {
         setSelectedKidId(task.assignedToId || task.kidId);
+      } else if (initialKidId) {
+        setSelectedKidId(initialKidId);
       } else if (kids.length > 0) {
         setSelectedKidId(kids[0].id);
       }

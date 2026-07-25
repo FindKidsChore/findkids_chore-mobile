@@ -140,7 +140,6 @@ export default function ApprovalScreen() {
           imageUrl={currentKid?.avatarUrl}
           onPressProfile={() => setIsProfileModalVisible(true)}
           theme={{ pillBg: '#FFF', textColor: '#000', iconColor: '#000' }}
-          style={{ paddingTop: Math.max((insets.top || 0) + 12, 38), paddingBottom: 12 }}
         />
 
         {/* Calendar Header */}
@@ -315,6 +314,7 @@ export default function ApprovalScreen() {
       {/* Modals */}
       <CreateTaskModal
         visible={modalVisible}
+        initialKidId={currentKid?.id}
         onClose={() => {
           setModalVisible(false);
           refetch(); // Refresh list after adding
@@ -324,6 +324,7 @@ export default function ApprovalScreen() {
       <EditTaskModal
         visible={isEditModalVisible}
         task={selectedTaskForEdit}
+        initialKidId={currentKid?.id}
         onClose={() => {
           setIsEditModalVisible(false);
           setSelectedTaskForEdit(null);
