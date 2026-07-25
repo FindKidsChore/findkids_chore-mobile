@@ -84,7 +84,7 @@ export function ProfileHeader({
       >
         <Animated.View style={{ flexDirection: 'row', alignItems: 'center', gap: 6, transform: [{ scale }] }}>
           <Text style={styles.coinText}>{optimisticPoints}</Text>
-          <Ionicons name="star" size={16} color={Colors.parent.warning} />
+          <Ionicons name="star" size={16} color={Colors.parent.secondary} />
         </Animated.View>
       </TouchableOpacity>
 
@@ -137,7 +137,7 @@ const styles = StyleSheet.create({
   },
   coinText: {
     ...Typography.bodyLarge,
-    color: '#F59E0B',
+    color: Colors.parent.secondary,
     fontWeight: 'bold',
   },
 });

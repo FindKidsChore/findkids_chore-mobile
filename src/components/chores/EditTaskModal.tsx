@@ -185,11 +185,14 @@ export function EditTaskModal({ visible, onClose, task }: EditTaskModalProps) {
           <View style={styles.inputGroup}>
             <View style={styles.inputRow}>
               <TextInput
-                style={[styles.textInput, { fontWeight: '500', }]}
+                style={[styles.textInput, { fontWeight: '500' }]}
                 placeholder="Tên nhiệm vụ"
                 placeholderTextColor={Colors.parent.textMuted}
                 value={taskName}
                 onChangeText={setTaskName}
+                numberOfLines={1}
+                multiline={false}
+                ellipsizeMode="tail"
               />
             </View>
             <View style={styles.divider} />

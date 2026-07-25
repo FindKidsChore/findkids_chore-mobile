@@ -109,6 +109,10 @@
           - Tự động sinh lại client API Orval (`npm run generate:api`).
           - Ánh xạ và truyền 100% dữ liệu form từ `CreateTaskModal.tsx` lên API Backend NestJS (`title`, `description`, `kidId`, `starsReward`, `imageUrl`, `dueDate`, `timeOfDay`, `alarmTime`, `requireProof`, `aiReview`, `repeatSchedule`).
           - Fix triệt để 4 lỗi UI/UX & Data Logic: Ép `format(new Date(), 'yyyy-MM-dd')` GMT+7 cho Lịch focus đúng ngày hiện tại; xử lý state `selectedKidId` động và đếm số `tasksCount` thực tế trong `ProfileSwitcherModal`; tự động phân giải ID avatar mẫu Dicebear (`getAvatarUrl`); ép `resizeMode: 'cover'` & `overflow: 'hidden'` tràn viền tròn xoe 100% cho tất cả Avatar/Icon (`CreateTaskModal`, `EditTaskModal`, `CompactTaskCard`).
+        - **Refactor Layout Input Tên Nhiệm Vụ & Nút Template (`CreateTaskModal.tsx` & `EditTaskModal.tsx`)**:
+          - **Căn chỉnh chiều dọc**: Đồng bộ `alignItems: 'center'` trên `inputRow` đảm bảo `TextInput` và nút "Sử dụng mẫu có sẵn" thẳng hàng tuyệt đối.
+          - **Ràng buộc Spacing & Flex**: Thiết lập `flexShrink: 0` cho `templateBtn` (Wrap Content/Cố định vị trí bên phải), bổ sung `marginRight: 10` cho `textInput` tạo khoảng cách thông thoáng và cho phép `TextInput` mở rộng (`flex: 1`) chiếm trọn không gian còn lại.
+          - **Hiển thị Single-line & Trút gọn dấu 3 chấm (`...`)**: Bổ sung `numberOfLines={1}`, `multiline={false}`, `ellipsizeMode="tail"` ép ô nhập tên nhiệm vụ luôn nằm trên 1 dòng duy nhất, tự động hiển thị dấu `...` ở cuối khi text quá dài và ngắt focus, tránh vỡ khung UI.
 
 
 

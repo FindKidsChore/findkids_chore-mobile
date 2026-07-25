@@ -253,14 +253,17 @@ export function CreateTaskModal({ visible, onClose, onSuccess }: CreateTaskModal
 
             <View style={styles.inputRow}>
               <TextInput
-                style={[styles.textInput, { fontWeight: '500', }]}
+                style={[styles.textInput, { fontWeight: '500' }]}
                 placeholder="Tên nhiệm vụ"
                 placeholderTextColor={Colors.parent.textMuted}
                 value={taskName}
                 onChangeText={setTaskName}
+                numberOfLines={1}
+                multiline={false}
+                ellipsizeMode="tail"
               />
               <TouchableOpacity style={styles.templateBtn} onPress={() => setIsTemplatePickerVisible(true)}>
-                <Ionicons name="search" size={12} color={Colors.parent.secondary} />
+                <MaterialIcons name="manage-search" size={24} color={Colors.parent.secondary} />
                 <Text style={styles.templateText}>Sử dụng mẫu có sẵn</Text>
               </TouchableOpacity>
             </View>
@@ -341,7 +344,7 @@ export function CreateTaskModal({ visible, onClose, onSuccess }: CreateTaskModal
               <Text style={styles.rowLabel}>Ngày bắt đầu</Text>
               <TouchableOpacity style={styles.grayPill} onPress={() => setIsCalendarVisible(true)}>
                 <Text style={styles.grayPillText}>
-                  {startDate === new Date().toISOString().split('T')[0] ? 'Hôm nay' : startDate.split('-').reverse().join('/')}
+                  {startDate === format(new Date(), 'yyyy-MM-dd') ? 'Hôm nay' : startDate.split('-').reverse().join('/')}
                 </Text>
               </TouchableOpacity>
             </View>
@@ -545,16 +548,22 @@ export function CreateTaskModal({ visible, onClose, onSuccess }: CreateTaskModal
           <View style={styles.calendarPopup}>
             <Calendar
               current={startDate}
+              minDate={format(new Date(), 'yyyy-MM-dd')}
+              hideExtraDays={true}
               onDayPress={(day: any) => {
                 setStartDate(day.dateString);
                 setIsCalendarVisible(false);
               }}
               theme={{
                 selectedDayBackgroundColor: Colors.parent.warning,
+                selectedDayTextColor: '#FFF',
                 todayTextColor: Colors.parent.warning,
                 arrowColor: Colors.parent.warning,
                 textMonthFontWeight: 'bold',
                 textSectionTitleColor: '#9CA3AF',
+                textDayFontWeight: 'bold',
+                dayTextColor: '#0F172A',
+                textDisabledColor: '#CBD5E1',
               }}
               markedDates={{
                 [startDate]: { selected: true, selectedColor: Colors.parent.warning, selectedTextColor: '#FFF' }
@@ -694,16 +703,18 @@ const styles = StyleSheet.create({
     ...Typography.bodyMedium,
     color: Colors.parent.text,
     height: '100%',
-
+    marginRight: 10,
   },
   templateBtn: {
     flexDirection: 'row',
     alignItems: 'center',
     gap: 4,
+    flexShrink: 0,
   },
   templateText: {
     ...Typography.bodySmall,
     color: Colors.parent.secondary,
+    fontSize: 16,
     fontWeight: '500',
   },
 
