@@ -141,15 +141,61 @@ export function EditTaskModal({ visible, onClose, task, initialKidId }: EditTask
     }
   }, [visible, task]);
 
+  // Initial values mapped from task prop for accurate change detection
+  const initialTaskName = task?.title || '';
+  const initialNotes = task?.description || '';
+  const initialPoints = task?.reward || task?.starsReward || 1;
+  const initialIconUrl = task?.imageUrl || null;
+  const initialKidIdVal = task?.assignedToId || task?.kidId || null;
+  const initialRequirePhoto = !!(task?.requireProof ?? task?.requireImageProof);
+  const initialRequireAI = !!task?.aiReview;
+  const initialIsTimeEnabled = !!task?.alarmTime;
+  const initialAlarmTime = task?.alarmTime || '';
+
+  const initialStartDate = task?.dueDate
+    ? format(new Date(task.dueDate), 'yyyy-MM-dd')
+    : format(new Date(), 'yyyy-MM-dd');
+
+  let initialTimeOfDay = 'Bất cứ lúc nào';
+  if (task?.timeOfDay === 'MORNING') initialTimeOfDay = 'Buổi sáng';
+  else if (task?.timeOfDay === 'AFTERNOON') initialTimeOfDay = 'Buổi chiều';
+  else if (task?.timeOfDay === 'EVENING') initialTimeOfDay = 'Buổi tối';
+
+  let initialRepeatType = 'Không';
+  let initialDaysStr = '';
+  if (Array.isArray(task?.repeatSchedule) && task.repeatSchedule.length > 0) {
+    if (task.repeatSchedule.length === 7) {
+      initialRepeatType = 'Mỗi ngày';
+    } else {
+      initialRepeatType = 'Ngày cụ thể';
+      const dayIndexes = task.repeatSchedule
+        .map((day: string) => REVERSE_DAY_MAPPING[day])
+        .filter((idx: any) => idx !== undefined)
+        .sort((a: number, b: number) => a - b);
+      initialDaysStr = dayIndexes.join(',');
+    }
+  }
+
+  const currentDaysStr = [...selectedDays].sort((a, b) => a - b).join(',');
+
+  const currentAlarmTimeStr = isTimeEnabled
+    ? `${String(selectedTime.getHours()).padStart(2, '0')}:${String(selectedTime.getMinutes()).padStart(2, '0')}`
+    : '';
+
   const hasChanges =
-    taskName !== (task?.title || '') ||
-    notes !== (task?.description || '') ||
-    points !== (task?.reward || task?.starsReward || 1) ||
-    selectedIconUrl !== (task?.imageUrl || null) ||
-    selectedKidId !== (task?.assignedToId || task?.kidId || null) ||
-    isTimeEnabled !== !!task?.alarmTime ||
-    requirePhoto !== !!(task?.requireProof ?? task?.requireImageProof) ||
-    requireAI !== !!task?.aiReview;
+    taskName !== initialTaskName ||
+    notes !== initialNotes ||
+    points !== initialPoints ||
+    selectedIconUrl !== initialIconUrl ||
+    selectedKidId !== initialKidIdVal ||
+    requirePhoto !== initialRequirePhoto ||
+    requireAI !== initialRequireAI ||
+    isTimeEnabled !== initialIsTimeEnabled ||
+    startDate !== initialStartDate ||
+    timeOfDay !== initialTimeOfDay ||
+    repeatType !== initialRepeatType ||
+    currentDaysStr !== initialDaysStr ||
+    currentAlarmTimeStr !== initialAlarmTime;
 
   const handleClose = () => {
 

@@ -84,10 +84,35 @@ export default function ApprovalScreen() {
 
   const rawChores = chores && chores.length > 0 ? chores : [];
 
+  // Helper kiểm tra trùng khớp ngày cho cả công việc 1 lần và công việc lặp lại
+  const checkIsDateMatch = (chore: any, targetDate: Date) => {
+    if (!chore.dueDate) return true;
+
+    const taskStartDate = startOfDay(new Date(chore.dueDate));
+    const currentTargetDate = startOfDay(targetDate);
+
+    // Không hiển thị trước ngày bắt đầu của nhiệm vụ
+    if (isBefore(currentTargetDate, taskStartDate)) {
+      return false;
+    }
+
+    // Nếu có lịch lặp lại (repeatSchedule)
+    if (Array.isArray(chore.repeatSchedule) && chore.repeatSchedule.length > 0) {
+      const DAY_CODE_MAP: Record<number, string> = {
+        0: 'SUN', 1: 'MON', 2: 'TUE', 3: 'WED', 4: 'THU', 5: 'FRI', 6: 'SAT'
+      };
+      const selectedDayCode = DAY_CODE_MAP[targetDate.getDay()];
+      return chore.repeatSchedule.includes(selectedDayCode);
+    }
+
+    // Nhiệm vụ 1 lần (không lặp lại)
+    return isSameDay(new Date(chore.dueDate), targetDate);
+  };
+
   // Lọc nhiệm vụ theo bé hiện tại được chọn và theo ngày được chọn trên Lịch
   const safeChores = rawChores.filter((c: any) => {
     const isKidMatch = currentKid?.id ? (!c.kidId || c.kidId === currentKid.id) : true;
-    const isDateMatch = !c.dueDate || isSameDay(new Date(c.dueDate), selectedDate);
+    const isDateMatch = checkIsDateMatch(c, selectedDate);
     return isKidMatch && isDateMatch;
   });
 
@@ -104,7 +129,7 @@ export default function ApprovalScreen() {
   const childrenListData = kids.map((k: any) => {
     const count = (chores || []).filter((c: any) => {
       const isKidMatch = c.kidId === k.id;
-      const isDateMatch = !c.dueDate || isSameDay(new Date(c.dueDate), selectedDate);
+      const isDateMatch = checkIsDateMatch(c, selectedDate);
       return isKidMatch && isDateMatch;
     }).length;
 
