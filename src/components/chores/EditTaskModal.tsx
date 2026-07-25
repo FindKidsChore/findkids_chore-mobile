@@ -16,7 +16,12 @@ import { DropdownMenu } from '../ui/DropdownMenu';
 import { CalendarModal } from '../ui/CalendarModal';
 import DateTimePickerModal from "react-native-modal-datetime-picker";
 import * as Haptics from 'expo-haptics';
-import { useChoreControllerDeleteChore } from '../../api/chores-management/chores-management';
+import { useQueryClient } from '@tanstack/react-query';
+import {
+  useChoreControllerDeleteChore,
+  useChoreControllerUpdateChore,
+  getChoreControllerGetFamilyChoresQueryKey
+} from '../../api/chores-management/chores-management';
 import { useFamilyControllerGetFamilyDetails } from '../../api/family-management/family-management';
 import { APP_ROLES } from '../../store/useAuthStore';
 import { KidSelector } from './KidSelector';
@@ -30,6 +35,8 @@ export interface EditTaskModalProps {
 
 export function EditTaskModal({ visible, onClose, task }: EditTaskModalProps) {
   const insets = useSafeAreaInsets();
+  const queryClient = useQueryClient();
+  const updateMutation = useChoreControllerUpdateChore();
   const deleteMutation = useChoreControllerDeleteChore();
 
   const { data: family } = useFamilyControllerGetFamilyDetails();
@@ -59,6 +66,11 @@ export function EditTaskModal({ visible, onClose, task }: EditTaskModalProps) {
   const [isTimeOfDayMenuVisible, setIsTimeOfDayMenuVisible] = useState(false);
   const [isDatePickerVisible, setDatePickerVisibility] = useState(false);
 
+  // Reverse mapping for days of week
+  const REVERSE_DAY_MAPPING: Record<string, number> = {
+    'SUN': 0, 'MON': 1, 'TUE': 2, 'WED': 3, 'THU': 4, 'FRI': 5, 'SAT': 6
+  };
+
   // Sync with task prop when visible
   useEffect(() => {
     if (visible && task) {
@@ -67,21 +79,56 @@ export function EditTaskModal({ visible, onClose, task }: EditTaskModalProps) {
       setPoints(task.reward || task.starsReward || 1);
       setSelectedIconUrl(task.imageUrl || null);
 
-      // Basic defaults, since actual API might differ in how it stores these
-      setRepeatType('Một lần'); // or parse from task
-      setTimeOfDay('Bất cứ lúc nào');
-      setIsTimeEnabled(!!task.dueDate);
+      // Map repeatSchedule
+      if (Array.isArray(task.repeatSchedule) && task.repeatSchedule.length > 0) {
+        if (task.repeatSchedule.length === 7) {
+          setRepeatType('Mỗi ngày');
+          setSelectedDays([]);
+        } else {
+          setRepeatType('Ngày cụ thể');
+          const dayIndexes = task.repeatSchedule
+            .map((day: string) => REVERSE_DAY_MAPPING[day])
+            .filter((idx: any) => idx !== undefined);
+          setSelectedDays(dayIndexes);
+        }
+      } else {
+        setRepeatType('Không');
+        setSelectedDays([]);
+      }
+
+      // Map timeOfDay
+      if (task.timeOfDay === 'MORNING') setTimeOfDay('Buổi sáng');
+      else if (task.timeOfDay === 'AFTERNOON') setTimeOfDay('Buổi chiều');
+      else if (task.timeOfDay === 'EVENING') setTimeOfDay('Buổi tối');
+      else setTimeOfDay('Bất cứ lúc nào');
+
+      // Map startDate & alarmTime / selectedTime
       if (task.dueDate) {
         const d = new Date(task.dueDate);
         setStartDate(format(d, 'yyyy-MM-dd'));
-        setSelectedTime(d);
       } else {
         setStartDate(format(new Date(), 'yyyy-MM-dd'));
+      }
+
+      if (task.alarmTime) {
+        setIsTimeEnabled(true);
+        const parts = task.alarmTime.split(':');
+        if (parts.length === 2) {
+          const h = parseInt(parts[0], 10);
+          const m = parseInt(parts[1], 10);
+          const t = new Date();
+          if (!isNaN(h) && !isNaN(m)) {
+            t.setHours(h, m, 0, 0);
+            setSelectedTime(t);
+          }
+        }
+      } else {
+        setIsTimeEnabled(false);
         setSelectedTime(new Date());
       }
 
-      setRequirePhoto(!!task.requireImageProof);
-      setRequireAI(false); // If there is an AI field, map it here
+      setRequirePhoto(!!(task.requireProof ?? task.requireImageProof));
+      setRequireAI(!!task.aiReview);
 
       if (task.assignedToId || task.kidId) {
         setSelectedKidId(task.assignedToId || task.kidId);
@@ -97,8 +144,9 @@ export function EditTaskModal({ visible, onClose, task }: EditTaskModalProps) {
     points !== (task?.reward || task?.starsReward || 1) ||
     selectedIconUrl !== (task?.imageUrl || null) ||
     selectedKidId !== (task?.assignedToId || task?.kidId || null) ||
-    isTimeEnabled !== !!task?.dueDate ||
-    requirePhoto !== !!task?.requireImageProof;
+    isTimeEnabled !== !!task?.alarmTime ||
+    requirePhoto !== !!(task?.requireProof ?? task?.requireImageProof) ||
+    requireAI !== !!task?.aiReview;
 
   const handleClose = () => {
 
@@ -119,24 +167,60 @@ export function EditTaskModal({ visible, onClose, task }: EditTaskModalProps) {
   const [isUploading, setIsUploading] = useState(false);
 
   const handleUpdate = async () => {
-    if (!taskName) return;
+    if (!taskName || !task?.id) return;
 
     try {
       setIsUploading(true);
       const cdnIconUrl = await ensureUploadedUrl(selectedIconUrl, 'chores');
 
-      console.log("UPDATE TASK", {
-        id: task?.id,
-        title: taskName,
-        description: notes,
-        reward: points,
-        imageUrl: cdnIconUrl,
-        dueDate: isTimeEnabled ? selectedTime.toISOString() : undefined,
-        requireImageProof: requirePhoto,
-      });
+      // Map timeOfDay
+      let timeOfDayEnum: 'MORNING' | 'AFTERNOON' | 'EVENING' | 'ANYTIME' = 'ANYTIME';
+      if (timeOfDay === 'Buổi sáng') timeOfDayEnum = 'MORNING';
+      else if (timeOfDay === 'Buổi chiều') timeOfDayEnum = 'AFTERNOON';
+      else if (timeOfDay === 'Buổi tối') timeOfDayEnum = 'EVENING';
 
-      Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success);
-      onClose();
+      // Map alarmTime
+      const alarmTimeStr = isTimeEnabled
+        ? `${String(selectedTime.getHours()).padStart(2, '0')}:${String(selectedTime.getMinutes()).padStart(2, '0')}`
+        : undefined;
+
+      // Map repeatSchedule
+      const DAY_MAPPING: Record<number, 'SUN' | 'MON' | 'TUE' | 'WED' | 'THU' | 'FRI' | 'SAT'> = {
+        0: 'SUN', 1: 'MON', 2: 'TUE', 3: 'WED', 4: 'THU', 5: 'FRI', 6: 'SAT'
+      };
+      let mappedDays: ('SUN' | 'MON' | 'TUE' | 'WED' | 'THU' | 'FRI' | 'SAT')[] | undefined = undefined;
+      if (repeatType === 'Mỗi ngày') {
+        mappedDays = ['MON', 'TUE', 'WED', 'THU', 'FRI', 'SAT', 'SUN'];
+      } else if ((repeatType === 'Ngày cụ thể' || repeatType === 'Vào những ngày cụ thể') && selectedDays.length > 0) {
+        mappedDays = selectedDays.map(d => DAY_MAPPING[d]);
+      }
+
+      updateMutation.mutate({
+        id: task.id,
+        data: {
+          title: taskName.trim(),
+          kidId: selectedKidId || undefined,
+          starsReward: points,
+          dueDate: new Date(startDate).toISOString(),
+          timeOfDay: timeOfDayEnum,
+          alarmTime: alarmTimeStr,
+          requireProof: requirePhoto,
+          aiReview: requireAI,
+          description: notes.trim() || undefined,
+          imageUrl: cdnIconUrl || undefined,
+          repeatSchedule: mappedDays,
+        }
+      }, {
+        onSuccess: () => {
+          Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success);
+          queryClient.invalidateQueries({ queryKey: getChoreControllerGetFamilyChoresQueryKey() });
+          onClose();
+        },
+        onError: (err: any) => {
+          Alert.alert("Lỗi", err?.response?.data?.message || "Có lỗi xảy ra khi cập nhật nhiệm vụ");
+          console.error(err);
+        }
+      });
     } catch (error: any) {
       Alert.alert('Lỗi Tải Ảnh', error?.message || 'Không thể tải ảnh lên hệ thống. Vui lòng thử lại!');
     } finally {
@@ -183,8 +267,10 @@ export function EditTaskModal({ visible, onClose, task }: EditTaskModalProps) {
             <Text style={styles.cancelText}>Hủy</Text>
           </TouchableOpacity>
           <Text style={styles.modalTitle}>Chỉnh Sửa Nhiệm Vụ</Text>
-          <TouchableOpacity style={styles.headerBtn} disabled={!taskName || !hasChanges} onPress={handleUpdate}>
-            <Text style={[styles.addText, hasChanges ? styles.addTextActive : {}]}>Xong</Text>
+          <TouchableOpacity style={styles.headerBtn} disabled={!taskName || !hasChanges || updateMutation.isPending || isUploading} onPress={handleUpdate}>
+            <Text style={[styles.addText, (hasChanges && !updateMutation.isPending && !isUploading) ? styles.addTextActive : {}]}>
+              {isUploading ? "Đang tải..." : updateMutation.isPending ? "Đang lưu..." : "Xong"}
+            </Text>
           </TouchableOpacity>
         </View>
 

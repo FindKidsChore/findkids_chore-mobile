@@ -29,6 +29,7 @@ import type {
   ChoreDto,
   ChoreTemplateDto,
   CreateChoreDto,
+  UpdateChoreDto,
   ReviewChoreDto,
   SubmitChoreDto,
   SuccessResponseDto
@@ -566,4 +567,49 @@ export const useChoreControllerDeleteChore = <TError = void | void,
 
       return useMutation(mutationOptions, queryClient);
     }
+
+/**
+ * @summary Update a chore (Parent only) - PATCH method
+ */
+export const choreControllerUpdateChore = (
+    id: string,
+    updateChoreDto: UpdateChoreDto,
+    signal?: AbortSignal
+) => {
+  return customInstance<ChoreDto>({
+    url: `/api/v1/chores/${id}`,
+    method: 'PATCH',
+    headers: { 'Content-Type': 'application/json' },
+    data: updateChoreDto,
+    signal
+  });
+};
+
+export const getChoreControllerUpdateChoreMutationOptions = <TError = void | void, TContext = unknown>(options?: {
+  mutation?: UseMutationOptions<Awaited<ReturnType<typeof choreControllerUpdateChore>>, TError, { id: string; data: UpdateChoreDto }, TContext>;
+}): UseMutationOptions<Awaited<ReturnType<typeof choreControllerUpdateChore>>, TError, { id: string; data: UpdateChoreDto }, TContext> => {
+  const mutationKey = ['choreControllerUpdateChore'];
+  const { mutation: mutationOptions } = options
+    ? options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey
+      ? options
+      : { ...options, mutation: { ...options.mutation, mutationKey } }
+    : { mutation: { mutationKey } };
+
+  const mutationFn: MutationFunction<Awaited<ReturnType<typeof choreControllerUpdateChore>>, { id: string; data: UpdateChoreDto }> = (props) => {
+    const { id, data } = props ?? {};
+    return choreControllerUpdateChore(id, data);
+  };
+
+  return { mutationFn, ...mutationOptions };
+};
+
+export const useChoreControllerUpdateChore = <TError = void | void, TContext = unknown>(
+  options?: {
+    mutation?: UseMutationOptions<Awaited<ReturnType<typeof choreControllerUpdateChore>>, TError, { id: string; data: UpdateChoreDto }, TContext>;
+  },
+  queryClient?: QueryClient
+): UseMutationResult<Awaited<ReturnType<typeof choreControllerUpdateChore>>, TError, { id: string; data: UpdateChoreDto }, TContext> => {
+  const mutationOptions = getChoreControllerUpdateChoreMutationOptions(options);
+  return useMutation(mutationOptions, queryClient);
+};
     

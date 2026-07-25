@@ -9,7 +9,7 @@ import { Colors } from '../../src/constants/Colors';
 import { useChoreControllerGetFamilyChores, useChoreControllerReviewChore, useChoreControllerDeleteChore } from '../../src/api/chores-management/chores-management';
 import * as Haptics from 'expo-haptics';
 import { WeekCalendarStrip } from '../../src/components/chores/WeekCalendarStrip';
-import { format, isSameDay } from 'date-fns';
+import { format, isSameDay, isBefore, startOfDay } from 'date-fns';
 import { vi } from 'date-fns/locale';
 import { useFamilyControllerGetFamilyDetails } from '../../src/api/family-management/family-management';
 import { APP_ROLES } from '../../src/store/useAuthStore';
@@ -48,7 +48,7 @@ export default function ApprovalScreen() {
 
   const allMembers = (family as any)?.users || (family as any)?.members || [];
   const kids = allMembers.filter((m: any) => m.role === APP_ROLES.KID);
-  
+
   React.useEffect(() => {
     if (kids.length > 0 && !selectedKidId) {
       setSelectedKidId(kids[0].id);
@@ -81,18 +81,8 @@ export default function ApprovalScreen() {
   };
 
   // Safe mapping arrays
-  // DỮ LIỆU MOCK ĐỂ XEM TRƯỚC GIAO DIỆN
-  const MOCK_CHORES = [
-    { id: '1', title: 'Đánh răng buổi sáng', status: 'PENDING', starsReward: 1, dueDate: new Date(new Date().setHours(7, 0)).toISOString(), imageUrl: 'https://cdn-icons-png.flaticon.com/512/2913/2913465.png' },
-    { id: '2', title: 'Dọn dẹp giường ngủ', status: 'PENDING', starsReward: 2, dueDate: new Date(new Date().setHours(8, 0)).toISOString() },
-    { id: '3', title: 'Làm bài tập toán', status: 'IN_PROGRESS', starsReward: 3, dueDate: new Date(new Date().setHours(19, 0)).toISOString(), imageUrl: 'https://cdn-icons-png.flaticon.com/512/3426/3426653.png' },
-    { id: '4', title: 'Rửa bát buổi tối', status: 'WAITING_APPROVAL', starsReward: 2, dueDate: new Date(new Date().setHours(20, 0)).toISOString(), imageUrl: 'https://cdn-icons-png.flaticon.com/512/2913/2913506.png' },
-    { id: '5', title: 'Đọc sách 30 phút', status: 'WAITING_APPROVAL', starsReward: 2, dueDate: new Date(new Date().setHours(21, 0)).toISOString(), imageUrl: 'https://cdn-icons-png.flaticon.com/512/2913/2913490.png' },
-    { id: '6', title: 'Tưới cây', status: 'SUBMITTED', starsReward: 1, dueDate: new Date(new Date().setHours(17, 30)).toISOString() },
-    { id: '7', title: 'Giúp mẹ gấp quần áo', status: 'PENDING', starsReward: 2, imageUrl: 'https://cdn-icons-png.flaticon.com/512/2913/2913522.png' }, // Không có giờ cụ thể
-  ];
 
-  const rawChores = chores && chores.length > 0 ? chores : (chores ? [] : MOCK_CHORES);
+  const rawChores = chores && chores.length > 0 ? chores : [];
 
   // Lọc nhiệm vụ theo bé hiện tại được chọn và theo ngày được chọn trên Lịch
   const safeChores = rawChores.filter((c: any) => {
@@ -150,23 +140,37 @@ export default function ApprovalScreen() {
           imageUrl={currentKid?.avatarUrl}
           onPressProfile={() => setIsProfileModalVisible(true)}
           theme={{ pillBg: '#FFF', textColor: '#000', iconColor: '#000' }}
-          style={{ paddingTop: Math.max(insets.top, 16), paddingBottom: 4 }}
+          style={{ paddingTop: Math.max((insets.top || 0) + 12, 38), paddingBottom: 12 }}
         />
 
         {/* Calendar Header */}
-        <View className="flex-row items-center justify-center mb-2 px-4 relative h-8">
+        <View className="flex-row items-center justify-center my-3 px-4 relative h-8">
           {!isSameDay(selectedDate, new Date()) && (
-            <TouchableOpacity
-              className="absolute left-4"
-              onPress={() => setSelectedDate(new Date())}
-            >
-              <View className="flex-row items-center">
-                <Feather name="arrow-left" size={20} color="#FF9800" />
-                <Text className="text-[#FF9800] font-bold text-lg">
-                  Hôm nay
-                </Text>
-              </View>
-            </TouchableOpacity>
+            isBefore(startOfDay(selectedDate), startOfDay(new Date())) ? (
+              <TouchableOpacity
+                className="absolute right-4"
+                onPress={() => setSelectedDate(new Date())}
+              >
+                <View className="flex-row items-center gap-1">
+                  <Text className="text-[#FF9800] font-bold text-lg">
+                    Hôm nay
+                  </Text>
+                  <Feather name="arrow-right" size={20} color="#FF9800" />
+                </View>
+              </TouchableOpacity>
+            ) : (
+              <TouchableOpacity
+                className="absolute left-4"
+                onPress={() => setSelectedDate(new Date())}
+              >
+                <View className="flex-row items-center gap-1">
+                  <Feather name="arrow-left" size={20} color="#FF9800" />
+                  <Text className="text-[#FF9800] font-bold text-lg">
+                    Hôm nay
+                  </Text>
+                </View>
+              </TouchableOpacity>
+            )
           )}
           <Text className="text-black font-bold text-lg">
             {isSameDay(selectedDate, new Date())
@@ -234,22 +238,25 @@ export default function ApprovalScreen() {
               const anytimeTasks: any[] = [];
 
               displayTasks.forEach((task: any) => {
-                if (!task.dueDate) {
-                  anytimeTasks.push(task);
+                const tod = task.timeOfDay || 'ANYTIME';
+                if (tod === 'MORNING') {
+                  morningTasks.push(task);
+                } else if (tod === 'AFTERNOON') {
+                  afternoonTasks.push(task);
+                } else if (tod === 'EVENING') {
+                  eveningTasks.push(task);
+                } else if (task.alarmTime) {
+                  const hour = parseInt(task.alarmTime.split(':')[0], 10);
+                  if (hour < 12) morningTasks.push(task);
+                  else if (hour < 18) afternoonTasks.push(task);
+                  else eveningTasks.push(task);
                 } else {
-                  const hour = new Date(task.dueDate).getHours();
-                  if (hour < 12) {
-                    morningTasks.push(task);
-                  } else if (hour < 18) {
-                    afternoonTasks.push(task);
-                  } else {
-                    eveningTasks.push(task);
-                  }
+                  anytimeTasks.push(task);
                 }
               });
 
               const renderTaskItem = (task: any) => {
-                const taskTime = task.dueDate ? format(new Date(task.dueDate), 'HH:mm') : undefined;
+                const taskTime = task.alarmTime ? task.alarmTime : undefined;
                 const needsApproval = task.status === 'WAITING_APPROVAL' || task.status === 'SUBMITTED';
                 const isOverdue = task.dueDate ? new Date(task.dueDate) < new Date() : false;
 

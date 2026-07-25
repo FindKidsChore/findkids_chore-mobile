@@ -56,8 +56,9 @@
   - Khắc phục lỗi TypeScript với API (bổ sung type xử lý `dueDate` cho `ChoreDto`).
   - Căn chỉnh khoảng cách tối ưu giữa tiêu đề lịch và các phần tử UI khác.
   - **Cập nhật UI tinh chỉnh (Gần đây nhất)**:
-    - `WeekCalendarStrip`: Giảm kích thước chữ hiển thị thứ trong tuần (từ 14px xuống 12px) và giảm độ đậm (từ `font-bold` xuống `font-semibold`) giúp thanh lịch hơn. Gỡ bỏ hiệu ứng opacity/mờ khi nhấn chọn ngày (đảm bảo độ hiển thị rõ ràng, nét 100%).
-    - `ProfileHeader`: Đổi avatar từ dạng text emoji sang dùng thẻ `<Image>` (hỗ trợ `imageUrl`), sử dụng ảnh placeholder động từ `ui-avatars.com` nếu chưa có ảnh, giao diện gọn gàng hơn (bỏ viền bọc nút).
+    - `WeekCalendarStrip`: Tách biệt phần Tiêu đề thứ (`CN`, `TH 2`, ..., `TH 7`) thành một hàng tĩnh cố định 100% ở phía trên; chỉ duy nhất hàng chứa các nút số ngày tròn phía dưới mới trượt chuyển tuần khi vuốt trái/phải (`ScrollView` swipe), tạo cảm giác ổn định chuẩn Native App.
+    - `Calendar Header & Nút Hôm nay thông minh`: Định vị động nút "Hôm nay": Nếu ngày chọn nằm trong Quá khứ ➔ Nút `"Hôm nay ->"` (Icon mũi tên phải) nằm bên PHẢI (`right-4`); nếu ngày chọn nằm trong Tương lai ➔ Nút `"<- Hôm nay"` (Icon mũi tên trái) nằm bên TRÁI (`left-4`).
+    - `ProfileHeader`: Đổi avatar từ dạng text emoji sang dùng thẻ `<Image>` (hỗ trợ `imageUrl`), sử dụng ảnh placeholder động từ `ui-avatars.com` nếu chưa có ảnh, giao diện gọn gàng hơn (bỏ viền bọc nút). Tăng kích thước ảnh Avatar từ 36px lên **44px** (bo tròn 22px, viền 1.5px). Tối ưu lề mép trên `paddingTop` kết hợp `useSafeAreaInsets` (`Math.max(insets.top + 16, 44)`), đảm bảo header có khoảng thở thông thoáng, không bị chạm hay dí sát mép trên/status bar thiết bị.
     - `ProfileSwitcherModal` (Hồ sơ các bé): Đồng bộ sử dụng thẻ `<Image>` cho avatar của các bé tương tự như Header.
     - `CompactTaskCard`: Đổi hình nền của icon nhiệm vụ thành dạng tròn (circle) màu trắng với viền xám nhạt. Đồng bộ màu sao và vòng tròn check theo `Colors.parent` (secondary/primary) thay vì `Colors.task`, đồng thời tinh chỉnh giảm độ đậm (fontWeight: '400') của tiêu đề nhiệm vụ để giao diện trông thanh thoát hơn.
     - `Hiệu ứng (Animations)`: Gỡ bỏ hiệu ứng sao bay và nổ hạt (SparkleEffect) do thiếu ổn định, đưa về luồng hoạt động đơn giản (cộng sao trực tiếp lên header kèm nháy scale nhẹ) để đảm bảo độ mượt mà tuyệt đối.
@@ -122,6 +123,10 @@
         - **Ẩn công tắc Thời gian khi chọn "Bất cứ lúc nào" (`CreateTaskModal.tsx` & `EditTaskModal.tsx`)**:
           - Ràng buộc điều kiện `timeOfDay !== 'Bất cứ lúc nào'`: Tự động ẩn hàng công tắc bật/tắt "Thời gian" và dòng chú thích hint text khi phụ huynh chọn khung giờ "Bất cứ lúc nào".
           - Tự động đặt lại trạng thái `hasTime` / `isTimeEnabled` về `false` khi chọn "Bất cứ lúc nào".
+        - **Hoàn thiện Chỉnh sửa Nhiệm vụ End-to-End & Tối ưu Phân nhóm Thời gian (`EditTaskModal.tsx` & `approval.tsx`) (Mới nhất)**:
+          - **Tích hợp API `PATCH /api/v1/chores/:id` & Preload Đầy đủ Dữ liệu (`EditTaskModal.tsx`)**: Kết nối nút "Xong" với hook `useChoreControllerUpdateChore`, tự động làm mới danh sách nhiệm vụ (`invalidateQueries`) sau khi lưu thành công. Đã ánh xạ và điền trước (preload) 100% dữ liệu cũ khi mở Modal chỉnh sửa (bao gồm `repeatSchedule` ➔ `repeatType` / `selectedDays`, `timeOfDay`, `alarmTime`, `requireProof`, `aiReview`).
+          - **Tối ưu Phân nhóm Danh sách Nhiệm vụ (`approval.tsx`)**: Nhóm chuẩn các nhiệm vụ chọn "Bất cứ lúc nào" (`timeOfDay === 'ANYTIME'`) vào mục `anytimeTasks` ("BẤT CỨ LÚC NÀO"). Chỉ hiển thị nhãn thời gian (như `08:30`, `14:00`) khi có `alarmTime`, loại bỏ hoàn toàn lỗi múi giờ UTC/GMT+7 tự động gắn mốc `07:00` mặc định.
+          - **Sửa Bug Mảng Lặp lại (`CreateTaskModal.tsx` & `EditTaskModal.tsx`)**: Chuẩn hóa mảng `repeatSchedule` cho tùy chọn "Mỗi ngày" gửi mảng đủ 7 ngày (`['MON', 'TUE', 'WED', 'THU', 'FRI', 'SAT', 'SUN']`) và sửa lỗi nhận diện chuỗi `"Ngày cụ thể"`.
 
 
 

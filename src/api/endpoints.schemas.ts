@@ -203,6 +203,20 @@ export interface CreateChoreDto {
   imageUrl?: string;
 }
 
+export interface UpdateChoreDto {
+  title?: string;
+  kidId?: string;
+  starsReward?: number;
+  dueDate?: string;
+  timeOfDay?: CreateChoreDtoTimeOfDay;
+  alarmTime?: string;
+  requireProof?: boolean;
+  aiReview?: boolean;
+  repeatSchedule?: CreateChoreDtoRepeatScheduleItem[];
+  description?: string;
+  imageUrl?: string;
+}
+
 export type ChoreDtoKid = { [key: string]: unknown };
 
 export interface ChoreDto {

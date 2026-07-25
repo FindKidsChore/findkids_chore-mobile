@@ -2,7 +2,8 @@ import { HapticTouchableOpacity as TouchableOpacity } from '../../../src/compone
 import React, { useState } from 'react';
 import {
   View, Text, StyleSheet, Modal,
-  TextInput, Switch, ScrollView, Image, Platform, Alert, ActionSheetIOS
+  TextInput, Switch, ScrollView, Image, Platform, Alert, ActionSheetIOS,
+  KeyboardAvoidingView
 } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { Ionicons, Feather, MaterialIcons, Entypo } from '@expo/vector-icons';
@@ -32,7 +33,7 @@ interface CreateTaskModalProps {
 export function CreateTaskModal({ visible, onClose, onSuccess }: CreateTaskModalProps) {
   const [taskName, setTaskName] = useState('');
   const [notes, setNotes] = useState('');
-  const [points, setPoints] = useState(0);
+  const [points, setPoints] = useState(1);
   const [hasTime, setHasTime] = useState(false);
   const [requirePhoto, setRequirePhoto] = useState(true);
   const [requireAI, setRequireAI] = useState(false);
@@ -71,7 +72,7 @@ export function CreateTaskModal({ visible, onClose, onSuccess }: CreateTaskModal
   const resetForm = () => {
     setTaskName('');
     setNotes('');
-    setPoints(0);
+    setPoints(1);
     setHasTime(false);
     setRequirePhoto(true);
     setRequireAI(false);
@@ -170,9 +171,12 @@ export function CreateTaskModal({ visible, onClose, onSuccess }: CreateTaskModal
       const DAY_MAPPING: Record<number, 'SUN' | 'MON' | 'TUE' | 'WED' | 'THU' | 'FRI' | 'SAT'> = {
         0: 'SUN', 1: 'MON', 2: 'TUE', 3: 'WED', 4: 'THU', 5: 'FRI', 6: 'SAT'
       };
-      const mappedDays = repeatType === 'Vào những ngày cụ thể' && selectedDays.length > 0
-        ? selectedDays.map(d => DAY_MAPPING[d])
-        : undefined;
+      let mappedDays: ('SUN' | 'MON' | 'TUE' | 'WED' | 'THU' | 'FRI' | 'SAT')[] | undefined = undefined;
+      if (repeatType === 'Mỗi ngày') {
+        mappedDays = ['MON', 'TUE', 'WED', 'THU', 'FRI', 'SAT', 'SUN'];
+      } else if ((repeatType === 'Ngày cụ thể' || repeatType === 'Vào những ngày cụ thể') && selectedDays.length > 0) {
+        mappedDays = selectedDays.map(d => DAY_MAPPING[d]);
+      }
 
       createMutation.mutate({
         data: {
@@ -215,7 +219,8 @@ export function CreateTaskModal({ visible, onClose, onSuccess }: CreateTaskModal
       presentationStyle="pageSheet"
       onRequestClose={handleClose}
     >
-      <View style={styles.modalContainer}>
+      <KeyboardAvoidingView behavior={Platform.OS === 'ios' ? 'padding' : undefined} style={{ flex: 1 }}>
+        <View style={styles.modalContainer}>
         {/* Header */}
         <View style={[styles.modalHeader, { paddingTop: Math.max(insets.top, 16) }]}>
           <TouchableOpacity onPress={handleClose} style={styles.headerBtn}>
@@ -449,6 +454,7 @@ export function CreateTaskModal({ visible, onClose, onSuccess }: CreateTaskModal
           <View style={{ height: 40 }} />
         </ScrollView>
       </View>
+      </KeyboardAvoidingView>
 
       <IconPickerModal
         visible={isIconPickerVisible}

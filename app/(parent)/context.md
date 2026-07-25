@@ -35,6 +35,8 @@ Khác với giao diện của Bé (sống động, thay đổi theo thời gian)
     - Đếm số nhiệm vụ thực tế từ API/CSDL theo từng bé (`tasksCount`) hiển thị chính xác trong `ProfileSwitcherModal`.
     - Đã fix triệt để lỗi Lịch mặc định: Ép định dạng `format(new Date(), 'yyyy-MM-dd')` chuẩn múi giờ GMT+7 giúp Lịch luôn focus chính xác 100% vào **ngày hiện tại**.
     - Chuẩn hóa hiển thị Avatar/Icon tràn viền tròn xoe (`resizeMode: 'cover'`, `overflow: 'hidden'`) cho cả `CreateTaskModal.tsx`, `EditTaskModal.tsx` và `CompactTaskCard.tsx`, loại bỏ hoàn toàn các vệt hở trắng lọt lòng.
+    - Tối ưu logic phân nhóm thời gian (`approval.tsx`): Nhóm chính xác nhiệm vụ chọn "Bất cứ lúc nào" (`timeOfDay === 'ANYTIME'`) vào mục `anytimeTasks` ("BẤT CỨ LÚC NÀO"). Ẩn nhãn giờ khi không cài báo thức `alarmTime`, sửa dứt điểm lỗi tự gán mốc `07:00` do lệch múi giờ UTC/GMT+7.
+    - **Căn chỉnh khoảng cách dọc (`approval.tsx`)**: Tối ưu paddingBottom (12px) cho `ProfileHeader` và margin dọc `my-3` cho Calendar Header tạo khoảng hở thoáng giữa 2 header chính; đồng thời giữ nguyên khoảng cách gốc khít chặt tự nhiên giữa Lịch tuần `WeekCalendarStrip` và thanh Tab bên dưới.
 - **Giao việc (`assign.tsx`)**
   - Hiển thị danh sách các việc đang diễn ra. Đã fix lỗi khai báo trùng lặp thuộc tính style `list`.
   - **Tính năng nổi bật:** Khi bấm tạo nhiệm vụ mới, một Form hiện lên dưới dạng **Bottom Sheet Modal** (trên iOS dùng `presentationStyle="pageSheet"`, Android dùng `animationType="slide"`). Form được chia thành các nhóm (Grouped Form) rất giống giao diện native của iOS, bao gồm các ô nhập liệu, switch bật/tắt thời gian, và yêu cầu ảnh xác minh.

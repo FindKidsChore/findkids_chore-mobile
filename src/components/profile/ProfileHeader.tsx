@@ -29,11 +29,14 @@ export function ProfileHeader({
   theme = { pillBg: '#F1F5F9', textColor: '#000', iconColor: '#000' },
   style
 }: ProfileHeaderProps) {
+  const insets = useSafeAreaInsets();
   const [isStarBalanceVisible, setIsStarBalanceVisible] = useState(false);
   const { registerDestination } = useStarAnimation();
   const [optimisticPoints, setOptimisticPoints] = useState(points);
   const scale = useRef(new Animated.Value(1)).current;
   const pillRef = useRef<any>(null);
+
+  const paddingTop = Math.max((insets.top || 0) + 16, 48);
 
   useEffect(() => {
     setOptimisticPoints(points);
@@ -51,7 +54,7 @@ export function ProfileHeader({
   }, [scale]);
 
   return (
-    <View style={[styles.header, { paddingTop: 24 }, style]}>
+    <View style={[styles.header, { paddingTop }, style]}>
       <TouchableOpacity
         style={styles.profileBtn}
         onPress={onPressProfile}
@@ -112,10 +115,10 @@ const styles = StyleSheet.create({
     gap: 8,
   },
   avatarImage: {
-    width: 36,
-    height: 36,
-    borderRadius: 18,
-    borderWidth: 1,
+    width: 44,
+    height: 44,
+    borderRadius: 22,
+    borderWidth: 1.5,
     borderColor: '#E2E8F0',
     backgroundColor: '#FFF',
   },
