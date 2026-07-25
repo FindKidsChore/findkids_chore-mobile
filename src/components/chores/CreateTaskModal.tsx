@@ -260,7 +260,6 @@ export function CreateTaskModal({ visible, onClose, onSuccess }: CreateTaskModal
                 onChangeText={setTaskName}
                 numberOfLines={1}
                 multiline={false}
-                ellipsizeMode="tail"
               />
               <TouchableOpacity style={styles.templateBtn} onPress={() => setIsTemplatePickerVisible(true)}>
                 <MaterialIcons name="manage-search" size={24} color={Colors.parent.secondary} />

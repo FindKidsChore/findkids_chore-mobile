@@ -192,7 +192,6 @@ export function EditTaskModal({ visible, onClose, task }: EditTaskModalProps) {
                 onChangeText={setTaskName}
                 numberOfLines={1}
                 multiline={false}
-                ellipsizeMode="tail"
               />
             </View>
             <View style={styles.divider} />
