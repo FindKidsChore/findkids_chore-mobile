@@ -15,20 +15,13 @@ import * as Haptics from 'expo-haptics';
 import { APP_ROLES } from '../../store/useAuthStore';
 import { IconPickerModal } from './IconPickerModal';
 import { TemplatePickerModal } from './TemplatePickerModal';
+import { DateRepeatSection } from './DateRepeatSection';
+import { KidSelector } from './KidSelector';
 import { DropdownMenu } from '../ui/DropdownMenu';
-import { Calendar, LocaleConfig } from 'react-native-calendars';
+import { CalendarModal } from '../ui/CalendarModal';
 import DateTimePicker from '@react-native-community/datetimepicker';
 import { ensureUploadedUrl } from '../../api/upload';
 import { format } from 'date-fns';
-
-LocaleConfig.locales['vi'] = {
-  monthNames: ['Tháng 1 năm', 'Tháng 2 năm', 'Tháng 3 năm', 'Tháng 4 năm', 'Tháng 5 năm', 'Tháng 6 năm', 'Tháng 7 năm', 'Tháng 8 năm', 'Tháng 9 năm', 'Tháng 10 năm', 'Tháng 11 năm', 'Tháng 12 năm'],
-  monthNamesShort: ['Thg 1', 'Thg 2', 'Thg 3', 'Thg 4', 'Thg 5', 'Thg 6', 'Thg 7', 'Thg 8', 'Thg 9', 'Thg 10', 'Thg 11', 'Thg 12'],
-  dayNames: ['Chủ Nhật', 'Thứ 2', 'Thứ 3', 'Thứ 4', 'Thứ 5', 'Thứ 6', 'Thứ 7'],
-  dayNamesShort: ['CN', 'TH 2', 'TH 3', 'TH 4', 'TH 5', 'TH 6', 'TH 7'],
-  today: 'Hôm nay'
-};
-LocaleConfig.defaultLocale = 'vi';
 
 interface CreateTaskModalProps {
   visible: boolean;
@@ -53,8 +46,6 @@ export function CreateTaskModal({ visible, onClose, onSuccess }: CreateTaskModal
   const [isRepeatMenuVisible, setIsRepeatMenuVisible] = useState(false);
   const [repeatType, setRepeatType] = useState('Mỗi ngày');
   const [selectedDays, setSelectedDays] = useState<number[]>([]);
-
-  const DAYS_OF_WEEK = ['CN', 'TH 2', 'TH 3', 'TH 4', 'TH 5', 'TH 6', 'TH 7'];
 
   const [isTimeOfDayMenuVisible, setIsTimeOfDayMenuVisible] = useState(false);
   const [timeOfDay, setTimeOfDay] = useState('Bất cứ lúc nào');
@@ -109,7 +100,12 @@ export function CreateTaskModal({ visible, onClose, onSuccess }: CreateTaskModal
 
   const handleTimeOfDayChange = (selectedVal: string) => {
     setTimeOfDay(selectedVal);
-    if (hasTime && selectedVal !== 'Bất cứ lúc nào') {
+    if (selectedVal === 'Bất cứ lúc nào') {
+      setHasTime(false);
+      setShowTimePicker(false);
+      return;
+    }
+    if (hasTime) {
       const currentHour = selectedTime.getHours();
       const newTime = new Date(selectedTime);
 
@@ -277,47 +273,11 @@ export function CreateTaskModal({ visible, onClose, onSuccess }: CreateTaskModal
               />
             </View>
             {/* Chọn bé */}
-            {kids.length > 0 && (
-              <>
-                <View style={[styles.inputRow, { paddingVertical: 10 }]}>
-                  <Text style={[styles.rowLabel, { marginRight: 16 }]}>Giao cho</Text>
-                  <ScrollView
-                    horizontal
-                    showsHorizontalScrollIndicator={false}
-                    contentContainerStyle={{ gap: 10, alignItems: 'center' }}
-                  >
-                    {kids.map(kid => {
-                      const isSelected = selectedKidId === kid.id;
-                      return (
-                        <TouchableOpacity
-                          key={kid.id}
-                          onPress={() => setSelectedKidId(kid.id)}
-                          style={[
-                            styles.grayPill,
-                            isSelected
-                              ? { backgroundColor: Colors.parent.primary }
-                              : { backgroundColor: '#F3F4F6' },
-                          ]}
-                          activeOpacity={0.8}
-                        >
-                          <Text
-                            style={[
-                              styles.grayPillText,
-                              isSelected
-                                ? { color: '#FFFFFF', fontWeight: '600' }
-                                : { color: '#4B5563', fontWeight: '500' },
-                            ]}
-                          >
-                            {kid.name}
-                          </Text>
-                        </TouchableOpacity>
-                      );
-                    })}
-                  </ScrollView>
-                </View>
-                <View style={styles.divider} />
-              </>
-            )}
+            <KidSelector
+              kids={kids}
+              selectedKidId={selectedKidId}
+              onSelectKid={setSelectedKidId}
+            />
           </View>
 
           {/* Points Section */}
@@ -338,55 +298,18 @@ export function CreateTaskModal({ visible, onClose, onSuccess }: CreateTaskModal
           </View>
 
           {/* Date & Repeat */}
-          <View style={styles.inputGroup}>
-            <View style={styles.inputRow}>
-              <Text style={styles.rowLabel}>Ngày bắt đầu</Text>
-              <TouchableOpacity style={styles.grayPill} onPress={() => setIsCalendarVisible(true)}>
-                <Text style={styles.grayPillText}>
-                  {startDate === format(new Date(), 'yyyy-MM-dd') ? 'Hôm nay' : startDate.split('-').reverse().join('/')}
-                </Text>
-              </TouchableOpacity>
-            </View>
-            <View style={styles.divider} />
-            <TouchableOpacity style={styles.inputRow} onPress={() => setIsRepeatMenuVisible(true)}>
-              <Text style={styles.rowLabel}>Lặp lại</Text>
-              <View style={styles.valueWithIcon}>
-                <Text style={styles.valueText}>
-                  {repeatType === 'Ngày cụ thể' ? 'Vào Những Ngày Cụ Thể' : repeatType}
-                </Text>
-                <Ionicons name="chevron-expand" size={16} color={Colors.parent.textMuted} />
-              </View>
-            </TouchableOpacity>
-
-            {repeatType === 'Ngày cụ thể' && (
-              <>
-                <View style={styles.divider} />
-                <View style={styles.daysContainer}>
-                  {DAYS_OF_WEEK.map((day, index) => {
-                    const isSelected = selectedDays.includes(index);
-                    return (
-                      <TouchableOpacity
-                        key={index}
-                        activeOpacity={1}
-                        style={[styles.dayCircle, isSelected && styles.dayCircleSelected]}
-                        onPress={() => {
-                          if (isSelected) {
-                            setSelectedDays(prev => prev.filter(d => d !== index));
-                          } else {
-                            setSelectedDays(prev => [...prev, index]);
-                          }
-                        }}
-                      >
-                        <Text style={[styles.dayText, isSelected && styles.dayTextSelected]}>
-                          {day}
-                        </Text>
-                      </TouchableOpacity>
-                    );
-                  })}
-                </View>
-              </>
-            )}
-          </View>
+          <DateRepeatSection
+            startDate={startDate}
+            onPressStartDate={() => setIsCalendarVisible(true)}
+            repeatType={repeatType}
+            onPressRepeatType={() => setIsRepeatMenuVisible(true)}
+            selectedDays={selectedDays}
+            onToggleDay={(dayIndex) => {
+              setSelectedDays(prev =>
+                prev.includes(dayIndex) ? prev.filter(d => d !== dayIndex) : [...prev, dayIndex]
+              );
+            }}
+          />
 
           {/* Time Settings */}
           <View style={styles.inputGroup}>
@@ -397,97 +320,93 @@ export function CreateTaskModal({ visible, onClose, onSuccess }: CreateTaskModal
                 <Ionicons name="chevron-expand" size={16} color={Colors.parent.textMuted} />
               </View>
             </TouchableOpacity>
-            <View style={styles.divider} />
-            <View style={styles.inputRow}>
-              <TouchableOpacity onPress={() => hasTime && setShowTimePicker(true)}>
-                <Text style={styles.rowLabel}>Thời gian</Text>
-                {hasTime && (
-                  <Text style={{ color: Colors.parent.warning, fontSize: 13, marginTop: 4, fontWeight: '500' }}>
-                    {selectedTime.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit', hour12: false })}
-                  </Text>
-                )}
-              </TouchableOpacity>
-              <View style={{ height: 32, justifyContent: 'center' }}>
-                <Switch
-                  value={hasTime}
-                  onValueChange={(val) => {
-                    setHasTime(val);
-                    if (val) {
-                      if (Platform.OS === 'android') {
-                        setShowTimePicker(true);
-                      }
-                      if (timeOfDay !== 'Bất cứ lúc nào') {
-                        const currentHour = selectedTime.getHours();
-                        const newTime = new Date(selectedTime);
-                        if (timeOfDay === 'Buổi sáng' && currentHour >= 12) {
-                          newTime.setHours(8, 0, 0, 0);
-                          setSelectedTime(newTime);
-                        } else if (timeOfDay === 'Buổi chiều' && (currentHour < 12 || currentHour >= 18)) {
-                          newTime.setHours(14, 0, 0, 0);
-                          setSelectedTime(newTime);
-                        } else if (timeOfDay === 'Buổi tối' && currentHour < 18) {
-                          newTime.setHours(19, 0, 0, 0);
-                          setSelectedTime(newTime);
-                        }
-                      }
-                    }
-                  }}
-                  trackColor={{ false: '#E2E8F0', true: Colors.parent.success }}
-                  thumbColor="#FFF"
-                  ios_backgroundColor="#E2E8F0"
-                  style={{ alignSelf: 'center' }}
-                />
-              </View>
-            </View>
-            {(Platform.OS === 'ios' ? hasTime : showTimePicker) && (
-              <View style={{ alignItems: 'center', marginVertical: 8 }}>
-                <DateTimePicker
-                  value={selectedTime}
-                  mode="time"
-                  display={Platform.OS === 'ios' ? 'spinner' : 'default'}
-                  is24Hour={true}
-                  onChange={(event, date) => {
-                    if (Platform.OS === 'android') {
-                      setShowTimePicker(false);
-                    }
-                    if (event.type === 'set' && date) {
-                      const hour = date.getHours();
-                      const adjustedDate = new Date(date);
 
-                      if (timeOfDay !== 'Bất cứ lúc nào') {
-                        if (timeOfDay === 'Buổi sáng' && hour >= 12) {
-                          adjustedDate.setHours(11, 59, 0, 0);
-                        } else if (timeOfDay === 'Buổi chiều') {
-                          if (hour < 12) {
-                            adjustedDate.setHours(12, 0, 0, 0);
-                          } else if (hour >= 18) {
-                            adjustedDate.setHours(17, 59, 0, 0);
+            {timeOfDay !== 'Bất cứ lúc nào' && (
+              <>
+                <View style={styles.divider} />
+                <View style={styles.inputRow}>
+                  <TouchableOpacity onPress={() => hasTime && setShowTimePicker(true)}>
+                    <Text style={styles.rowLabel}>Thời gian</Text>
+                    {hasTime && (
+                      <Text style={{ color: Colors.parent.warning, fontSize: 13, marginTop: 4, fontWeight: '500' }}>
+                        {selectedTime.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit', hour12: false })}
+                      </Text>
+                    )}
+                  </TouchableOpacity>
+                  <View style={{ height: 32, justifyContent: 'center' }}>
+                    <Switch
+                      value={hasTime}
+                      onValueChange={(val) => {
+                        setHasTime(val);
+                        if (val) {
+                          if (Platform.OS === 'android') {
+                            setShowTimePicker(true);
                           }
-                        } else if (timeOfDay === 'Buổi tối' && hour < 18) {
-                          adjustedDate.setHours(18, 0, 0, 0);
+                          if (timeOfDay !== 'Bất cứ lúc nào') {
+                            const currentHour = selectedTime.getHours();
+                            const newTime = new Date(selectedTime);
+                            if (timeOfDay === 'Buổi sáng' && currentHour >= 12) {
+                              newTime.setHours(8, 0, 0, 0);
+                              setSelectedTime(newTime);
+                            } else if (timeOfDay === 'Buổi chiều' && (currentHour < 12 || currentHour >= 18)) {
+                              newTime.setHours(14, 0, 0, 0);
+                              setSelectedTime(newTime);
+                            } else if (timeOfDay === 'Buổi tối' && currentHour < 18) {
+                              newTime.setHours(19, 0, 0, 0);
+                              setSelectedTime(newTime);
+                            }
+                          }
                         }
-                      }
-
-                      setSelectedTime(adjustedDate);
-
-                      if (timeOfDay === 'Bất cứ lúc nào') {
-                        const finalHour = adjustedDate.getHours();
-                        if (finalHour < 12) {
-                          setTimeOfDay('Buổi sáng');
-                        } else if (finalHour >= 12 && finalHour < 18) {
-                          setTimeOfDay('Buổi chiều');
-                        } else {
-                          setTimeOfDay('Buổi tối');
+                      }}
+                      trackColor={{ false: '#E2E8F0', true: Colors.parent.success }}
+                      thumbColor="#FFF"
+                      ios_backgroundColor="#E2E8F0"
+                      style={{ alignSelf: 'center' }}
+                    />
+                  </View>
+                </View>
+                {(Platform.OS === 'ios' ? hasTime : showTimePicker) && (
+                  <View style={{ alignItems: 'center', marginVertical: 8 }}>
+                    <DateTimePicker
+                      value={selectedTime}
+                      mode="time"
+                      display={Platform.OS === 'ios' ? 'spinner' : 'default'}
+                      is24Hour={true}
+                      onChange={(event, date) => {
+                        if (Platform.OS === 'android') {
+                          setShowTimePicker(false);
                         }
-                      }
-                    }
-                  }}
-                  textColor="#000"
-                />
-              </View>
+                        if (event.type === 'set' && date) {
+                          const hour = date.getHours();
+                          const adjustedDate = new Date(date);
+
+                          if (timeOfDay !== 'Bất cứ lúc nào') {
+                            if (timeOfDay === 'Buổi sáng' && hour >= 12) {
+                              adjustedDate.setHours(11, 59, 0, 0);
+                            } else if (timeOfDay === 'Buổi chiều') {
+                              if (hour < 12) {
+                                adjustedDate.setHours(12, 0, 0, 0);
+                              } else if (hour >= 18) {
+                                adjustedDate.setHours(17, 59, 0, 0);
+                              }
+                            } else if (timeOfDay === 'Buổi tối' && hour < 18) {
+                              adjustedDate.setHours(18, 0, 0, 0);
+                            }
+                          }
+
+                          setSelectedTime(adjustedDate);
+                        }
+                      }}
+                      textColor="#000"
+                    />
+                  </View>
+                )}
+              </>
             )}
           </View>
-          <Text style={styles.hintText}>Đặt thời gian để nhắc nhở bé khi đến hạn</Text>
+          {timeOfDay !== 'Bất cứ lúc nào' && (
+            <Text style={styles.hintText}>Đặt thời gian để nhắc nhở bé khi đến hạn</Text>
+          )}
 
           {/* Verification Settings */}
           <View style={styles.inputGroup}>
@@ -542,35 +461,16 @@ export function CreateTaskModal({ visible, onClose, onSuccess }: CreateTaskModal
       />
 
       {/* Interactions Modals */}
-      <Modal visible={isCalendarVisible} transparent={true} animationType="fade" onRequestClose={() => setIsCalendarVisible(false)}>
-        <TouchableOpacity style={styles.calendarOverlay} activeOpacity={1} onPress={() => setIsCalendarVisible(false)}>
-          <View style={styles.calendarPopup}>
-            <Calendar
-              current={startDate}
-              minDate={format(new Date(), 'yyyy-MM-dd')}
-              hideExtraDays={true}
-              onDayPress={(day: any) => {
-                setStartDate(day.dateString);
-                setIsCalendarVisible(false);
-              }}
-              theme={{
-                selectedDayBackgroundColor: Colors.parent.warning,
-                selectedDayTextColor: '#FFF',
-                todayTextColor: Colors.parent.warning,
-                arrowColor: Colors.parent.warning,
-                textMonthFontWeight: 'bold',
-                textSectionTitleColor: '#9CA3AF',
-                textDayFontWeight: 'bold',
-                dayTextColor: '#0F172A',
-                textDisabledColor: '#CBD5E1',
-              }}
-              markedDates={{
-                [startDate]: { selected: true, selectedColor: Colors.parent.warning, selectedTextColor: '#FFF' }
-              }}
-            />
-          </View>
-        </TouchableOpacity>
-      </Modal>
+      <CalendarModal
+        visible={isCalendarVisible}
+        onClose={() => setIsCalendarVisible(false)}
+        selectedDate={startDate}
+        minDate={format(new Date(), 'yyyy-MM-dd')}
+        onSelectDate={(dateString) => {
+          setStartDate(dateString);
+          setIsCalendarVisible(false);
+        }}
+      />
 
       <DropdownMenu
         visible={isRepeatMenuVisible}
@@ -787,9 +687,9 @@ const styles = StyleSheet.create({
     paddingVertical: 12,
   },
   dayCircle: {
-    width: 36,
-    height: 36,
-    borderRadius: 18,
+    width: 40,
+    height: 40,
+    borderRadius: 22,
     backgroundColor: '#F3F4F6',
     alignItems: 'center',
     justifyContent: 'center',
@@ -801,6 +701,7 @@ const styles = StyleSheet.create({
     fontFamily: 'Roboto_500Medium',
     fontSize: 13,
     color: '#9CA3AF',
+    fontWeight: 'bold'
   },
   dayTextSelected: {
     color: '#FFF',

@@ -3,6 +3,7 @@ import { View, Text, StyleSheet, Modal, TouchableOpacity, ScrollView } from 'rea
 import { Calendar } from 'react-native-calendars';
 import { format } from 'date-fns';
 import { Colors } from '../../constants/Colors';
+import { Ionicons } from '@expo/vector-icons';
 
 export interface DatePickerModalProps {
   visible: boolean;
@@ -95,6 +96,8 @@ export function DatePickerModal({
             key={calendarCurrentDate}
             current={calendarCurrentDate}
             maxDate={format(new Date(), 'yyyy-MM-dd')}
+            disableArrowLeft={false}
+            disableArrowRight={false}
             onMonthChange={(month: any) => {
               setCalendarCurrentDate(month.dateString);
             }}
@@ -102,13 +105,62 @@ export function DatePickerModal({
               onSelectDate(new Date(day.dateString));
               onClose();
             }}
+            renderArrow={(direction) => (
+              <View style={{ opacity: 1 }}>
+                <Ionicons
+                  name={direction === 'left' ? 'chevron-back' : 'chevron-forward'}
+                  size={22}
+                  color={Colors.parent.warning}
+                />
+              </View>
+            )}
             theme={{
               selectedDayBackgroundColor: Colors.parent.warning,
               todayTextColor: Colors.parent.warning,
               arrowColor: Colors.parent.warning,
               textMonthFontWeight: 'bold',
               textSectionTitleColor: '#9CA3AF',
-            }}
+              'stylesheet.calendar.header': {
+                arrow: {
+                  padding: 8,
+                  opacity: 1,
+                },
+                disabledArrowImage: {
+                  opacity: 1,
+                },
+              },
+              'stylesheet.day.basic': {
+                base: {
+                  width: 32,
+                  height: 32,
+                  alignItems: 'center',
+                  justifyContent: 'center',
+                  opacity: 1,
+                },
+                selected: {
+                  backgroundColor: Colors.parent.warning,
+                  borderRadius: 16,
+                  alignItems: 'center',
+                  justifyContent: 'center',
+                  opacity: 1,
+                },
+                today: {
+                  borderRadius: 16,
+                  alignItems: 'center',
+                  justifyContent: 'center',
+                },
+                text: {
+                  marginTop: 0,
+                  fontWeight: 'bold',
+                },
+                selectedText: {
+                  fontWeight: 'bold',
+                },
+                todayText: {
+                  fontWeight: 'bold',
+                },
+              },
+            } as any}
             markedDates={
               selectedDate
                 ? {

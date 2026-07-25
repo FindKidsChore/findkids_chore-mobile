@@ -113,6 +113,17 @@
           - **Căn chỉnh chiều dọc**: Đồng bộ `alignItems: 'center'` trên `inputRow` đảm bảo `TextInput` và nút "Sử dụng mẫu có sẵn" thẳng hàng tuyệt đối.
           - **Ràng buộc Spacing & Flex**: Thiết lập `flexShrink: 0` cho `templateBtn` (Wrap Content/Cố định vị trí bên phải), bổ sung `marginRight: 10` cho `textInput` tạo khoảng cách thông thoáng và cho phép `TextInput` mở rộng (`flex: 1`) chiếm trọn không gian còn lại.
           - **Hiển thị Single-line & Trút gọn dấu 3 chấm (`...`)**: Bổ sung `numberOfLines={1}`, `multiline={false}`, `ellipsizeMode="tail"` ép ô nhập tên nhiệm vụ luôn nằm trên 1 dòng duy nhất, tự động hiển thị dấu `...` ở cuối khi text quá dài và ngắt focus, tránh vỡ khung UI.
+        - **Bóc tách Component dùng chung Ngày & Lặp lại (`DateRepeatSection.tsx`)**:
+          - Tách phần giao diện chọn "Ngày bắt đầu", "Lặp lại" và danh sách nút chọn "Các ngày cụ thể trong tuần" thành component tái sử dụng `src/components/chores/DateRepeatSection.tsx`.
+          - Tích hợp và gọi `DateRepeatSection` dùng chung vào cả `CreateTaskModal.tsx` và `EditTaskModal.tsx`, kết nối đồng bộ cùng `CalendarModal` giúp giữ giao diện và trải nghiệm chọn lịch/thứ lặp lại nhất quán tuyệt đối.
+        - **Bóc tách Component Chọn Bé Giao Việc (`KidSelector.tsx`)**:
+          - Tách hàng chọn bé "Giao cho" (ScrollView ngang các chip tên bé) thành component dùng chung `src/components/chores/KidSelector.tsx`.
+          - Tích hợp `<KidSelector />` vào cả `CreateTaskModal.tsx` và `EditTaskModal.tsx`, tự động đồng bộ danh sách bé từ gia đình (`useFamilyControllerGetFamilyDetails`) và gán `selectedKidId` tương ứng.
+        - **Ẩn công tắc Thời gian khi chọn "Bất cứ lúc nào" (`CreateTaskModal.tsx` & `EditTaskModal.tsx`)**:
+          - Ràng buộc điều kiện `timeOfDay !== 'Bất cứ lúc nào'`: Tự động ẩn hàng công tắc bật/tắt "Thời gian" và dòng chú thích hint text khi phụ huynh chọn khung giờ "Bất cứ lúc nào".
+          - Tự động đặt lại trạng thái `hasTime` / `isTimeEnabled` về `false` khi chọn "Bất cứ lúc nào".
+
+
 
 
 

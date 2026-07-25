@@ -11,10 +11,15 @@ import { Typography } from '../../constants/Typography';
 import { Feather, Ionicons, MaterialIcons } from '@expo/vector-icons';
 import { format } from 'date-fns';
 import { IconPickerModal } from './IconPickerModal';
+import { DateRepeatSection } from './DateRepeatSection';
 import { DropdownMenu } from '../ui/DropdownMenu';
+import { CalendarModal } from '../ui/CalendarModal';
 import DateTimePickerModal from "react-native-modal-datetime-picker";
 import * as Haptics from 'expo-haptics';
 import { useChoreControllerDeleteChore } from '../../api/chores-management/chores-management';
+import { useFamilyControllerGetFamilyDetails } from '../../api/family-management/family-management';
+import { APP_ROLES } from '../../store/useAuthStore';
+import { KidSelector } from './KidSelector';
 import { ensureUploadedUrl } from '../../api/upload';
 
 export interface EditTaskModalProps {
@@ -27,13 +32,19 @@ export function EditTaskModal({ visible, onClose, task }: EditTaskModalProps) {
   const insets = useSafeAreaInsets();
   const deleteMutation = useChoreControllerDeleteChore();
 
+  const { data: family } = useFamilyControllerGetFamilyDetails();
+  const kids = family?.members?.filter((m: any) => m.role === APP_ROLES.KID) || [];
+
   // Form State
   const [taskName, setTaskName] = useState('');
   const [notes, setNotes] = useState('');
   const [points, setPoints] = useState(1);
   const [selectedIconUrl, setSelectedIconUrl] = useState<string | null>(null);
+  const [selectedKidId, setSelectedKidId] = useState<string | null>(null);
 
   const [repeatType, setRepeatType] = useState('Một lần');
+  const [selectedDays, setSelectedDays] = useState<number[]>([]);
+  const [startDate, setStartDate] = useState(format(new Date(), 'yyyy-MM-dd'));
   const [timeOfDay, setTimeOfDay] = useState('Bất cứ lúc nào');
   const [isTimeEnabled, setIsTimeEnabled] = useState(false);
   const [selectedTime, setSelectedTime] = useState(new Date());
@@ -43,6 +54,7 @@ export function EditTaskModal({ visible, onClose, task }: EditTaskModalProps) {
 
   // Modal Visibility States
   const [isIconPickerVisible, setIsIconPickerVisible] = useState(false);
+  const [isCalendarVisible, setIsCalendarVisible] = useState(false);
   const [isRepeatMenuVisible, setIsRepeatMenuVisible] = useState(false);
   const [isTimeOfDayMenuVisible, setIsTimeOfDayMenuVisible] = useState(false);
   const [isDatePickerVisible, setDatePickerVisibility] = useState(false);
@@ -60,13 +72,22 @@ export function EditTaskModal({ visible, onClose, task }: EditTaskModalProps) {
       setTimeOfDay('Bất cứ lúc nào');
       setIsTimeEnabled(!!task.dueDate);
       if (task.dueDate) {
-        setSelectedTime(new Date(task.dueDate));
+        const d = new Date(task.dueDate);
+        setStartDate(format(d, 'yyyy-MM-dd'));
+        setSelectedTime(d);
       } else {
+        setStartDate(format(new Date(), 'yyyy-MM-dd'));
         setSelectedTime(new Date());
       }
 
       setRequirePhoto(!!task.requireImageProof);
       setRequireAI(false); // If there is an AI field, map it here
+
+      if (task.assignedToId || task.kidId) {
+        setSelectedKidId(task.assignedToId || task.kidId);
+      } else if (kids.length > 0) {
+        setSelectedKidId(kids[0].id);
+      }
     }
   }, [visible, task]);
 
@@ -75,6 +96,7 @@ export function EditTaskModal({ visible, onClose, task }: EditTaskModalProps) {
     notes !== (task?.description || '') ||
     points !== (task?.reward || task?.starsReward || 1) ||
     selectedIconUrl !== (task?.imageUrl || null) ||
+    selectedKidId !== (task?.assignedToId || task?.kidId || null) ||
     isTimeEnabled !== !!task?.dueDate ||
     requirePhoto !== !!task?.requireImageProof;
 
@@ -204,6 +226,11 @@ export function EditTaskModal({ visible, onClose, task }: EditTaskModalProps) {
                 onChangeText={setNotes}
               />
             </View>
+            <KidSelector
+              kids={kids}
+              selectedKidId={selectedKidId}
+              onSelectKid={setSelectedKidId}
+            />
           </View>
 
           {/* Points Section */}
@@ -224,15 +251,18 @@ export function EditTaskModal({ visible, onClose, task }: EditTaskModalProps) {
           </View>
 
           {/* Schedule Section */}
-          <View style={styles.inputGroup}>
-            <TouchableOpacity style={styles.inputRow} onPress={() => setIsRepeatMenuVisible(true)}>
-              <Text style={styles.rowLabel}>Lặp lại</Text>
-              <View style={styles.valueWithIcon}>
-                <Text style={styles.valueText}>{repeatType}</Text>
-                <Feather name="chevron-down" size={16} color="#9CA3AF" />
-              </View>
-            </TouchableOpacity>
-          </View>
+          <DateRepeatSection
+            startDate={startDate}
+            onPressStartDate={() => setIsCalendarVisible(true)}
+            repeatType={repeatType}
+            onPressRepeatType={() => setIsRepeatMenuVisible(true)}
+            selectedDays={selectedDays}
+            onToggleDay={(dayIndex) => {
+              setSelectedDays(prev =>
+                prev.includes(dayIndex) ? prev.filter(d => d !== dayIndex) : [...prev, dayIndex]
+              );
+            }}
+          />
 
           {/* Time Section */}
           <View style={styles.inputGroup}>
@@ -243,32 +273,39 @@ export function EditTaskModal({ visible, onClose, task }: EditTaskModalProps) {
                 <Feather name="chevron-down" size={16} color="#9CA3AF" />
               </View>
             </TouchableOpacity>
-            <View style={styles.divider} />
-            <View style={styles.inputRow}>
-              <View>
-                <Text style={styles.rowLabel}>Thời gian</Text>
-                {isTimeEnabled && (
-                  <TouchableOpacity onPress={() => setDatePickerVisibility(true)}>
-                    <Text style={{ color: Colors.parent.secondary, fontSize: 13, marginTop: 2 }}>{format(selectedTime, 'HH:mm')}</Text>
-                  </TouchableOpacity>
-                )}
-              </View>
-              <View style={{ height: 32, justifyContent: 'center' }}>
-                <Switch
-                  value={isTimeEnabled}
-                  onValueChange={(val) => {
-                    setIsTimeEnabled(val);
-                    if (val) setDatePickerVisibility(true);
-                  }}
-                  trackColor={{ false: '#E2E8F0', true: Colors.parent.success }}
-                  thumbColor="#FFF"
-                  ios_backgroundColor="#E2E8F0"
-                  style={{ alignSelf: 'center' }}
-                />
-              </View>
-            </View>
+
+            {timeOfDay !== 'Bất cứ lúc nào' && (
+              <>
+                <View style={styles.divider} />
+                <View style={styles.inputRow}>
+                  <View>
+                    <Text style={styles.rowLabel}>Thời gian</Text>
+                    {isTimeEnabled && (
+                      <TouchableOpacity onPress={() => setDatePickerVisibility(true)}>
+                        <Text style={{ color: Colors.parent.secondary, fontSize: 13, marginTop: 2 }}>{format(selectedTime, 'HH:mm')}</Text>
+                      </TouchableOpacity>
+                    )}
+                  </View>
+                  <View style={{ height: 32, justifyContent: 'center' }}>
+                    <Switch
+                      value={isTimeEnabled}
+                      onValueChange={(val) => {
+                        setIsTimeEnabled(val);
+                        if (val) setDatePickerVisibility(true);
+                      }}
+                      trackColor={{ false: '#E2E8F0', true: Colors.parent.success }}
+                      thumbColor="#FFF"
+                      ios_backgroundColor="#E2E8F0"
+                      style={{ alignSelf: 'center' }}
+                    />
+                  </View>
+                </View>
+              </>
+            )}
           </View>
-          <Text style={styles.hintText}>Đặt thời gian để nhắc nhở bé khi đến hạn</Text>
+          {timeOfDay !== 'Bất cứ lúc nào' && (
+            <Text style={styles.hintText}>Đặt thời gian để nhắc nhở bé khi đến hạn</Text>
+          )}
 
           {/* Verification Section */}
           <View style={styles.inputGroup}>
@@ -327,6 +364,17 @@ export function EditTaskModal({ visible, onClose, task }: EditTaskModalProps) {
         }}
       />
 
+      <CalendarModal
+        visible={isCalendarVisible}
+        onClose={() => setIsCalendarVisible(false)}
+        selectedDate={startDate}
+        minDate={format(new Date(), 'yyyy-MM-dd')}
+        onSelectDate={(dateString) => {
+          setStartDate(dateString);
+          setIsCalendarVisible(false);
+        }}
+      />
+
       <DropdownMenu
         visible={isRepeatMenuVisible}
         onClose={() => setIsRepeatMenuVisible(false)}
@@ -340,7 +388,12 @@ export function EditTaskModal({ visible, onClose, task }: EditTaskModalProps) {
         onClose={() => setIsTimeOfDayMenuVisible(false)}
         options={['Bất cứ lúc nào', 'Buổi sáng', 'Buổi chiều', 'Buổi tối']}
         selectedValue={timeOfDay}
-        onSelect={setTimeOfDay}
+        onSelect={(selectedVal) => {
+          setTimeOfDay(selectedVal);
+          if (selectedVal === 'Bất cứ lúc nào') {
+            setIsTimeEnabled(false);
+          }
+        }}
       />
 
       <DateTimePickerModal

@@ -44,7 +44,8 @@ Khác với giao diện của Bé (sống động, thay đổi theo thời gian)
       - Tự động làm mới danh sách nhiệm vụ (`queryClient.invalidateQueries`) sau khi tạo thành công.
     - Cải tiến logic thời gian thông minh: tự động gán thời gian, tự động kéo thời gian (snap) về mốc gần nhất theo quy định Buổi sáng/Chiều/Tối nếu người dùng chọn giờ sai.
     - Tích hợp tính năng "Sử dụng mẫu có sẵn" (`TemplatePickerModal` dạng Bottom Sheet) giúp điền nhanh Tên, Icon và Số sao. Đã căn chỉnh row nhập liệu chuẩn chiều dọc (`alignItems: 'center'`), bổ sung `flexShrink: 0` cho nút, `marginRight: 10` khoảng cách và `numberOfLines={1}`, `ellipsizeMode="tail"` cho ô nhập tên nhiệm vụ chống vỡ khung.
-    - Mở rộng chức năng "Lặp lại" với tuỳ chọn chọn ngày cụ thể trong tuần.
+    - Mở rộng chức năng "Lặp lại" với tuỳ chọn chọn ngày cụ thể trong tuần. Đã bóc tách thành component dùng chung `DateRepeatSection.tsx` cho cả `CreateTaskModal.tsx` và `EditTaskModal.tsx`.
+    - Bóc tách component chọn bé giao việc `KidSelector.tsx` dùng chung cho cả `CreateTaskModal.tsx` và `EditTaskModal.tsx`.
     - Thêm hộp thoại xác nhận hủy bỏ (ActionSheet trên iOS / Alert trên Android) khi người dùng đang nhập dở dữ liệu.
     - Cập nhật thêm tính năng "Sử dụng AI để kiểm tra" liên kết với công tắc "Ảnh xác minh".
 - **Gia đình (`family.tsx`)**
