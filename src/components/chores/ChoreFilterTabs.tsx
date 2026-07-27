@@ -61,7 +61,8 @@ export const ChoreFilterTabs: React.FC<ChoreFilterTabsProps> = ({
 
 const styles = StyleSheet.create({
   tabsContainer: {
-    paddingVertical: 8,
+    paddingTop: 12,
+    paddingBottom: 14,
   },
   tabsScroll: {
     paddingHorizontal: 16,
@@ -73,11 +74,14 @@ const styles = StyleSheet.create({
     paddingHorizontal: 16,
     paddingVertical: 8,
     borderRadius: 20,
-    backgroundColor: "#F1F5F9",
+    backgroundColor: "#E8EEF5", // Softer intermediate gray-slate
+    borderWidth: 1,
+    borderColor: "#E8EEF5",
     gap: 6,
   },
   tabItemActive: {
     backgroundColor: Colors.parent.primary, // Lime Green (#8CC63F)
+    borderColor: Colors.parent.primary,
   },
   tabText: {
     ...Typography.bodyMedium,

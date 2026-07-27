@@ -1,5 +1,5 @@
 import { HapticTouchableOpacity as TouchableOpacity } from "../../src/components/ui/HapticTouchableOpacity";
-import React, { useState, useEffect, useCallback } from "react";
+import React, { useState, useEffect, useCallback, useRef } from "react";
 import {
   View,
   Text,
@@ -14,6 +14,7 @@ import LottieView from "lottie-react-native";
 import {
   useChoreControllerGetKidChores,
   useChoreControllerSubmitChore,
+  useChoreControllerAcceptChore,
 } from "../../src/api/chores-management/chores-management";
 import { useAuthControllerGetMe } from "../../src/api/authentication/authentication";
 import { useAuthStore } from "../../src/store/useAuthStore";
@@ -27,6 +28,8 @@ import { ensureUploadedUrl } from "../../src/api/upload";
 import { Colors } from "../../src/constants/Colors";
 import { KidRealtimeNotificationBanner } from "../../src/components/chores/KidRealtimeNotificationBanner";
 import { ProofReviewModal } from "../../src/components/chores/ProofReviewModal";
+import { useFocusEffect } from "expo-router";
+import { TaskDetailModal } from "../../src/components/chores/TaskDetailModal";
 import { isSameDay, isBefore, startOfDay } from "date-fns";
 import {
   ChoreFilterTabs,
@@ -51,6 +54,14 @@ export default function ChoresScreen() {
     refetch: refetchChores,
   } = useChoreControllerGetKidChores(userId || "");
   const { mutateAsync: submitChore } = useChoreControllerSubmitChore();
+  const { mutateAsync: acceptChore } = useChoreControllerAcceptChore();
+
+  useFocusEffect(
+    useCallback(() => {
+      refetchChores();
+      refetchMe();
+    }, [refetchChores, refetchMe]),
+  );
 
   const [refreshing, setRefreshing] = useState(false);
   const [selectedChore, setSelectedChore] = useState<any>(null);
@@ -58,6 +69,10 @@ export default function ChoresScreen() {
   const [isReviewModalVisible, setIsReviewModalVisible] = useState(false);
   const [isSubmittingProof, setIsSubmittingProof] = useState(false);
   const [showSuccess, setShowSuccess] = useState(false);
+
+  // Modal chi tiết nhiệm vụ (TaskDetailModal)
+  const [detailModalVisible, setDetailModalVisible] = useState(false);
+  const [detailChore, setDetailChore] = useState<any>(null);
 
   // Realtime notification banner state (for in-app display)
   const [realtimeNotify, setRealtimeNotify] = useState<{
@@ -68,6 +83,7 @@ export default function ChoresScreen() {
     message: "",
   });
 
+  const lastNotifiedRef = useRef<{ id: string; time: number } | null>(null);
   const { socket } = useSocket();
 
   // Register system notification permissions on mount
@@ -75,38 +91,113 @@ export default function ChoresScreen() {
     registerForPushNotificationsAsync();
   }, []);
 
-  // Listen to realtime socket event 'chore_created'
+  // Listen to realtime socket events for chores
   useEffect(() => {
     if (!socket) return;
 
+    const refreshKidChores = () => {
+      queryClient.invalidateQueries({
+        queryKey: getChoreControllerGetKidChoresQueryKey(userId || ""),
+      });
+    };
+
     const handleChoreCreated = (data: any) => {
-      console.log("🔔 [SOCKET RECEIVED chore_created event]:", data);
+      console.log("🔔 [SOCKET RECEIVED chore_created]:", data);
       if (!data) return;
       if (!data.kidId || data.kidId === userId) {
-        queryClient.invalidateQueries({
-          queryKey: getChoreControllerGetKidChoresQueryKey(userId || ""),
-        });
+        refreshKidChores();
+
+        const now = Date.now();
+        const notifyId = `${data.choreId || data.id || "chore"}_CREATED`;
+        if (
+          lastNotifiedRef.current &&
+          lastNotifiedRef.current.id === notifyId &&
+          now - lastNotifiedRef.current.time < 3000
+        ) {
+          console.log(
+            "🔕 [SOCKET DEDUPED]: skipping duplicate chore_created notification",
+          );
+          return;
+        }
+        lastNotifiedRef.current = { id: notifyId, time: now };
+
         const notifyMsg =
           data.message ||
           `${data.kidName || "Bé"} ơi, ${data.parentName || "Bố/mẹ"} vừa thêm nhiệm vụ mới hãy vào xem nhé`;
 
-        // 1. Hiển thị Banner Candy-style nổi bên trong App
         setRealtimeNotify({
           visible: true,
           message: notifyMsg,
         });
 
-        // 2. Phát Thông báo Hệ thống OS (hiển thị ngoài màn hình khoá / khi sleep mode)
         sendLocalSystemNotification("Nhiệm vụ mới! 🧹", notifyMsg, {
           choreId: data.choreId,
         });
       }
     };
 
+    const handleChoreReviewed = (data: any) => {
+      console.log("🔔 [SOCKET RECEIVED chore_reviewed]:", data);
+      if (!data) return;
+      if (!data.kidId || data.kidId === userId) {
+        refreshKidChores();
+
+        const now = Date.now();
+        const notifyId = `${data.choreId || data.id || "chore"}_${data.status || "REVIEWED"}`;
+        if (
+          lastNotifiedRef.current &&
+          lastNotifiedRef.current.id === notifyId &&
+          now - lastNotifiedRef.current.time < 3000
+        ) {
+          console.log(
+            "🔕 [SOCKET DEDUPED]: skipping duplicate chore_reviewed notification",
+          );
+          return;
+        }
+        lastNotifiedRef.current = { id: notifyId, time: now };
+
+        if (data.status === "REJECTED") {
+          const notifyMsg = `Bố/mẹ yêu cầu làm lại: "${data.title}". Lời nhắn: ${data.feedback || "Cố gắng làm tốt hơn nhé!"}`;
+          setRealtimeNotify({
+            visible: true,
+            message: notifyMsg,
+          });
+          sendLocalSystemNotification("Yêu cầu làm lại! 🔄", notifyMsg, {
+            choreId: data.choreId,
+          });
+        } else if (data.status === "APPROVED") {
+          refetchMe();
+          const notifyMsg = `Bố/mẹ đã duyệt việc "${data.title}" +${data.starsAwarded || 0} sao! 🌟`;
+          setRealtimeNotify({
+            visible: true,
+            message: notifyMsg,
+          });
+          sendLocalSystemNotification("Được duyệt! 🎉", notifyMsg, {
+            choreId: data.choreId,
+          });
+        }
+      }
+    };
+
+    const handleChoreUpdate = (data: any) => {
+      console.log("🔔 [SOCKET RECEIVED chore update]:", data);
+      if (!data || !data.kidId || data.kidId === userId) {
+        refreshKidChores();
+      }
+    };
+
     socket.on("chore_created", handleChoreCreated);
+    socket.on("chore_reviewed", handleChoreReviewed);
+    socket.on("chore_accepted", handleChoreUpdate);
+    socket.on("chore_submitted", handleChoreUpdate);
+    socket.on("chore_updated", handleChoreUpdate);
 
     return () => {
       socket.off("chore_created", handleChoreCreated);
+      socket.off("chore_reviewed", handleChoreReviewed);
+      socket.off("chore_accepted", handleChoreUpdate);
+      socket.off("chore_submitted", handleChoreUpdate);
+      socket.off("chore_updated", handleChoreUpdate);
     };
   }, [socket, userId, queryClient]);
 
@@ -148,11 +239,35 @@ export default function ChoresScreen() {
     return null;
   };
 
-  const handleTaskPress = async (task: any) => {
-    // Only pending tasks can be completed
-    if (task.status !== "PENDING") return;
+  const handleTaskPress = (task: any) => {
+    setDetailChore(task);
+    setDetailModalVisible(true);
+  };
 
+  const handleAcceptTask = async (task: any) => {
+    if (!task) return;
+    try {
+      setIsSubmittingProof(true);
+      await acceptChore({ id: task.id });
+      queryClient.invalidateQueries({
+        queryKey: getChoreControllerGetKidChoresQueryKey(userId || ""),
+      });
+      setDetailModalVisible(false);
+      Alert.alert(
+        "Thành công 🚀",
+        "Con đã nhận nhiệm vụ! Hãy cố gắng hoàn thành nhé!",
+      );
+    } catch (error) {
+      Alert.alert("Lỗi", "Không thể nhận nhiệm vụ. Vui lòng thử lại!");
+    } finally {
+      setIsSubmittingProof(false);
+    }
+  };
+
+  const handleCompleteTask = async (task: any) => {
+    if (!task) return;
     if (task.requireProof) {
+      setDetailModalVisible(false);
       setSelectedChore(task);
       const uri = await handleLaunchCamera();
       if (uri) {
@@ -160,12 +275,13 @@ export default function ChoresScreen() {
         setIsReviewModalVisible(true);
       }
     } else {
-      // Direct submit if no proof required
       try {
+        setIsSubmittingProof(true);
         await submitChore({
           id: task.id,
           data: {},
         });
+        setDetailModalVisible(false);
         setShowSuccess(true);
         queryClient.invalidateQueries({
           queryKey: getChoreControllerGetKidChoresQueryKey(userId || ""),
@@ -174,6 +290,8 @@ export default function ChoresScreen() {
         setTimeout(() => setShowSuccess(false), 3000);
       } catch (error) {
         Alert.alert("Lỗi", "Không thể hoàn thành nhiệm vụ. Vui lòng thử lại!");
+      } finally {
+        setIsSubmittingProof(false);
       }
     }
   };
@@ -210,9 +328,9 @@ export default function ChoresScreen() {
     }
   };
 
-  const [activeTab, setActiveTab] = useState<"ALL" | "PENDING" | "ACCEPTED">(
-    "ALL",
-  );
+  const [activeTab, setActiveTab] = useState<
+    "PENDING" | "ACCEPTED" | "COMPLETED"
+  >("PENDING");
 
   const checkIsDateMatch = (chore: any, targetDate: Date) => {
     if (!chore.dueDate) return true;
@@ -249,16 +367,28 @@ export default function ChoresScreen() {
     checkIsDateMatch(c, new Date()),
   );
   const pendingTasks = rawChores.filter((c: any) => c.status === "PENDING");
-  const acceptedTasks = rawChores.filter((c: any) => c.status !== "PENDING");
+  const acceptedTasks = rawChores.filter(
+    (c: any) =>
+      c.status === "IN_PROGRESS" ||
+      c.status === "ACCEPTED" ||
+      c.status === "REJECTED",
+  );
+  const completedTasks = rawChores.filter(
+    (c: any) =>
+      c.status === "WAITING_APPROVAL" ||
+      c.status === "SUBMITTED" ||
+      c.status === "APPROVED",
+  );
 
-  let displayTasks = rawChores;
+  let displayTasks = pendingTasks;
   if (activeTab === "PENDING") displayTasks = pendingTasks;
   if (activeTab === "ACCEPTED") displayTasks = acceptedTasks;
+  if (activeTab === "COMPLETED") displayTasks = completedTasks;
 
   const kidTabs: TabOption[] = [
-    { key: "ALL", title: "Tất cả", showBadge: false },
     { key: "PENDING", title: "Đang chờ", count: pendingTasks.length },
     { key: "ACCEPTED", title: "Đã nhận", count: acceptedTasks.length },
+    { key: "COMPLETED", title: "Hoàn thành", count: completedTasks.length },
   ];
 
   return (
@@ -273,25 +403,27 @@ export default function ChoresScreen() {
         }}
       />
 
-      {/* Header Profile */}
-      <ProfileHeader
-        name={kidName}
-        points={kidPoints}
-        imageUrl={kidAvatar}
-        style={{ paddingTop: Math.max(insets.top, 16), paddingBottom: 8 }}
-      />
+      {/* Header Profile + Title + Tabs wrapped with bottom border */}
+      <View className="bg-[#F8FAFC] border-b border-[#E2E8F0] pb-1">
+        <ProfileHeader
+          name={kidName}
+          points={kidPoints}
+          imageUrl={kidAvatar}
+          style={{ paddingTop: Math.max(insets.top, 16), paddingBottom: 8 }}
+        />
 
-      {/* Main Header Title */}
-      <View style={styles.titleContainer}>
-        <Text style={styles.mainTitle}>Nhiệm Vụ Hôm Nay</Text>
+        {/* Main Header Title */}
+        <View style={styles.titleContainer}>
+          <Text style={styles.mainTitle}>Nhiệm Vụ Hôm Nay</Text>
+        </View>
+
+        {/* Custom Tabs for Kid */}
+        <ChoreFilterTabs
+          tabs={kidTabs}
+          activeTab={activeTab}
+          onTabChange={(key) => setActiveTab(key as any)}
+        />
       </View>
-
-      {/* Custom Tabs for Kid */}
-      <ChoreFilterTabs
-        tabs={kidTabs}
-        activeTab={activeTab}
-        onTabChange={(key) => setActiveTab(key as any)}
-      />
 
       {/* Chore List */}
       <ScrollView
@@ -312,7 +444,7 @@ export default function ChoresScreen() {
           <View style={styles.emptyStateContainer}>
             <LottieView
               source={{
-                uri: "https://assets9.lottiefiles.com/packages/lf20_QpolL2.json",
+                uri: "https://assets8.lottiefiles.com/packages/lf20_z9ed2jna.json",
               }}
               autoPlay
               loop
@@ -362,6 +494,14 @@ export default function ChoresScreen() {
                     time={taskTime}
                     isOverdue={isOverdue}
                     imageUrl={task.imageUrl}
+                    status={task.status}
+                    selectable={
+                      activeTab === "ACCEPTED" &&
+                      (task.status === "IN_PROGRESS" ||
+                        task.status === "ACCEPTED" ||
+                        task.status === "REJECTED")
+                    }
+                    onSelect={() => handleCompleteTask(task)}
                     onPress={() => handleTaskPress(task)}
                   />
                 );
@@ -396,6 +536,20 @@ export default function ChoresScreen() {
           </View>
         )}
       </ScrollView>
+
+      {/* Task Detail Modal */}
+      <TaskDetailModal
+        visible={detailModalVisible}
+        chore={detailChore}
+        role="KID"
+        onClose={() => {
+          setDetailModalVisible(false);
+          setDetailChore(null);
+        }}
+        onAccept={() => handleAcceptTask(detailChore)}
+        onComplete={() => handleCompleteTask(detailChore)}
+        isProcessing={isSubmittingProof}
+      />
 
       {/* Proof Review Modal */}
       <ProofReviewModal
@@ -440,8 +594,8 @@ const styles = StyleSheet.create({
   },
   titleContainer: {
     paddingHorizontal: 16,
-    paddingTop: 8,
-    paddingBottom: 4,
+    paddingTop: 12,
+    paddingBottom: 8,
   },
   mainTitle: {
     fontSize: 28,

@@ -17,15 +17,23 @@ import {
   useChoreControllerGetFamilyChores,
   useChoreControllerReviewChore,
   useChoreControllerDeleteChore,
+  getChoreControllerGetFamilyChoresQueryKey,
 } from "../../src/api/chores-management/chores-management";
 import * as Haptics from "expo-haptics";
 import { WeekCalendarStrip } from "../../src/components/chores/WeekCalendarStrip";
 import { format, isSameDay, isBefore, startOfDay } from "date-fns";
 import { vi } from "date-fns/locale";
-import { useFamilyControllerGetFamilyDetails } from "../../src/api/family-management/family-management";
+import { useFocusEffect } from "expo-router";
+import {
+  useFamilyControllerGetFamilyDetails,
+  getFamilyControllerGetFamilyDetailsQueryKey,
+} from "../../src/api/family-management/family-management";
 import { APP_ROLES } from "../../src/store/useAuthStore";
 import { CreateTaskModal } from "../../src/components/chores/CreateTaskModal";
 import { EditTaskModal } from "../../src/components/chores/EditTaskModal";
+import { TaskDetailModal } from "../../src/components/chores/TaskDetailModal";
+import { useSocket } from "../../src/hooks/useSocket";
+import { useQueryClient } from "@tanstack/react-query";
 import { ProfileHeader } from "../../src/components/profile/ProfileHeader";
 import { ProfileSwitcherModal } from "../../src/components/profile/ProfileSwitcherModal";
 import {
@@ -37,20 +45,22 @@ import { useSafeAreaInsets } from "react-native-safe-area-context";
 
 export default function ApprovalScreen() {
   const insets = useSafeAreaInsets();
+  const queryClient = useQueryClient();
   const {
     data: chores,
     isLoading,
     refetch,
   } = useChoreControllerGetFamilyChores();
-  const { data: family } = useFamilyControllerGetFamilyDetails();
+  const { data: family, refetch: refetchFamily } =
+    useFamilyControllerGetFamilyDetails();
   const reviewMutation = useChoreControllerReviewChore();
   const deleteMutation = useChoreControllerDeleteChore();
 
   const [selectedDate, setSelectedDate] = useState(new Date());
   const [modalVisible, setModalVisible] = useState(false);
   const [activeTab, setActiveTab] = useState<
-    "ALL" | "PENDING" | "ACCEPTED" | "APPROVAL"
-  >("ALL");
+    "PENDING" | "ACCEPTED" | "APPROVAL" | "COMPLETED"
+  >("PENDING");
   const [isProfileModalVisible, setIsProfileModalVisible] = useState(false);
   const [refreshing, setRefreshing] = useState(false);
   const [selectedKidId, setSelectedKidId] = useState<string | null>(null);
@@ -58,14 +68,58 @@ export default function ApprovalScreen() {
   const [selectedTaskForEdit, setSelectedTaskForEdit] = useState<any>(null);
   const [isEditModalVisible, setIsEditModalVisible] = useState(false);
 
+  // Modal chi tiết nhiệm vụ
+  const [detailModalVisible, setDetailModalVisible] = useState(false);
+  const [detailChore, setDetailChore] = useState<any>(null);
+
+  const { socket } = useSocket();
+
+  useFocusEffect(
+    React.useCallback(() => {
+      refetch();
+      refetchFamily();
+    }, [refetch, refetchFamily]),
+  );
+
+  React.useEffect(() => {
+    if (!socket) return;
+
+    const refreshFamilyChores = () => {
+      refetch();
+      refetchFamily();
+      queryClient.invalidateQueries({
+        queryKey: getChoreControllerGetFamilyChoresQueryKey(),
+      });
+      queryClient.invalidateQueries({
+        queryKey: getFamilyControllerGetFamilyDetailsQueryKey(),
+      });
+    };
+
+    socket.on("chore_created", refreshFamilyChores);
+    socket.on("chore_reviewed", refreshFamilyChores);
+    socket.on("chore_accepted", refreshFamilyChores);
+    socket.on("chore_submitted", refreshFamilyChores);
+    socket.on("chore_updated", refreshFamilyChores);
+
+    return () => {
+      socket.off("chore_created", refreshFamilyChores);
+      socket.off("chore_reviewed", refreshFamilyChores);
+      socket.off("chore_accepted", refreshFamilyChores);
+      socket.off("chore_submitted", refreshFamilyChores);
+      socket.off("chore_updated", refreshFamilyChores);
+    };
+  }, [socket, refetch, refetchFamily, queryClient]);
+
   const mockChildren = [
     { id: "1", name: "Bé Bo", points: 0, tasksCount: 2, avatarEmoji: "👦🏻" },
   ];
 
   const onRefresh = React.useCallback(() => {
     setRefreshing(true);
-    refetch().finally(() => setRefreshing(false));
-  }, [refetch]);
+    Promise.all([refetch(), refetchFamily()]).finally(() =>
+      setRefreshing(false),
+    );
+  }, [refetch, refetchFamily]);
 
   const allMembers = (family as any)?.users || (family as any)?.members || [];
   const kids = allMembers.filter((m: any) => m.role === APP_ROLES.KID);
@@ -92,12 +146,65 @@ export default function ApprovalScreen() {
             reviewMutation.mutate(
               { id, data: { status: "APPROVED" } }, // Assuming 'APPROVED' is the status in ReviewChoreDtoStatus
               {
-                onSuccess: () => refetch(),
+                onSuccess: () => {
+                  refetch();
+                  refetchFamily();
+                  queryClient.invalidateQueries({
+                    queryKey: getFamilyControllerGetFamilyDetailsQueryKey(),
+                  });
+                },
               },
             );
           },
         },
       ],
+    );
+  };
+
+  const handleApproveTask = (chore: any) => {
+    if (!chore) return;
+    Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success);
+    reviewMutation.mutate(
+      { id: chore.id, data: { status: "APPROVED" } },
+      {
+        onSuccess: () => {
+          refetch();
+          refetchFamily();
+          queryClient.invalidateQueries({
+            queryKey: getFamilyControllerGetFamilyDetailsQueryKey(),
+          });
+          setDetailModalVisible(false);
+          Alert.alert("Đã duyệt 🌟", "Nhiệm vụ đã được duyệt thành công!");
+        },
+      },
+    );
+  };
+
+  const handleRejectTask = (chore: any, feedback?: string) => {
+    if (!chore) return;
+    reviewMutation.mutate(
+      {
+        id: chore.id,
+        data: {
+          status: "REJECTED",
+          parentFeedback:
+            feedback || "Nhiệm vụ chưa đạt yêu cầu, con làm lại nhé!",
+        },
+      },
+      {
+        onSuccess: () => {
+          refetch();
+          refetchFamily();
+          queryClient.invalidateQueries({
+            queryKey: getFamilyControllerGetFamilyDetailsQueryKey(),
+          });
+          setDetailModalVisible(false);
+          Alert.alert(
+            "Đã yêu cầu làm lại",
+            "Đã chuyển nhiệm vụ về cho bé để hoàn thành lại.",
+          );
+        },
+      },
     );
   };
 
@@ -158,11 +265,15 @@ export default function ApprovalScreen() {
   const approvalTasks = safeChores.filter(
     (c: any) => c.status === "WAITING_APPROVAL" || c.status === "SUBMITTED",
   );
+  const completedTasks = safeChores.filter(
+    (c: any) => c.status === "APPROVED" || c.status === "COMPLETED",
+  );
 
-  let displayTasks = safeChores;
+  let displayTasks = pendingTasks;
   if (activeTab === "PENDING") displayTasks = pendingTasks;
   if (activeTab === "ACCEPTED") displayTasks = acceptedTasks;
   if (activeTab === "APPROVAL") displayTasks = approvalTasks;
+  if (activeTab === "COMPLETED") displayTasks = completedTasks;
 
   // Tính số nhiệm vụ hạn hôm nay cho từng bé trong ProfileSwitcherModal
   const childrenListData = kids.map((k: any) => {
@@ -182,15 +293,15 @@ export default function ApprovalScreen() {
   });
 
   const parentTabs: TabOption[] = [
-    { key: "ALL", title: "Tất cả", showBadge: false },
     { key: "PENDING", title: "Đang chờ", count: pendingTasks.length },
     { key: "ACCEPTED", title: "Đã nhận", count: acceptedTasks.length },
     { key: "APPROVAL", title: "Cần duyệt", count: approvalTasks.length },
+    { key: "COMPLETED", title: "Hoàn thành", count: completedTasks.length },
   ];
 
   return (
     <ParentScreen noScroll={true}>
-      <View className="-mx-4 bg-[#F8FAFC]">
+      <View className="-mx-4 bg-[#F8FAFC] border-b border-[#E2E8F0]">
         <ProfileHeader
           name={currentKid?.name || "Bé Bo"}
           points={currentKid?.starBalance || currentKid?.points || 0}
@@ -306,8 +417,7 @@ export default function ApprovalScreen() {
                   : false;
 
                 const isPending = task.status === "PENDING";
-                const canEdit =
-                  isPending && (activeTab === "PENDING" || activeTab === "ALL");
+                const canEdit = isPending && activeTab === "PENDING";
 
                 return (
                   <CompactTaskCard
@@ -317,18 +427,20 @@ export default function ApprovalScreen() {
                     time={taskTime}
                     isOverdue={isOverdue}
                     imageUrl={task.imageUrl}
+                    status={task.status}
                     selectable={needsApproval && activeTab === "APPROVAL"}
                     onSelect={(onConfirm) =>
                       handleQuickApprove(task.id, onConfirm)
                     }
-                    onPress={
-                      canEdit
-                        ? () => {
-                            setSelectedTaskForEdit(task);
-                            setIsEditModalVisible(true);
-                          }
-                        : undefined
-                    }
+                    onPress={() => {
+                      if (needsApproval || !canEdit) {
+                        setDetailChore(task);
+                        setDetailModalVisible(true);
+                      } else {
+                        setSelectedTaskForEdit(task);
+                        setIsEditModalVisible(true);
+                      }
+                    }}
                   />
                 );
               };
@@ -390,6 +502,19 @@ export default function ApprovalScreen() {
           setSelectedTaskForEdit(null);
           refetch(); // Refresh list after editing/deleting
         }}
+      />
+
+      <TaskDetailModal
+        visible={detailModalVisible}
+        chore={detailChore}
+        role="PARENT"
+        onClose={() => {
+          setDetailModalVisible(false);
+          setDetailChore(null);
+        }}
+        onApprove={() => handleApproveTask(detailChore)}
+        onReject={(feedback) => handleRejectTask(detailChore, feedback)}
+        isProcessing={reviewMutation.isPending}
       />
 
       <ProfileSwitcherModal

@@ -61,7 +61,7 @@ export const ProofReviewModal: React.FC<ProofReviewModalProps> = ({
               {taskTitle}
             </Text>
             <View style={styles.rewardBadge}>
-              <Text style={styles.rewardText}>+{starsReward}</Text>
+              <Text style={styles.rewardText}>{starsReward}</Text>
               <Ionicons name="star" size={16} color={Colors.parent.secondary} />
             </View>
           </View>

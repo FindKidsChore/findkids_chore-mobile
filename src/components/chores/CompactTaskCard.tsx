@@ -22,6 +22,7 @@ export interface CompactTaskCardProps {
   points: number;
   imageUrl?: string;
   selectable?: boolean;
+  status?: string;
   onSelect?: (onConfirm: () => void) => void;
   onPress?: () => void;
   onDelete?: () => void;
@@ -34,6 +35,7 @@ export function CompactTaskCard({
   points,
   imageUrl,
   selectable = false,
+  status,
   onSelect,
   onPress,
 }: CompactTaskCardProps) {
@@ -154,6 +156,24 @@ export function CompactTaskCard({
               </Text>
             </View>
           ) : null}
+          {status === "REJECTED" && (
+            <View style={styles.statusBadgeRejected}>
+              <Ionicons name="refresh-circle" size={12} color="#DC2626" />
+              <Text style={styles.statusBadgeTextRejected}>Cần làm lại</Text>
+            </View>
+          )}
+          {(status === "WAITING_APPROVAL" || status === "SUBMITTED") && (
+            <View style={styles.statusBadgeWaiting}>
+              <Ionicons name="time-outline" size={12} color="#D97706" />
+              <Text style={styles.statusBadgeTextWaiting}>Chờ duyệt</Text>
+            </View>
+          )}
+          {status === "APPROVED" && (
+            <View style={styles.statusBadgeApproved}>
+              <Ionicons name="checkmark-circle" size={12} color="#15803D" />
+              <Text style={styles.statusBadgeTextApproved}>Đã nhận thưởng</Text>
+            </View>
+          )}
           <Text style={styles.title} numberOfLines={1}>
             {title}
           </Text>
@@ -252,5 +272,53 @@ const styles = StyleSheet.create({
     ...Typography.bodyLarge,
     color: "#F59E0B",
     fontWeight: "bold",
+  },
+  statusBadgeRejected: {
+    flexDirection: "row",
+    alignItems: "center",
+    backgroundColor: "#FEF2F2",
+    paddingHorizontal: 6,
+    paddingVertical: 2,
+    borderRadius: 8,
+    alignSelf: "flex-start",
+    marginBottom: 2,
+    gap: 4,
+  },
+  statusBadgeTextRejected: {
+    fontSize: 10,
+    fontWeight: "700",
+    color: "#DC2626",
+  },
+  statusBadgeWaiting: {
+    flexDirection: "row",
+    alignItems: "center",
+    backgroundColor: "#FEF3C7",
+    paddingHorizontal: 6,
+    paddingVertical: 2,
+    borderRadius: 8,
+    alignSelf: "flex-start",
+    marginBottom: 2,
+    gap: 4,
+  },
+  statusBadgeTextWaiting: {
+    fontSize: 10,
+    fontWeight: "700",
+    color: "#D97706",
+  },
+  statusBadgeApproved: {
+    flexDirection: "row",
+    alignItems: "center",
+    backgroundColor: "#DCFCE7",
+    paddingHorizontal: 6,
+    paddingVertical: 2,
+    borderRadius: 8,
+    alignSelf: "flex-start",
+    marginBottom: 2,
+    gap: 4,
+  },
+  statusBadgeTextApproved: {
+    fontSize: 10,
+    fontWeight: "700",
+    color: "#15803D",
   },
 });
