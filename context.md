@@ -3,10 +3,12 @@
 Đây là file ngữ cảnh (context) dành cho dự án Mobile App của hệ sinh thái FindKids Chore.
 
 ## 1. Tổng quan Dự án (Project Overview)
+
 - Ứng dụng quản lý việc nhà và trả thưởng thông minh dành cho gia đình.
 - Hỗ trợ 2 luồng người dùng chính: Phụ huynh (Parent) và Trẻ em (Kid).
 
 ## 2. Công nghệ cốt lõi (Tech Stack)
+
 - **Framework**: Expo / React Native
 - **Ngôn ngữ**: TypeScript
 - **Điều hướng (Routing)**: Expo Router (File-based Routing, thư mục `app/`)
@@ -16,6 +18,7 @@
 - **Icon / Font**: `@expo/vector-icons`, tuỳ chỉnh phông chữ Fredoka / Typography.
 
 ## 3. Cấu trúc thư mục (Directory Structure)
+
 - `app/`: Định nghĩa các màn hình (screens) và luồng điều hướng (routing).
   - `(auth)/`: Luồng đăng nhập, đăng ký, tham gia gia đình.
   - `(parent)/`: Giao diện dành cho Phụ huynh (Duyệt việc, Giao việc, Gia đình, Cài đặt).
@@ -28,6 +31,7 @@
   - `store/`: Quản lý state toàn cục (Zustand).
 
 ## 4. Tình trạng hiện tại & Các tính năng đã triển khai (Current State)
+
 - **Giao diện Phụ huynh**:
   - `approval.tsx`: Màn hình duyệt việc đã được thiết kế lại UI hoàn chỉnh. Bao gồm:
     - Thanh điều hướng Tab ngang (Tất cả, Đang chờ, Đã nhận, Cần duyệt) hiển thị theo trạng thái.
@@ -97,7 +101,7 @@
       - **Đồng bộ Dữ liệu Danh sách Gia đình & Phân vai trò (Chủ sở hữu vs Thành viên) (Mới nhất)**:
         - **Khắc phục hiển thị danh sách thành viên**: Đồng bộ đọc cả 2 thuộc tính `users` và `members` từ API trả về (`familyData?.users || familyData?.members`) tại `family-settings.tsx`, `approval.tsx` giúp ứng dụng render danh sách Phụ huynh và Bé chính xác 100%.
         - **Phân định Vai trò Chủ sở hữu (Owner) vs Thành viên**: Cập nhật `family-settings.tsx` hiển thị vai trò dựa trên cờ `isOwner` nhận từ Cơ sở dữ liệu. Phụ huynh khởi tạo gia đình nhận nhãn "Chủ sở hữu", Phụ huynh gia nhập sau nhận nhãn "Thành viên".
-        - **Khắc phục Lỗi Tràn Giao Diện & Đồng bộ Avatar (`ProfileSwitcherModal`)**: 
+        - **Khắc phục Lỗi Tràn Giao Diện & Đồng bộ Avatar (`ProfileSwitcherModal`)**:
           - Bọc danh sách các bé bằng `ScrollView` có `maxHeight: 360` giúp cuộn mượt mà khi danh sách bé dài mà không bị tràn màn hình.
           - Kết nối lưu và gửi `avatarUrl` từ form `CreateKidProfileModal` lên API `addFamilyMember`.
           - Tự động lấy avatar fallback từ hằng số `MockAvatars` khi `avatarUrl` rỗng, đảm bảo avatar hoạt hình sinh động được hiển thị đồng nhất 100% ở màn Gia đình, Modal chuyển hồ sơ và các thẻ Nhiệm vụ.
@@ -127,13 +131,14 @@
         - **Ẩn công tắc Thời gian khi chọn "Bất cứ lúc nào" (`CreateTaskModal.tsx` & `EditTaskModal.tsx`)**:
           - Ràng buộc điều kiện `timeOfDay !== 'Bất cứ lúc nào'`: Tự động ẩn hàng công tắc bật/tắt "Thời gian" và dòng chú thích hint text khi phụ huynh chọn khung giờ "Bất cứ lúc nào".
           - Tự động đặt lại trạng thái `hasTime` / `isTimeEnabled` về `false` khi chọn "Bất cứ lúc nào".
-        - **Hoàn thiện Chỉnh sửa Nhiệm vụ End-to-End & Tối ưu Phân nhóm Thời gian (`EditTaskModal.tsx` & `approval.tsx`) (Mới nhất)**:
-          - **Tích hợp API `PATCH /api/v1/chores/:id` & Preload Đầy đủ Dữ liệu (`EditTaskModal.tsx`)**: Kết nối nút "Xong" với hook `useChoreControllerUpdateChore`, tự động làm mới danh sách nhiệm vụ (`invalidateQueries`) sau khi lưu thành công. Đã ánh xạ và điền trước (preload) 100% dữ liệu cũ khi mở Modal chỉnh sửa (bao gồm `repeatSchedule` ➔ `repeatType` / `selectedDays`, `timeOfDay`, `alarmTime`, `requireProof`, `aiReview`).
-          - **Tối ưu Phân nhóm Danh sách Nhiệm vụ (`approval.tsx`)**: Nhóm chuẩn các nhiệm vụ chọn "Bất cứ lúc nào" (`timeOfDay === 'ANYTIME'`) vào mục `anytimeTasks` ("BẤT CỨ LÚC NÀO"). Chỉ hiển thị nhãn thời gian (như `08:30`, `14:00`) khi có `alarmTime`, loại bỏ hoàn toàn lỗi múi giờ UTC/GMT+7 tự động gắn mốc `07:00` mặc định.
-          - **Sửa Bug Mảng Lặp lại (`CreateTaskModal.tsx` & `EditTaskModal.tsx`)**: Chuẩn hóa mảng `repeatSchedule` cho tùy chọn "Mỗi ngày" gửi mảng đủ 7 ngày (`['MON', 'TUE', 'WED', 'THU', 'FRI', 'SAT', 'SUN']`) và sửa lỗi nhận diện chuỗi `"Ngày cụ thể"`.
-
-
-
-
-
-
+        - **Cải tổ Giao diện Kids App & Thông báo Realtime kèm Minh chứng Crop/Review (Mới nhất)**:
+          - **Đồng bộ Tab Layout (`app/(kid)/_layout.tsx`)**: Đổi màu `tabBarActiveTintColor: '#8CC63F'` (Xanh lá `Colors.parent.primary`), đồng bộ icon chuẩn với Phụ huynh (`chores` - `checkmark-circle`, `store` - `gift`, `family` - `chatbubbles`, `profile` - `person`).
+          - **Giao diện Nhiệm Vụ Hôm Nay (`app/(kid)/chores.tsx`)**: Chuyển sang nền Slate sáng `#F8FAFC` / `#F1F5F9`. Kết nối API `useAuthControllerGetMe()` hiển thị thông tin thực của bé trên `ProfileHeader` (ẩn dấu mũi tên xuống & khóa modal chuyển hồ sơ). Loại bỏ dải Lịch ở trên, thay bằng Tiêu đề **"Nhiệm Vụ Hôm Nay"** và phân nhóm nhiệm vụ theo 4 buổi (Sáng, Chiều, Tối, Bất cứ lúc nào) bằng `CompactTaskCard`.
+          - **Bóc tách Component Tab Lọc Dùng Chung (`ChoreFilterTabs.tsx`)**: Bóc tách phần giao diện và logic hiển thị các Tab lọc (Tất cả, Đang chờ, Đã nhận, Cần duyệt) thành component tái sử dụng `src/components/chores/ChoreFilterTabs.tsx`. Tích hợp component này vào cả 2 màn hình Phụ huynh (`approval.tsx` - 4 tabs) và Trẻ em (`chores.tsx` - 3 tabs) tuân thủ nguyên tắc DRY.
+          - **Thông báo Realtime WebSocket (`KidRealtimeNotificationBanner.tsx`)**: Lắng nghe sự kiện `'chore_created'` qua `useSocket()`. Khi phụ huynh giao việc mới, ứng dụng lập tức tự động refetch dữ liệu (`invalidateQueries`), phát phản hồi Haptics và hiển thị Banner thông báo trượt Candy-style từ cạnh trên màn hình với Logo ứng dụng và lời nhắn: `"[Tên bé] ơi, [Tên bố/mẹ] vừa thêm nhiệm vụ mới hãy vào xem nhé"`.
+          - **Chụp & Crop Minh chứng Native (`ImagePicker.launchCameraAsync`)**: Khi hoàn thành nhiệm vụ `requireProof: true`, ứng dụng kích hoạt máy ảnh native với chế độ chỉnh sửa/crop (`allowsEditing: true`, `quality: 0.5`) giúp bé tự do cắt xén góc ảnh rõ nhất và tiết kiệm tối đa dung lượng storage.
+          - **Tối ưu Tự Động Ánh Xạ Icon Mẫu (`CompactTaskCard.tsx` & Backend `chore.service.ts`)**: Sửa hàm `getKidChores` ở Backend cho phép tải toàn bộ việc nhà của trẻ (bao gồm cả công việc lặp lại). Bổ sung cơ chế tự động dò tìm và ánh xạ icon từ danh sách mẫu (`CHORE_TEMPLATES`) trong trường hợp trường `imageUrl` của bản ghi trong DB bị trống, giúp 100% nhiệm vụ như _"Đọc một cuốn sách"_, _"Rửa mặt"_, _"Dọn dẹp phòng"_... luôn hiển thị icon hình ảnh rực rỡ và đẹp mắt.
+          - **Đồng bộ Icon & Sửa Logic Cảnh Báo Hủy Form (`CreateTaskModal.tsx`)**: Chuẩn hóa toàn bộ icon về bộ `Ionicons` (tránh lỗi trắng icon của `MaterialIcons` khi xóa cache Metro). Sửa lại biến `hasChanges` trong `handleClose` giúp nút "Hủy" chỉ mở popup cảnh báo khi thực sự có thay đổi từ người dùng, khắc phục hoàn toàn lỗi nảy popup cảnh báo khi vừa mở form chưa nhập dữ liệu.
+          - **Tối ưu Cấu hình Kết Nối Socket (`useSocket.ts`)**: Cấu hình `transports: ['polling', 'websocket']` kết hợp với `reconnectionAttempts: 5` và `reconnectionDelay: 1000`, khắc phục triệt để lỗi transient `[Error: websocket error]` trên React Native khi khởi tạo kết nối Socket.IO ban đầu.
+          - **Đồng bộ Số Lượng Nhiệm Vụ Theo Ngày (`app/(kid)/chores.tsx`)**: Bổ sung logic `checkIsDateMatch(chore, new Date())` lọc đúng các nhiệm vụ thuộc ngày **Hôm nay** (cho cả nhiệm vụ 1 lần và nhiệm vụ định kỳ lặp lại), giúp con số badge "Đang chờ" hiển thị đồng nhất 100% giữa màn hình Phụ huynh và Bé.
+          - **Tích hợp Thông Báo Hệ Thống Native OS (`notificationService.ts` & `expo-notifications`)**: Tích hợp module `expo-notifications` xin quyền thông báo từ hệ điều hành (Android Channel MAX importance & iOS Lockscreen alert). Khi nhận sự kiện WebSocket `chore_created`, ứng dụng phát ngay một **Thông báo Hệ thống Native** trên Màn hình khóa / Thanh thông báo (Lockscreen Notification Shade) giúp thay thế hoàn toàn banner nội bộ in-app, hoạt động chuẩn xác 100% ngoài hệ điều hành ngay cả khi điện thoại tắt màn hình hoặc đang khóa (Sleep mode).

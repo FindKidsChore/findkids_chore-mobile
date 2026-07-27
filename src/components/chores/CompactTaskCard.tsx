@@ -1,11 +1,19 @@
-import { useState, useRef } from 'react';
-import { View, Text, StyleSheet, TouchableOpacity, Image, DeviceEventEmitter } from 'react-native';
-import { Feather, Ionicons } from '@expo/vector-icons';
-import { Typography } from '../../constants/Typography';
-import { useStarAnimation } from '../../providers/StarAnimationProvider';
-import * as Haptics from 'expo-haptics';
-import { ensureUploadedUrl } from '../../api/upload';
-import { Colors } from '../../constants/Colors';
+import { useState, useRef } from "react";
+import {
+  View,
+  Text,
+  StyleSheet,
+  TouchableOpacity,
+  Image,
+  DeviceEventEmitter,
+} from "react-native";
+import { Feather, Ionicons } from "@expo/vector-icons";
+import { Typography } from "../../constants/Typography";
+import { useStarAnimation } from "../../providers/StarAnimationProvider";
+import * as Haptics from "expo-haptics";
+import { ensureUploadedUrl } from "../../api/upload";
+import { Colors } from "../../constants/Colors";
+import { CHORE_TEMPLATES } from "../../constants/ChoreTemplate";
 
 export interface CompactTaskCardProps {
   title: string;
@@ -37,22 +45,31 @@ export function CompactTaskCard({
 
   const handleLayout = () => {
     setTimeout(() => {
-      checkBtnRef.current?.measure((x: number, y: number, w: number, h: number, pageX: number, pageY: number) => {
-        if (typeof pageX === 'number' && !isNaN(pageX)) {
-          setCoordinates({ x: pageX + w / 2, y: pageY + h / 2 });
-        }
-      });
+      checkBtnRef.current?.measure(
+        (
+          x: number,
+          y: number,
+          w: number,
+          h: number,
+          pageX: number,
+          pageY: number,
+        ) => {
+          if (typeof pageX === "number" && !isNaN(pageX)) {
+            setCoordinates({ x: pageX + w / 2, y: pageY + h / 2 });
+          }
+        },
+      );
     }, 500);
   };
 
   const handleSelect = async () => {
     if (imageUrl) {
-      await ensureUploadedUrl(imageUrl, 'chores');
+      await ensureUploadedUrl(imageUrl, "chores");
     }
 
     const triggerAnimation = () => {
       animateStar(coordinates.x, coordinates.y, points, () => {
-        DeviceEventEmitter.emit('STAR_ARRIVED', points);
+        DeviceEventEmitter.emit("STAR_ARRIVED", points);
       });
     };
 
@@ -67,13 +84,23 @@ export function CompactTaskCard({
     }
   };
 
+  const templateMatch = !imageUrl
+    ? CHORE_TEMPLATES.find(
+        (t) => t.name.trim().toLowerCase() === title.trim().toLowerCase(),
+      )
+    : null;
+  const finalImageUrl = imageUrl || templateMatch?.iconUrl;
+
   return (
     <View style={styles.container}>
       {selectable && (
         <TouchableOpacity
           ref={checkBtnRef}
           style={styles.checkButton}
-          onPress={() => { Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light); handleSelect(); }}
+          onPress={() => {
+            Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
+            handleSelect();
+          }}
           onLayout={handleLayout}
           disabled={isChecked}
         >
@@ -87,10 +114,10 @@ export function CompactTaskCard({
         style={[
           styles.card,
           isChecked && {
-            backgroundColor: 'rgba(140, 198, 63, 0.5)',
+            backgroundColor: "rgba(140, 198, 63, 0.5)",
             elevation: 0,
-            shadowOpacity: 0
-          }
+            shadowOpacity: 0,
+          },
         ]}
         onPress={() => {
           if (onPress) {
@@ -102,8 +129,8 @@ export function CompactTaskCard({
         disabled={!onPress}
       >
         <View style={[styles.iconContainer, isChecked && { opacity: 0.7 }]}>
-          {imageUrl ? (
-            <Image source={{ uri: imageUrl }} style={styles.imageIcon} />
+          {finalImageUrl ? (
+            <Image source={{ uri: finalImageUrl }} style={styles.imageIcon} />
           ) : (
             <Feather name="star" size={24} color="#8B5CF6" />
           )}
@@ -112,11 +139,24 @@ export function CompactTaskCard({
         <View style={styles.content}>
           {time ? (
             <View style={styles.timeRow}>
-              <Feather name="clock" size={12} color={isOverdue ? "#EF4444" : "#94A3B8"} />
-              <Text style={[styles.timeText, { color: isOverdue ? "#EF4444" : "#94A3B8" }]}>{time}</Text>
+              <Feather
+                name="clock"
+                size={12}
+                color={isOverdue ? "#EF4444" : "#94A3B8"}
+              />
+              <Text
+                style={[
+                  styles.timeText,
+                  { color: isOverdue ? "#EF4444" : "#94A3B8" },
+                ]}
+              >
+                {time}
+              </Text>
             </View>
           ) : null}
-          <Text style={styles.title} numberOfLines={1}>{title}</Text>
+          <Text style={styles.title} numberOfLines={1}>
+            {title}
+          </Text>
         </View>
 
         {!isChecked && (
@@ -132,34 +172,34 @@ export function CompactTaskCard({
 
 const styles = StyleSheet.create({
   container: {
-    flexDirection: 'row',
-    alignItems: 'center',
+    flexDirection: "row",
+    alignItems: "center",
     marginBottom: 12,
   },
   checkButton: {
     paddingRight: 12,
-    justifyContent: 'center',
+    justifyContent: "center",
   },
   checkCircle: {
     width: 24,
     height: 24,
     borderRadius: 12,
     borderWidth: 1.5,
-    borderColor: '#CBD5E1',
-    borderStyle: 'dashed',
-    justifyContent: 'center',
-    alignItems: 'center',
+    borderColor: "#CBD5E1",
+    borderStyle: "dashed",
+    justifyContent: "center",
+    alignItems: "center",
   },
   checkedCircle: {
     backgroundColor: Colors.parent.primary,
     borderColor: Colors.parent.primary,
-    borderStyle: 'solid',
+    borderStyle: "solid",
   },
   card: {
     flex: 1,
-    flexDirection: 'row',
-    alignItems: 'center',
-    backgroundColor: '#FFFFFF',
+    flexDirection: "row",
+    alignItems: "center",
+    backgroundColor: "#FFFFFF",
     borderRadius: 16,
     padding: 12,
     elevation: 2,
@@ -168,49 +208,49 @@ const styles = StyleSheet.create({
     width: 48,
     height: 48,
     borderRadius: 24,
-    backgroundColor: '#FFFFFF',
+    backgroundColor: "#FFFFFF",
     borderWidth: 1,
-    borderColor: '#E2E8F0',
-    justifyContent: 'center',
-    alignItems: 'center',
+    borderColor: "#E2E8F0",
+    justifyContent: "center",
+    alignItems: "center",
     marginRight: 12,
-    overflow: 'hidden',
+    overflow: "hidden",
   },
   imageIcon: {
-    width: '100%',
-    height: '100%',
+    width: "100%",
+    height: "100%",
     borderRadius: 24,
-    resizeMode: 'cover',
+    resizeMode: "cover",
   },
   content: {
     flex: 1,
-    justifyContent: 'center',
+    justifyContent: "center",
   },
   timeRow: {
-    flexDirection: 'row',
-    alignItems: 'center',
+    flexDirection: "row",
+    alignItems: "center",
     gap: 4,
     marginBottom: 4,
   },
   timeText: {
     ...Typography.bodySmall,
-    color: '#EF4444',
-    fontWeight: '600',
+    color: "#EF4444",
+    fontWeight: "600",
   },
   title: {
     ...Typography.bodyMedium,
-    color: '#0F172A',
-    fontWeight: '400',
+    color: "#0F172A",
+    fontWeight: "400",
   },
   pointsBadge: {
-    flexDirection: 'row',
-    alignItems: 'center',
+    flexDirection: "row",
+    alignItems: "center",
     gap: 4,
     paddingLeft: 8,
   },
   pointsText: {
     ...Typography.bodyLarge,
-    color: '#F59E0B',
-    fontWeight: 'bold',
+    color: "#F59E0B",
+    fontWeight: "bold",
   },
 });

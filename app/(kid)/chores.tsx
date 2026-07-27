@@ -1,228 +1,432 @@
-import { HapticTouchableOpacity as TouchableOpacity } from '../../src/components/ui/HapticTouchableOpacity';
-import React from 'react';
-import { View, Text, StyleSheet, ScrollView, ActivityIndicator, Modal, Image, Alert } from 'react-native';
-import { Typography } from '../../src/constants/Typography';
-import { useSafeAreaInsets } from 'react-native-safe-area-context';
-import { LinearGradient } from 'expo-linear-gradient';
-import { AntDesign, Ionicons } from '@expo/vector-icons';
-import LottieView from 'lottie-react-native';
-import { useChoreControllerGetKidChores, useChoreControllerSubmitChore } from '../../src/api/chores-management/chores-management';
-import { useAuthStore } from '../../src/store/useAuthStore';
-import { TaskCard } from '../../src/components/chores/TaskCard';
-import * as ImagePicker from 'expo-image-picker';
-import { ChoreDto } from '../../src/api/endpoints.schemas';
-import { useQueryClient } from '@tanstack/react-query';
-import { getChoreControllerGetKidChoresQueryKey } from '../../src/api/chores-management/chores-management';
-import { WeekCalendarStrip } from '../../src/components/chores/WeekCalendarStrip';
-import { ProfileHeader } from '../../src/components/profile/ProfileHeader';
-import { format } from 'date-fns';
-import { vi } from 'date-fns/locale';
-import { ensureUploadedUrl } from '../../src/api/upload';
+import { HapticTouchableOpacity as TouchableOpacity } from "../../src/components/ui/HapticTouchableOpacity";
+import React, { useState, useEffect, useCallback } from "react";
+import {
+  View,
+  Text,
+  StyleSheet,
+  ScrollView,
+  ActivityIndicator,
+  Alert,
+} from "react-native";
+import { useSafeAreaInsets } from "react-native-safe-area-context";
+import { Feather, Ionicons } from "@expo/vector-icons";
+import LottieView from "lottie-react-native";
+import {
+  useChoreControllerGetKidChores,
+  useChoreControllerSubmitChore,
+} from "../../src/api/chores-management/chores-management";
+import { useAuthControllerGetMe } from "../../src/api/authentication/authentication";
+import { useAuthStore } from "../../src/store/useAuthStore";
+import { CompactTaskCard } from "../../src/components/chores/CompactTaskCard";
+import { CustomRefreshControl } from "../../src/components/ui/CustomRefreshControl";
+import * as ImagePicker from "expo-image-picker";
+import { useQueryClient } from "@tanstack/react-query";
+import { getChoreControllerGetKidChoresQueryKey } from "../../src/api/chores-management/chores-management";
+import { ProfileHeader } from "../../src/components/profile/ProfileHeader";
+import { ensureUploadedUrl } from "../../src/api/upload";
+import { Colors } from "../../src/constants/Colors";
+import { KidRealtimeNotificationBanner } from "../../src/components/chores/KidRealtimeNotificationBanner";
+import { ProofReviewModal } from "../../src/components/chores/ProofReviewModal";
+import { isSameDay, isBefore, startOfDay } from "date-fns";
+import {
+  ChoreFilterTabs,
+  TabOption,
+} from "../../src/components/chores/ChoreFilterTabs";
+import {
+  registerForPushNotificationsAsync,
+  sendLocalSystemNotification,
+} from "../../src/services/notificationService";
+import { useSocket } from "../../src/hooks/useSocket";
 
 export default function ChoresScreen() {
   const insets = useSafeAreaInsets();
-  const { userId, name } = useAuthStore();
-  const { data: chores, isLoading } = useChoreControllerGetKidChores(userId || '');
-  const { mutateAsync: submitChore, isPending: isSubmitting } = useChoreControllerSubmitChore();
+  const { userId, name: authName } = useAuthStore();
   const queryClient = useQueryClient();
 
-  const [selectedChore, setSelectedChore] = React.useState<ChoreDto | null>(null);
-  const [proofImage, setProofImage] = React.useState<string | null>(null);
-  const [showSuccess, setShowSuccess] = React.useState(false);
-  const [selectedDate, setSelectedDate] = React.useState(new Date());
+  // Call Me API for live Kid Profile
+  const { data: meProfile, refetch: refetchMe } = useAuthControllerGetMe();
+  const {
+    data: chores,
+    isLoading,
+    refetch: refetchChores,
+  } = useChoreControllerGetKidChores(userId || "");
+  const { mutateAsync: submitChore } = useChoreControllerSubmitChore();
 
-  const hour = new Date().getHours();
+  const [refreshing, setRefreshing] = useState(false);
+  const [selectedChore, setSelectedChore] = useState<any>(null);
+  const [proofUri, setProofUri] = useState<string | null>(null);
+  const [isReviewModalVisible, setIsReviewModalVisible] = useState(false);
+  const [isSubmittingProof, setIsSubmittingProof] = useState(false);
+  const [showSuccess, setShowSuccess] = useState(false);
 
-  let theme = {
-    bgColors: ['#E0F2FE', '#F8FAFC'] as [string, string],
-    mainBg: '#F8FAFC',
-    textColor: '#000',
-    emptyTextColor: '#94A3B8',
-    iconColor: '#000',
-    pillBg: 'rgba(255, 255, 255, 0.4)',
-    moonEmoji: '🌙',
-    sleepEmoji: '😴',
+  // Realtime notification banner state (for in-app display)
+  const [realtimeNotify, setRealtimeNotify] = useState<{
+    visible: boolean;
+    message: string;
+  }>({
+    visible: false,
+    message: "",
+  });
+
+  const { socket } = useSocket();
+
+  // Register system notification permissions on mount
+  useEffect(() => {
+    registerForPushNotificationsAsync();
+  }, []);
+
+  // Listen to realtime socket event 'chore_created'
+  useEffect(() => {
+    if (!socket) return;
+
+    const handleChoreCreated = (data: any) => {
+      console.log("🔔 [SOCKET RECEIVED chore_created event]:", data);
+      if (!data) return;
+      if (!data.kidId || data.kidId === userId) {
+        queryClient.invalidateQueries({
+          queryKey: getChoreControllerGetKidChoresQueryKey(userId || ""),
+        });
+        const notifyMsg =
+          data.message ||
+          `${data.kidName || "Bé"} ơi, ${data.parentName || "Bố/mẹ"} vừa thêm nhiệm vụ mới hãy vào xem nhé`;
+
+        // 1. Hiển thị Banner Candy-style nổi bên trong App
+        setRealtimeNotify({
+          visible: true,
+          message: notifyMsg,
+        });
+
+        // 2. Phát Thông báo Hệ thống OS (hiển thị ngoài màn hình khoá / khi sleep mode)
+        sendLocalSystemNotification("Nhiệm vụ mới! 🧹", notifyMsg, {
+          choreId: data.choreId,
+        });
+      }
+    };
+
+    socket.on("chore_created", handleChoreCreated);
+
+    return () => {
+      socket.off("chore_created", handleChoreCreated);
+    };
+  }, [socket, userId, queryClient]);
+
+  const onRefresh = useCallback(() => {
+    setRefreshing(true);
+    Promise.all([refetchMe(), refetchChores()]).finally(() =>
+      setRefreshing(false),
+    );
+  }, [refetchMe, refetchChores]);
+
+  const kidName =
+    (meProfile as any)?.fullName ||
+    (meProfile as any)?.name ||
+    authName ||
+    "Bé";
+  const kidPoints =
+    (meProfile as any)?.starBalance ?? (meProfile as any)?.points ?? 0;
+  const kidAvatar = meProfile?.avatarUrl;
+
+  const handleLaunchCamera = async () => {
+    const permission = await ImagePicker.requestCameraPermissionsAsync();
+    if (!permission.granted) {
+      Alert.alert(
+        "Quyền Camera",
+        "Vui lòng cấp quyền camera trong Cài đặt để chụp minh chứng!",
+      );
+      return null;
+    }
+
+    const result = await ImagePicker.launchCameraAsync({
+      mediaTypes: ["images"],
+      allowsEditing: true, // Native Crop enabled!
+      quality: 0.5, // Compress image to save bandwidth
+    });
+
+    if (!result.canceled && result.assets[0]?.uri) {
+      return result.assets[0].uri;
+    }
+    return null;
   };
 
-  if (hour >= 6 && hour < 12) {
-    // Sáng (Morning)
-    theme.bgColors = ['#E0F2FE', '#F8FAFC'];
-    theme.mainBg = '#F8FAFC';
-    theme.moonEmoji = '☀️';
-    theme.sleepEmoji = '😎';
-  } else if (hour >= 12 && hour < 18) {
-    // Chiều (Afternoon)
-    theme.bgColors = ['#FED7AA', '#FFF7ED'];
-    theme.mainBg = '#FFF7ED';
-    theme.moonEmoji = '🌇';
-    theme.sleepEmoji = '☁️';
-  } else {
-    // Tối & Đêm (Evening/Night)
-    theme.bgColors = ['#312E81', '#0F172A'];
-    theme.mainBg = '#0F172A';
-    theme.textColor = '#F8FAFC';
-    theme.emptyTextColor = '#64748B';
-    theme.iconColor = '#F8FAFC';
-    theme.pillBg = 'rgba(255, 255, 255, 0.15)';
-    theme.moonEmoji = '🌙';
-    theme.sleepEmoji = '😴';
-  }
+  const handleTaskPress = async (task: any) => {
+    // Only pending tasks can be completed
+    if (task.status !== "PENDING") return;
+
+    if (task.requireProof) {
+      setSelectedChore(task);
+      const uri = await handleLaunchCamera();
+      if (uri) {
+        setProofUri(uri);
+        setIsReviewModalVisible(true);
+      }
+    } else {
+      // Direct submit if no proof required
+      try {
+        await submitChore({
+          id: task.id,
+          data: {},
+        });
+        setShowSuccess(true);
+        queryClient.invalidateQueries({
+          queryKey: getChoreControllerGetKidChoresQueryKey(userId || ""),
+        });
+        refetchMe();
+        setTimeout(() => setShowSuccess(false), 3000);
+      } catch (error) {
+        Alert.alert("Lỗi", "Không thể hoàn thành nhiệm vụ. Vui lòng thử lại!");
+      }
+    }
+  };
+
+  const handleRetakeProof = async () => {
+    const uri = await handleLaunchCamera();
+    if (uri) {
+      setProofUri(uri);
+    }
+  };
+
+  const handleSubmitProof = async () => {
+    if (!selectedChore || !proofUri) return;
+    try {
+      setIsSubmittingProof(true);
+      const cdnProofUrl = await ensureUploadedUrl(proofUri, "proofs");
+      await submitChore({
+        id: selectedChore.id,
+        data: { proofImageUrl: cdnProofUrl },
+      });
+      setIsReviewModalVisible(false);
+      setSelectedChore(null);
+      setProofUri(null);
+      setShowSuccess(true);
+      queryClient.invalidateQueries({
+        queryKey: getChoreControllerGetKidChoresQueryKey(userId || ""),
+      });
+      refetchMe();
+      setTimeout(() => setShowSuccess(false), 3000);
+    } catch (error) {
+      Alert.alert("Lỗi", "Không thể nộp minh chứng. Vui lòng thử lại!");
+    } finally {
+      setIsSubmittingProof(false);
+    }
+  };
+
+  const [activeTab, setActiveTab] = useState<"ALL" | "PENDING" | "ACCEPTED">(
+    "ALL",
+  );
+
+  const checkIsDateMatch = (chore: any, targetDate: Date) => {
+    if (!chore.dueDate) return true;
+
+    const taskStartDate = startOfDay(new Date(chore.dueDate));
+    const currentTargetDate = startOfDay(targetDate);
+
+    if (isBefore(currentTargetDate, taskStartDate)) {
+      return false;
+    }
+
+    if (
+      Array.isArray(chore.repeatSchedule) &&
+      chore.repeatSchedule.length > 0
+    ) {
+      const DAY_CODE_MAP: Record<number, string> = {
+        0: "SUN",
+        1: "MON",
+        2: "TUE",
+        3: "WED",
+        4: "THU",
+        5: "FRI",
+        6: "SAT",
+      };
+      const selectedDayCode = DAY_CODE_MAP[targetDate.getDay()];
+      return chore.repeatSchedule.includes(selectedDayCode);
+    }
+
+    return isSameDay(new Date(chore.dueDate), targetDate);
+  };
+
+  const allKidChores = chores && chores.length > 0 ? chores : [];
+  const rawChores = allKidChores.filter((c: any) =>
+    checkIsDateMatch(c, new Date()),
+  );
+  const pendingTasks = rawChores.filter((c: any) => c.status === "PENDING");
+  const acceptedTasks = rawChores.filter((c: any) => c.status !== "PENDING");
+
+  let displayTasks = rawChores;
+  if (activeTab === "PENDING") displayTasks = pendingTasks;
+  if (activeTab === "ACCEPTED") displayTasks = acceptedTasks;
+
+  const kidTabs: TabOption[] = [
+    { key: "ALL", title: "Tất cả", showBadge: false },
+    { key: "PENDING", title: "Đang chờ", count: pendingTasks.length },
+    { key: "ACCEPTED", title: "Đã nhận", count: acceptedTasks.length },
+  ];
 
   return (
-    <View style={[styles.container, { backgroundColor: theme.mainBg }]}>
-      {/* Cloud Background Simulation */}
-      <LinearGradient
-        colors={theme.bgColors}
-        style={[styles.background, { height: insets.top + 200 }]}
+    <View style={styles.container}>
+      {/* Realtime In-App Banner Notification */}
+      <KidRealtimeNotificationBanner
+        visible={realtimeNotify.visible}
+        message={realtimeNotify.message}
+        onClose={() => setRealtimeNotify({ visible: false, message: "" })}
+        onPressBanner={() => {
+          refetchChores();
+        }}
       />
 
-      {/* Header */}
+      {/* Header Profile */}
       <ProfileHeader
-        name={name || 'Bé'}
-        points={0}
-        onPressProfile={() => { }}
-        theme={theme}
-        style={{ paddingTop: Math.max(insets.top, 16), paddingBottom: 4 }}
+        name={kidName}
+        points={kidPoints}
+        imageUrl={kidAvatar}
+        style={{ paddingTop: Math.max(insets.top, 16), paddingBottom: 8 }}
       />
 
-      {/* Calendar Header */}
-      <View className="px-6 z-10 flex-row justify-center mb-2">
-        <Text className="text-black font-bold text-lg">
-          {format(selectedDate, "'Hôm nay, thg' M d", { locale: vi })}
-        </Text>
+      {/* Main Header Title */}
+      <View style={styles.titleContainer}>
+        <Text style={styles.mainTitle}>Nhiệm Vụ Hôm Nay</Text>
       </View>
 
-      {/* Week Calendar */}
-      <View className="z-10 bg-white/50 mb-2">
-        <WeekCalendarStrip selectedDate={selectedDate} onSelectDate={setSelectedDate} />
-      </View>
+      {/* Custom Tabs for Kid */}
+      <ChoreFilterTabs
+        tabs={kidTabs}
+        activeTab={activeTab}
+        onTabChange={(key) => setActiveTab(key as any)}
+      />
 
-      {/* Main Content */}
-      {isLoading ? (
-        <View style={[styles.emptyState, { paddingTop: 40 }]}>
-          <ActivityIndicator size="large" color={theme.textColor} />
-        </View>
-      ) : chores && chores.length > 0 ? (
-        <ScrollView style={{ flex: 1, paddingHorizontal: 24, marginTop: 24 }} contentContainerStyle={{ gap: 16 }}>
-          {chores.map((chore) => (
-            <TaskCard
-              key={chore.id}
-              title={chore.title}
-              assignee={name || 'Bé'}
-              points={chore.starsReward}
-              status={chore.status.toLowerCase() === 'completed' || chore.status.toLowerCase() === 'approved' ? 'approved' : 'pending'}
-              onPress={() => {
-                if (chore.status.toLowerCase() === 'pending') {
-                  setSelectedChore(chore);
-                }
-              }}
-            />
-          ))}
-          <View style={{ height: 40 }} />
-        </ScrollView>
-      ) : (
-        <View style={styles.emptyState}>
-          <View style={styles.moonGraphic}>
+      {/* Chore List */}
+      <ScrollView
+        showsVerticalScrollIndicator={false}
+        style={styles.scrollArea}
+        contentContainerStyle={{ paddingBottom: 100 }}
+        refreshControl={
+          <CustomRefreshControl refreshing={refreshing} onRefresh={onRefresh} />
+        }
+      >
+        {isLoading ? (
+          <ActivityIndicator
+            size="large"
+            color={Colors.parent.primary}
+            style={{ marginTop: 40 }}
+          />
+        ) : displayTasks.length === 0 ? (
+          <View style={styles.emptyStateContainer}>
             <LottieView
-              source={{ uri: 'https://assets9.lottiefiles.com/packages/lf20_QpolL2.json' }}
+              source={{
+                uri: "https://assets9.lottiefiles.com/packages/lf20_QpolL2.json",
+              }}
               autoPlay
               loop
               style={{ width: 180, height: 180 }}
             />
+            <Text style={styles.emptyText}>Không có nhiệm vụ nào!</Text>
           </View>
-          <Text style={[styles.emptyText, { color: theme.emptyTextColor }]}>Ngày không có nhiệm vụ</Text>
-        </View>
-      )}
+        ) : (
+          <View style={styles.list}>
+            {(() => {
+              const morningTasks: any[] = [];
+              const afternoonTasks: any[] = [];
+              const eveningTasks: any[] = [];
+              const anytimeTasks: any[] = [];
 
-      {/* Modal for Submission */}
-      <Modal visible={!!selectedChore} transparent animationType="slide">
-        <View style={styles.modalOverlay}>
-          <View style={styles.modalContent}>
-            <Text style={styles.modalTitle}>Hoàn thành nhiệm vụ!</Text>
-            <Text style={styles.modalSubtitle}>{selectedChore?.title}</Text>
-
-            {proofImage ? (
-              <Image source={{ uri: proofImage }} style={styles.proofImage} />
-            ) : (
-              <View style={styles.imagePlaceholder}>
-                <Ionicons name="camera" size={40} color="#94A3B8" />
-                <Text style={styles.placeholderText}>Chụp ảnh thành quả của bé nhé!</Text>
-              </View>
-            )}
-
-            <View style={styles.modalButtons}>
-              <TouchableOpacity style={styles.cameraBtn} onPress={async () => {
-                const result = await ImagePicker.launchCameraAsync({
-                  mediaTypes: ['images'],
-                  allowsEditing: true,
-                  quality: 0.5,
-                  base64: true,
-                });
-                if (!result.canceled && result.assets[0].base64) {
-                  setProofImage(`data:image/jpeg;base64,${result.assets[0].base64}`);
+              displayTasks.forEach((task: any) => {
+                const tod = task.timeOfDay || "ANYTIME";
+                if (tod === "MORNING") {
+                  morningTasks.push(task);
+                } else if (tod === "AFTERNOON") {
+                  afternoonTasks.push(task);
+                } else if (tod === "EVENING") {
+                  eveningTasks.push(task);
+                } else if (task.alarmTime) {
+                  const hour = parseInt(task.alarmTime.split(":")[0], 10);
+                  if (hour < 12) morningTasks.push(task);
+                  else if (hour < 18) afternoonTasks.push(task);
+                  else eveningTasks.push(task);
+                } else {
+                  anytimeTasks.push(task);
                 }
-              }}>
-                <Ionicons name="camera" size={24} color="#FFF" />
-                <Text style={styles.cameraBtnText}>{proofImage ? "Chụp lại" : "Chụp ảnh"}</Text>
-              </TouchableOpacity>
+              });
 
-              {proofImage && (
-                <TouchableOpacity
-                  style={styles.submitBtn}
-                  disabled={isSubmitting}
-                  onPress={async () => {
-                    if (!selectedChore) return;
-                    try {
-                      const cdnProofUrl = await ensureUploadedUrl(proofImage, 'proofs');
-                      await submitChore({
-                        id: selectedChore.id,
-                        data: { proofImageUrl: cdnProofUrl }
-                      });
-                      setSelectedChore(null);
-                      setProofImage(null);
-                      setShowSuccess(true);
-                      queryClient.invalidateQueries({ queryKey: getChoreControllerGetKidChoresQueryKey(userId || '') });
-                      setTimeout(() => setShowSuccess(false), 3000);
-                    } catch (error) {
-                      Alert.alert("Lỗi", "Không thể nộp bài, vui lòng thử lại!");
-                    }
-                  }}
-                >
-                  {isSubmitting ? (
-                    <ActivityIndicator color="#FFF" />
-                  ) : (
-                    <>
-                      <Ionicons name="send" size={20} color="#FFF" />
-                      <Text style={styles.submitBtnText}>Gửi kết quả</Text>
-                    </>
-                  )}
-                </TouchableOpacity>
-              )}
-            </View>
+              const renderTaskItem = (task: any) => {
+                const taskTime = task.alarmTime ? task.alarmTime : undefined;
+                const isOverdue = task.dueDate
+                  ? new Date(task.dueDate) < new Date()
+                  : false;
+                const isCompleted =
+                  task.status === "APPROVED" || task.status === "COMPLETED";
 
-            <TouchableOpacity
-              style={styles.cancelBtn}
-              onPress={() => {
-                setSelectedChore(null);
-                setProofImage(null);
-              }}
-            >
-              <Text style={styles.cancelBtnText}>Đóng</Text>
-            </TouchableOpacity>
+                return (
+                  <CompactTaskCard
+                    key={task.id}
+                    title={task.title}
+                    points={task.reward || task.starsReward || 0}
+                    time={taskTime}
+                    isOverdue={isOverdue}
+                    imageUrl={task.imageUrl}
+                    onPress={() => handleTaskPress(task)}
+                  />
+                );
+              };
+
+              const renderSection = (
+                title: string,
+                icon: any,
+                tasks: any[],
+              ) => {
+                if (tasks.length === 0) return null;
+                return (
+                  <View style={styles.sectionContainer} key={title}>
+                    <View style={styles.sectionHeader}>
+                      <Text style={styles.sectionTitle}>{title}</Text>
+                      <Feather name={icon} size={14} color="#94A3B8" />
+                    </View>
+                    {tasks.map(renderTaskItem)}
+                  </View>
+                );
+              };
+
+              return (
+                <>
+                  {renderSection("BUỔI SÁNG", "sun", morningTasks)}
+                  {renderSection("BUỔI CHIỀU", "sun", afternoonTasks)}
+                  {renderSection("BUỔI TỐI", "moon", eveningTasks)}
+                  {renderSection("BẤT CỨ LÚC NÀO", "refresh-ccw", anytimeTasks)}
+                </>
+              );
+            })()}
           </View>
-        </View>
-      </Modal>
+        )}
+      </ScrollView>
 
-      {/* Success Animation Overlay */}
+      {/* Proof Review Modal */}
+      <ProofReviewModal
+        visible={isReviewModalVisible}
+        taskTitle={selectedChore?.title || ""}
+        starsReward={selectedChore?.starsReward || selectedChore?.reward || 0}
+        proofUri={proofUri}
+        isSubmitting={isSubmittingProof}
+        onRetake={handleRetakeProof}
+        onSubmit={handleSubmitProof}
+        onClose={() => {
+          setIsReviewModalVisible(false);
+          setProofUri(null);
+          setSelectedChore(null);
+        }}
+      />
+
+      {/* Success Celebration Overlay */}
       {showSuccess && (
         <View style={styles.successOverlay}>
           <LottieView
-            source={{ uri: 'https://assets5.lottiefiles.com/packages/lf20_touohxv0.json' }}
+            source={{
+              uri: "https://assets5.lottiefiles.com/packages/lf20_touohxv0.json",
+            }}
             autoPlay
             loop={false}
-            style={{ width: 300, height: 300 }}
+            style={{ width: 280, height: 280 }}
           />
-          <Text style={styles.successText}>Giỏi quá! Đã gửi cho ba mẹ.</Text>
+          <Text style={styles.successText}>
+            Giỏi quá! Đã hoàn thành nhiệm vụ 🌟
+          </Text>
         </View>
       )}
     </View>
@@ -232,213 +436,108 @@ export default function ChoresScreen() {
 const styles = StyleSheet.create({
   container: {
     flex: 1,
-    backgroundColor: '#F8FAFC'
-  },
-  background: {
-    position: 'absolute',
-    top: 0,
-    left: 0,
-    right: 0,
-  },
-  header: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'space-between',
-    paddingHorizontal: 24,
-    paddingBottom: 16,
-    zIndex: 1,
-  },
-  profileBtn: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    backgroundColor: 'rgba(255, 255, 255, 0.4)',
-    paddingRight: 12,
-    borderRadius: 24,
-  },
-  avatar: {
-    width: 44,
-    height: 44,
-    borderRadius: 22,
-    backgroundColor: '#FFF',
-    justifyContent: 'center',
-    alignItems: 'center',
-    marginRight: 10,
-    shadowColor: '#000',
-    shadowOffset: { width: 0, height: 2 },
-    shadowOpacity: 0.05,
-    shadowRadius: 4,
-    elevation: 2,
-  },
-  avatarEmoji: {
-    fontSize: 26,
-  },
-  profileName: {
-    ...Typography.h3,
-    color: '#000',
-    marginRight: 6,
-  },
-  coinPill: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    backgroundColor: '#FFF',
-    paddingHorizontal: 16,
-    paddingVertical: 8,
-    borderRadius: 24,
-    shadowColor: '#000',
-    shadowOffset: { width: 0, height: 2 },
-    shadowOpacity: 0.05,
-    shadowRadius: 4,
-    elevation: 2,
-  },
-  coinText: {
-    ...Typography.h3,
-    color: '#F59E0B',
-    marginRight: 6,
-  },
-  coinEmoji: {
-    fontSize: 20,
+    backgroundColor: "#F8FAFC",
   },
   titleContainer: {
-    paddingHorizontal: 24,
-    marginTop: 8,
-    zIndex: 1,
+    paddingHorizontal: 16,
+    paddingTop: 8,
+    paddingBottom: 4,
   },
-  largeTitle: {
-    ...Typography.h1,
-    color: '#000',
-    fontSize: 34,
+  mainTitle: {
+    fontSize: 28,
+    fontWeight: "800",
+    color: "#0F172A",
+    letterSpacing: -0.5,
   },
-  emptyState: {
+  tabsContainer: {
+    paddingVertical: 8,
+    marginBottom: 8,
+  },
+  tabsScroll: {
+    paddingHorizontal: 16,
+    gap: 8,
+  },
+  tabItem: {
+    flexDirection: "row",
+    alignItems: "center",
+    paddingHorizontal: 16,
+    paddingVertical: 8,
+    borderRadius: 20,
+    backgroundColor: "#F1F5F9",
+    gap: 6,
+  },
+  tabItemActive: {
+    backgroundColor: Colors.parent.primary, // Lime Green
+  },
+  tabText: {
+    fontSize: 14,
+    color: "#64748B",
+    fontWeight: "600",
+  },
+  tabTextActive: {
+    color: "#FFFFFF",
+    fontWeight: "bold",
+  },
+  badge: {
+    backgroundColor: "#EF4444",
+    borderRadius: 10,
+    paddingHorizontal: 6,
+    paddingVertical: 2,
+    minWidth: 20,
+    alignItems: "center",
+    justifyContent: "center",
+  },
+  badgeText: {
+    color: "#FFF",
+    fontSize: 10,
+    fontWeight: "bold",
+  },
+  scrollArea: {
     flex: 1,
-    justifyContent: 'center',
-    alignItems: 'center',
-    paddingBottom: 80,
+    paddingHorizontal: 16,
   },
-  moonGraphic: {
-    width: 150,
-    height: 150,
-    justifyContent: 'center',
-    alignItems: 'center',
-    marginBottom: 24,
-  },
-  moonEmoji: {
-    fontSize: 120,
-    position: 'absolute',
-  },
-  sleepEmoji: {
-    fontSize: 40,
-    position: 'absolute',
-    top: -20,
-    left: 10,
-    transform: [{ rotate: '-15deg' }],
+  emptyStateContainer: {
+    alignItems: "center",
+    justifyContent: "center",
+    paddingTop: 60,
   },
   emptyText: {
-    ...Typography.bodyLarge,
-    color: '#94A3B8',
-    fontWeight: '500',
+    marginTop: 16,
+    fontSize: 16,
+    fontWeight: "600",
+    color: "#64748B",
   },
-  modalOverlay: {
-    flex: 1,
-    backgroundColor: 'rgba(0,0,0,0.5)',
-    justifyContent: 'flex-end',
+  list: {
+    gap: 16,
+    paddingTop: 8,
   },
-  modalContent: {
-    backgroundColor: '#FFF',
-    borderTopLeftRadius: 32,
-    borderTopRightRadius: 32,
-    padding: 24,
-    paddingBottom: 40,
-    alignItems: 'center',
+  sectionContainer: {
+    marginBottom: 8,
   },
-  modalTitle: {
-    ...Typography.h2,
-    color: '#0F172A',
-    marginBottom: 4,
+  sectionHeader: {
+    flexDirection: "row",
+    alignItems: "center",
+    gap: 6,
+    marginBottom: 10,
   },
-  modalSubtitle: {
-    ...Typography.bodyMedium,
-    color: '#64748B',
-    marginBottom: 24,
-  },
-  imagePlaceholder: {
-    width: '100%',
-    height: 200,
-    backgroundColor: '#F1F5F9',
-    borderRadius: 16,
-    justifyContent: 'center',
-    alignItems: 'center',
-    marginBottom: 24,
-    borderWidth: 2,
-    borderColor: '#E2E8F0',
-    borderStyle: 'dashed',
-  },
-  placeholderText: {
-    ...Typography.bodyMedium,
-    color: '#94A3B8',
-    marginTop: 8,
-  },
-  proofImage: {
-    width: '100%',
-    height: 200,
-    borderRadius: 16,
-    marginBottom: 24,
-  },
-  modalButtons: {
-    flexDirection: 'row',
-    gap: 12,
-    width: '100%',
-    marginBottom: 16,
-  },
-  cameraBtn: {
-    flex: 1,
-    backgroundColor: '#3B82F6',
-    flexDirection: 'row',
-    justifyContent: 'center',
-    alignItems: 'center',
-    paddingVertical: 14,
-    borderRadius: 16,
-    gap: 8,
-  },
-  cameraBtnText: {
-    ...Typography.bodyLarge,
-    color: '#FFF',
-    fontWeight: 'bold',
-  },
-  submitBtn: {
-    flex: 1,
-    backgroundColor: '#10B981',
-    flexDirection: 'row',
-    justifyContent: 'center',
-    alignItems: 'center',
-    paddingVertical: 14,
-    borderRadius: 16,
-    gap: 8,
-  },
-  submitBtnText: {
-    ...Typography.bodyLarge,
-    color: '#FFF',
-    fontWeight: 'bold',
-  },
-  cancelBtn: {
-    paddingVertical: 12,
-    width: '100%',
-    alignItems: 'center',
-  },
-  cancelBtnText: {
-    ...Typography.bodyLarge,
-    color: '#64748B',
-    fontWeight: '600',
+  sectionTitle: {
+    fontSize: 13,
+    fontWeight: "bold",
+    color: "#94A3B8",
+    letterSpacing: 0.5,
   },
   successOverlay: {
     ...StyleSheet.absoluteFillObject,
-    backgroundColor: 'rgba(255,255,255,0.95)',
-    justifyContent: 'center',
-    alignItems: 'center',
-    zIndex: 100,
+    backgroundColor: "rgba(15, 23, 42, 0.75)",
+    justifyContent: "center",
+    alignItems: "center",
+    zIndex: 9999,
   },
   successText: {
-    ...Typography.h2,
-    color: '#10B981',
-    marginTop: -20,
-  }
+    fontSize: 20,
+    fontWeight: "bold",
+    color: "#FFFFFF",
+    marginTop: 16,
+    textAlign: "center",
+  },
 });

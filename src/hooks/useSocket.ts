@@ -1,7 +1,7 @@
-import { useEffect, useRef, useState } from 'react';
-import { io, Socket } from 'socket.io-client';
-import { useAuthStore } from '../store/useAuthStore';
-import { getApiUrl } from '../configs/envConfig';
+import { useEffect, useRef, useState } from "react";
+import { io, Socket } from "socket.io-client";
+import { useAuthStore } from "../store/useAuthStore";
+import { getApiUrl } from "../configs/envConfig";
 
 const BASE_URL = getApiUrl();
 
@@ -20,28 +20,31 @@ export const useSocket = () => {
     }
 
     const socket = io(BASE_URL, {
-      extraHeaders: {
-        Authorization: `Bearer ${token}`,
-      },
-      // Some environments need the auth object instead or as query params
       auth: {
         token: token,
       },
-      transports: ['websocket'],
+      extraHeaders: {
+        Authorization: `Bearer ${token}`,
+      },
+      transports: ["polling", "websocket"],
+      autoConnect: true,
+      reconnection: true,
+      reconnectionAttempts: 5,
+      reconnectionDelay: 1000,
     });
 
-    socket.on('connect', () => {
+    socket.on("connect", () => {
       setIsConnected(true);
-      console.log('Socket connected:', socket.id);
+      console.log("Socket connected:", socket.id);
     });
 
-    socket.on('disconnect', () => {
+    socket.on("disconnect", () => {
       setIsConnected(false);
-      console.log('Socket disconnected');
+      console.log("Socket disconnected");
     });
 
-    socket.on('connect_error', (error) => {
-      console.error('Socket connection error:', error);
+    socket.on("connect_error", (error) => {
+      console.log("Socket reconnecting...", error.message);
       setIsConnected(false);
     });
 
@@ -56,7 +59,7 @@ export const useSocket = () => {
   // Expose emit utility
   const emitLocation = (latitude: number, longitude: number) => {
     if (socketRef.current?.connected) {
-      socketRef.current.emit('update_location', {
+      socketRef.current.emit("update_location", {
         latitude,
         longitude,
         role: role,
