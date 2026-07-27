@@ -173,6 +173,16 @@
                 - Đồng thời chuẩn hóa 2 nút hành động (`Từ chối` / `Duyệt ngay`) thành kiểu nút phẳng phong cách Candy tinh tế, bỏ viền và bóng đổ gắt.
               - **Đồng Bộ Real-time Số Sao Bé Trên Header Bố Mẹ (`approval.tsx`)**:
                 - Khắc phục lỗi khi Bố Mẹ duyệt nhiệm vụ thành công hoặc nhận socket event `chore_reviewed` thì số sao trên Header không tự cộng.
+              - **Khắc Phục Lỗi Bàn Phím Che Khuất Khung Nhập Lý Do Từ Chối (`TaskDetailModal.tsx`)**:
+                - Tuân thủ quy tắc Xử lý Bàn phím & Giao diện Form (`keyboard-handling-guidelines.md`): bọc toàn bộ Bottom Sheet Modal bằng `KeyboardAvoidingView` (`behavior="height"` trên Android, `"padding"` trên iOS) kết hợp lớp nền tuyệt đối `StyleSheet.absoluteFill` (tự ẩn bàn phím `Keyboard.dismiss()`).
+                - **Nâng Cấp Giao Diện Candy Warning Card & Khắc Phục Lỗi Cuộn Kép (Double Scroll Displacement)**:
+                  - **Thiết kế Candy Warning Card**: Thay thế hộp hồng nhạt đơn điệu bằng Card sang trọng (`borderRadius: 24`, nền `#FFF5F5`, viền `#FECDD3`, đổ bóng tinh tế), tích hợp Ruby Icon Badge (`#FFE4E6`, icon cảnh báo), tiêu đề nổi bật _"Yêu cầu bé làm lại nhiệm vụ"_ cùng subtitle hướng dẫn. Hai nút thao tác **"Quay lại"** và **"Xác nhận làm lại"** (màu Rose 500 `#F43F5E` rực rỡ kèm icon refresh và shadow glow) được bo góc 16px, bổ sung `marginBottom: 24` để không bao giờ bị cắt viền đáy.
+                  - **Sửa lỗi cuộn kép & Khắc phục lỗi chưa tự động Focus vào TextArea khi nhấn Từ chối**:
+                    - **Vấn đề cũ**: Khi Bố Mẹ nhấn nút "Từ chối", con trỏ chuột không tự động nhảy vào ô nhập liệu (TextArea) mà người dùng vẫn phải chạm tay lần thứ 2 mới hiện bàn phím. Nguyên nhân do bên trong React Native Bottom Sheet Modal, gọi lệnh `.focus()` đơn lẻ trong callback `onPress` bị bridge Native (iOS UIKit / Android EditText) bỏ qua do Component đang trong quá trình mount hoặc animation mở rộng Modal.
+                    - **Giải pháp - Cơ chế Autofocus 3 lớp (3-Layer Autofocus Architecture)**:
+                      - _Lớp 1 (`autoFocus={true}`)_: Gắn trực tiếp thuộc tính `autoFocus={true}` vào thẻ `<TextInput>`, yêu cầu hệ điều hành tự động bật bàn phím ngay khi native view được khởi tạo.
+                      - _Lớp 2 (`useEffect` ở 50ms)_: Sử dụng `useEffect([showRejectInput])` gọi `textInputRef.current?.focus()` ở mốc `50ms` để chốt chặn bảo hiểm trước khi token sự kiện chạm của iOS hết hạn.
+                      - _Lớp 3 (`useEffect` ở 250ms + `scrollToEnd`)_: Ở mốc `250ms` (ngay sau khi animation bàn phím hoàn tất), gọi `.focus()` lần cuối cùng đồng thời thực thi `scrollViewRef.current?.scrollToEnd({ animated: true })`, đảm bảo 100% con trỏ đang nhấp nháy sẵn trong ô nhập và toàn bộ thẻ Candy Warning Card nằm đẹp mắt phía trên bàn phím ảo mà không bị che khuất hay trôi mất.
                 - Nguyên nhân: Hooks cũ chỉ gọi `refetch()` cho danh sách công việc (`GetFamilyChores`) mà bỏ quên `GetFamilyDetails` (dữ liệu thành viên/số sao).
                 - Giải pháp: Bổ sung `refetchFamily()` và invalidate query key `getFamilyControllerGetFamilyDetailsQueryKey()` vào tất cả callback `onSuccess` khi duyệt/từ chối nhiệm vụ, pull-to-refresh và listener socket realtime.
                 - **Kiến trúc Realtime & Từ khóa Báo cáo Đồ án (Buzzwords)**:

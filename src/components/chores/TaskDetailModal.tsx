@@ -1,4 +1,4 @@
-import React, { useState, useEffect } from "react";
+import React, { useState, useEffect, useRef } from "react";
 import {
   View,
   Text,
@@ -8,6 +8,10 @@ import {
   ScrollView,
   ActivityIndicator,
   TextInput,
+  KeyboardAvoidingView,
+  Platform,
+  TouchableWithoutFeedback,
+  Keyboard,
 } from "react-native";
 import { Ionicons } from "@expo/vector-icons";
 import { HapticTouchableOpacity as TouchableOpacity } from "../ui/HapticTouchableOpacity";
@@ -36,6 +40,8 @@ export const TaskDetailModal: React.FC<TaskDetailModalProps> = ({
   onReject,
   isProcessing = false,
 }) => {
+  const scrollViewRef = useRef<ScrollView>(null);
+  const textInputRef = useRef<TextInput>(null);
   const [showRejectInput, setShowRejectInput] = useState(false);
   const [feedbackText, setFeedbackText] = useState("");
 
@@ -45,6 +51,22 @@ export const TaskDetailModal: React.FC<TaskDetailModalProps> = ({
       setFeedbackText("");
     }
   }, [visible, chore?.id]);
+
+  useEffect(() => {
+    if (showRejectInput) {
+      const timer1 = setTimeout(() => {
+        textInputRef.current?.focus();
+      }, 50);
+      const timer2 = setTimeout(() => {
+        textInputRef.current?.focus();
+        scrollViewRef.current?.scrollToEnd({ animated: true });
+      }, 250);
+      return () => {
+        clearTimeout(timer1);
+        clearTimeout(timer2);
+      };
+    }
+  }, [showRejectInput]);
 
   if (!chore) return null;
 
@@ -70,9 +92,19 @@ export const TaskDetailModal: React.FC<TaskDetailModalProps> = ({
       visible={visible}
       transparent
       animationType="slide"
-      onRequestClose={onClose}
+      onRequestClose={() => {
+        Keyboard.dismiss();
+        onClose();
+      }}
     >
-      <View style={styles.overlay}>
+      <KeyboardAvoidingView
+        style={styles.overlay}
+        behavior={Platform.OS === "ios" ? "padding" : "height"}
+        keyboardVerticalOffset={Platform.OS === "ios" ? 10 : 0}
+      >
+        <TouchableWithoutFeedback onPress={Keyboard.dismiss}>
+          <View style={StyleSheet.absoluteFill} />
+        </TouchableWithoutFeedback>
         <View style={styles.modalContainer}>
           {/* Drag Handle Indicator */}
           <View style={styles.dragHandle} />
@@ -82,7 +114,10 @@ export const TaskDetailModal: React.FC<TaskDetailModalProps> = ({
             <Text style={styles.headerTitle}>Chi Tiết Nhiệm Vụ</Text>
             <TouchableOpacity
               style={styles.closeBtn}
-              onPress={onClose}
+              onPress={() => {
+                Keyboard.dismiss();
+                onClose();
+              }}
               disabled={isProcessing}
             >
               <Ionicons name="close" size={24} color="#64748B" />
@@ -90,9 +125,11 @@ export const TaskDetailModal: React.FC<TaskDetailModalProps> = ({
           </View>
 
           <ScrollView
+            ref={scrollViewRef}
             style={styles.contentScroll}
             contentContainerStyle={styles.scrollContent}
             showsVerticalScrollIndicator={false}
+            keyboardShouldPersistTaps="handled"
           >
             {/* Rejected Warning Banner */}
             {isRejected && (
@@ -183,89 +220,49 @@ export const TaskDetailModal: React.FC<TaskDetailModalProps> = ({
                 />
               </View>
             ) : null}
-          </ScrollView>
 
-          {/* Action Buttons Footer */}
-          <View style={styles.footer}>
-            {/* KID ROLES */}
-            {role === "KID" && (
-              <>
-                {isPending && (
-                  <TouchableOpacity
-                    style={styles.primaryBtn}
-                    onPress={onAccept}
-                    disabled={isProcessing}
-                  >
-                    {isProcessing ? (
-                      <ActivityIndicator color="#FFF" />
-                    ) : (
-                      <>
-                        <Ionicons
-                          name="rocket-outline"
-                          size={20}
-                          color="#FFF"
-                          style={{ marginRight: 8 }}
-                        />
-                        <Text style={styles.primaryBtnText}>Nhận nhiệm vụ</Text>
-                      </>
-                    )}
-                  </TouchableOpacity>
-                )}
-
-                {isAcceptedOrInProgress && (
-                  <TouchableOpacity
-                    style={[styles.primaryBtn, { backgroundColor: "#3B82F6" }]}
-                    onPress={onComplete}
-                    disabled={isProcessing}
-                  >
-                    {isProcessing ? (
-                      <ActivityIndicator color="#FFF" />
-                    ) : (
-                      <>
-                        <Ionicons
-                          name="checkmark-circle-outline"
-                          size={20}
-                          color="#FFF"
-                          style={{ marginRight: 8 }}
-                        />
-                        <Text style={styles.primaryBtnText}>
-                          Hoàn thành nhiệm vụ ✨
-                        </Text>
-                      </>
-                    )}
-                  </TouchableOpacity>
-                )}
-
-                {(isWaitingApproval || isApproved) && (
-                  <TouchableOpacity style={styles.disabledBtn} disabled>
-                    <Text style={styles.disabledBtnText}>
-                      {isApproved
-                        ? "Đã hoàn thành và nhận thưởng 🎉"
-                        : "Đang chờ duyệt"}
-                    </Text>
-                  </TouchableOpacity>
-                )}
-              </>
-            )}
-
-            {/* PARENT ROLES */}
+            {/* PARENT REJECT INPUT INSIDE SCROLLVIEW - GORGEOUS CANDY WARNING CARD */}
             {role === "PARENT" && isWaitingApproval && showRejectInput && (
               <View style={styles.rejectInputBox}>
-                <Text style={styles.rejectInputTitle}>
-                  Lý do yêu cầu bé làm lại:
-                </Text>
+                <View style={styles.rejectHeaderRow}>
+                  <View style={styles.rejectIconBadge}>
+                    <Ionicons name="alert-circle" size={20} color="#F43F5E" />
+                  </View>
+                  <View style={{ flex: 1 }}>
+                    <Text style={styles.rejectInputTitle}>
+                      Yêu cầu bé làm lại nhiệm vụ
+                    </Text>
+                    <Text style={styles.rejectInputSubtitle}>
+                      Ghi chú rõ ràng giúp con hiểu và hoàn thành tốt hơn nhé!
+                    </Text>
+                  </View>
+                </View>
+
                 <TextInput
+                  ref={textInputRef}
+                  autoFocus={true}
                   style={styles.rejectTextInput}
-                  placeholder="VD: Con chụp ảnh mờ, chụp lại nhé!"
+                  placeholder="VD: Con chụp ảnh mờ, chụp lại rõ hơn cho bố mẹ nhé!"
                   placeholderTextColor="#94A3B8"
                   value={feedbackText}
                   onChangeText={setFeedbackText}
                   multiline
+                  returnKeyType="done"
+                  blurOnSubmit={true}
+                  onFocus={() => {
+                    setTimeout(() => {
+                      scrollViewRef.current?.scrollToEnd({ animated: true });
+                    }, 200);
+                  }}
+                  onSubmitEditing={() => Keyboard.dismiss()}
                 />
                 <View style={styles.rejectButtonsRow}>
                   <TouchableOpacity
                     style={styles.secondaryBtnSmall}
-                    onPress={() => setShowRejectInput(false)}
+                    onPress={() => {
+                      Keyboard.dismiss();
+                      setShowRejectInput(false);
+                    }}
                     disabled={isProcessing}
                   >
                     <Text style={styles.secondaryBtnText}>Quay lại</Text>
@@ -274,6 +271,7 @@ export const TaskDetailModal: React.FC<TaskDetailModalProps> = ({
                   <TouchableOpacity
                     style={styles.confirmRejectBtn}
                     onPress={() => {
+                      Keyboard.dismiss();
                       if (onReject) onReject(feedbackText);
                     }}
                     disabled={isProcessing}
@@ -281,61 +279,152 @@ export const TaskDetailModal: React.FC<TaskDetailModalProps> = ({
                     {isProcessing ? (
                       <ActivityIndicator color="#FFF" />
                     ) : (
-                      <Text style={styles.confirmRejectText}>
-                        Xác nhận làm lại
-                      </Text>
+                      <>
+                        <Ionicons
+                          name="refresh-circle"
+                          size={18}
+                          color="#FFF"
+                        />
+                        <Text style={styles.confirmRejectText}>
+                          Xác nhận làm lại
+                        </Text>
+                      </>
                     )}
                   </TouchableOpacity>
                 </View>
               </View>
             )}
+          </ScrollView>
 
-            {role === "PARENT" && isWaitingApproval && !showRejectInput && (
-              <View style={styles.parentActionsRow}>
-                <TouchableOpacity
-                  style={styles.rejectBtn}
-                  onPress={() => setShowRejectInput(true)}
-                  disabled={isProcessing}
-                >
-                  <Ionicons
-                    name="close-circle-outline"
-                    size={20}
-                    color="#DC2626"
-                    style={{ marginRight: 4 }}
-                  />
-                  <Text style={styles.rejectBtnText}>Từ chối</Text>
-                </TouchableOpacity>
-
-                <TouchableOpacity
-                  style={styles.approveBtn}
-                  onPress={onApprove}
-                  disabled={isProcessing}
-                >
-                  {isProcessing ? (
-                    <ActivityIndicator color="#FFF" />
-                  ) : (
-                    <>
-                      <Ionicons
-                        name="checkmark-circle"
-                        size={20}
-                        color="#FFF"
-                        style={{ marginRight: 4 }}
-                      />
-                      <Text style={styles.approveBtnText}>Duyệt ngay</Text>
-                    </>
+          {/* Action Buttons Footer - Hidden when entering reject reason in scrollview */}
+          {!showRejectInput && (
+            <View style={styles.footer}>
+              {/* KID ROLES */}
+              {role === "KID" && (
+                <>
+                  {isPending && (
+                    <TouchableOpacity
+                      style={styles.primaryBtn}
+                      onPress={onAccept}
+                      disabled={isProcessing}
+                    >
+                      {isProcessing ? (
+                        <ActivityIndicator color="#FFF" />
+                      ) : (
+                        <>
+                          <Ionicons
+                            name="rocket-outline"
+                            size={20}
+                            color="#FFF"
+                            style={{ marginRight: 8 }}
+                          />
+                          <Text style={styles.primaryBtnText}>
+                            Nhận nhiệm vụ
+                          </Text>
+                        </>
+                      )}
+                    </TouchableOpacity>
                   )}
-                </TouchableOpacity>
-              </View>
-            )}
 
-            {role === "PARENT" && !isWaitingApproval && (
-              <TouchableOpacity style={styles.secondaryBtn} onPress={onClose}>
-                <Text style={styles.secondaryBtnText}>Đóng</Text>
-              </TouchableOpacity>
-            )}
-          </View>
+                  {isAcceptedOrInProgress && (
+                    <TouchableOpacity
+                      style={[
+                        styles.primaryBtn,
+                        { backgroundColor: Colors.parent.primary },
+                      ]}
+                      onPress={onComplete}
+                      disabled={isProcessing}
+                    >
+                      {isProcessing ? (
+                        <ActivityIndicator color="#FFF" />
+                      ) : (
+                        <>
+                          <Ionicons
+                            name="checkmark-circle-outline"
+                            size={20}
+                            color="#FFF"
+                            style={{ marginRight: 8 }}
+                          />
+                          <Text style={styles.primaryBtnText}>
+                            Hoàn thành nhiệm vụ
+                          </Text>
+                        </>
+                      )}
+                    </TouchableOpacity>
+                  )}
+
+                  {(isWaitingApproval || isApproved) && (
+                    <TouchableOpacity style={styles.disabledBtn} disabled>
+                      <Text style={styles.disabledBtnText}>
+                        {isApproved
+                          ? "Đã hoàn thành và nhận thưởng 🎉"
+                          : "Đang chờ duyệt"}
+                      </Text>
+                    </TouchableOpacity>
+                  )}
+                </>
+              )}
+
+              {/* PARENT ROLES */}
+              {role === "PARENT" && isWaitingApproval && !showRejectInput && (
+                <View style={styles.parentActionsRow}>
+                  <TouchableOpacity
+                    style={styles.rejectBtn}
+                    onPress={() => {
+                      setShowRejectInput(true);
+                      setTimeout(() => {
+                        textInputRef.current?.focus();
+                        scrollViewRef.current?.scrollToEnd({ animated: true });
+                      }, 150);
+                    }}
+                    disabled={isProcessing}
+                  >
+                    <Ionicons
+                      name="close-circle-outline"
+                      size={20}
+                      color="#DC2626"
+                      style={{ marginRight: 4 }}
+                    />
+                    <Text style={styles.rejectBtnText}>Từ chối</Text>
+                  </TouchableOpacity>
+
+                  <TouchableOpacity
+                    style={styles.approveBtn}
+                    onPress={onApprove}
+                    disabled={isProcessing}
+                  >
+                    {isProcessing ? (
+                      <ActivityIndicator color="#FFF" />
+                    ) : (
+                      <>
+                        <Ionicons
+                          name="checkmark-circle"
+                          size={20}
+                          color="#FFF"
+                          style={{ marginRight: 4 }}
+                        />
+                        <Text style={styles.approveBtnText}>Duyệt ngay</Text>
+                      </>
+                    )}
+                  </TouchableOpacity>
+                </View>
+              )}
+
+              {role === "PARENT" && !isWaitingApproval && (
+                <TouchableOpacity
+                  style={styles.secondaryBtn}
+                  onPress={() => {
+                    Keyboard.dismiss();
+                    onClose();
+                  }}
+                >
+                  <Text style={styles.secondaryBtnText}>Đóng</Text>
+                </TouchableOpacity>
+              )}
+            </View>
+          )}
         </View>
-      </View>
+      </KeyboardAvoidingView>
     </Modal>
   );
 };
@@ -348,7 +437,8 @@ const styles = StyleSheet.create({
   },
   modalContainer: {
     width: "100%",
-    maxHeight: "90%",
+    maxHeight: "85%",
+    flexShrink: 1,
     backgroundColor: "#FFF",
     borderTopLeftRadius: 28,
     borderTopRightRadius: 28,
@@ -609,29 +699,60 @@ const styles = StyleSheet.create({
   },
   rejectInputBox: {
     width: "100%",
-    backgroundColor: "#FEF2F2",
-    borderRadius: 20,
-    padding: 14,
-    borderWidth: 1,
-    borderColor: "#FECACA",
+    backgroundColor: "#FFF5F5",
+    borderRadius: 24,
+    padding: 16,
+    borderWidth: 1.5,
+    borderColor: "#FECDD3",
+    marginTop: 16,
+    marginBottom: 24,
+    shadowColor: "#F43F5E",
+    shadowOffset: { width: 0, height: 4 },
+    shadowOpacity: 0.08,
+    shadowRadius: 12,
+    elevation: 2,
+  },
+  rejectHeaderRow: {
+    flexDirection: "row",
+    alignItems: "center",
+    marginBottom: 12,
+    gap: 12,
+  },
+  rejectIconBadge: {
+    width: 38,
+    height: 38,
+    borderRadius: 19,
+    backgroundColor: "#FFE4E6",
+    justifyContent: "center",
+    alignItems: "center",
   },
   rejectInputTitle: {
-    fontSize: 14,
+    fontSize: 15,
     fontWeight: "700",
-    color: "#DC2626",
-    marginBottom: 8,
+    color: "#E11D48",
+  },
+  rejectInputSubtitle: {
+    fontSize: 12,
+    color: "#64748B",
+    marginTop: 2,
   },
   rejectTextInput: {
     backgroundColor: "#FFF",
-    borderWidth: 1,
-    borderColor: "#FECACA",
-    borderRadius: 12,
-    padding: 10,
+    borderWidth: 1.5,
+    borderColor: "#E2E8F0",
+    borderRadius: 16,
+    paddingHorizontal: 14,
+    paddingVertical: 12,
     fontSize: 14,
     color: "#0F172A",
-    minHeight: 60,
+    minHeight: 74,
     textAlignVertical: "top",
-    marginBottom: 12,
+    marginBottom: 14,
+    shadowColor: "#000",
+    shadowOffset: { width: 0, height: 2 },
+    shadowOpacity: 0.04,
+    shadowRadius: 4,
+    elevation: 1,
   },
   rejectButtonsRow: {
     flexDirection: "row",
@@ -642,18 +763,25 @@ const styles = StyleSheet.create({
     alignItems: "center",
     justifyContent: "center",
     backgroundColor: "#FFF",
-    borderWidth: 1,
+    borderWidth: 1.5,
     borderColor: "#E2E8F0",
     borderRadius: 16,
-    paddingVertical: 10,
+    paddingVertical: 12,
   },
   confirmRejectBtn: {
-    flex: 1.5,
+    flex: 1.3,
+    flexDirection: "row",
     alignItems: "center",
     justifyContent: "center",
-    backgroundColor: "#DC2626",
+    gap: 6,
+    backgroundColor: "#F43F5E",
     borderRadius: 16,
-    paddingVertical: 10,
+    paddingVertical: 12,
+    shadowColor: "#F43F5E",
+    shadowOffset: { width: 0, height: 4 },
+    shadowOpacity: 0.3,
+    shadowRadius: 8,
+    elevation: 4,
   },
   confirmRejectText: {
     fontSize: 14,
