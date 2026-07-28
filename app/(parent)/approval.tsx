@@ -265,14 +265,35 @@ export default function ApprovalScreen() {
     return chore;
   };
 
-  // Lọc nhiệm vụ theo bé hiện tại được chọn và theo ngày được chọn trên Lịch
+  // Lọc nhiệm vụ theo bé hiện tại được chọn và theo ngày được chọn trên Lịch (Mô hình Template & Instance)
   const safeChores = rawChores
     .filter((c: any) => {
       const isKidMatch = currentKid?.id
         ? !c.kidId || c.kidId === currentKid.id
         : true;
-      const isDateMatch = checkIsDateMatch(c, selectedDate);
-      return isKidMatch && isDateMatch;
+      if (!isKidMatch) return false;
+
+      // Nếu đây là bản ghi Instance (thực tế từ DB)
+      if (c.baseChoreId) {
+        return isSameDay(new Date(c.dueDate), selectedDate);
+      }
+
+      // Nếu đây là bản ghi Template lặp lại
+      if (Array.isArray(c.repeatSchedule) && c.repeatSchedule.length > 0) {
+        // Nếu đã có bản ghi Instance của Template này cho ngày selectedDate, ưu tiên hiển thị bản ghi Instance
+        const hasInstanceToday = rawChores.some(
+          (inst: any) =>
+            inst.baseChoreId === c.id &&
+            inst.dueDate &&
+            isSameDay(new Date(inst.dueDate), selectedDate),
+        );
+        if (hasInstanceToday) return false;
+
+        return checkIsDateMatch(c, selectedDate);
+      }
+
+      // Nhiệm vụ 1 lần thông thường
+      return checkIsDateMatch(c, selectedDate);
     })
     .map((c: any) => getEffectiveChore(c, selectedDate));
 

@@ -403,7 +403,29 @@ export default function ChoresScreen() {
 
   const allKidChores = chores && chores.length > 0 ? chores : [];
   const rawChores = allKidChores
-    .filter((c: any) => checkIsDateMatch(c, new Date()))
+    .filter((c: any) => {
+      const targetDate = new Date();
+      // Nếu đây là bản ghi Instance (thực tế từ DB)
+      if (c.baseChoreId) {
+        return isSameDay(new Date(c.dueDate), targetDate);
+      }
+
+      // Nếu đây là bản ghi Template lặp lại
+      if (Array.isArray(c.repeatSchedule) && c.repeatSchedule.length > 0) {
+        // Nếu đã có bản ghi Instance của Template này cho ngày hôm nay, ưu tiên hiển thị bản ghi Instance
+        const hasInstanceToday = allKidChores.some(
+          (inst: any) =>
+            inst.baseChoreId === c.id &&
+            inst.dueDate &&
+            isSameDay(new Date(inst.dueDate), targetDate),
+        );
+        if (hasInstanceToday) return false;
+
+        return checkIsDateMatch(c, targetDate);
+      }
+
+      return checkIsDateMatch(c, targetDate);
+    })
     .map((c: any) => getEffectiveChore(c, new Date()));
   const activeTasks = rawChores.filter(
     (c: any) =>

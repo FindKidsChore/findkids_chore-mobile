@@ -54,6 +54,6 @@ Tài liệu này ghi lại các quyết định thiết kế và tính năng c�
 - Đã tích hợp API lấy danh sách nhiệm vụ và nộp ảnh báo cáo thành công.
 - Đã cài đặt Lottie animation cho trạng thái trống và hoàn thành nhiệm vụ.
 - Tối ưu trải nghiệm danh sách nhiệm vụ của Bé: Khi bé check hoặc hoàn thành/duyệt nhiệm vụ, công việc không bị lọc mất đi (`displayTasks = rawChores`) mà vẫn hiển thị với icon checked xanh (#8CC63F) cùng `opacity: 0.7`, giúp bé dễ dàng quan sát lại các việc đã làm trong ngày.
-- Đã hoàn thiện logic lọc ngày & trạng thái lặp lại (`checkIsDateMatch` & `getEffectiveChore`): (1) Phân biệt rõ nhiệm vụ lặp lại (`Mỗi ngày` / `Ngày cụ thể`) kiểm tra theo ngày bắt đầu và lịch lặp (`repeatSchedule.includes`) với nhiệm vụ 1 lần (`isSameDay`); (2) Tự động đặt trạng thái hiệu lực về `PENDING` khi xem ở ngày khác với ngày tạo/hoàn thành, giúp bé luôn thấy nhiệm vụ lặp lại là công việc mới chưa làm khi bước sang ngày tiếp theo.
+- Đã hoàn thiện Mô hình Chuẩn Template & Instance cho Nhiệm vụ Lặp lại (`checkIsDateMatch` & `rawChores`): (1) Khi bé xem danh sách nhiệm vụ trong ngày, hệ thống ưu tiên hiển thị các bản ghi Instance thực tế từ DB (phản ánh đúng trạng thái `APPROVED`, `SUBMITTED`, `PENDING` của ngày hôm nay); (2) Tự động ẩn bản ghi Template trùng lặp khi đã có Instance thực tế của ngày hôm đó.
 - Đã hoàn thiện Giao diện Gia Đình (Family tab) và cấu hình Socket.io nhận sự kiện real-time, Live Location.
 - Tiếp theo: Xây dựng tính năng Nhắn tin (Chat) với gia đình hoặc tinh chỉnh trải nghiệm tổng thể.
