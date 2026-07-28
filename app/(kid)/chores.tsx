@@ -358,10 +358,12 @@ export default function ChoresScreen() {
     const taskStartDate = startOfDay(new Date(chore.dueDate));
     const currentTargetDate = startOfDay(targetDate);
 
+    // Không hiển thị nhiệm vụ trước ngày bắt đầu (dueDate)
     if (isBefore(currentTargetDate, taskStartDate)) {
       return false;
     }
 
+    // Nếu có lịch lặp lại (repeatSchedule: Mỗi ngày hoặc Ngày cụ thể)
     if (
       Array.isArray(chore.repeatSchedule) &&
       chore.repeatSchedule.length > 0
@@ -379,13 +381,30 @@ export default function ChoresScreen() {
       return chore.repeatSchedule.includes(selectedDayCode);
     }
 
+    // Nhiệm vụ 1 lần -> kiểm tra đúng ngày dueDate
     return isSameDay(new Date(chore.dueDate), targetDate);
   };
 
+  // Helper: Khi xem ngày mới khác với ngày tạo/hoàn thành của nhiệm vụ lặp lại, trạng thái hiệu lực phải là "PENDING" (task mới chưa làm)
+  const getEffectiveChore = (chore: any, targetDate: Date) => {
+    if (
+      Array.isArray(chore.repeatSchedule) &&
+      chore.repeatSchedule.length > 0 &&
+      chore.dueDate &&
+      !isSameDay(new Date(chore.dueDate), targetDate)
+    ) {
+      return {
+        ...chore,
+        status: "PENDING",
+      };
+    }
+    return chore;
+  };
+
   const allKidChores = chores && chores.length > 0 ? chores : [];
-  const rawChores = allKidChores.filter((c: any) =>
-    checkIsDateMatch(c, new Date()),
-  );
+  const rawChores = allKidChores
+    .filter((c: any) => checkIsDateMatch(c, new Date()))
+    .map((c: any) => getEffectiveChore(c, new Date()));
   const activeTasks = rawChores.filter(
     (c: any) =>
       c.status === "PENDING" ||
@@ -394,7 +413,7 @@ export default function ChoresScreen() {
       c.status === "ACCEPTED",
   );
 
-  const displayTasks = activeTasks;
+  const displayTasks = rawChores;
 
   return (
     <View style={styles.container}>
@@ -482,7 +501,10 @@ export default function ChoresScreen() {
                   ? new Date(task.dueDate) < new Date()
                   : false;
                 const isCompleted =
-                  task.status === "APPROVED" || task.status === "COMPLETED";
+                  task.status === "APPROVED" ||
+                  task.status === "COMPLETED" ||
+                  task.status === "SUBMITTED" ||
+                  task.status === "WAITING_APPROVAL";
 
                 return (
                   <CompactTaskCard
@@ -493,6 +515,7 @@ export default function ChoresScreen() {
                     isOverdue={isOverdue}
                     imageUrl={task.imageUrl}
                     status={task.status}
+                    isCompleted={isCompleted}
                     selectable={true}
                     onSelect={() => handleCompleteTask(task)}
                     onPress={() => handleTaskPress(task)}

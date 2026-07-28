@@ -87,7 +87,7 @@ export function ProfileHeader({
       }
 
       setOptimisticPoints(current);
-      Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light).catch(() => { });
+      Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light).catch(() => {});
 
       if (current === toVal) {
         if (slotIntervalRef.current) {
@@ -109,7 +109,7 @@ export function ProfileHeader({
 
       // 2. Phát âm thanh/rung phản hồi thành công (Tactile Gamification Feedback)
       Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success).catch(
-        () => { },
+        () => {},
       );
 
       // 3. Chạy hiệu ứng Slot Machine Effect cuộn số
@@ -221,7 +221,9 @@ export function ProfileHeader({
         }}
       >
         <View style={{ flexDirection: "row", alignItems: "center", gap: 6 }}>
-          <Text style={styles.coinText}>{optimisticPoints > 999 ? "999+" : optimisticPoints}</Text>
+          <Text style={styles.coinText}>
+            {optimisticPoints > 999 ? "999+" : optimisticPoints}
+          </Text>
           {/* Lottie Ngôi sao: autoPlay lần đầu mount, loop=false để dừng ở frame cuối */}
           <LottieView
             ref={lottieRef}
@@ -280,7 +282,7 @@ const styles = StyleSheet.create({
     backgroundColor: "#FFF",
     paddingHorizontal: 12,
     paddingVertical: 8,
-    borderRadius: 20,
+    borderRadius: 24,
     gap: 6,
     borderWidth: 1,
     borderColor: "#E2E8F0",

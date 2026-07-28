@@ -159,4 +159,3 @@ export async function syncDailyChoreAlarms(tasks: any[]) {
     console.error("❌ Lỗi đồng bộ lịch báo thức việc nhà:", error);
   }
 }
-

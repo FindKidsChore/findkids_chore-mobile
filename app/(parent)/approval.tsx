@@ -61,7 +61,7 @@ export default function ApprovalScreen() {
   const [selectedDate, setSelectedDate] = useState(new Date());
   const [modalVisible, setModalVisible] = useState(false);
   const [activeTab, setActiveTab] = useState<"PENDING" | "APPROVAL" | "ALL">(
-    "PENDING",
+    "ALL",
   );
   const [isProfileModalVisible, setIsProfileModalVisible] = useState(false);
   const [refreshing, setRefreshing] = useState(false);
@@ -222,12 +222,12 @@ export default function ApprovalScreen() {
     const taskStartDate = startOfDay(new Date(chore.dueDate));
     const currentTargetDate = startOfDay(targetDate);
 
-    // Không hiển thị trước ngày bắt đầu của nhiệm vụ
+    // Không hiển thị nhiệm vụ trước ngày bắt đầu (dueDate)
     if (isBefore(currentTargetDate, taskStartDate)) {
       return false;
     }
 
-    // Nếu có lịch lặp lại (repeatSchedule)
+    // Nếu có lịch lặp lại (repeatSchedule: Mỗi ngày hoặc Ngày cụ thể)
     if (
       Array.isArray(chore.repeatSchedule) &&
       chore.repeatSchedule.length > 0
@@ -245,18 +245,36 @@ export default function ApprovalScreen() {
       return chore.repeatSchedule.includes(selectedDayCode);
     }
 
-    // Nhiệm vụ 1 lần (không lặp lại)
+    // Nhiệm vụ 1 lần -> kiểm tra đúng ngày dueDate
     return isSameDay(new Date(chore.dueDate), targetDate);
   };
 
+  // Helper: Khi xem các ngày tiếp theo/trước đó khác với ngày tạo/hoàn thành của nhiệm vụ lặp lại ("Mỗi ngày" / "Ngày cụ thể"), trạng thái cho ngày đó phải là "PENDING" (task mới chưa hoàn thành)
+  const getEffectiveChore = (chore: any, targetDate: Date) => {
+    if (
+      Array.isArray(chore.repeatSchedule) &&
+      chore.repeatSchedule.length > 0 &&
+      chore.dueDate &&
+      !isSameDay(new Date(chore.dueDate), targetDate)
+    ) {
+      return {
+        ...chore,
+        status: "PENDING",
+      };
+    }
+    return chore;
+  };
+
   // Lọc nhiệm vụ theo bé hiện tại được chọn và theo ngày được chọn trên Lịch
-  const safeChores = rawChores.filter((c: any) => {
-    const isKidMatch = currentKid?.id
-      ? !c.kidId || c.kidId === currentKid.id
-      : true;
-    const isDateMatch = checkIsDateMatch(c, selectedDate);
-    return isKidMatch && isDateMatch;
-  });
+  const safeChores = rawChores
+    .filter((c: any) => {
+      const isKidMatch = currentKid?.id
+        ? !c.kidId || c.kidId === currentKid.id
+        : true;
+      const isDateMatch = checkIsDateMatch(c, selectedDate);
+      return isKidMatch && isDateMatch;
+    })
+    .map((c: any) => getEffectiveChore(c, selectedDate));
 
   const activeTasks = safeChores.filter(
     (c: any) =>
@@ -269,9 +287,11 @@ export default function ApprovalScreen() {
     (c: any) => c.status === "WAITING_APPROVAL" || c.status === "SUBMITTED",
   );
 
-  const visibleAllChores = safeChores.filter(
-    (c: any) => c.status !== "APPROVED",
-  );
+  const visibleAllChores = [...safeChores].sort((a: any, b: any) => {
+    const isAApproved = a.status === "APPROVED" ? 1 : 0;
+    const isBApproved = b.status === "APPROVED" ? 1 : 0;
+    return isAApproved - isBApproved;
+  });
 
   let displayTasks = activeTasks;
   if (activeTab === "PENDING") displayTasks = activeTasks;
@@ -386,9 +406,7 @@ export default function ApprovalScreen() {
               loop
               style={{ width: 240, height: 240 }}
             />
-            <Text style={styles.emptyText}>
-              Hiện chưa có nhiệm vụ nào!
-            </Text>
+            <Text style={styles.emptyText}>Hiện chưa có nhiệm vụ nào!</Text>
           </View>
         ) : (
           <View style={styles.list}>
@@ -437,9 +455,12 @@ export default function ApprovalScreen() {
                     isOverdue={isOverdue}
                     imageUrl={task.imageUrl}
                     status={task.status}
+                    isCompleted={task.status === "APPROVED"}
                     selectable={needsApproval && activeTab === "APPROVAL"}
-                    onSelect={(onConfirm) =>
-                      handleQuickApprove(task.id, onConfirm)
+                    onSelect={
+                      needsApproval
+                        ? (onConfirm) => handleQuickApprove(task.id, onConfirm)
+                        : undefined
                     }
                     onPress={() => {
                       if (needsApproval || !canEdit) {
