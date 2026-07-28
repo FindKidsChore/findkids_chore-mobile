@@ -23,7 +23,6 @@ interface TaskDetailModalProps {
   chore: any | null;
   role: "KID" | "PARENT";
   onClose: () => void;
-  onAccept?: () => void;
   onComplete?: () => void;
   onApprove?: () => void;
   onReject?: (feedback?: string) => void;
@@ -35,7 +34,6 @@ export const TaskDetailModal: React.FC<TaskDetailModalProps> = ({
   chore,
   role,
   onClose,
-  onAccept,
   onComplete,
   onApprove,
   onReject,
@@ -299,31 +297,7 @@ export const TaskDetailModal: React.FC<TaskDetailModalProps> = ({
               {/* KID ROLES */}
               {role === "KID" && (
                 <>
-                  {isPending && (
-                    <TouchableOpacity
-                      style={styles.primaryBtn}
-                      onPress={onAccept}
-                      disabled={isProcessing}
-                    >
-                      {isProcessing ? (
-                        <ActivityIndicator color="#FFF" />
-                      ) : (
-                        <>
-                          <Ionicons
-                            name="rocket-outline"
-                            size={20}
-                            color="#FFF"
-                            style={{ marginRight: 8 }}
-                          />
-                          <Text style={styles.primaryBtnText}>
-                            Nhận nhiệm vụ
-                          </Text>
-                        </>
-                      )}
-                    </TouchableOpacity>
-                  )}
-
-                  {isAcceptedOrInProgress && (
+                  {!isWaitingApproval && !isApproved && (
                     <TouchableOpacity
                       style={[
                         styles.primaryBtn,

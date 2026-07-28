@@ -43,7 +43,7 @@ import { useSocket } from "../../src/hooks/useSocket";
 
 export default function ChoresScreen() {
   const insets = useSafeAreaInsets();
-  const { userId, name: authName } = useAuthStore();
+  const { userId, name: authName, avatarUrl: authAvatarUrl } = useAuthStore();
   const queryClient = useQueryClient();
 
   // Call Me API for live Kid Profile
@@ -210,14 +210,11 @@ export default function ChoresScreen() {
     );
   }, [refetchMe, refetchChores]);
 
-  const kidName =
-    (meProfile as any)?.fullName ||
-    (meProfile as any)?.name ||
-    authName ||
-    "Bé";
+  const userObj = (meProfile as any)?.data || meProfile;
+  const kidName = userObj?.name || userObj?.fullName || authName || "Bé";
   const kidPoints =
-    (meProfile as any)?.starBalance ?? (meProfile as any)?.points ?? 0;
-  const kidAvatar = meProfile?.avatarUrl;
+    userObj?.starBalance ?? userObj?.stars ?? userObj?.points ?? 0;
+  const kidAvatar = userObj?.avatarUrl || authAvatarUrl || undefined;
 
   const handleLaunchCamera = async () => {
     const permission = await ImagePicker.requestCameraPermissionsAsync();
@@ -244,26 +241,6 @@ export default function ChoresScreen() {
   const handleTaskPress = (task: any) => {
     setDetailChore(task);
     setDetailModalVisible(true);
-  };
-
-  const handleAcceptTask = async (task: any) => {
-    if (!task) return;
-    try {
-      setIsSubmittingProof(true);
-      await acceptChore({ id: task.id });
-      queryClient.invalidateQueries({
-        queryKey: getChoreControllerGetKidChoresQueryKey(userId || ""),
-      });
-      setDetailModalVisible(false);
-      Alert.alert(
-        "Thành công 🚀",
-        "Con đã nhận nhiệm vụ! Hãy cố gắng hoàn thành nhé!",
-      );
-    } catch (error) {
-      Alert.alert("Lỗi", "Không thể nhận nhiệm vụ. Vui lòng thử lại!");
-    } finally {
-      setIsSubmittingProof(false);
-    }
   };
 
   const handleCompleteTask = async (task: any) => {
@@ -532,7 +509,6 @@ export default function ChoresScreen() {
           setDetailModalVisible(false);
           setDetailChore(null);
         }}
-        onAccept={() => handleAcceptTask(detailChore)}
         onComplete={() => handleCompleteTask(detailChore)}
         isProcessing={isSubmittingProof}
       />
