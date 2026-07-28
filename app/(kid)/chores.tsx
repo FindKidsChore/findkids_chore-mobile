@@ -381,30 +381,15 @@ export default function ChoresScreen() {
   const rawChores = allKidChores.filter((c: any) =>
     checkIsDateMatch(c, new Date()),
   );
-  const pendingTasks = rawChores.filter((c: any) => c.status === "PENDING");
-  const acceptedTasks = rawChores.filter(
+  const activeTasks = rawChores.filter(
     (c: any) =>
+      c.status === "PENDING" ||
+      c.status === "REJECTED" ||
       c.status === "IN_PROGRESS" ||
-      c.status === "ACCEPTED" ||
-      c.status === "REJECTED",
-  );
-  const completedTasks = rawChores.filter(
-    (c: any) =>
-      c.status === "WAITING_APPROVAL" ||
-      c.status === "SUBMITTED" ||
-      c.status === "APPROVED",
+      c.status === "ACCEPTED",
   );
 
-  let displayTasks = pendingTasks;
-  if (activeTab === "PENDING") displayTasks = pendingTasks;
-  if (activeTab === "ACCEPTED") displayTasks = acceptedTasks;
-  if (activeTab === "COMPLETED") displayTasks = completedTasks;
-
-  const kidTabs: TabOption[] = [
-    { key: "PENDING", title: "Đang chờ", count: pendingTasks.length },
-    { key: "ACCEPTED", title: "Đã nhận", count: acceptedTasks.length },
-    { key: "COMPLETED", title: "Hoàn thành", count: completedTasks.length },
-  ];
+  const displayTasks = activeTasks;
 
   return (
     <View style={styles.container}>
@@ -431,13 +416,6 @@ export default function ChoresScreen() {
         <View style={styles.titleContainer}>
           <Text style={styles.mainTitle}>Nhiệm Vụ Hôm Nay</Text>
         </View>
-
-        {/* Custom Tabs for Kid */}
-        <ChoreFilterTabs
-          tabs={kidTabs}
-          activeTab={activeTab}
-          onTabChange={(key) => setActiveTab(key as any)}
-        />
       </View>
 
       {/* Chore List */}
@@ -508,12 +486,7 @@ export default function ChoresScreen() {
                     isOverdue={isOverdue}
                     imageUrl={task.imageUrl}
                     status={task.status}
-                    selectable={
-                      activeTab === "ACCEPTED" &&
-                      (task.status === "IN_PROGRESS" ||
-                        task.status === "ACCEPTED" ||
-                        task.status === "REJECTED")
-                    }
+                    selectable={true}
                     onSelect={() => handleCompleteTask(task)}
                     onPress={() => handleTaskPress(task)}
                   />

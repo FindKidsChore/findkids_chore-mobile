@@ -60,9 +60,9 @@ export default function ApprovalScreen() {
 
   const [selectedDate, setSelectedDate] = useState(new Date());
   const [modalVisible, setModalVisible] = useState(false);
-  const [activeTab, setActiveTab] = useState<
-    "PENDING" | "ACCEPTED" | "APPROVAL" | "COMPLETED"
-  >("PENDING");
+  const [activeTab, setActiveTab] = useState<"PENDING" | "APPROVAL" | "ALL">(
+    "PENDING",
+  );
   const [isProfileModalVisible, setIsProfileModalVisible] = useState(false);
   const [refreshing, setRefreshing] = useState(false);
   const { selectedKidId, setSelectedKidId } = useFamilyStore();
@@ -262,25 +262,21 @@ export default function ApprovalScreen() {
     return isKidMatch && isDateMatch;
   });
 
-  const pendingTasks = safeChores.filter((c: any) => c.status === "PENDING");
-  const acceptedTasks = safeChores.filter(
+  const activeTasks = safeChores.filter(
     (c: any) =>
+      c.status === "PENDING" ||
+      c.status === "REJECTED" ||
       c.status === "ACCEPTED" ||
-      c.status === "IN_PROGRESS" ||
-      c.status === "DOING",
+      c.status === "IN_PROGRESS",
   );
   const approvalTasks = safeChores.filter(
     (c: any) => c.status === "WAITING_APPROVAL" || c.status === "SUBMITTED",
   );
-  const completedTasks = safeChores.filter(
-    (c: any) => c.status === "APPROVED" || c.status === "COMPLETED",
-  );
 
-  let displayTasks = pendingTasks;
-  if (activeTab === "PENDING") displayTasks = pendingTasks;
-  if (activeTab === "ACCEPTED") displayTasks = acceptedTasks;
+  let displayTasks = activeTasks;
+  if (activeTab === "PENDING") displayTasks = activeTasks;
   if (activeTab === "APPROVAL") displayTasks = approvalTasks;
-  if (activeTab === "COMPLETED") displayTasks = completedTasks;
+  if (activeTab === "ALL") displayTasks = safeChores;
 
   // Tính số nhiệm vụ hạn hôm nay cho từng bé trong ProfileSwitcherModal
   const childrenListData = kids.map((k: any) => {
@@ -300,10 +296,9 @@ export default function ApprovalScreen() {
   });
 
   const parentTabs: TabOption[] = [
-    { key: "PENDING", title: "Đang chờ", count: pendingTasks.length },
-    { key: "ACCEPTED", title: "Đã nhận", count: acceptedTasks.length },
+    { key: "PENDING", title: "Nhiệm vụ", count: activeTasks.length },
     { key: "APPROVAL", title: "Cần duyệt", count: approvalTasks.length },
-    { key: "COMPLETED", title: "Hoàn thành", count: completedTasks.length },
+    { key: "ALL", title: "Tất cả", count: safeChores.length },
   ];
 
   return (

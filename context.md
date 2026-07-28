@@ -215,6 +215,10 @@
               - Trong `chores.tsx`: Khi trẻ nhấn nút tròn checked trên thẻ nhiệm vụ có yêu cầu minh chứng (`requireProof === true`), hiển thị Alert _"Yêu cầu minh chứng 📸"_ hướng dẫn bé trước khi bật Camera.
             - **7. Phân Loại Thư Mục Upload AWS S3 Chuẩn Xác (`chores/`)**:
               - Cập nhật `uploadAvatarDirectly` và `ensureUploadedUrl` trong `src/api/upload.ts` truyền linh hoạt tham số `folder = 'chores'` đến Presigned URL API, đảm bảo ảnh minh chứng lưu đúng vào thư mục `chores/` trên AWS S3 thay vì bị chui nhầm vào `avatars/`.
+          - **Loại Bỏ Trạng Thái IN_PROGRESS & Đơn Giản Hóa Luồng Giao Việc (Mới nhất)**:
+            - **Vòng đời nhiệm vụ tinh gọn (`ChoreStatus`)**: Gỡ bỏ hoàn toàn `IN_PROGRESS` trong Prisma Schema DB `schema.prisma` và mã nguồn Frontend/Backend. Nhiệm vụ do Bố/Mẹ giao mặc định ở trạng thái `PENDING` ("Đang chờ làm") và sẵn sàng để bé tick chọn/nộp bài ngay lập tức. Gỡ bỏ endpoint `@Put(':id/accept')` và hàm `acceptChore` khỏi Backend.
+            - **Cấu trúc 3 Tab Phụ huynh (`approval.tsx`)**: Chuẩn hóa thành 3 Tab: **"Nhiệm vụ"** (`PENDING`, `REJECTED`), **"Cần duyệt"** (`WAITING_APPROVAL`, `SUBMITTED`) và **"Tất cả"** (`ALL`). Tại Tab Tất cả, các nhiệm vụ đang chờ duyệt sẽ tự động hiện nhãn huy hiệu **"Chờ duyệt ⏳"**.
+            - **Giao diện Bé tinh gọn (`chores.tsx`)**: Bỏ hoàn toàn thanh Tab lọc phía trên, hiển thị duy nhất 1 danh sách việc nhà cần làm với 100% thẻ `CompactTaskCard` ở chế độ `selectable={true}` cho phép nộp bài trực tiếp.
 
 ## 6. Kế hoạch Tính năng Tương lai (Roadmap / Saved Notes)
 
