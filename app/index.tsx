@@ -56,7 +56,12 @@ export default function WelcomeScreen() {
   return (
     <View style={styles.root}>
       <LinearGradient
-        colors={['#FDFBBE', '#E8F5C8']} // Vàng chanh sang xanh lục nhạt
+        colors={['#FFFBEB', '#FEF08A', '#D9F99D', '#BEF264']} // Trộn màu Amber (Secondary) & Lime Green (Primary)
+        start={{ x: 0, y: 0 }}
+        end={{ x: 1, y: 1 }}
+        // colors={['#FBBF24', '#FDE047', '#D9F99D', '#84CC16']} // Secondary (Amber Gold - góc trên trái) -> Primary (Lime Green - góc dưới phải)
+        // start={{ x: 0, y: 0 }}
+        // end={{ x: 1, y: 1 }}
         style={StyleSheet.absoluteFill}
       />
       <SafeAreaView style={styles.safeArea} edges={['top', 'left', 'right']}>

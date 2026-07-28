@@ -30,15 +30,24 @@ Khác với giao diện của Bé (sống động, thay đổi theo thời gian)
   - Sử dụng thanh trượt ngang (Horizontal ScrollView) để chuyển đổi giữa các Tab (ALL, Đang chờ, Đã nhận, Cần duyệt) với số lượng đếm (badge) và hiệu ứng cuộn tự động (auto-scroll) mượt mà đến các tab bị khuất.
   - Sử dụng `CompactTaskCard` cho danh sách nhiệm vụ. Xử lý thời gian linh hoạt: nhiệm vụ không có giờ cố định hiển thị "Trong ngày" (màu Xám), nhiệm vụ quá hạn so với giờ hiện tại sẽ đổi màu giờ sang Đỏ để cảnh báo.
   - Xử lý UX duyệt nhanh an toàn: Khi click vào hình tròn nét đứt sẽ hiện hộp thoại (Alert) xác nhận. Nếu đồng ý, nút bấm lập tức đổi màu xanh (✓) và điện thoại rung nhẹ phản hồi (Haptic), đồng thời gọi API duyệt.
-  - Đã tối ưu UI: Xử lý khoảng cách an toàn (SafeArea) khu vực tai thỏ cho `ProfileHeader`, thu gọn khoảng cách giữa tiêu đề lịch (`WeekCalendarStrip`), thay thế nút "Hôm nay" bằng icon `arrow-left` chuyên nghiệp của Feather.
+  - **Màn hình Duyệt việc & Quản lý Nhiệm vụ (`approval.tsx`) (Cập nhật Mới nhất)**:
+    - Quản lý `selectedKidId` động: Chuyển đổi linh hoạt hồ sơ giữa các bé trên `ProfileHeader`. Khi chọn một bé trong `ProfileSwitcherModal`, Header lập tức cập nhật Tên, Số sao và Avatar của đúng bé đó, đồng thời danh sách công việc bên dưới chỉ hiển thị nhiệm vụ thuộc sở hữu của bé đó.
+    - Đếm số nhiệm vụ thực tế từ API/CSDL theo từng bé (`tasksCount`) hiển thị chính xác trong `ProfileSwitcherModal`.
+    - Đã fix triệt để lỗi Lịch mặc định: Ép định dạng `format(new Date(), 'yyyy-MM-dd')` chuẩn múi giờ GMT+7 giúp Lịch luôn focus chính xác 100% vào **ngày hiện tại**.
+    - Chuẩn hóa hiển thị Avatar/Icon tràn viền tròn xoe (`resizeMode: 'cover'`, `overflow: 'hidden'`) cho cả `CreateTaskModal.tsx`, `EditTaskModal.tsx` và `CompactTaskCard.tsx`, loại bỏ hoàn toàn các vệt hở trắng lọt lòng.
+    - Tối ưu logic phân nhóm thời gian (`approval.tsx`): Nhóm chính xác nhiệm vụ chọn "Bất cứ lúc nào" (`timeOfDay === 'ANYTIME'`) vào mục `anytimeTasks` ("BẤT CỨ LÚC NÀO"). Ẩn nhãn giờ khi không cài báo thức `alarmTime`, sửa dứt điểm lỗi tự gán mốc `07:00` do lệch múi giờ UTC/GMT+7.
+    - **Căn chỉnh khoảng cách dọc (`approval.tsx`)**: Tối ưu paddingBottom (12px) cho `ProfileHeader` và margin dọc `my-3` cho Calendar Header tạo khoảng hở thoáng giữa 2 header chính; đồng thời giữ nguyên khoảng cách gốc khít chặt tự nhiên giữa Lịch tuần `WeekCalendarStrip` và thanh Tab bên dưới.
 - **Giao việc (`assign.tsx`)**
   - Hiển thị danh sách các việc đang diễn ra. Đã fix lỗi khai báo trùng lặp thuộc tính style `list`.
   - **Tính năng nổi bật:** Khi bấm tạo nhiệm vụ mới, một Form hiện lên dưới dạng **Bottom Sheet Modal** (trên iOS dùng `presentationStyle="pageSheet"`, Android dùng `animationType="slide"`). Form được chia thành các nhóm (Grouped Form) rất giống giao diện native của iOS, bao gồm các ô nhập liệu, switch bật/tắt thời gian, và yêu cầu ảnh xác minh.
-    - Giao diện form tạo nhiệm vụ (`CreateTaskModal`) đã được ép dùng font `Roboto` toàn bộ để tạo độ chuyên nghiệp, Native UI. Thứ tự trường nhập được tối ưu: Tên nhiệm vụ & Ghi chú lên trên, hàng chọn bé "Giao cho" ở bên dưới.
-    - **Tinh chỉnh UI hàng "Giao cho"**: Tách khoảng cách `marginRight: 16px` giữa nhãn và danh sách bé, tăng `gap: 10px` giữa các pill chọn bé. Ép màu Solid 100% (không dùng mờ/opacity) cho background nút chọn bé (nút chọn dùng xanh `#84CC16` solid với chữ trắng, nút chưa chọn dùng xám nhạt `#F3F4F6` solid).
+    - **Hoàn thiện tính năng Tạo Nhiệm vụ end-to-end (Mới nhất)**:
+      - Đã kết nối 100% dữ liệu form từ `CreateTaskModal` lên API NestJS Backend: `title`, `description`, `kidId`, `starsReward`, `imageUrl`, `dueDate`, `timeOfDay` (`MORNING`/`AFTERNOON`/`EVENING`/`ANYTIME`), `alarmTime` (`"HH:mm"`), `requireProof`, `aiReview`, `repeatSchedule` (`['MON', 'WED', 'FRI']`).
+      - Tích hợp helper `ensureUploadedUrl`: Tự động nén 50% chất lượng và tải icon/ảnh tùy chỉnh từ máy lên AWS S3 trước khi gọi API tạo nhiệm vụ.
+      - Tự động làm mới danh sách nhiệm vụ (`queryClient.invalidateQueries`) sau khi tạo thành công.
     - Cải tiến logic thời gian thông minh: tự động gán thời gian, tự động kéo thời gian (snap) về mốc gần nhất theo quy định Buổi sáng/Chiều/Tối nếu người dùng chọn giờ sai.
-    - Tích hợp tính năng "Sử dụng mẫu có sẵn" (`TemplatePickerModal` dạng Bottom Sheet) giúp điền nhanh Tên, Icon và Số sao.
-    - Mở rộng chức năng "Lặp lại" với tuỳ chọn chọn ngày cụ thể trong tuần.
+    - Tích hợp tính năng "Sử dụng mẫu có sẵn" (`TemplatePickerModal` dạng Bottom Sheet) giúp điền nhanh Tên, Icon và Số sao. Đã căn chỉnh row nhập liệu chuẩn chiều dọc (`alignItems: 'center'`), bổ sung `flexShrink: 0` cho nút, `marginRight: 10` khoảng cách và `numberOfLines={1}`, `ellipsizeMode="tail"` cho ô nhập tên nhiệm vụ chống vỡ khung.
+    - Mở rộng chức năng "Lặp lại" với tuỳ chọn chọn ngày cụ thể trong tuần. Đã bóc tách thành component dùng chung `DateRepeatSection.tsx` cho cả `CreateTaskModal.tsx` và `EditTaskModal.tsx`.
+    - Bóc tách component chọn bé giao việc `KidSelector.tsx` dùng chung cho cả `CreateTaskModal.tsx` và `EditTaskModal.tsx`.
     - Thêm hộp thoại xác nhận hủy bỏ (ActionSheet trên iOS / Alert trên Android) khi người dùng đang nhập dở dữ liệu.
     - Cập nhật thêm tính năng "Sử dụng AI để kiểm tra" liên kết với công tắc "Ảnh xác minh".
 - **Gia đình (`family.tsx`)**

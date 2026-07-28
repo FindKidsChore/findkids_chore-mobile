@@ -5,41 +5,8 @@ import { Ionicons } from '@expo/vector-icons';
 import { Typography } from '../../constants/Typography';
 import { Colors } from '../../constants/Colors';
 import * as Haptics from 'expo-haptics';
+import { CHORE_TEMPLATES, ChoreTemplate } from '../../constants/ChoreTemplate';
 
-export interface ChoreTemplate {
-  id: string;
-  name: string;
-  points: number;
-  iconUrl: string;
-}
-
-const CHORE_TEMPLATES: ChoreTemplate[] = [
-  { id: '1', name: 'Đánh răng', points: 1, iconUrl: 'https://img.icons8.com/color/96/000000/toothbrush.png' },
-  { id: '2', name: 'Dọn giường', points: 1, iconUrl: 'https://img.icons8.com/color/96/000000/bed.png' },
-  { id: '3', name: 'Dọn dẹp phòng', points: 2, iconUrl: 'https://img.icons8.com/color/96/000000/broom.png' },
-  { id: '4', name: 'Đọc một cuốn sách', points: 3, iconUrl: 'https://img.icons8.com/color/96/000000/books.png' },
-  { id: '5', name: 'Rửa mặt', points: 1, iconUrl: 'https://img.icons8.com/color/96/000000/soap.png' },
-  { id: '6', name: 'Gấp quần áo', points: 1, iconUrl: 'https://img.icons8.com/color/96/000000/t-shirt.png' },
-  { id: '7', name: 'Cất giày dép đúng chỗ', points: 1, iconUrl: 'https://img.icons8.com/color/96/000000/trainers.png' },
-  { id: '8', name: 'Dọn bàn', points: 1, iconUrl: 'https://img.icons8.com/color/96/000000/desk.png' },
-  { id: '9', name: 'Tắm', points: 1, iconUrl: 'https://img.icons8.com/color/96/000000/shower.png' },
-  { id: '10', name: 'Cho thú cưng ăn', points: 1, iconUrl: 'https://img.icons8.com/color/96/000000/dog.png' },
-  { id: '11', name: 'Làm bài tập về nhà', points: 1, iconUrl: 'https://img.icons8.com/color/96/000000/homework.png' },
-  { id: '12', name: 'Rửa chén bát', points: 2, iconUrl: 'https://img.icons8.com/color/96/000000/washing-dishes.png' },
-  { id: '13', name: 'Ăn sáng', points: 1, iconUrl: 'https://img.icons8.com/color/96/000000/apple.png' },
-  { id: '14', name: 'Rửa tay', points: 1, iconUrl: 'https://img.icons8.com/color/96/000000/washing-hands.png' },
-  { id: '15', name: 'Sắp xếp đồ chơi', points: 1, iconUrl: 'https://img.icons8.com/color/96/000000/toy-car.png' },
-  { id: '16', name: 'Hút bụi sàn', points: 3, iconUrl: 'https://img.icons8.com/color/96/000000/vacuum-cleaner.png' },
-  { id: '17', name: 'Dọn cơm', points: 1, iconUrl: 'https://img.icons8.com/color/96/000000/dining-room.png' },
-  { id: '18', name: 'Tập thể dục buổi sáng', points: 3, iconUrl: 'https://img.icons8.com/color/96/000000/basketball.png' },
-  { id: '19', name: 'Chơi với anh/chị/em', points: 5, iconUrl: 'https://img.icons8.com/color/96/000000/baby.png' },
-  { id: '20', name: 'Giữ bàn học sạch sẽ', points: 1, iconUrl: 'https://img.icons8.com/color/96/000000/desk.png' },
-  { id: '21', name: 'Mặc quần áo', points: 1, iconUrl: 'https://img.icons8.com/color/96/000000/jeans.png' },
-  { id: '22', name: 'Lau bụi', points: 2, iconUrl: 'https://img.icons8.com/color/96/000000/broom.png' },
-  { id: '23', name: 'Giặt quần áo', points: 1, iconUrl: 'https://img.icons8.com/color/96/000000/washing-machine.png' },
-  { id: '24', name: 'Tưới cây', points: 1, iconUrl: 'https://img.icons8.com/color/96/000000/watering-can.png' },
-  { id: '25', name: 'Đổ rác', points: 1, iconUrl: 'https://img.icons8.com/color/96/000000/trash.png' },
-];
 
 interface TemplatePickerModalProps {
   visible: boolean;
@@ -86,7 +53,7 @@ export function TemplatePickerModal({ visible, onClose, onSelectTemplate }: Temp
               <Text style={styles.templateName}>{template.name}</Text>
               <View style={styles.pointsBadge}>
                 <Text style={styles.pointsText}>{template.points}</Text>
-                <Ionicons name="star" size={16} color={Colors.parent.warning} />
+                <Ionicons name="star" size={16} color={Colors.parent.secondary} />
               </View>
             </TouchableOpacity>
           ))}
@@ -181,7 +148,7 @@ const styles = StyleSheet.create({
   },
   pointsText: {
     ...Typography.bodyLarge,
-    color: Colors.parent.warning, // Orange text
-    fontFamily: 'Roboto_700Bold',
+    color: Colors.parent.secondary,
+    fontWeight: 'bold',
   },
 });

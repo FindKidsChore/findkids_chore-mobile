@@ -167,7 +167,7 @@ const styles = StyleSheet.create({
     width: '100%',
     height: '100%',
     borderRadius: 50,
-    resizeMode: 'cover',
+    resizeMode: 'contain',
   },
   actionRow: {
     flexDirection: 'row',
@@ -222,8 +222,8 @@ const styles = StyleSheet.create({
     borderWidth: 2,
   },
   itemImage: {
-    width: '100%',
-    height: '100%',
+    width: '85%',
+    height: '85%',
     borderRadius: ICON_SIZE / 2,
     resizeMode: 'cover',
   },

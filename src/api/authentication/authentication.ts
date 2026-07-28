@@ -36,6 +36,7 @@ import type {
   RegisterDto,
   RegisterResponseDto,
   SendOtpDto,
+  SessionResponseDto,
   SocialLoginDto,
   SuccessResponseDto,
   VerifyOtpDto
@@ -836,6 +837,219 @@ export const useAuthControllerVerifyOtp = <TError = void | void,
       > => {
 
       const mutationOptions = getAuthControllerVerifyOtpMutationOptions(options);
+
+      return useMutation(mutationOptions, queryClient);
+    }
+    /**
+ * @summary Get all active device sessions
+ */
+export const authControllerGetActiveSessions = (
+    
+ signal?: AbortSignal
+) => {
+      
+      
+      return customInstance<SessionResponseDto[]>(
+      {url: `/api/v1/auth/sessions`, method: 'GET', signal
+    },
+      );
+    }
+  
+
+
+
+export const getAuthControllerGetActiveSessionsQueryKey = () => {
+    return [
+    `/api/v1/auth/sessions`
+    ] as const;
+    }
+
+    
+export const getAuthControllerGetActiveSessionsQueryOptions = <TData = Awaited<ReturnType<typeof authControllerGetActiveSessions>>, TError = void>( options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof authControllerGetActiveSessions>>, TError, TData>>, }
+) => {
+
+const {query: queryOptions} = options ?? {};
+
+  const queryKey =  queryOptions?.queryKey ?? getAuthControllerGetActiveSessionsQueryKey();
+
+  
+
+    const queryFn: QueryFunction<Awaited<ReturnType<typeof authControllerGetActiveSessions>>> = ({ signal }) => authControllerGetActiveSessions(signal);
+
+      
+
+      
+
+   return  { queryKey, queryFn, ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof authControllerGetActiveSessions>>, TError, TData> & { queryKey: DataTag<QueryKey, TData, TError> }
+}
+
+export type AuthControllerGetActiveSessionsQueryResult = NonNullable<Awaited<ReturnType<typeof authControllerGetActiveSessions>>>
+export type AuthControllerGetActiveSessionsQueryError = void
+
+
+export function useAuthControllerGetActiveSessions<TData = Awaited<ReturnType<typeof authControllerGetActiveSessions>>, TError = void>(
+  options: { query:Partial<UseQueryOptions<Awaited<ReturnType<typeof authControllerGetActiveSessions>>, TError, TData>> & Pick<
+        DefinedInitialDataOptions<
+          Awaited<ReturnType<typeof authControllerGetActiveSessions>>,
+          TError,
+          Awaited<ReturnType<typeof authControllerGetActiveSessions>>
+        > , 'initialData'
+      >, }
+ , queryClient?: QueryClient
+  ):  DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+export function useAuthControllerGetActiveSessions<TData = Awaited<ReturnType<typeof authControllerGetActiveSessions>>, TError = void>(
+  options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof authControllerGetActiveSessions>>, TError, TData>> & Pick<
+        UndefinedInitialDataOptions<
+          Awaited<ReturnType<typeof authControllerGetActiveSessions>>,
+          TError,
+          Awaited<ReturnType<typeof authControllerGetActiveSessions>>
+        > , 'initialData'
+      >, }
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+export function useAuthControllerGetActiveSessions<TData = Awaited<ReturnType<typeof authControllerGetActiveSessions>>, TError = void>(
+  options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof authControllerGetActiveSessions>>, TError, TData>>, }
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+/**
+ * @summary Get all active device sessions
+ */
+
+export function useAuthControllerGetActiveSessions<TData = Awaited<ReturnType<typeof authControllerGetActiveSessions>>, TError = void>(
+  options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof authControllerGetActiveSessions>>, TError, TData>>, }
+ , queryClient?: QueryClient 
+ ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> } {
+
+  const queryOptions = getAuthControllerGetActiveSessionsQueryOptions(options)
+
+  const query = useQuery(queryOptions, queryClient) as  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
+
+  query.queryKey = queryOptions.queryKey ;
+
+  return query;
+}
+
+
+
+/**
+ * @summary Revoke all other active device sessions
+ */
+export const authControllerRevokeOtherSessions = (
+    
+ ) => {
+      
+      
+      return customInstance<void>(
+      {url: `/api/v1/auth/sessions`, method: 'DELETE'
+    },
+      );
+    }
+  
+
+
+export const getAuthControllerRevokeOtherSessionsMutationOptions = <TError = void,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof authControllerRevokeOtherSessions>>, TError,void, TContext>, }
+): UseMutationOptions<Awaited<ReturnType<typeof authControllerRevokeOtherSessions>>, TError,void, TContext> => {
+
+const mutationKey = ['authControllerRevokeOtherSessions'];
+const {mutation: mutationOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }};
+
+      
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof authControllerRevokeOtherSessions>>, void> = () => {
+          
+
+          return  authControllerRevokeOtherSessions()
+        }
+
+        
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type AuthControllerRevokeOtherSessionsMutationResult = NonNullable<Awaited<ReturnType<typeof authControllerRevokeOtherSessions>>>
+    
+    export type AuthControllerRevokeOtherSessionsMutationError = void
+
+    /**
+ * @summary Revoke all other active device sessions
+ */
+export const useAuthControllerRevokeOtherSessions = <TError = void,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof authControllerRevokeOtherSessions>>, TError,void, TContext>, }
+ , queryClient?: QueryClient): UseMutationResult<
+        Awaited<ReturnType<typeof authControllerRevokeOtherSessions>>,
+        TError,
+        void,
+        TContext
+      > => {
+
+      const mutationOptions = getAuthControllerRevokeOtherSessionsMutationOptions(options);
+
+      return useMutation(mutationOptions, queryClient);
+    }
+    /**
+ * @summary Revoke a specific device session
+ */
+export const authControllerRevokeSession = (
+    sessionId: string,
+ ) => {
+      
+      
+      return customInstance<void>(
+      {url: `/api/v1/auth/sessions/${sessionId}`, method: 'DELETE'
+    },
+      );
+    }
+  
+
+
+export const getAuthControllerRevokeSessionMutationOptions = <TError = void,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof authControllerRevokeSession>>, TError,{sessionId: string}, TContext>, }
+): UseMutationOptions<Awaited<ReturnType<typeof authControllerRevokeSession>>, TError,{sessionId: string}, TContext> => {
+
+const mutationKey = ['authControllerRevokeSession'];
+const {mutation: mutationOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }};
+
+      
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof authControllerRevokeSession>>, {sessionId: string}> = (props) => {
+          const {sessionId} = props ?? {};
+
+          return  authControllerRevokeSession(sessionId,)
+        }
+
+        
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type AuthControllerRevokeSessionMutationResult = NonNullable<Awaited<ReturnType<typeof authControllerRevokeSession>>>
+    
+    export type AuthControllerRevokeSessionMutationError = void
+
+    /**
+ * @summary Revoke a specific device session
+ */
+export const useAuthControllerRevokeSession = <TError = void,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof authControllerRevokeSession>>, TError,{sessionId: string}, TContext>, }
+ , queryClient?: QueryClient): UseMutationResult<
+        Awaited<ReturnType<typeof authControllerRevokeSession>>,
+        TError,
+        {sessionId: string},
+        TContext
+      > => {
+
+      const mutationOptions = getAuthControllerRevokeSessionMutationOptions(options);
 
       return useMutation(mutationOptions, queryClient);
     }

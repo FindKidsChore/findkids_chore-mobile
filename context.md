@@ -56,8 +56,13 @@
   - Khắc phục lỗi TypeScript với API (bổ sung type xử lý `dueDate` cho `ChoreDto`).
   - Căn chỉnh khoảng cách tối ưu giữa tiêu đề lịch và các phần tử UI khác.
   - **Cập nhật UI tinh chỉnh (Gần đây nhất)**:
-    - `WeekCalendarStrip`: Giảm kích thước chữ hiển thị thứ trong tuần (từ 14px xuống 12px) và giảm độ đậm (từ `font-bold` xuống `font-semibold`) giúp thanh lịch hơn.
-    - `ProfileHeader`: Đổi avatar từ dạng text emoji sang dùng thẻ `<Image>` (hỗ trợ `imageUrl`), sử dụng ảnh placeholder động từ `ui-avatars.com` nếu chưa có ảnh, giao diện gọn gàng hơn (bỏ viền bọc nút).
+    - `Fix Bug Lịch hiển thị Nhiệm vụ Lặp lại (`approval.tsx`)`: Nâng cấp hàm `checkIsDateMatch` hỗ trợ kiểm tra mảng lặp lại `repeatSchedule` (`MON`, `TUE`, `WED`, ...). Các nhiệm vụ lặp lại "Mỗi ngày" hoặc "Ngày cụ thể" giờ đây sẽ xuất hiện chính xác 100% trên dải Lịch tuần ở tất cả các ngày tiếp theo bắt đầu từ ngày tạo (`dueDate`), không bị biến mất như trước.
+    - `Background Gradient Onboarding (`index.tsx`)`: Đổi hướng dải màu theo chuẩn góc phản chiếu: Màu Amber Gold (`secondary`: `#FBBF24` ➔ `#FDE047`) tỏa từ góc trên bên trái (`start={{ x: 0, y: 0 }}`) chiếu chéo xuống kết hợp màu Lime Green (`primary`: `#D9F99D` ➔ `#84CC16`) từ góc dưới bên phải (`end={{ x: 1, y: 1 }}`) chiếu lên, tạo tương phảnCandy-style vô cùng rực rỡ và hài hòa.
+    - `WeekCalendarStrip`: Tách biệt phần Tiêu đề thứ (`CN`, `TH 2`, ..., `TH 7`) thành một hàng tĩnh cố định 100% ở phía trên; chỉ duy nhất hàng chứa các nút số ngày tròn phía dưới mới trượt chuyển tuần khi vuốt trái/phải (`ScrollView` swipe), tạo cảm giác ổn định chuẩn Native App.
+    - `Calendar Header & Nút Hôm nay thông minh`: Định vị động nút "Hôm nay": Nếu ngày chọn nằm trong Quá khứ ➔ Nút `"Hôm nay ->"` (Icon mũi tên phải) nằm bên PHẢI (`right-4`); nếu ngày chọn nằm trong Tương lai ➔ Nút `"<- Hôm nay"` (Icon mũi tên trái) nằm bên TRÁI (`left-4`).
+    - `ProfileHeader`: Đổi avatar từ dạng text emoji sang dùng thẻ `<Image>` (hỗ trợ `imageUrl`), sử dụng ảnh placeholder động từ `ui-avatars.com` nếu chưa có ảnh. Tăng kích thước Avatar lên **44px** (bo tròn 22px). Chuẩn hóa khoảng cách an toàn `paddingTop` và `paddingBottom: 12px` đồng nhất trong `ProfileHeader.tsx`. Đồng bộ sử dụng chung 100% `<ProfileHeader />` và state chọn bé giữa cả 2 màn hình **Nhiệm vụ** (`approval.tsx`) và **Phần thưởng** (`rewards.tsx`).
+    - `Ưu tiên bé được chọn lên đầu & Giữ thứ tự cố định (`KidSelector.tsx`)`: Bổ sung prop `initialKidId` cho `KidSelector`. Khi mở Modal, bé đang focus ở Header (vd: Bé An Khóc nhè) được tự động đưa lên vị trí **đầu tiên** ở mục "Giao cho" và tô sáng sẵn; đồng thời fix dứt điểm dependency array của `useEffect` trong Modal (chỉ chạy 1 lần khi `visible: true`), giúp việc chuyển chọn bé khác trong Modal hoàn toàn ổn định và không bị giật/reset về lại bé ban đầu.
+    - `Fix Bug Nút "Xong" khi sửa Option Select (`EditTaskModal.tsx`)`: Bổ sung toàn bộ các trường lựa chọn (`repeatType`, `selectedDays`, `startDate`, `timeOfDay`, `alarmTime`) vào logic tính toán `hasChanges`. Nhờ đó, khi phụ huynh chỉ thay đổi các lựa chọn Select/Picker mà không sửa chữ TextInput, nút **"Xong"** vẫn lập tức được kích hoạt (Active) màu xanh chuẩn xác.
     - `ProfileSwitcherModal` (Hồ sơ các bé): Đồng bộ sử dụng thẻ `<Image>` cho avatar của các bé tương tự như Header.
     - `CompactTaskCard`: Đổi hình nền của icon nhiệm vụ thành dạng tròn (circle) màu trắng với viền xám nhạt. Đồng bộ màu sao và vòng tròn check theo `Colors.parent` (secondary/primary) thay vì `Colors.task`, đồng thời tinh chỉnh giảm độ đậm (fontWeight: '400') của tiêu đề nhiệm vụ để giao diện trông thanh thoát hơn.
     - `Hiệu ứng (Animations)`: Gỡ bỏ hiệu ứng sao bay và nổ hạt (SparkleEffect) do thiếu ổn định, đưa về luồng hoạt động đơn giản (cộng sao trực tiếp lên header kèm nháy scale nhẹ) để đảm bảo độ mượt mà tuyệt đối.
@@ -103,7 +108,32 @@
         - **Tối ưu nén ảnh & Đổi tên file chống trùng lặp**: Nén chất lượng 50% (`quality: 0.5`) và xén tỉ lệ 1:1 từ camera/thư viện giúp giảm dung lượng ảnh từ 5MB-10MB xuống còn ~150KB-250KB, tiết kiệm băng thông và tăng tốc upload S3. Đổi tên file độc nhất ở cả Client (`avatar_timestamp_random.jpg`) lẫn Backend (`user_id_timestamp_uuid.jpg`) chống trùng lặp/ghi đè file trên AWS S3.
         - **Cơ chế Upload Trì hoãn (Lazy Upload on Submit)**: Khi chọn/chụp ảnh từ `IconPickerModal`, ứng dụng chỉ lưu tạm đường dẫn xem trước cục bộ (Preview UI). Chỉ khi người dùng chính thức bấm nút **"Thêm"**, `ensureUploadedUrl` mới kích hoạt upload ảnh lên S3. Nếu bấm "Hủy", không phát sinh file rác trên S3.
         - **Sửa triệt để UI Bo tròn Avatar**: Đã đổi icon chỉnh sửa thành cây bút (`edit`), bổ sung `overflow: 'hidden'`, `resizeMode: 'cover'` và `borderRadius` 100% cho cả khung xem trước lớn lẫn danh sách Avatar mẫu, loại bỏ hoàn toàn viền vuông bị lòi ra ngoài.
-        - **Tái cấu trúc Thư mục Component theo Miền Tính năng (Domain Structure)**: Phân chia `src/components/` thành các thư mục chuyên biệt `profile/`, `chores/`, `rewards/`, `layout/` và `ui/` (chỉ chứa UI Control Primitives dùng chung).
-        - **Tinh chỉnh UI Modal Chọn Hồ Sơ Bé (`ProfileSwitcherModal`)**: Bổ sung `marginTop: 16px` cho nút `+ Thêm Hồ Sơ Của Bé` tạo khoảng cách tách biệt thoáng mắt với danh sách các thẻ bé phía trên.
+        - **Hoàn thiện Tính năng Thêm Nhiệm vụ cho bé (Create Task Flow) (Mới nhất)**:
+          - Chuyển nhánh phát triển song song `feature/create-task-flow` trên cả 2 repository (Mobile & Backend).
+          - Bổ sung trường `imageUrl String?` vào model `AssignedChore` (Prisma/PostgreSQL) và Zod Schema `CreateChoreSchema` ở `@findkids/ts-types`.
+          - Tự động sinh lại client API Orval (`npm run generate:api`).
+          - Ánh xạ và truyền 100% dữ liệu form từ `CreateTaskModal.tsx` lên API Backend NestJS (`title`, `description`, `kidId`, `starsReward`, `imageUrl`, `dueDate`, `timeOfDay`, `alarmTime`, `requireProof`, `aiReview`, `repeatSchedule`).
+          - Fix triệt để 4 lỗi UI/UX & Data Logic: Ép `format(new Date(), 'yyyy-MM-dd')` GMT+7 cho Lịch focus đúng ngày hiện tại; xử lý state `selectedKidId` động và đếm số `tasksCount` thực tế trong `ProfileSwitcherModal`; tự động phân giải ID avatar mẫu Dicebear (`getAvatarUrl`); ép `resizeMode: 'cover'` & `overflow: 'hidden'` tràn viền tròn xoe 100% cho tất cả Avatar/Icon (`CreateTaskModal`, `EditTaskModal`, `CompactTaskCard`).
+        - **Refactor Layout Input Tên Nhiệm Vụ & Nút Template (`CreateTaskModal.tsx` & `EditTaskModal.tsx`)**:
+          - **Căn chỉnh chiều dọc**: Đồng bộ `alignItems: 'center'` trên `inputRow` đảm bảo `TextInput` và nút "Sử dụng mẫu có sẵn" thẳng hàng tuyệt đối.
+          - **Ràng buộc Spacing & Flex**: Thiết lập `flexShrink: 0` cho `templateBtn` (Wrap Content/Cố định vị trí bên phải), bổ sung `marginRight: 10` cho `textInput` tạo khoảng cách thông thoáng và cho phép `TextInput` mở rộng (`flex: 1`) chiếm trọn không gian còn lại.
+          - **Hiển thị Single-line & Trút gọn dấu 3 chấm (`...`)**: Bổ sung `numberOfLines={1}`, `multiline={false}`, `ellipsizeMode="tail"` ép ô nhập tên nhiệm vụ luôn nằm trên 1 dòng duy nhất, tự động hiển thị dấu `...` ở cuối khi text quá dài và ngắt focus, tránh vỡ khung UI.
+        - **Bóc tách Component dùng chung Ngày & Lặp lại (`DateRepeatSection.tsx`)**:
+          - Tách phần giao diện chọn "Ngày bắt đầu", "Lặp lại" và danh sách nút chọn "Các ngày cụ thể trong tuần" thành component tái sử dụng `src/components/chores/DateRepeatSection.tsx`.
+          - Tích hợp và gọi `DateRepeatSection` dùng chung vào cả `CreateTaskModal.tsx` và `EditTaskModal.tsx`, kết nối đồng bộ cùng `CalendarModal` giúp giữ giao diện và trải nghiệm chọn lịch/thứ lặp lại nhất quán tuyệt đối.
+        - **Bóc tách Component Chọn Bé Giao Việc (`KidSelector.tsx`)**:
+          - Tách hàng chọn bé "Giao cho" (ScrollView ngang các chip tên bé) thành component dùng chung `src/components/chores/KidSelector.tsx`.
+          - Tích hợp `<KidSelector />` vào cả `CreateTaskModal.tsx` và `EditTaskModal.tsx`, tự động đồng bộ danh sách bé từ gia đình (`useFamilyControllerGetFamilyDetails`) và gán `selectedKidId` tương ứng.
+        - **Ẩn công tắc Thời gian khi chọn "Bất cứ lúc nào" (`CreateTaskModal.tsx` & `EditTaskModal.tsx`)**:
+          - Ràng buộc điều kiện `timeOfDay !== 'Bất cứ lúc nào'`: Tự động ẩn hàng công tắc bật/tắt "Thời gian" và dòng chú thích hint text khi phụ huynh chọn khung giờ "Bất cứ lúc nào".
+          - Tự động đặt lại trạng thái `hasTime` / `isTimeEnabled` về `false` khi chọn "Bất cứ lúc nào".
+        - **Hoàn thiện Chỉnh sửa Nhiệm vụ End-to-End & Tối ưu Phân nhóm Thời gian (`EditTaskModal.tsx` & `approval.tsx`) (Mới nhất)**:
+          - **Tích hợp API `PATCH /api/v1/chores/:id` & Preload Đầy đủ Dữ liệu (`EditTaskModal.tsx`)**: Kết nối nút "Xong" với hook `useChoreControllerUpdateChore`, tự động làm mới danh sách nhiệm vụ (`invalidateQueries`) sau khi lưu thành công. Đã ánh xạ và điền trước (preload) 100% dữ liệu cũ khi mở Modal chỉnh sửa (bao gồm `repeatSchedule` ➔ `repeatType` / `selectedDays`, `timeOfDay`, `alarmTime`, `requireProof`, `aiReview`).
+          - **Tối ưu Phân nhóm Danh sách Nhiệm vụ (`approval.tsx`)**: Nhóm chuẩn các nhiệm vụ chọn "Bất cứ lúc nào" (`timeOfDay === 'ANYTIME'`) vào mục `anytimeTasks` ("BẤT CỨ LÚC NÀO"). Chỉ hiển thị nhãn thời gian (như `08:30`, `14:00`) khi có `alarmTime`, loại bỏ hoàn toàn lỗi múi giờ UTC/GMT+7 tự động gắn mốc `07:00` mặc định.
+          - **Sửa Bug Mảng Lặp lại (`CreateTaskModal.tsx` & `EditTaskModal.tsx`)**: Chuẩn hóa mảng `repeatSchedule` cho tùy chọn "Mỗi ngày" gửi mảng đủ 7 ngày (`['MON', 'TUE', 'WED', 'THU', 'FRI', 'SAT', 'SUN']`) và sửa lỗi nhận diện chuỗi `"Ngày cụ thể"`.
+
+
+
+
 
 

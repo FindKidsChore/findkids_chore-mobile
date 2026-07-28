@@ -29,11 +29,14 @@ export function ProfileHeader({
   theme = { pillBg: '#F1F5F9', textColor: '#000', iconColor: '#000' },
   style
 }: ProfileHeaderProps) {
+  const insets = useSafeAreaInsets();
   const [isStarBalanceVisible, setIsStarBalanceVisible] = useState(false);
   const { registerDestination } = useStarAnimation();
   const [optimisticPoints, setOptimisticPoints] = useState(points);
   const scale = useRef(new Animated.Value(1)).current;
   const pillRef = useRef<any>(null);
+
+  const paddingTop = Math.max((insets.top || 0) + 12, 38);
 
   useEffect(() => {
     setOptimisticPoints(points);
@@ -51,14 +54,14 @@ export function ProfileHeader({
   }, [scale]);
 
   return (
-    <View style={[styles.header, { paddingTop: 24 }, style]}>
+    <View style={[{ paddingTop, paddingBottom: 12 }, styles.header, style]}>
       <TouchableOpacity
         style={styles.profileBtn}
         onPress={onPressProfile}
         disabled={!onPressProfile}
       >
         <Image
-          source={{ uri: imageUrl || 'https://ui-avatars.com/api/?name=B%C3%A9+Bo&background=E2E8F0&color=333333' }}
+          source={{ uri: imageUrl || `https://ui-avatars.com/api/?name=${encodeURIComponent(name || 'Bé')}&background=FEF3C7&color=F59E0B` }}
           style={styles.avatarImage}
         />
         <Text style={[styles.profileName, { color: theme.textColor }]}>{name}</Text>
@@ -84,7 +87,7 @@ export function ProfileHeader({
       >
         <Animated.View style={{ flexDirection: 'row', alignItems: 'center', gap: 6, transform: [{ scale }] }}>
           <Text style={styles.coinText}>{optimisticPoints}</Text>
-          <Ionicons name="star" size={16} color={Colors.parent.warning} />
+          <Ionicons name="star" size={16} color={Colors.parent.secondary} />
         </Animated.View>
       </TouchableOpacity>
 
@@ -112,10 +115,10 @@ const styles = StyleSheet.create({
     gap: 8,
   },
   avatarImage: {
-    width: 36,
-    height: 36,
-    borderRadius: 18,
-    borderWidth: 1,
+    width: 44,
+    height: 44,
+    borderRadius: 22,
+    borderWidth: 1.5,
     borderColor: '#E2E8F0',
     backgroundColor: '#FFF',
   },
@@ -137,7 +140,7 @@ const styles = StyleSheet.create({
   },
   coinText: {
     ...Typography.bodyLarge,
-    color: '#F59E0B',
+    color: Colors.parent.secondary,
     fontWeight: 'bold',
   },
 });

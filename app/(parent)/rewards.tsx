@@ -20,8 +20,18 @@ export default function RewardsScreen() {
   const [isProfileModalVisible, setIsProfileModalVisible] = useState(false);
   const [isRewardModalVisible, setIsRewardModalVisible] = useState(false);
 
-  const kids = family?.members?.filter(m => m.role === APP_ROLES.KID) || [];
-  const currentKid = kids[0];
+  const [selectedKidId, setSelectedKidId] = useState<string | null>(null);
+
+  const allMembers = (family as any)?.users || (family as any)?.members || [];
+  const kids = allMembers.filter((m: any) => m.role === APP_ROLES.KID);
+
+  React.useEffect(() => {
+    if (kids.length > 0 && !selectedKidId) {
+      setSelectedKidId(kids[0].id);
+    }
+  }, [kids]);
+
+  const currentKid = kids.find((m: any) => m.id === selectedKidId) || kids[0];
 
   const mockChildren = [
     { id: '1', name: 'Bé Bo', points: 0, tasksCount: 2, avatarEmoji: '👦🏻' }
@@ -37,11 +47,10 @@ export default function RewardsScreen() {
       <View className="-mx-4 bg-[#F8FAFC]">
         <ProfileHeader
           name={currentKid?.name || 'Bé Bo'}
-          points={currentKid?.stars || 0}
+          points={currentKid?.starBalance || currentKid?.points || (currentKid as any)?.stars || 0}
           imageUrl={currentKid?.avatarUrl}
           onPressProfile={() => setIsProfileModalVisible(true)}
           theme={{ pillBg: '#FFF', textColor: '#000', iconColor: '#000' }}
-          style={{ paddingTop: Math.max(insets.top, 16), paddingBottom: 4 }}
         />
       </View>
       <Text style={styles.screenTitle}>Phần thưởng</Text>
@@ -63,7 +72,7 @@ export default function RewardsScreen() {
       <ProfileSwitcherModal
         visible={isProfileModalVisible}
         onClose={() => setIsProfileModalVisible(false)}
-        childrenList={kids.length > 0 ? kids.map(k => ({
+        childrenList={kids.length > 0 ? kids.map((k: any) => ({
           id: k.id,
           name: k.name || '',
           points: k.stars || 0,
@@ -71,9 +80,9 @@ export default function RewardsScreen() {
           imageUrl: k.avatarUrl
         })) : mockChildren}
         selectedChildId={currentKid?.id}
-        onSelectChild={() => {
+        onSelectChild={(id) => {
+          setSelectedKidId(id);
           setIsProfileModalVisible(false);
-          // TODO: Update selected child
         }}
         onAddChild={() => {
           setIsProfileModalVisible(false);
