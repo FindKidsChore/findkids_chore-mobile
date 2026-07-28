@@ -17,19 +17,25 @@ Khác với giao diện của Bé (sống động, thay đổi theo thời gian)
 - **Trải nghiệm Tương tác (UX):** Áp dụng `expo-haptics` cho các phản hồi chạm (Haptic Feedback) vào các nút quan trọng như "Duyệt" hoặc "Hủy" nhằm tạo cảm giác bấm vật lý chắc chắn.
 
 **Cấu trúc Component Tái sử dụng:**
+
 - **`ParentScreen`** (`src/components/layout/ParentScreen.tsx`): Bộ khung chuẩn (Layout Wrapper). Tự động xử lý vùng an toàn (SafeArea `insets.top`) cho Header, thêm `paddingBottom` 100px để danh sách không bị che bởi Bottom Tab Bar. Hỗ trợ hiển thị Tiêu đề lớn (Title).
 - **`TaskCard`** (`src/components/chores/TaskCard.tsx`): Thẻ hiển thị một nhiệm vụ. Nếu ở màn hình "Duyệt việc", Card sẽ hiển thị thêm 2 nút hành động (Làm lại / Duyệt) rất nổi bật.
 - **`CustomRefreshControl`** (`src/components/ui/CustomRefreshControl.tsx`): Component bọc (Wrapper) cho `RefreshControl` mặc định, giúp đồng bộ màu xanh chủ đạo cho thao tác kéo để làm mới ở mọi màn hình.
 - **`AvatarBadge`** (`src/components/profile/AvatarBadge.tsx`): Hiển thị ảnh đại diện của bé (hoặc chữ cái đầu tên) kèm theo tổng số sao hiện tại. Dùng nhiều ở màn hình Gia đình.
 - **`ProfileSwitcherModal`** (`src/components/profile/ProfileSwitcherModal.tsx`): Modal chọn/chuyển đổi hồ sơ giữa các bé. Nút `+ Thêm Hồ Sơ Của Bé` có `marginTop: 16px` tạo khoảng cách thoáng mắt so với danh sách phía trên.
 
-
 ## 2. Các Màn hình Chức năng
 
 - **Duyệt việc (`approval.tsx`)**
-  - Sử dụng thanh trượt ngang (Horizontal ScrollView) để chuyển đổi giữa các Tab (ALL, Đang chờ, Đã nhận, Cần duyệt) với số lượng đếm (badge) và hiệu ứng cuộn tự động (auto-scroll) mượt mà đến các tab bị khuất.
-  - Sử dụng `CompactTaskCard` cho danh sách nhiệm vụ. Xử lý thời gian linh hoạt: nhiệm vụ không có giờ cố định hiển thị "Trong ngày" (màu Xám), nhiệm vụ quá hạn so với giờ hiện tại sẽ đổi màu giờ sang Đỏ để cảnh báo.
-  - Xử lý UX duyệt nhanh an toàn: Khi click vào hình tròn nét đứt sẽ hiện hộp thoại (Alert) xác nhận. Nếu đồng ý, nút bấm lập tức đổi màu xanh (✓) và điện thoại rung nhẹ phản hồi (Haptic), đồng thời gọi API duyệt.
+  - Hệ thống Tab lọc trên cùng: **Tất cả**, **Nhiệm vụ** (đang làm - hiển thị nút Sửa/Xóa), **Cần duyệt** (đã nộp - hiển thị nút Duyệt ngay và Checkbox chọn nhiều).
+  - Sử dụng chung `CompactTaskCard` cho cả 3 tab:
+    - Bấm vào các công việc đang ở trạng thái `PENDING` (dù đang xem ở tab **Tất cả** hay tab **Nhiệm vụ**) sẽ trực tiếp mở modal chỉnh sửa (`EditTaskModal`).
+    - Bấm vào các công việc ở trạng thái khác (`WAITING_APPROVAL`, `SUBMITTED`, `APPROVED`, `REJECTED`) sẽ mở modal xem chi tiết (`TaskDetailModal`).
+  - Tích hợp `ParentRealtimeNotificationBanner` (`src/components/chores/ParentRealtimeNotificationBanner.tsx`) lắng nghe sự kiện Realtime Socket `'chore_submitted'`. Khi bé hoàn thành nhiệm vụ và gửi duyệt:
+    - Hiển thị Banner thông báo ngay trên cùng màn hình phụ huynh kèm rung haptic, sử dụng từ khóa chuẩn "**Phụ huynh**" (VD: _"Bé vừa hoàn thành việc... và cần Phụ huynh kiểm tra duyệt!"_).
+    - Đồng thời kích hoạt thông báo hệ thống nội bộ (`sendLocalSystemNotification`).
+    - Bấm vào Banner sẽ tự động chuyển nhanh sang tab **Cần duyệt** (`APPROVAL`) và làm mới danh sách nhiệm vụ.
+  - Tích hợp hiệu ứng ăn mừng `parent_success.json` (Lottie) khi duyệt nhanh nhiệm vụ.
   - **Màn hình Duyệt việc & Quản lý Nhiệm vụ (`approval.tsx`) (Cập nhật Mới nhất)**:
     - Quản lý `selectedKidId` động: Chuyển đổi linh hoạt hồ sơ giữa các bé trên `ProfileHeader`. Khi chọn một bé trong `ProfileSwitcherModal`, Header lập tức cập nhật Tên, Số sao và Avatar của đúng bé đó, đồng thời danh sách công việc bên dưới chỉ hiển thị nhiệm vụ thuộc sở hữu của bé đó.
     - Đếm số nhiệm vụ thực tế từ API/CSDL theo từng bé (`tasksCount`) hiển thị chính xác trong `ProfileSwitcherModal`.

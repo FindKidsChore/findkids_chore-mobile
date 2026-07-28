@@ -155,7 +155,7 @@ export function CreateTaskModal({
     notes.trim().length > 0 ||
     points !== 1 ||
     selectedIconUrl !== null ||
-    requirePhoto !== true ||
+    requirePhoto !== false ||
     requireAI !== false ||
     hasTime !== false ||
     timeOfDay !== "Bất cứ lúc nào" ||

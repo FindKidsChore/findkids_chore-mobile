@@ -181,7 +181,10 @@ export default function ApprovalScreen() {
             queryKey: getFamilyControllerGetFamilyDetailsQueryKey(),
           });
           setDetailModalVisible(false);
-          Alert.alert("Đã duyệt 🌟", "Nhiệm vụ đã được duyệt thành công!");
+          setTimeout(() => {
+            setShowParentSuccess(true);
+            setTimeout(() => setShowParentSuccess(false), 2500);
+          }, 250);
         },
       },
     );
@@ -273,17 +276,22 @@ export default function ApprovalScreen() {
     (c: any) => c.status === "WAITING_APPROVAL" || c.status === "SUBMITTED",
   );
 
+  const visibleAllChores = safeChores.filter(
+    (c: any) => c.status !== "APPROVED",
+  );
+
   let displayTasks = activeTasks;
   if (activeTab === "PENDING") displayTasks = activeTasks;
   if (activeTab === "APPROVAL") displayTasks = approvalTasks;
-  if (activeTab === "ALL") displayTasks = safeChores;
+  if (activeTab === "ALL") displayTasks = visibleAllChores;
 
   // Tính số nhiệm vụ hạn hôm nay cho từng bé trong ProfileSwitcherModal
   const childrenListData = kids.map((k: any) => {
     const count = (chores || []).filter((c: any) => {
       const isKidMatch = c.kidId === k.id;
       const isDateMatch = checkIsDateMatch(c, selectedDate);
-      return isKidMatch && isDateMatch;
+      const isNotApproved = c.status !== "APPROVED";
+      return isKidMatch && isDateMatch && isNotApproved;
     }).length;
 
     return {
@@ -296,7 +304,7 @@ export default function ApprovalScreen() {
   });
 
   const parentTabs: TabOption[] = [
-    { key: "ALL", title: "Tất cả", count: safeChores.length },
+    { key: "ALL", title: "Tất cả", count: visibleAllChores.length },
     { key: "PENDING", title: "Nhiệm vụ", count: activeTasks.length },
     { key: "APPROVAL", title: "Cần duyệt", count: approvalTasks.length },
   ];
@@ -378,11 +386,17 @@ export default function ApprovalScreen() {
             style={{ marginTop: 40 }}
           />
         ) : displayTasks.length === 0 ? (
-          <Text
-            style={{ textAlign: "center", color: "#64748b", marginTop: 40 }}
-          >
-            Không có nhiệm vụ nào.
-          </Text>
+          <View style={styles.emptyStateContainer}>
+            <LottieView
+              source={require("../../assets/lottie/empty_state.json")}
+              autoPlay
+              loop
+              style={{ width: 180, height: 180 }}
+            />
+            <Text style={styles.emptyText}>
+              Hiện chưa có nhiệm vụ nào trong ngày!
+            </Text>
+          </View>
         ) : (
           <View style={styles.list}>
             {(() => {
@@ -419,7 +433,7 @@ export default function ApprovalScreen() {
                   : false;
 
                 const isPending = task.status === "PENDING";
-                const canEdit = isPending && activeTab === "PENDING";
+                const canEdit = isPending;
 
                 return (
                   <CompactTaskCard
@@ -539,7 +553,7 @@ export default function ApprovalScreen() {
       {showParentSuccess && (
         <View style={styles.successOverlay}>
           <LottieView
-            source={require("../../assets/lottie/parent_success.json")}
+            source={require("../../assets/lottie/task-completed.json")}
             autoPlay
             loop={false}
             style={{ width: 280, height: 280 }}
@@ -649,5 +663,18 @@ const styles = StyleSheet.create({
     fontWeight: "700",
     textAlign: "center",
     marginTop: 16,
+  },
+  emptyStateContainer: {
+    alignItems: "center",
+    justifyContent: "center",
+    paddingVertical: 48,
+    paddingHorizontal: 24,
+  },
+  emptyText: {
+    fontSize: 16,
+    color: "#64748B",
+    fontWeight: "500",
+    textAlign: "center",
+    marginTop: 12,
   },
 });

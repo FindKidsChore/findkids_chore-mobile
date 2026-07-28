@@ -14,6 +14,7 @@ import * as Haptics from "expo-haptics";
 import { ensureUploadedUrl } from "../../api/upload";
 import { Colors } from "../../constants/Colors";
 import { CHORE_TEMPLATES } from "../../constants/ChoreTemplate";
+import LottieView from "lottie-react-native";
 
 export interface CompactTaskCardProps {
   title: string;
@@ -182,7 +183,12 @@ export function CompactTaskCard({
         {!isChecked && (
           <View style={styles.pointsBadge}>
             <Text style={styles.pointsText}>{points}</Text>
-            <Ionicons name="star" size={16} color={Colors.parent.secondary} />
+            <LottieView
+              source={require("../../../assets/lottie/star.json")}
+              autoPlay
+              loop={false}
+              style={{ width: 32, height: 32, transform: [{ scale: 2 }] }}
+            />
           </View>
         )}
       </TouchableOpacity>
