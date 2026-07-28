@@ -273,7 +273,12 @@ export function EditTaskModal({
       let mappedDays:
         ("SUN" | "MON" | "TUE" | "WED" | "THU" | "FRI" | "SAT")[] | undefined =
         undefined;
-      if (repeatType === "Mỗi ngày") {
+      if (
+        repeatType === "Mỗi ngày" ||
+        ((repeatType === "Ngày cụ thể" ||
+          repeatType === "Vào những ngày cụ thể") &&
+          selectedDays.length === 0)
+      ) {
         mappedDays = ["MON", "TUE", "WED", "THU", "FRI", "SAT", "SUN"];
       } else if (
         (repeatType === "Ngày cụ thể" ||

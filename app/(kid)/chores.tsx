@@ -191,6 +191,7 @@ export default function ChoresScreen() {
     socket.on("chore_accepted", handleChoreUpdate);
     socket.on("chore_submitted", handleChoreUpdate);
     socket.on("chore_updated", handleChoreUpdate);
+    socket.on("chore_deleted", handleChoreUpdate);
 
     return () => {
       socket.off("chore_created", handleChoreCreated);
@@ -198,6 +199,7 @@ export default function ChoresScreen() {
       socket.off("chore_accepted", handleChoreUpdate);
       socket.off("chore_submitted", handleChoreUpdate);
       socket.off("chore_updated", handleChoreUpdate);
+      socket.off("chore_deleted", handleChoreUpdate);
     };
   }, [socket, userId, queryClient]);
 
@@ -266,14 +268,27 @@ export default function ChoresScreen() {
 
   const handleCompleteTask = async (task: any) => {
     if (!task) return;
-    if (task.requireProof) {
+    const isProofRequired = !!(task.requireProof || task.requireImageProof);
+    if (isProofRequired) {
       setDetailModalVisible(false);
       setSelectedChore(task);
-      const uri = await handleLaunchCamera();
-      if (uri) {
-        setProofUri(uri);
-        setIsReviewModalVisible(true);
-      }
+      Alert.alert(
+        "Yêu cầu minh chứng 📸",
+        "Nhiệm vụ này cần chụp ảnh minh chứng gửi cho Bố/Mẹ duyệt. Con có muốn mở camera chụp ngay không?",
+        [
+          { text: "Để sau", style: "cancel" },
+          {
+            text: "Chụp ảnh ngay 📷",
+            onPress: async () => {
+              const uri = await handleLaunchCamera();
+              if (uri) {
+                setProofUri(uri);
+                setIsReviewModalVisible(true);
+              }
+            },
+          },
+        ],
+      );
     } else {
       try {
         setIsSubmittingProof(true);
@@ -307,7 +322,7 @@ export default function ChoresScreen() {
     if (!selectedChore || !proofUri) return;
     try {
       setIsSubmittingProof(true);
-      const cdnProofUrl = await ensureUploadedUrl(proofUri, "proofs");
+      const cdnProofUrl = await ensureUploadedUrl(proofUri, "chores");
       await submitChore({
         id: selectedChore.id,
         data: { proofImageUrl: cdnProofUrl },
@@ -443,9 +458,7 @@ export default function ChoresScreen() {
         ) : displayTasks.length === 0 ? (
           <View style={styles.emptyStateContainer}>
             <LottieView
-              source={{
-                uri: "https://assets8.lottiefiles.com/packages/lf20_z9ed2jna.json",
-              }}
+              source={require("../../assets/lottie/empty_state.json")}
               autoPlay
               loop
               style={{ width: 180, height: 180 }}
@@ -571,9 +584,7 @@ export default function ChoresScreen() {
       {showSuccess && (
         <View style={styles.successOverlay}>
           <LottieView
-            source={{
-              uri: "https://assets5.lottiefiles.com/packages/lf20_touohxv0.json",
-            }}
+            source={require("../../assets/lottie/celebration.json")}
             autoPlay
             loop={false}
             style={{ width: 280, height: 280 }}

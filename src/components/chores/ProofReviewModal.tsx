@@ -104,7 +104,7 @@ export const ProofReviewModal: React.FC<ProofReviewModalProps> = ({
               ) : (
                 <>
                   <Ionicons name="send" size={18} color="#FFF" />
-                  <Text style={styles.submitBtnText}>Gửi cho bố/mẹ</Text>
+                  <Text style={styles.submitBtnText}>Gửi cho phụ huynh</Text>
                 </>
               )}
             </TouchableOpacity>

@@ -16,6 +16,7 @@ import {
 import { Ionicons } from "@expo/vector-icons";
 import { HapticTouchableOpacity as TouchableOpacity } from "../ui/HapticTouchableOpacity";
 import { Colors } from "../../constants/Colors";
+import { useSafeAreaInsets } from "react-native-safe-area-context";
 
 interface TaskDetailModalProps {
   visible: boolean;
@@ -40,6 +41,7 @@ export const TaskDetailModal: React.FC<TaskDetailModalProps> = ({
   onReject,
   isProcessing = false,
 }) => {
+  const insets = useSafeAreaInsets();
   const scrollViewRef = useRef<ScrollView>(null);
   const textInputRef = useRef<TextInput>(null);
   const [showRejectInput, setShowRejectInput] = useState(false);
@@ -90,8 +92,8 @@ export const TaskDetailModal: React.FC<TaskDetailModalProps> = ({
   return (
     <Modal
       visible={visible}
-      transparent
       animationType="slide"
+      presentationStyle="pageSheet"
       onRequestClose={() => {
         Keyboard.dismiss();
         onClose();
@@ -99,18 +101,13 @@ export const TaskDetailModal: React.FC<TaskDetailModalProps> = ({
     >
       <KeyboardAvoidingView
         style={styles.overlay}
-        behavior={Platform.OS === "ios" ? "padding" : "height"}
-        keyboardVerticalOffset={Platform.OS === "ios" ? 10 : 0}
+        behavior={Platform.OS === "ios" ? "padding" : undefined}
       >
-        <TouchableWithoutFeedback onPress={Keyboard.dismiss}>
-          <View style={StyleSheet.absoluteFill} />
-        </TouchableWithoutFeedback>
         <View style={styles.modalContainer}>
-          {/* Drag Handle Indicator */}
-          <View style={styles.dragHandle} />
-
           {/* Header Bar */}
-          <View style={styles.header}>
+          <View
+            style={[styles.header, { paddingTop: Math.max(insets.top, 16) }]}
+          >
             <Text style={styles.headerTitle}>Chi Tiết Nhiệm Vụ</Text>
             <TouchableOpacity
               style={styles.closeBtn}
@@ -432,22 +429,11 @@ export const TaskDetailModal: React.FC<TaskDetailModalProps> = ({
 const styles = StyleSheet.create({
   overlay: {
     flex: 1,
-    backgroundColor: "rgba(15, 23, 42, 0.6)",
-    justifyContent: "flex-end",
+    backgroundColor: "#FFF",
   },
   modalContainer: {
-    width: "100%",
-    maxHeight: "85%",
-    flexShrink: 1,
+    flex: 1,
     backgroundColor: "#FFF",
-    borderTopLeftRadius: 28,
-    borderTopRightRadius: 28,
-    overflow: "hidden",
-    elevation: 12,
-    shadowColor: "#000",
-    shadowOffset: { width: 0, height: -4 },
-    shadowOpacity: 0.15,
-    shadowRadius: 16,
     paddingBottom: 24,
   },
   dragHandle: {
@@ -464,7 +450,7 @@ const styles = StyleSheet.create({
     alignItems: "center",
     justifyContent: "space-between",
     paddingHorizontal: 20,
-    paddingTop: 8,
+    paddingTop: 16,
     paddingBottom: 12,
     borderBottomWidth: 1,
     borderBottomColor: "#F1F5F9",
@@ -480,7 +466,7 @@ const styles = StyleSheet.create({
     backgroundColor: "#F8FAFC",
   },
   contentScroll: {
-    maxHeight: 420,
+    flex: 1,
   },
   scrollContent: {
     padding: 20,
@@ -609,9 +595,10 @@ const styles = StyleSheet.create({
   },
   proofImage: {
     width: "100%",
-    height: 180,
+    aspectRatio: 1,
     borderRadius: 16,
     backgroundColor: "#F1F5F9",
+    overflow: "hidden",
   },
   footer: {
     paddingHorizontal: 20,
