@@ -16,6 +16,7 @@ export interface ChoreFilterTabsProps {
   activeTab: string;
   onTabChange: (key: string) => void;
   style?: any;
+  equalWidth?: boolean;
 }
 
 export const ChoreFilterTabs: React.FC<ChoreFilterTabsProps> = ({
@@ -23,7 +24,48 @@ export const ChoreFilterTabs: React.FC<ChoreFilterTabsProps> = ({
   activeTab,
   onTabChange,
   style,
+  equalWidth = true,
 }) => {
+  const isEqual = equalWidth && tabs.length <= 4;
+
+  const renderTab = (tab: TabOption) => {
+    const isActive = activeTab === tab.key;
+    const showBadge = tab.showBadge !== false && typeof tab.count === "number";
+
+    return (
+      <TouchableOpacity
+        key={tab.key}
+        activeOpacity={1}
+        style={[
+          styles.tabItem,
+          isEqual && styles.equalTabItem,
+          isActive && styles.tabItemActive,
+        ]}
+        onPress={() => onTabChange(tab.key)}
+      >
+        <Text
+          style={[styles.tabText, isActive && styles.tabTextActive]}
+          numberOfLines={1}
+        >
+          {tab.title}
+        </Text>
+        {showBadge && tab.count! > 0 && (
+          <View style={styles.badge}>
+            <Text style={styles.badgeText}>{tab.count}</Text>
+          </View>
+        )}
+      </TouchableOpacity>
+    );
+  };
+
+  if (isEqual) {
+    return (
+      <View style={[styles.tabsContainer, style]}>
+        <View style={styles.equalTabsRow}>{tabs.map(renderTab)}</View>
+      </View>
+    );
+  }
+
   return (
     <View style={[styles.tabsContainer, style]}>
       <ScrollView
@@ -31,29 +73,7 @@ export const ChoreFilterTabs: React.FC<ChoreFilterTabsProps> = ({
         showsHorizontalScrollIndicator={false}
         contentContainerStyle={styles.tabsScroll}
       >
-        {tabs.map((tab) => {
-          const isActive = activeTab === tab.key;
-          const showBadge =
-            tab.showBadge !== false && typeof tab.count === "number";
-
-          return (
-            <TouchableOpacity
-              key={tab.key}
-              activeOpacity={1}
-              style={[styles.tabItem, isActive && styles.tabItemActive]}
-              onPress={() => onTabChange(tab.key)}
-            >
-              <Text style={[styles.tabText, isActive && styles.tabTextActive]}>
-                {tab.title}
-              </Text>
-              {showBadge && tab.count! > 0 && (
-                <View style={styles.badge}>
-                  <Text style={styles.badgeText}>{tab.count}</Text>
-                </View>
-              )}
-            </TouchableOpacity>
-          );
-        })}
+        {tabs.map(renderTab)}
       </ScrollView>
     </View>
   );
@@ -68,9 +88,15 @@ const styles = StyleSheet.create({
     paddingHorizontal: 16,
     gap: 8,
   },
+  equalTabsRow: {
+    flexDirection: "row",
+    paddingHorizontal: 16,
+    gap: 8,
+  },
   tabItem: {
     flexDirection: "row",
     alignItems: "center",
+    justifyContent: "center",
     paddingHorizontal: 16,
     paddingVertical: 8,
     borderRadius: 20,
@@ -78,6 +104,10 @@ const styles = StyleSheet.create({
     borderWidth: 1,
     borderColor: "#E8EEF5",
     gap: 6,
+  },
+  equalTabItem: {
+    flex: 1,
+    paddingHorizontal: 4,
   },
   tabItemActive: {
     backgroundColor: Colors.parent.primary, // Lime Green (#8CC63F)

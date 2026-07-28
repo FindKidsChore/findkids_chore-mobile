@@ -43,7 +43,7 @@ import { useSocket } from "../../src/hooks/useSocket";
 
 export default function ChoresScreen() {
   const insets = useSafeAreaInsets();
-  const { userId, name: authName } = useAuthStore();
+  const { userId, name: authName, avatarUrl: authAvatarUrl } = useAuthStore();
   const queryClient = useQueryClient();
 
   // Call Me API for live Kid Profile
@@ -191,6 +191,7 @@ export default function ChoresScreen() {
     socket.on("chore_accepted", handleChoreUpdate);
     socket.on("chore_submitted", handleChoreUpdate);
     socket.on("chore_updated", handleChoreUpdate);
+    socket.on("chore_deleted", handleChoreUpdate);
 
     return () => {
       socket.off("chore_created", handleChoreCreated);
@@ -198,6 +199,7 @@ export default function ChoresScreen() {
       socket.off("chore_accepted", handleChoreUpdate);
       socket.off("chore_submitted", handleChoreUpdate);
       socket.off("chore_updated", handleChoreUpdate);
+      socket.off("chore_deleted", handleChoreUpdate);
     };
   }, [socket, userId, queryClient]);
 
@@ -208,14 +210,11 @@ export default function ChoresScreen() {
     );
   }, [refetchMe, refetchChores]);
 
-  const kidName =
-    (meProfile as any)?.fullName ||
-    (meProfile as any)?.name ||
-    authName ||
-    "Bé";
+  const userObj = (meProfile as any)?.data || meProfile;
+  const kidName = userObj?.name || userObj?.fullName || authName || "Bé";
   const kidPoints =
-    (meProfile as any)?.starBalance ?? (meProfile as any)?.points ?? 0;
-  const kidAvatar = meProfile?.avatarUrl;
+    userObj?.starBalance ?? userObj?.stars ?? userObj?.points ?? 0;
+  const kidAvatar = userObj?.avatarUrl || authAvatarUrl || undefined;
 
   const handleLaunchCamera = async () => {
     const permission = await ImagePicker.requestCameraPermissionsAsync();
@@ -244,36 +243,29 @@ export default function ChoresScreen() {
     setDetailModalVisible(true);
   };
 
-  const handleAcceptTask = async (task: any) => {
-    if (!task) return;
-    try {
-      setIsSubmittingProof(true);
-      await acceptChore({ id: task.id });
-      queryClient.invalidateQueries({
-        queryKey: getChoreControllerGetKidChoresQueryKey(userId || ""),
-      });
-      setDetailModalVisible(false);
-      Alert.alert(
-        "Thành công 🚀",
-        "Con đã nhận nhiệm vụ! Hãy cố gắng hoàn thành nhé!",
-      );
-    } catch (error) {
-      Alert.alert("Lỗi", "Không thể nhận nhiệm vụ. Vui lòng thử lại!");
-    } finally {
-      setIsSubmittingProof(false);
-    }
-  };
-
   const handleCompleteTask = async (task: any) => {
     if (!task) return;
-    if (task.requireProof) {
+    const isProofRequired = !!(task.requireProof || task.requireImageProof);
+    if (isProofRequired) {
       setDetailModalVisible(false);
       setSelectedChore(task);
-      const uri = await handleLaunchCamera();
-      if (uri) {
-        setProofUri(uri);
-        setIsReviewModalVisible(true);
-      }
+      Alert.alert(
+        "Yêu cầu minh chứng 📸",
+        "Nhiệm vụ này cần chụp ảnh minh chứng gửi cho Bố/Mẹ duyệt. Con có muốn mở camera chụp ngay không?",
+        [
+          { text: "Để sau", style: "cancel" },
+          {
+            text: "Chụp ảnh ngay 📷",
+            onPress: async () => {
+              const uri = await handleLaunchCamera();
+              if (uri) {
+                setProofUri(uri);
+                setIsReviewModalVisible(true);
+              }
+            },
+          },
+        ],
+      );
     } else {
       try {
         setIsSubmittingProof(true);
@@ -307,7 +299,7 @@ export default function ChoresScreen() {
     if (!selectedChore || !proofUri) return;
     try {
       setIsSubmittingProof(true);
-      const cdnProofUrl = await ensureUploadedUrl(proofUri, "proofs");
+      const cdnProofUrl = await ensureUploadedUrl(proofUri, "chores");
       await submitChore({
         id: selectedChore.id,
         data: { proofImageUrl: cdnProofUrl },
@@ -366,30 +358,15 @@ export default function ChoresScreen() {
   const rawChores = allKidChores.filter((c: any) =>
     checkIsDateMatch(c, new Date()),
   );
-  const pendingTasks = rawChores.filter((c: any) => c.status === "PENDING");
-  const acceptedTasks = rawChores.filter(
+  const activeTasks = rawChores.filter(
     (c: any) =>
+      c.status === "PENDING" ||
+      c.status === "REJECTED" ||
       c.status === "IN_PROGRESS" ||
-      c.status === "ACCEPTED" ||
-      c.status === "REJECTED",
-  );
-  const completedTasks = rawChores.filter(
-    (c: any) =>
-      c.status === "WAITING_APPROVAL" ||
-      c.status === "SUBMITTED" ||
-      c.status === "APPROVED",
+      c.status === "ACCEPTED",
   );
 
-  let displayTasks = pendingTasks;
-  if (activeTab === "PENDING") displayTasks = pendingTasks;
-  if (activeTab === "ACCEPTED") displayTasks = acceptedTasks;
-  if (activeTab === "COMPLETED") displayTasks = completedTasks;
-
-  const kidTabs: TabOption[] = [
-    { key: "PENDING", title: "Đang chờ", count: pendingTasks.length },
-    { key: "ACCEPTED", title: "Đã nhận", count: acceptedTasks.length },
-    { key: "COMPLETED", title: "Hoàn thành", count: completedTasks.length },
-  ];
+  const displayTasks = activeTasks;
 
   return (
     <View style={styles.container}>
@@ -416,13 +393,6 @@ export default function ChoresScreen() {
         <View style={styles.titleContainer}>
           <Text style={styles.mainTitle}>Nhiệm Vụ Hôm Nay</Text>
         </View>
-
-        {/* Custom Tabs for Kid */}
-        <ChoreFilterTabs
-          tabs={kidTabs}
-          activeTab={activeTab}
-          onTabChange={(key) => setActiveTab(key as any)}
-        />
       </View>
 
       {/* Chore List */}
@@ -443,9 +413,7 @@ export default function ChoresScreen() {
         ) : displayTasks.length === 0 ? (
           <View style={styles.emptyStateContainer}>
             <LottieView
-              source={{
-                uri: "https://assets8.lottiefiles.com/packages/lf20_z9ed2jna.json",
-              }}
+              source={require("../../assets/lottie/empty_state.json")}
               autoPlay
               loop
               style={{ width: 180, height: 180 }}
@@ -495,12 +463,7 @@ export default function ChoresScreen() {
                     isOverdue={isOverdue}
                     imageUrl={task.imageUrl}
                     status={task.status}
-                    selectable={
-                      activeTab === "ACCEPTED" &&
-                      (task.status === "IN_PROGRESS" ||
-                        task.status === "ACCEPTED" ||
-                        task.status === "REJECTED")
-                    }
+                    selectable={true}
                     onSelect={() => handleCompleteTask(task)}
                     onPress={() => handleTaskPress(task)}
                   />
@@ -546,7 +509,6 @@ export default function ChoresScreen() {
           setDetailModalVisible(false);
           setDetailChore(null);
         }}
-        onAccept={() => handleAcceptTask(detailChore)}
         onComplete={() => handleCompleteTask(detailChore)}
         isProcessing={isSubmittingProof}
       />
@@ -571,9 +533,7 @@ export default function ChoresScreen() {
       {showSuccess && (
         <View style={styles.successOverlay}>
           <LottieView
-            source={{
-              uri: "https://assets5.lottiefiles.com/packages/lf20_touohxv0.json",
-            }}
+            source={require("../../assets/lottie/celebration.json")}
             autoPlay
             loop={false}
             style={{ width: 280, height: 280 }}

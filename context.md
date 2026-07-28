@@ -146,10 +146,10 @@
           - **Hệ thống Quy trình Thực thi Nhiệm vụ Hoàn chỉnh & `TaskDetailModal.tsx` (Mới nhất)**:
             - **Chu trình trạng thái (Task Lifecycle)**: Hoàn thiện trọn vẹn luồng trạng thái từ `PENDING` ➔ `IN_PROGRESS` (`ACCEPTED`) ➔ `WAITING_APPROVAL` (`SUBMITTED`) ➔ `APPROVED` / `REJECTED`.
             - **`TaskDetailModal.tsx` đa năng (Kid & Parent)**:
-              - **Thiết kế Bottom Sheet Modal với Avatar Circle Header & Tăng chữ lớn**: Chuẩn hóa toàn bộ `TaskDetailModal` theo cấu trúc Bottom Modal (vuốt từ cạnh dưới lên, bo góc trên `borderTopLeftRadius: 28`, có `dragHandle`), thay thế hộp banner chữ nhật 160px bị giãn ảnh bằng khung Avatar tròn 80x80 px chính giữa đỉnh kèm huy hiệu sao thưởng floating pill cực đẹp. Tăng toàn bộ font size nhãn, giá trị và nút bấm cho dễ đọc.
+              - **Nâng cấp sang chuẩn Native PageSheet Modal với Avatar Circle Header**: Chuẩn hóa toàn bộ `TaskDetailModal` hiển thị cao theo chuẩn **Native PageSheet Modal** (`presentationStyle="pageSheet"`, không dùng prop `transparent`) của hệ điều hành iOS/Android, đồng nhất layout 100% với `CreateTaskModal` và `EditTaskModal`. Tích hợp `useSafeAreaInsets` cho thanh Header, gỡ bỏ giới hạn chiều cao `maxHeight: 420` giúp nội dung cuộn rộng rãi và nút thao tác luôn cố định chuẩn ở phía đáy màn hình. Khung Avatar tròn 80x80 px chính giữa đỉnh kèm huy hiệu sao thưởng floating pill sắc nét.
               - **4 Tabs hợp ngữ cảnh cho Bé (`Tất cả`, `Đang chờ`, `Đã nhận`, `Hoàn thành`)**: Bổ sung tab **"Hoàn thành"** (`COMPLETED`) để chứa toàn bộ các nhiệm vụ bé đã hoàn thành gửi sang phụ huynh (`WAITING_APPROVAL`, `SUBMITTED`, `APPROVED`). Khi bé vừa nộp bài, nhiệm vụ lập tức di chuyển sang tab "Hoàn thành" với huy hiệu **"Chờ duyệt ⏳"** hoặc **"Đã nhận thưởng 🎉"**.
               - Với **Trẻ em (`role="KID"`)**: Nhấn vào nhiệm vụ ở tab "Đang chờ" hiển thị nút **"Nhận nhiệm vụ 🚀"** (`acceptChore`), chuyển nhiệm vụ sang tab "Đã nhận". Ở tab "Đã nhận", hiển thị nút **"Hoàn thành nhiệm vụ ✨"**; nếu `requireProof: true` kích hoạt camera chụp/crop ảnh minh chứng và mở `ProofReviewModal`, nếu không có minh chứng gọi `submitChore` trực tiếp và chúc mừng.
-              - Với **Phụ huynh (`role="PARENT"`)**: Nhấn vào nhiệm vụ ở tab "Cần duyệt" hiển thị đầy đủ thông tin, ảnh minh chứng đã nộp, nút **"Duyệt ngay 🌟"** và **"Từ chối ❌"**. Khi từ chối, modal hiển thị khung nhập lời nhắn (`parentFeedback`) trên cả iOS và Android (tránh phụ thuộc `Alert.prompt` chỉ hỗ trợ iOS), giúp bé biết lý do sửa lại.
+              - Với **Phụ huynh (`role="PARENT"`)**: Nhấn vào nhiệm vụ ở tab "Cần duyệt" hiển thị đầy đủ thông tin, ảnh minh chứng đã nộp (hiển thị tỷ lệ chuẩn 1:1 `aspectRatio: 1` sắc nét, dễ quan sát), nút **"Duyệt ngay 🌟"** và **"Từ chối ❌"**. Khi từ chối, modal hiển thị khung nhập lời nhắn (`parentFeedback`) trên cả iOS và Android (tránh phụ thuộc `Alert.prompt` chỉ hỗ trợ iOS), giúp bé biết lý do sửa lại.
             - **Cảnh báo làm lại ("Cần làm lại 🔄")**: Khi Phụ huynh từ chối nhiệm vụ, thẻ nhiệm vụ `CompactTaskCard` ở tab "Đã nhận" của bé hiển thị huy hiệu đỏ "Cần làm lại 🔄", khi bấm vào `TaskDetailModal` sẽ hiển thị khung cảnh báo và lời nhắn của bố mẹ.
             - **Đồng bộ Realtime toàn diện (5 sự kiện Socket.IO)**: Lắng nghe 100% các sự kiện `'chore_created'`, `'chore_accepted'`, `'chore_submitted'`, `'chore_reviewed'`, `'chore_updated'` ở cả ứng dụng Phụ huynh và Bé; tự động refetch dữ liệu và hiển thị thông báo ngay lập tức trên cả UI lẫn hệ thống OS.
           - **Tích hợp Độ Rung Thực Hữu (`Haptics.impactAsync`) khi Bấm Vào Các Ngày trên Lịch (`WeekCalendarStrip.tsx`, `CalendarModal.tsx`, `DatePickerModal.tsx`) (Mới nhất)**:
@@ -197,6 +197,28 @@
               - **Thay thế Hoạt Hình Lottie Thân Thiện Với Trẻ Em (`chores.tsx`)**:
                 - Thay thế animation Lottie người lớn làm việc văn phòng (`lf20_QpolL2.json`) tại trạng thái danh sách nhiệm vụ trống bằng animation Lottie chú mèo hoạt hình đáng yêu (`https://assets8.lottiefiles.com/packages/lf20_z9ed2jna.json`), tạo cảm giác vui tươi, ngộ nghĩnh và phù hợp lứa tuổi trẻ em.
                   - Bảo đảm nguyên tắc **Single Source of Truth** từ Server Database, loại bỏ hoàn toàn hiện tượng **Client-Server State Drift** (lệch dữ liệu cục bộ giữa máy con/bố mẹ) mà không gây bất cứ ảnh hưởng nào tới hiệu năng mạng.
+          - **Hoàn Thiện 7 Nâng Cấp UI/UX & Đồng Bộ Logic Realtime (Mới nhất)**:
+            - **1. Xóa Nhiệm Vụ Realtime & Triệt Tiêu Thông Báo Phiền**:
+              - Backend (`chore.service.ts`): Thêm phát sự kiện WebSocket Realtime `'chore_deleted'` đến toàn gia đình sau khi xóa `assignedChore` khỏi DB, tuyệt đối không gửi Push Notification báo tới thiết bị của Kids.
+              - Frontend (`approval.tsx`, `chores.tsx`): Lắng nghe `socket.on("chore_deleted", ...)` để tự động xóa nhiệm vụ khỏi danh sách trên cả 2 ứng dụng tức thì mà không hiển thị banner/thông báo phiền bé.
+            - **2. Đồng Bộ ProfileHeader Giữa Các Tab Phụ Huynh (`useFamilyStore.ts`)**:
+              - Bổ sung `selectedKidId` và `setSelectedKidId` vào Zustand Store `useFamilyStore.ts`.
+              - Cả 2 Tab "Nhiệm vụ" (`approval.tsx`) và Tab "Phần thưởng" (`rewards.tsx`) dùng chung Zustand State và gọi `refetchFamily()` qua `useFocusEffect`, đảm bảo tên bé, avatar và số sao luôn đồng bộ 100% khi chuyển tab.
+            - **3. Tắt Mặc Định Yêu Cầu Ảnh Minh Chứng Khi Tạo Nhiệm Vụ**:
+              - Đổi giá trị khởi tạo `requirePhoto = false` trong `CreateTaskModal.tsx` và trong hàm `resetForm()`.
+            - **4. Xử Lý Ngầm Mặc Định Lặp Lại "Mỗi Ngày" Khi Bỏ Chọn Hết Thứ (Không Giật UI)**:
+              - Trong `CreateTaskModal.tsx` và `EditTaskModal.tsx`: Giữ nguyên UI trong lúc chọn/bỏ chọn. Khi người dùng bỏ chọn toàn bộ các thứ (`selectedDays.length === 0`) và nhấn "Thêm/Lưu", hệ thống tự động xử lý ngầm gửi mảng 7 ngày `["MON", "TUE", "WED", "THU", "FRI", "SAT", "SUN"]` lên API mà không bị giật/nhảy giao diện.
+            - **5. Đóng Gói Lottie Local Assets 100% Offline (Sửa Lỗi Load iOS & Bổ Sung Cho Bố Mẹ)**:
+              - Đóng gói trực tiếp 3 file Lottie JSON vào thư mục `assets/lottie/`: `celebration.json` (Ăn mừng bé hoàn thành), `empty_state.json` (Linh vật tím tung hứng bóng khi danh sách rỗng) và `parent_success.json` (Hiệu ứng Duyệt & thưởng sao cho Phụ huynh).
+              - Dùng `source={require("../../assets/lottie/...")}` giúp ứng dụng chạy cực mượt, 100% Offline, không phụ thuộc mạng và sửa dứt điểm lỗi không load được Lottie trên iOS.
+            - **6. Alert Xác Nhận Chụp Ảnh Khi Tick Nhiệm Vụ Có Minh Chứng**:
+              - Trong `chores.tsx`: Khi trẻ nhấn nút tròn checked trên thẻ nhiệm vụ có yêu cầu minh chứng (`requireProof === true`), hiển thị Alert _"Yêu cầu minh chứng 📸"_ hướng dẫn bé trước khi bật Camera.
+            - **7. Phân Loại Thư Mục Upload AWS S3 Chuẩn Xác (`chores/`)**:
+              - Cập nhật `uploadAvatarDirectly` và `ensureUploadedUrl` trong `src/api/upload.ts` truyền linh hoạt tham số `folder = 'chores'` đến Presigned URL API, đảm bảo ảnh minh chứng lưu đúng vào thư mục `chores/` trên AWS S3 thay vì bị chui nhầm vào `avatars/`.
+          - **Loại Bỏ Trạng Thái IN_PROGRESS & Đơn Giản Hóa Luồng Giao Việc (Mới nhất)**:
+            - **Vòng đời nhiệm vụ tinh gọn (`ChoreStatus`)**: Gỡ bỏ hoàn toàn `IN_PROGRESS` trong Prisma Schema DB `schema.prisma` và mã nguồn Frontend/Backend. Nhiệm vụ do Bố/Mẹ giao mặc định ở trạng thái `PENDING` ("Đang chờ làm") và sẵn sàng để bé tick chọn/nộp bài ngay lập tức. Gỡ bỏ endpoint `@Put(':id/accept')` và hàm `acceptChore` khỏi Backend.
+            - **Cấu trúc 3 Tab Phụ huynh (`approval.tsx`)**: Chuẩn hóa thành 3 Tab: **"Nhiệm vụ"** (`PENDING`, `REJECTED`), **"Cần duyệt"** (`WAITING_APPROVAL`, `SUBMITTED`) và **"Tất cả"** (`ALL`). Tại Tab Tất cả, các nhiệm vụ đang chờ duyệt sẽ tự động hiện nhãn huy hiệu **"Chờ duyệt ⏳"**.
+            - **Giao diện Bé tinh gọn (`chores.tsx`)**: Bỏ hoàn toàn thanh Tab lọc phía trên, hiển thị duy nhất 1 danh sách việc nhà cần làm với 100% thẻ `CompactTaskCard` ở chế độ `selectable={true}` cho phép nộp bài trực tiếp.
 
 ## 6. Kế hoạch Tính năng Tương lai (Roadmap / Saved Notes)
 

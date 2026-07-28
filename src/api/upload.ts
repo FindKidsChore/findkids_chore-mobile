@@ -1,6 +1,6 @@
-import { AXIOS_INSTANCE } from './axios';
-import * as ImagePicker from 'expo-image-picker';
-import { Alert } from 'react-native';
+import { AXIOS_INSTANCE } from "./axios";
+import * as ImagePicker from "expo-image-picker";
+import { Alert } from "react-native";
 
 export interface PresignedUrlResponseItem {
   uploadUrl: string;
@@ -8,14 +8,18 @@ export interface PresignedUrlResponseItem {
 }
 
 export const pickImageFromLibrary = async (): Promise<string | null> => {
-  const permissionResult = await ImagePicker.requestMediaLibraryPermissionsAsync();
+  const permissionResult =
+    await ImagePicker.requestMediaLibraryPermissionsAsync();
   if (!permissionResult.granted) {
-    Alert.alert('Quyền truy cập', 'Vui lòng cấp quyền truy cập thư viện ảnh để chọn Avatar!');
+    Alert.alert(
+      "Quyền truy cập",
+      "Vui lòng cấp quyền truy cập thư viện ảnh để chọn Avatar!",
+    );
     return null;
   }
 
   const result = await ImagePicker.launchImageLibraryAsync({
-    mediaTypes: ['images'],
+    mediaTypes: ["images"],
     allowsEditing: true,
     aspect: [1, 1],
     quality: 0.5,
@@ -33,15 +37,14 @@ export const pickImageFromLibrary = async (): Promise<string | null> => {
  */
 export const getPresignedUrlsApi = async (
   files: { fileType: string }[],
-  folder: string = 'avatars',
+  folder: string = "avatars",
 ): Promise<PresignedUrlResponseItem[]> => {
-  const response = await AXIOS_INSTANCE.post<{ data: PresignedUrlResponseItem[] }>(
-    '/api/v1/upload/presigned-urls',
-    {
-      folder,
-      files,
-    },
-  );
+  const response = await AXIOS_INSTANCE.post<{
+    data: PresignedUrlResponseItem[];
+  }>("/api/v1/upload/presigned-urls", {
+    folder,
+    files,
+  });
   return response.data.data;
 };
 
@@ -57,10 +60,10 @@ export const uploadFileDirectlyToS3 = async (
   const blob = await response.blob();
 
   const uploadResponse = await fetch(uploadUrl, {
-    method: 'PUT',
+    method: "PUT",
     body: blob,
     headers: {
-      'Content-Type': fileType,
+      "Content-Type": fileType,
     },
   });
 
@@ -72,23 +75,28 @@ export const uploadFileDirectlyToS3 = async (
 /**
  * Helper trọn gói: Xin Presigned URL -> Upload trực tiếp lên S3 -> Trả về CDN CloudFront URL.
  */
-export const uploadAvatarDirectly = async (imageUri: string): Promise<string> => {
+export const uploadAvatarDirectly = async (
+  imageUri: string,
+  folder: string = "avatars",
+): Promise<string> => {
   // 0. Sinh tên file độc nhất dựa trên Timestamp + Random String để chống trùng lặp tên file gốc
-  const ext = imageUri.split('.').pop()?.toLowerCase() || 'jpg';
-  const cleanExt = ['jpg', 'jpeg', 'png', 'webp', 'gif'].includes(ext) ? ext : 'jpg';
-  const uniqueFilename = `avatar_${Date.now()}_${Math.random().toString(36).substring(7)}.${cleanExt}`;
-  
-  const extToMime: Record<string, string> = {
-    jpg: 'image/jpeg',
-    jpeg: 'image/jpeg',
-    png: 'image/png',
-    webp: 'image/webp',
-    gif: 'image/gif',
-  };
-  const fileType = extToMime[cleanExt] || 'image/jpeg';
+  const ext = imageUri.split(".").pop()?.toLowerCase() || "jpg";
+  const cleanExt = ["jpg", "jpeg", "png", "webp", "gif"].includes(ext)
+    ? ext
+    : "jpg";
+  const uniqueFilename = `file_${Date.now()}_${Math.random().toString(36).substring(7)}.${cleanExt}`;
 
-  // 1. Xin Presigned URL từ Backend
-  const [presignedItem] = await getPresignedUrlsApi([{ fileType }], 'avatars');
+  const extToMime: Record<string, string> = {
+    jpg: "image/jpeg",
+    jpeg: "image/jpeg",
+    png: "image/png",
+    webp: "image/webp",
+    gif: "image/gif",
+  };
+  const fileType = extToMime[cleanExt] || "image/jpeg";
+
+  // 1. Xin Presigned URL từ Backend với folder được truyền vào
+  const [presignedItem] = await getPresignedUrlsApi([{ fileType }], folder);
 
   // 2. Upload trực tiếp từ Mobile -> AWS S3 qua HTTP PUT
   await uploadFileDirectlyToS3(presignedItem.uploadUrl, imageUri, fileType);
@@ -106,17 +114,17 @@ export const uploadAvatarDirectly = async (imageUri: string): Promise<string> =>
  */
 export const ensureUploadedUrl = async (
   urlOrLocalUri?: string | null,
-  folder: string = 'avatars',
+  folder: string = "avatars",
 ): Promise<string | undefined> => {
   if (!urlOrLocalUri) return undefined;
 
   const isLocalFile =
-    urlOrLocalUri.startsWith('file:') ||
-    urlOrLocalUri.startsWith('ph:') ||
-    urlOrLocalUri.startsWith('content:');
+    urlOrLocalUri.startsWith("file:") ||
+    urlOrLocalUri.startsWith("ph:") ||
+    urlOrLocalUri.startsWith("content:");
 
   if (isLocalFile) {
-    return await uploadAvatarDirectly(urlOrLocalUri);
+    return await uploadAvatarDirectly(urlOrLocalUri, folder);
   }
 
   return urlOrLocalUri;

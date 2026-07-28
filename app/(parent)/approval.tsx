@@ -9,6 +9,7 @@ import {
   Alert,
 } from "react-native";
 import { ParentScreen } from "../../src/components/layout/ParentScreen";
+import LottieView from "lottie-react-native";
 import { CompactTaskCard } from "../../src/components/chores/CompactTaskCard";
 import { CustomRefreshControl } from "../../src/components/ui/CustomRefreshControl";
 import { Typography } from "../../src/constants/Typography";
@@ -35,6 +36,7 @@ import { TaskDetailModal } from "../../src/components/chores/TaskDetailModal";
 import { useSocket } from "../../src/hooks/useSocket";
 import { useQueryClient } from "@tanstack/react-query";
 import { ProfileHeader } from "../../src/components/profile/ProfileHeader";
+import { useFamilyStore } from "../../src/store/useFamilyStore";
 import { ProfileSwitcherModal } from "../../src/components/profile/ProfileSwitcherModal";
 import {
   ChoreFilterTabs,
@@ -58,15 +60,16 @@ export default function ApprovalScreen() {
 
   const [selectedDate, setSelectedDate] = useState(new Date());
   const [modalVisible, setModalVisible] = useState(false);
-  const [activeTab, setActiveTab] = useState<
-    "PENDING" | "ACCEPTED" | "APPROVAL" | "COMPLETED"
-  >("PENDING");
+  const [activeTab, setActiveTab] = useState<"PENDING" | "APPROVAL" | "ALL">(
+    "PENDING",
+  );
   const [isProfileModalVisible, setIsProfileModalVisible] = useState(false);
   const [refreshing, setRefreshing] = useState(false);
-  const [selectedKidId, setSelectedKidId] = useState<string | null>(null);
+  const { selectedKidId, setSelectedKidId } = useFamilyStore();
 
   const [selectedTaskForEdit, setSelectedTaskForEdit] = useState<any>(null);
   const [isEditModalVisible, setIsEditModalVisible] = useState(false);
+  const [showParentSuccess, setShowParentSuccess] = useState(false);
 
   // Modal chi tiết nhiệm vụ
   const [detailModalVisible, setDetailModalVisible] = useState(false);
@@ -100,6 +103,7 @@ export default function ApprovalScreen() {
     socket.on("chore_accepted", refreshFamilyChores);
     socket.on("chore_submitted", refreshFamilyChores);
     socket.on("chore_updated", refreshFamilyChores);
+    socket.on("chore_deleted", refreshFamilyChores);
 
     return () => {
       socket.off("chore_created", refreshFamilyChores);
@@ -107,6 +111,7 @@ export default function ApprovalScreen() {
       socket.off("chore_accepted", refreshFamilyChores);
       socket.off("chore_submitted", refreshFamilyChores);
       socket.off("chore_updated", refreshFamilyChores);
+      socket.off("chore_deleted", refreshFamilyChores);
     };
   }, [socket, refetch, refetchFamily, queryClient]);
 
@@ -152,6 +157,8 @@ export default function ApprovalScreen() {
                   queryClient.invalidateQueries({
                     queryKey: getFamilyControllerGetFamilyDetailsQueryKey(),
                   });
+                  setShowParentSuccess(true);
+                  setTimeout(() => setShowParentSuccess(false), 2500);
                 },
               },
             );
@@ -255,25 +262,21 @@ export default function ApprovalScreen() {
     return isKidMatch && isDateMatch;
   });
 
-  const pendingTasks = safeChores.filter((c: any) => c.status === "PENDING");
-  const acceptedTasks = safeChores.filter(
+  const activeTasks = safeChores.filter(
     (c: any) =>
+      c.status === "PENDING" ||
+      c.status === "REJECTED" ||
       c.status === "ACCEPTED" ||
-      c.status === "IN_PROGRESS" ||
-      c.status === "DOING",
+      c.status === "IN_PROGRESS",
   );
   const approvalTasks = safeChores.filter(
     (c: any) => c.status === "WAITING_APPROVAL" || c.status === "SUBMITTED",
   );
-  const completedTasks = safeChores.filter(
-    (c: any) => c.status === "APPROVED" || c.status === "COMPLETED",
-  );
 
-  let displayTasks = pendingTasks;
-  if (activeTab === "PENDING") displayTasks = pendingTasks;
-  if (activeTab === "ACCEPTED") displayTasks = acceptedTasks;
+  let displayTasks = activeTasks;
+  if (activeTab === "PENDING") displayTasks = activeTasks;
   if (activeTab === "APPROVAL") displayTasks = approvalTasks;
-  if (activeTab === "COMPLETED") displayTasks = completedTasks;
+  if (activeTab === "ALL") displayTasks = safeChores;
 
   // Tính số nhiệm vụ hạn hôm nay cho từng bé trong ProfileSwitcherModal
   const childrenListData = kids.map((k: any) => {
@@ -293,10 +296,9 @@ export default function ApprovalScreen() {
   });
 
   const parentTabs: TabOption[] = [
-    { key: "PENDING", title: "Đang chờ", count: pendingTasks.length },
-    { key: "ACCEPTED", title: "Đã nhận", count: acceptedTasks.length },
+    { key: "ALL", title: "Tất cả", count: safeChores.length },
+    { key: "PENDING", title: "Nhiệm vụ", count: activeTasks.length },
     { key: "APPROVAL", title: "Cần duyệt", count: approvalTasks.length },
-    { key: "COMPLETED", title: "Hoàn thành", count: completedTasks.length },
   ];
 
   return (
@@ -532,6 +534,21 @@ export default function ApprovalScreen() {
           setIsProfileModalVisible(false);
         }}
       />
+
+      {/* Celebration Overlay for Parent */}
+      {showParentSuccess && (
+        <View style={styles.successOverlay}>
+          <LottieView
+            source={require("../../assets/lottie/parent_success.json")}
+            autoPlay
+            loop={false}
+            style={{ width: 280, height: 280 }}
+          />
+          <Text style={styles.successText}>
+            Đã duyệt nhiệm vụ và cộng sao thành công! 🌟
+          </Text>
+        </View>
+      )}
     </ParentScreen>
   );
 }
@@ -617,5 +634,20 @@ const styles = StyleSheet.create({
     shadowRadius: 8,
     elevation: 5,
     zIndex: 100,
+  },
+  successOverlay: {
+    ...StyleSheet.absoluteFillObject,
+    backgroundColor: "rgba(15, 23, 42, 0.85)",
+    justifyContent: "center",
+    alignItems: "center",
+    zIndex: 9999,
+    paddingHorizontal: 24,
+  },
+  successText: {
+    color: "#FFF",
+    fontSize: 18,
+    fontWeight: "700",
+    textAlign: "center",
+    marginTop: 16,
   },
 });

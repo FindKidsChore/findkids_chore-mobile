@@ -53,7 +53,7 @@ export function CreateTaskModal({
   const [notes, setNotes] = useState("");
   const [points, setPoints] = useState(1);
   const [hasTime, setHasTime] = useState(false);
-  const [requirePhoto, setRequirePhoto] = useState(true);
+  const [requirePhoto, setRequirePhoto] = useState(false);
   const [requireAI, setRequireAI] = useState(false);
   const [isIconPickerVisible, setIsIconPickerVisible] = useState(false);
   const [isTemplatePickerVisible, setIsTemplatePickerVisible] = useState(false);
@@ -96,7 +96,7 @@ export function CreateTaskModal({
     setNotes("");
     setPoints(1);
     setHasTime(false);
-    setRequirePhoto(true);
+    setRequirePhoto(false);
     setRequireAI(false);
     setSelectedIconUrl(null);
     setStartDate(format(new Date(), "yyyy-MM-dd"));
@@ -224,7 +224,12 @@ export function CreateTaskModal({
       let mappedDays:
         ("SUN" | "MON" | "TUE" | "WED" | "THU" | "FRI" | "SAT")[] | undefined =
         undefined;
-      if (repeatType === "Mỗi ngày") {
+      if (
+        repeatType === "Mỗi ngày" ||
+        ((repeatType === "Ngày cụ thể" ||
+          repeatType === "Vào những ngày cụ thể") &&
+          selectedDays.length === 0)
+      ) {
         mappedDays = ["MON", "TUE", "WED", "THU", "FRI", "SAT", "SUN"];
       } else if (
         (repeatType === "Ngày cụ thể" ||
