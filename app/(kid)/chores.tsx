@@ -123,7 +123,7 @@ export default function ChoresScreen() {
 
         const notifyMsg =
           data.message ||
-          `${data.kidName || "Bé"} ơi, ${data.parentName || "Bố/mẹ"} vừa thêm nhiệm vụ mới hãy vào xem nhé`;
+          `${data.kidName || "Bé"} ơi, ${data.parentName || "Phụ huynh"} vừa thêm nhiệm vụ mới hãy vào xem nhé`;
 
         setRealtimeNotify({
           visible: true,
@@ -157,7 +157,7 @@ export default function ChoresScreen() {
         lastNotifiedRef.current = { id: notifyId, time: now };
 
         if (data.status === "REJECTED") {
-          const notifyMsg = `Bố/mẹ yêu cầu làm lại: "${data.title}". Lời nhắn: ${data.feedback || "Cố gắng làm tốt hơn nhé!"}`;
+          const notifyMsg = `Phụ huynh yêu cầu làm lại: "${data.title}". Lời nhắn: ${data.feedback || "Cố gắng làm tốt hơn nhé!"}`;
           setRealtimeNotify({
             visible: true,
             message: notifyMsg,
@@ -167,7 +167,7 @@ export default function ChoresScreen() {
           });
         } else if (data.status === "APPROVED") {
           refetchMe();
-          const notifyMsg = `Bố/mẹ đã duyệt việc "${data.title}" +${data.starsAwarded || 0} sao! 🌟`;
+          const notifyMsg = `Phụ huynh đã duyệt việc "${data.title}" +${data.starsAwarded || 0} sao! 🌟`;
           setRealtimeNotify({
             visible: true,
             message: notifyMsg,
@@ -418,7 +418,9 @@ export default function ChoresScreen() {
               loop
               style={{ width: 180, height: 180 }}
             />
-            <Text style={styles.emptyText}>Không có nhiệm vụ nào!</Text>
+            <Text style={styles.emptyText}>
+              Hiện chưa có nhiệm vụ nào hôm nay con nhé!
+            </Text>
           </View>
         ) : (
           <View style={styles.list}>
@@ -616,10 +618,11 @@ const styles = StyleSheet.create({
     paddingTop: 60,
   },
   emptyText: {
-    marginTop: 16,
     fontSize: 16,
-    fontWeight: "600",
     color: "#64748B",
+    fontWeight: "500",
+    textAlign: "center",
+    marginTop: 12,
   },
   list: {
     gap: 16,

@@ -1,10 +1,12 @@
-import { HapticTouchableOpacity as TouchableOpacity } from '../ui/HapticTouchableOpacity';
-import { View, Text, StyleSheet, Modal, Image } from 'react-native';
-import { useSafeAreaInsets } from 'react-native-safe-area-context';
-import { Ionicons } from '@expo/vector-icons';
-import { Typography } from '../../constants/Typography';
-import { Colors } from '../../constants/Colors';
-import * as Haptics from 'expo-haptics';
+import { HapticTouchableOpacity as TouchableOpacity } from "../ui/HapticTouchableOpacity";
+import { View, Text, StyleSheet, Modal, Image } from "react-native";
+import { useSafeAreaInsets } from "react-native-safe-area-context";
+import { Ionicons } from "@expo/vector-icons";
+import { Typography } from "../../constants/Typography";
+import { Colors } from "../../constants/Colors";
+import * as Haptics from "expo-haptics";
+import LottieView from "lottie-react-native";
+import { useRef, useState } from "react";
 
 export interface StarBalanceModalProps {
   visible: boolean;
@@ -14,12 +16,24 @@ export interface StarBalanceModalProps {
   avatarUrl?: string;
 }
 
-export function StarBalanceModal({ visible, onClose, kidName, points, avatarUrl }: StarBalanceModalProps) {
+export function StarBalanceModal({
+  visible,
+  onClose,
+  kidName,
+  points,
+  avatarUrl,
+}: StarBalanceModalProps) {
   const insets = useSafeAreaInsets();
+  const lottieRef = useRef<LottieView>(null);
 
+  const handlePress = () => {
+    // Reset về frame 0 và chạy lại 1 lần
+    lottieRef.current?.reset();
+    lottieRef.current?.play();
+  };
   const handleAction = () => {
     Haptics.notificationAsync(Haptics.NotificationFeedbackType.Warning);
-    alert('Tính năng này sẽ được cập nhật trong phiên bản tiếp theo!');
+    alert("Tính năng này sẽ được cập nhật trong phiên bản tiếp theo!");
   };
 
   return (
@@ -31,7 +45,9 @@ export function StarBalanceModal({ visible, onClose, kidName, points, avatarUrl 
     >
       <View style={styles.modalContainer}>
         {/* Header */}
-        <View style={[styles.modalHeader, { paddingTop: Math.max(insets.top, 16) }]}>
+        <View
+          style={[styles.modalHeader, { paddingTop: Math.max(insets.top, 16) }]}
+        >
           <TouchableOpacity onPress={onClose} style={styles.headerBtn}>
             <Ionicons name="chevron-back" size={24} color="#F59E0B" />
             <Text style={styles.backText}>Quay lại</Text>
@@ -52,37 +68,46 @@ export function StarBalanceModal({ visible, onClose, kidName, points, avatarUrl 
             </View>
             <Text style={styles.kidName}>{kidName}</Text>
 
-            <View style={styles.pointsBadge}>
+            <TouchableOpacity
+              style={styles.pointsBadge}
+              onPress={handlePress}
+              activeOpacity={0.7}
+            >
               <Text style={styles.pointsNumber}>{points}</Text>
-              <Ionicons name="star" size={48} color={Colors.parent.warning} />
-            </View>
+              <LottieView
+                ref={lottieRef}
+                source={require("../../../assets/lottie/star.json")}
+                autoPlay={true} // Tự chạy 1 lần khi vừa mount
+                loop={false} // Luôn để false vì chỉ chạy 1 lần
+                style={{ width: 32, height: 32, transform: [{ scale: 3.5 }] }}
+              />
+            </TouchableOpacity>
           </View>
 
           {/* Action Buttons */}
-          <View style={styles.actionsRow}>
+          {/* <View style={styles.actionsRow}>
             <TouchableOpacity style={styles.actionBtn} onPress={handleAction}>
-              <Ionicons name="add-circle-outline" size={20} color="#F59E0B" />
+              <Ionicons name="add-circle-outline" size={20} color={Colors.parent.primary} />
               <Text style={styles.actionText}>Điều chỉnh</Text>
-              <View style={styles.diamondBadge}>
-                <Image source={{ uri: 'https://img.icons8.com/color/48/000000/diamond.png' }} style={styles.diamondImg} />
-              </View>
             </TouchableOpacity>
 
             <TouchableOpacity style={styles.actionBtn} onPress={handleAction}>
-              <Ionicons name="refresh" size={20} color="#F59E0B" />
+              <Ionicons name="refresh" size={20} color={Colors.parent.primary} />
               <Text style={styles.actionText}>Đặt lại</Text>
-              <View style={styles.diamondBadge}>
-                <Image source={{ uri: 'https://img.icons8.com/color/48/000000/diamond.png' }} style={styles.diamondImg} />
-              </View>
             </TouchableOpacity>
-          </View>
+          </View> */}
 
           {/* History Section */}
           <View style={styles.historySection}>
             <Text style={styles.sectionTitle}>Lịch sử</Text>
 
             <View style={styles.emptyState}>
-              <Image source={{ uri: 'https://img.icons8.com/color/96/000000/hourglass.png' }} style={styles.hourglassImg} />
+              <Image
+                source={{
+                  uri: "https://img.icons8.com/color/96/000000/hourglass.png",
+                }}
+                style={styles.hourglassImg}
+              />
               <Text style={styles.emptyText}>Chưa Có Lịch Sử</Text>
             </View>
           </View>
@@ -95,32 +120,32 @@ export function StarBalanceModal({ visible, onClose, kidName, points, avatarUrl 
 const styles = StyleSheet.create({
   modalContainer: {
     flex: 1,
-    backgroundColor: '#F8FAFC',
+    backgroundColor: "#F8FAFC",
   },
   modalHeader: {
-    flexDirection: 'row',
-    justifyContent: 'space-between',
-    alignItems: 'center',
+    flexDirection: "row",
+    justifyContent: "space-between",
+    alignItems: "center",
     paddingHorizontal: 16,
     paddingBottom: 16,
-    backgroundColor: '#F8FAFC',
+    backgroundColor: "#F8FAFC",
   },
   headerBtn: {
-    flexDirection: 'row',
-    alignItems: 'center',
+    flexDirection: "row",
+    alignItems: "center",
     padding: 8,
     minWidth: 80,
     marginLeft: -8,
   },
   backText: {
     ...Typography.bodyLarge,
-    color: '#F59E0B',
+    color: "#F59E0B",
   },
   modalTitle: {
     ...Typography.h3,
     color: Colors.parent.text,
-    fontSize: 16,
-    fontWeight: 'bold',
+    fontSize: 20,
+    fontWeight: "bold",
   },
   headerRight: {
     minWidth: 80,
@@ -131,29 +156,29 @@ const styles = StyleSheet.create({
     paddingTop: 32,
   },
   profileSection: {
-    alignItems: 'center',
+    alignItems: "center",
     marginBottom: 32,
   },
   avatarCircle: {
     width: 80,
     height: 80,
     borderRadius: 40,
-    backgroundColor: '#FFF',
+    backgroundColor: "#FFF",
     borderWidth: 1,
-    borderColor: '#E2E8F0',
-    justifyContent: 'center',
-    alignItems: 'center',
-    shadowColor: '#000',
+    borderColor: "#E2E8F0",
+    justifyContent: "center",
+    alignItems: "center",
+    shadowColor: "#000",
     shadowOffset: { width: 0, height: 2 },
     shadowOpacity: 0.05,
     shadowRadius: 4,
     elevation: 2,
     marginBottom: 16,
-    overflow: 'hidden',
+    overflow: "hidden",
   },
   avatarImg: {
-    width: '100%',
-    height: '100%',
+    width: "100%",
+    height: "100%",
   },
   avatarEmoji: {
     fontSize: 40,
@@ -164,57 +189,54 @@ const styles = StyleSheet.create({
     marginBottom: 8,
   },
   pointsBadge: {
-    flexDirection: 'row',
-    alignItems: 'center',
+    flexDirection: "row",
+    alignItems: "center",
     gap: 8,
   },
   pointsNumber: {
-    fontSize: 56,
-    fontWeight: '900',
-    color: '#F59E0B',
-    textShadowColor: 'rgba(245, 158, 11, 0.3)',
-    textShadowOffset: { width: 0, height: 4 },
-    textShadowRadius: 8,
+    fontSize: 30,
+    fontWeight: "900",
+    color: Colors.parent.secondary,
   },
   actionsRow: {
-    flexDirection: 'row',
-    justifyContent: 'center',
+    flexDirection: "row",
+    justifyContent: "center",
     gap: 16,
     marginBottom: 40,
   },
   actionBtn: {
     flex: 1,
-    backgroundColor: '#FFF',
+    backgroundColor: "#FFF",
     borderWidth: 1,
-    borderColor: '#F1F5F9',
+    borderColor: "#F1F5F9",
     borderRadius: 12,
     paddingVertical: 16,
-    alignItems: 'center',
-    justifyContent: 'center',
-    shadowColor: '#000',
+    alignItems: "center",
+    justifyContent: "center",
+    shadowColor: "#000",
     shadowOffset: { width: 0, height: 2 },
     shadowOpacity: 0.03,
     shadowRadius: 4,
     elevation: 1,
-    position: 'relative',
+    position: "relative",
     gap: 8,
   },
   actionText: {
     ...Typography.bodyMedium,
-    color: '#F59E0B',
-    fontWeight: '500',
+    color: Colors.parent.primary,
+    fontWeight: "500",
   },
   diamondBadge: {
-    position: 'absolute',
+    position: "absolute",
     top: -6,
     right: -6,
     width: 20,
     height: 20,
-    backgroundColor: '#FFF',
+    backgroundColor: "#FFF",
     borderRadius: 10,
-    justifyContent: 'center',
-    alignItems: 'center',
-    shadowColor: '#000',
+    justifyContent: "center",
+    alignItems: "center",
+    shadowColor: "#000",
     shadowOffset: { width: 0, height: 1 },
     shadowOpacity: 0.1,
     shadowRadius: 2,
@@ -233,8 +255,8 @@ const styles = StyleSheet.create({
     marginBottom: 24,
   },
   emptyState: {
-    alignItems: 'center',
-    justifyContent: 'center',
+    alignItems: "center",
+    justifyContent: "center",
     marginTop: 40,
     gap: 16,
   },
@@ -245,6 +267,6 @@ const styles = StyleSheet.create({
   },
   emptyText: {
     ...Typography.bodyMedium,
-    color: '#94A3B8',
+    color: "#94A3B8",
   },
 });
