@@ -197,6 +197,24 @@
               - **Thay thế Hoạt Hình Lottie Thân Thiện Với Trẻ Em (`chores.tsx`)**:
                 - Thay thế animation Lottie người lớn làm việc văn phòng (`lf20_QpolL2.json`) tại trạng thái danh sách nhiệm vụ trống bằng animation Lottie chú mèo hoạt hình đáng yêu (`https://assets8.lottiefiles.com/packages/lf20_z9ed2jna.json`), tạo cảm giác vui tươi, ngộ nghĩnh và phù hợp lứa tuổi trẻ em.
                   - Bảo đảm nguyên tắc **Single Source of Truth** từ Server Database, loại bỏ hoàn toàn hiện tượng **Client-Server State Drift** (lệch dữ liệu cục bộ giữa máy con/bố mẹ) mà không gây bất cứ ảnh hưởng nào tới hiệu năng mạng.
+          - **Hoàn Thiện 7 Nâng Cấp UI/UX & Đồng Bộ Logic Realtime (Mới nhất)**:
+            - **1. Xóa Nhiệm Vụ Realtime & Triệt Tiêu Thông Báo Phiền**:
+              - Backend (`chore.service.ts`): Thêm phát sự kiện WebSocket Realtime `'chore_deleted'` đến toàn gia đình sau khi xóa `assignedChore` khỏi DB, tuyệt đối không gửi Push Notification báo tới thiết bị của Kids.
+              - Frontend (`approval.tsx`, `chores.tsx`): Lắng nghe `socket.on("chore_deleted", ...)` để tự động xóa nhiệm vụ khỏi danh sách trên cả 2 ứng dụng tức thì mà không hiển thị banner/thông báo phiền bé.
+            - **2. Đồng Bộ ProfileHeader Giữa Các Tab Phụ Huynh (`useFamilyStore.ts`)**:
+              - Bổ sung `selectedKidId` và `setSelectedKidId` vào Zustand Store `useFamilyStore.ts`.
+              - Cả 2 Tab "Nhiệm vụ" (`approval.tsx`) và Tab "Phần thưởng" (`rewards.tsx`) dùng chung Zustand State và gọi `refetchFamily()` qua `useFocusEffect`, đảm bảo tên bé, avatar và số sao luôn đồng bộ 100% khi chuyển tab.
+            - **3. Tắt Mặc Định Yêu Cầu Ảnh Minh Chứng Khi Tạo Nhiệm Vụ**:
+              - Đổi giá trị khởi tạo `requirePhoto = false` trong `CreateTaskModal.tsx` và trong hàm `resetForm()`.
+            - **4. Xử Lý Ngầm Mặc Định Lặp Lại "Mỗi Ngày" Khi Bỏ Chọn Hết Thứ (Không Giật UI)**:
+              - Trong `CreateTaskModal.tsx` và `EditTaskModal.tsx`: Giữ nguyên UI trong lúc chọn/bỏ chọn. Khi người dùng bỏ chọn toàn bộ các thứ (`selectedDays.length === 0`) và nhấn "Thêm/Lưu", hệ thống tự động xử lý ngầm gửi mảng 7 ngày `["MON", "TUE", "WED", "THU", "FRI", "SAT", "SUN"]` lên API mà không bị giật/nhảy giao diện.
+            - **5. Đóng Gói Lottie Local Assets 100% Offline (Sửa Lỗi Load iOS & Bổ Sung Cho Bố Mẹ)**:
+              - Đóng gói trực tiếp 3 file Lottie JSON vào thư mục `assets/lottie/`: `celebration.json` (Ăn mừng bé hoàn thành), `empty_state.json` (Linh vật tím tung hứng bóng khi danh sách rỗng) và `parent_success.json` (Hiệu ứng Duyệt & thưởng sao cho Phụ huynh).
+              - Dùng `source={require("../../assets/lottie/...")}` giúp ứng dụng chạy cực mượt, 100% Offline, không phụ thuộc mạng và sửa dứt điểm lỗi không load được Lottie trên iOS.
+            - **6. Alert Xác Nhận Chụp Ảnh Khi Tick Nhiệm Vụ Có Minh Chứng**:
+              - Trong `chores.tsx`: Khi trẻ nhấn nút tròn checked trên thẻ nhiệm vụ có yêu cầu minh chứng (`requireProof === true`), hiển thị Alert _"Yêu cầu minh chứng 📸"_ hướng dẫn bé trước khi bật Camera.
+            - **7. Phân Loại Thư Mục Upload AWS S3 Chuẩn Xác (`chores/`)**:
+              - Cập nhật `uploadAvatarDirectly` và `ensureUploadedUrl` trong `src/api/upload.ts` truyền linh hoạt tham số `folder = 'chores'` đến Presigned URL API, đảm bảo ảnh minh chứng lưu đúng vào thư mục `chores/` trên AWS S3 thay vì bị chui nhầm vào `avatars/`.
 
 ## 6. Kế hoạch Tính năng Tương lai (Roadmap / Saved Notes)
 
