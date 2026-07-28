@@ -38,6 +38,7 @@ import {
 import {
   registerForPushNotificationsAsync,
   sendLocalSystemNotification,
+  syncDailyChoreAlarms,
 } from "../../src/services/notificationService";
 import { useSocket } from "../../src/hooks/useSocket";
 
@@ -62,6 +63,12 @@ export default function ChoresScreen() {
       refetchMe();
     }, [refetchChores, refetchMe]),
   );
+
+  useEffect(() => {
+    if (chores && Array.isArray(chores)) {
+      syncDailyChoreAlarms(chores);
+    }
+  }, [chores]);
 
   const [refreshing, setRefreshing] = useState(false);
   const [selectedChore, setSelectedChore] = useState<any>(null);
@@ -186,12 +193,32 @@ export default function ChoresScreen() {
       }
     };
 
+    const handleChoreAlarm = (data: any) => {
+      console.log("🔔 [SOCKET RECEIVED chore_alarm]:", data);
+      if (!data) return;
+      if (!data.kidId || data.kidId === userId) {
+        refreshKidChores();
+        const notifyMsg =
+          data.message ||
+          `Nhiệm vụ "${data.title || "Việc nhà"}" đang chờ bé hoàn thành để nhận sao đấy!`;
+
+        setRealtimeNotify({
+          visible: true,
+          message: notifyMsg,
+        });
+        sendLocalSystemNotification("⏰ Đến giờ làm việc rồi! ⭐", notifyMsg, {
+          choreId: data.choreId,
+        });
+      }
+    };
+
     socket.on("chore_created", handleChoreCreated);
     socket.on("chore_reviewed", handleChoreReviewed);
     socket.on("chore_accepted", handleChoreUpdate);
     socket.on("chore_submitted", handleChoreUpdate);
     socket.on("chore_updated", handleChoreUpdate);
     socket.on("chore_deleted", handleChoreUpdate);
+    socket.on("chore_alarm", handleChoreAlarm);
 
     return () => {
       socket.off("chore_created", handleChoreCreated);
@@ -200,6 +227,7 @@ export default function ChoresScreen() {
       socket.off("chore_submitted", handleChoreUpdate);
       socket.off("chore_updated", handleChoreUpdate);
       socket.off("chore_deleted", handleChoreUpdate);
+      socket.off("chore_alarm", handleChoreAlarm);
     };
   }, [socket, userId, queryClient]);
 
@@ -416,7 +444,7 @@ export default function ChoresScreen() {
               source={require("../../assets/lottie/empty_state.json")}
               autoPlay
               loop
-              style={{ width: 180, height: 180 }}
+              style={{ width: 240, height: 240 }}
             />
             <Text style={styles.emptyText}>
               Hiện chưa có nhiệm vụ nào hôm nay con nhé!
@@ -622,7 +650,6 @@ const styles = StyleSheet.create({
     color: "#64748B",
     fontWeight: "500",
     textAlign: "center",
-    marginTop: 12,
   },
   list: {
     gap: 16,

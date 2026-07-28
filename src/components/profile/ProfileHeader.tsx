@@ -63,7 +63,7 @@ export function ProfileHeader({
     };
   }, []);
 
-  // Hiệu ứng Slot Machine Effect: Đếm nhịp số chạy từng bước (50ms/step) kèm Haptic Feedback
+  // Hiệu ứng Slot Machine Effect: Đếm nhịp số chạy từng bước (250ms/step) kèm Haptic Feedback
   const animateSlotMachine = useCallback((fromVal: number, toVal: number) => {
     if (slotIntervalRef.current) {
       clearInterval(slotIntervalRef.current);
@@ -87,7 +87,7 @@ export function ProfileHeader({
       }
 
       setOptimisticPoints(current);
-      Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light).catch(() => {});
+      Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light).catch(() => { });
 
       if (current === toVal) {
         if (slotIntervalRef.current) {
@@ -95,7 +95,7 @@ export function ProfileHeader({
           slotIntervalRef.current = null;
         }
       }
-    }, 50);
+    }, 250);
   }, []);
 
   // Xử lý sự kiện Cộng Sao (Trigger Event): Kích hoạt Ngôi sao Lottie (reset -> play 1 lần) & Slot Machine
@@ -109,7 +109,7 @@ export function ProfileHeader({
 
       // 2. Phát âm thanh/rung phản hồi thành công (Tactile Gamification Feedback)
       Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success).catch(
-        () => {},
+        () => { },
       );
 
       // 3. Chạy hiệu ứng Slot Machine Effect cuộn số
@@ -221,7 +221,7 @@ export function ProfileHeader({
         }}
       >
         <View style={{ flexDirection: "row", alignItems: "center", gap: 6 }}>
-          <Text style={styles.coinText}>{optimisticPoints}</Text>
+          <Text style={styles.coinText}>{optimisticPoints > 999 ? "999+" : optimisticPoints}</Text>
           {/* Lottie Ngôi sao: autoPlay lần đầu mount, loop=false để dừng ở frame cuối */}
           <LottieView
             ref={lottieRef}
@@ -233,11 +233,16 @@ export function ProfileHeader({
         </View>
       </TouchableOpacity>
 
+      {/* Truyền avatarUrl (hoặc fallback ảnh bo tròn) xuống StarBalanceModal để hiển thị đúng ảnh bé */}
       <StarBalanceModal
         visible={isStarBalanceVisible}
         onClose={() => setIsStarBalanceVisible(false)}
         kidName={name}
         points={optimisticPoints}
+        avatarUrl={
+          imageUrl ||
+          `https://ui-avatars.com/api/?name=${encodeURIComponent(name || "Bé")}&background=FEF3C7&color=F59E0B`
+        }
       />
     </View>
   );

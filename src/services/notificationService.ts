@@ -81,3 +81,82 @@ export async function sendLocalSystemNotification(
     console.error("❌ Lỗi khi phát thông báo hệ thống:", error);
   }
 }
+
+/**
+  Lập lịch thông báo báo thức nội bộ cho một việc nhà có đặt thời gian (HH:mm)
+ */
+export async function scheduleChoreAlarmNotification(task: any) {
+  try {
+    if (!task || task.status !== "PENDING" || !task.alarmTime) {
+      return null;
+    }
+
+    const [hourStr, minuteStr] = String(task.alarmTime).split(":");
+    const hour = parseInt(hourStr, 10);
+    const minute = parseInt(minuteStr, 10);
+    if (isNaN(hour) || isNaN(minute)) {
+      return null;
+    }
+
+    const now = new Date();
+    const targetDate = new Date();
+    targetDate.setHours(hour, minute, 0, 0);
+
+    // Nếu giờ báo thức của hôm nay đã trôi qua thì bỏ qua
+    if (targetDate <= now) {
+      return null;
+    }
+
+    const points = task.reward || task.starsReward || 0;
+    const notifId = await Notifications.scheduleNotificationAsync({
+      content: {
+        title: "⏰ Đến giờ làm việc rồi bé ơi!",
+        body: `Nhiệm vụ "${task.title}" đang chờ bé hoàn thành để nhận +${points} ⭐ đấy! Mở app ngay nào!`,
+        data: { taskId: task.id, type: "CHORE_REMINDER" },
+        sound: "default",
+      },
+      trigger: {
+        type: Notifications.SchedulableTriggerInputTypes.DATE,
+        date: targetDate,
+      },
+    });
+
+    console.log(
+      `✅ [scheduleChoreAlarmNotification] Scheduled reminder for "${task.title}" at ${task.alarmTime} (ID: ${notifId})`,
+    );
+    return notifId;
+  } catch (error) {
+    console.error("❌ Lỗi lập lịch báo thức việc nhà:", error);
+    return null;
+  }
+}
+
+/**
+  Đồng bộ và đặt lại toàn bộ lịch nhắc nhở trong ngày cho danh sách việc nhà của bé
+ */
+export async function syncDailyChoreAlarms(tasks: any[]) {
+  try {
+    // Hủy các lịch nhắc nhở cũ trước khi đặt lại danh sách mới
+    await Notifications.cancelAllScheduledNotificationsAsync();
+    console.log("🔄 [syncDailyChoreAlarms] Cancelled old scheduled alarms.");
+
+    if (!Array.isArray(tasks) || tasks.length === 0) {
+      return;
+    }
+
+    let scheduledCount = 0;
+    for (const task of tasks) {
+      const notifId = await scheduleChoreAlarmNotification(task);
+      if (notifId) {
+        scheduledCount++;
+      }
+    }
+
+    console.log(
+      `✅ [syncDailyChoreAlarms] Synchronized ${scheduledCount} chore alarm(s) for today.`,
+    );
+  } catch (error) {
+    console.error("❌ Lỗi đồng bộ lịch báo thức việc nhà:", error);
+  }
+}
+

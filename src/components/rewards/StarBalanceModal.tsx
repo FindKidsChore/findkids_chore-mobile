@@ -36,6 +36,11 @@ export function StarBalanceModal({
     alert("Tính năng này sẽ được cập nhật trong phiên bản tiếp theo!");
   };
 
+  const fallbackAvatar = `https://ui-avatars.com/api/?name=${encodeURIComponent(
+    kidName || "Bé",
+  )}&background=FEF3C7&color=F59E0B`;
+  const displayAvatar = avatarUrl || fallbackAvatar;
+
   return (
     <Modal
       visible={visible}
@@ -60,11 +65,11 @@ export function StarBalanceModal({
           {/* Avatar & Points Section */}
           <View style={styles.profileSection}>
             <View style={styles.avatarCircle}>
-              {avatarUrl ? (
-                <Image source={{ uri: avatarUrl }} style={styles.avatarImg} />
-              ) : (
-                <Text style={styles.avatarEmoji}>👦🏻</Text>
-              )}
+              <Image
+                source={{ uri: displayAvatar }}
+                style={styles.avatarImg}
+                resizeMode="cover"
+              />
             </View>
             <Text style={styles.kidName}>{kidName}</Text>
 
@@ -102,11 +107,11 @@ export function StarBalanceModal({
             <Text style={styles.sectionTitle}>Lịch sử</Text>
 
             <View style={styles.emptyState}>
-              <Image
-                source={{
-                  uri: "https://img.icons8.com/color/96/000000/hourglass.png",
-                }}
-                style={styles.hourglassImg}
+              <LottieView
+                source={require("../../../assets/lottie/history-ghost.json")}
+                autoPlay={true}
+                loop
+                style={{ width: 180, height: 180, transform: [{ scale: 1.5 }] }}
               />
               <Text style={styles.emptyText}>Chưa Có Lịch Sử</Text>
             </View>
@@ -195,7 +200,7 @@ const styles = StyleSheet.create({
   },
   pointsNumber: {
     fontSize: 30,
-    fontWeight: "900",
+    fontWeight: "bold",
     color: Colors.parent.secondary,
   },
   actionsRow: {
@@ -267,6 +272,8 @@ const styles = StyleSheet.create({
   },
   emptyText: {
     ...Typography.bodyMedium,
-    color: "#94A3B8",
+    fontSize: 16,
+    color: "#64748B",
+    fontWeight: "500",
   },
 });

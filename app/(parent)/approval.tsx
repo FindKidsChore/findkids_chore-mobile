@@ -69,7 +69,6 @@ export default function ApprovalScreen() {
 
   const [selectedTaskForEdit, setSelectedTaskForEdit] = useState<any>(null);
   const [isEditModalVisible, setIsEditModalVisible] = useState(false);
-  const [showParentSuccess, setShowParentSuccess] = useState(false);
 
   // Modal chi tiết nhiệm vụ
   const [detailModalVisible, setDetailModalVisible] = useState(false);
@@ -157,8 +156,6 @@ export default function ApprovalScreen() {
                   queryClient.invalidateQueries({
                     queryKey: getFamilyControllerGetFamilyDetailsQueryKey(),
                   });
-                  setShowParentSuccess(true);
-                  setTimeout(() => setShowParentSuccess(false), 2500);
                 },
               },
             );
@@ -181,10 +178,6 @@ export default function ApprovalScreen() {
             queryKey: getFamilyControllerGetFamilyDetailsQueryKey(),
           });
           setDetailModalVisible(false);
-          setTimeout(() => {
-            setShowParentSuccess(true);
-            setTimeout(() => setShowParentSuccess(false), 2500);
-          }, 250);
         },
       },
     );
@@ -391,10 +384,10 @@ export default function ApprovalScreen() {
               source={require("../../assets/lottie/empty_state.json")}
               autoPlay
               loop
-              style={{ width: 180, height: 180 }}
+              style={{ width: 240, height: 240 }}
             />
             <Text style={styles.emptyText}>
-              Hiện chưa có nhiệm vụ nào trong ngày!
+              Hiện chưa có nhiệm vụ nào!
             </Text>
           </View>
         ) : (
@@ -548,21 +541,6 @@ export default function ApprovalScreen() {
           setIsProfileModalVisible(false);
         }}
       />
-
-      {/* Celebration Overlay for Parent */}
-      {showParentSuccess && (
-        <View style={styles.successOverlay}>
-          <LottieView
-            source={require("../../assets/lottie/task-completed.json")}
-            autoPlay
-            loop={false}
-            style={{ width: 280, height: 280 }}
-          />
-          <Text style={styles.successText}>
-            Đã duyệt nhiệm vụ và cộng sao thành công! 🌟
-          </Text>
-        </View>
-      )}
     </ParentScreen>
   );
 }
@@ -649,25 +627,10 @@ const styles = StyleSheet.create({
     elevation: 5,
     zIndex: 100,
   },
-  successOverlay: {
-    ...StyleSheet.absoluteFillObject,
-    backgroundColor: "rgba(15, 23, 42, 0.85)",
-    justifyContent: "center",
-    alignItems: "center",
-    zIndex: 9999,
-    paddingHorizontal: 24,
-  },
-  successText: {
-    color: "#FFF",
-    fontSize: 18,
-    fontWeight: "700",
-    textAlign: "center",
-    marginTop: 16,
-  },
   emptyStateContainer: {
     alignItems: "center",
     justifyContent: "center",
-    paddingVertical: 48,
+    paddingVertical: 12,
     paddingHorizontal: 24,
   },
   emptyText: {
@@ -675,6 +638,5 @@ const styles = StyleSheet.create({
     color: "#64748B",
     fontWeight: "500",
     textAlign: "center",
-    marginTop: 12,
   },
 });
