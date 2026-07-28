@@ -1,16 +1,27 @@
-import React, { useState, useEffect, useMemo } from 'react';
-import { View, Text, Pressable, ScrollView, Dimensions } from 'react-native';
-import { startOfWeek, addDays, subWeeks, addWeeks, isSameDay, format } from 'date-fns';
+import React, { useState, useEffect, useMemo } from "react";
+import { View, Text, Pressable, ScrollView, Dimensions } from "react-native";
+import {
+  startOfWeek,
+  addDays,
+  subWeeks,
+  addWeeks,
+  isSameDay,
+  format,
+} from "date-fns";
+import * as Haptics from "expo-haptics";
 
 interface WeekCalendarStripProps {
   selectedDate: Date;
   onSelectDate: (date: Date) => void;
 }
 
-const dayNamesShort = ['CN', 'TH 2', 'TH 3', 'TH 4', 'TH 5', 'TH 6', 'TH 7'];
+const dayNamesShort = ["CN", "TH 2", "TH 3", "TH 4", "TH 5", "TH 6", "TH 7"];
 
-export function WeekCalendarStrip({ selectedDate, onSelectDate }: WeekCalendarStripProps) {
-  const screenWidth = Dimensions.get('window').width;
+export function WeekCalendarStrip({
+  selectedDate,
+  onSelectDate,
+}: WeekCalendarStripProps) {
+  const screenWidth = Dimensions.get("window").width;
 
   // Focus week start date
   const [currentWeekStart, setCurrentWeekStart] = useState<Date>(() => {
@@ -32,7 +43,9 @@ export function WeekCalendarStrip({ selectedDate, onSelectDate }: WeekCalendarSt
   }, [currentWeekStart]);
 
   const currentWeekDays = useMemo(() => {
-    return Array.from({ length: 7 }).map((_, index) => addDays(currentWeekStart, index));
+    return Array.from({ length: 7 }).map((_, index) =>
+      addDays(currentWeekStart, index),
+    );
   }, [currentWeekStart]);
 
   const nextWeekDays = useMemo(() => {
@@ -40,7 +53,10 @@ export function WeekCalendarStrip({ selectedDate, onSelectDate }: WeekCalendarSt
     return Array.from({ length: 7 }).map((_, index) => addDays(start, index));
   }, [currentWeekStart]);
 
-  const threeWeeks = useMemo(() => [prevWeekDays, currentWeekDays, nextWeekDays], [prevWeekDays, currentWeekDays, nextWeekDays]);
+  const threeWeeks = useMemo(
+    () => [prevWeekDays, currentWeekDays, nextWeekDays],
+    [prevWeekDays, currentWeekDays, nextWeekDays],
+  );
 
   const handleMomentumScrollEnd = (e: any) => {
     const offsetX = e.nativeEvent.contentOffset.x;
@@ -48,10 +64,12 @@ export function WeekCalendarStrip({ selectedDate, onSelectDate }: WeekCalendarSt
 
     if (pageIndex === 0) {
       // Swiped right -> Previous week
-      setCurrentWeekStart(prev => subWeeks(prev, 1));
+      Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
+      setCurrentWeekStart((prev) => subWeeks(prev, 1));
     } else if (pageIndex === 2) {
       // Swiped left -> Next week
-      setCurrentWeekStart(prev => addWeeks(prev, 1));
+      Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
+      setCurrentWeekStart((prev) => addWeeks(prev, 1));
     }
   };
 
@@ -78,7 +96,11 @@ export function WeekCalendarStrip({ selectedDate, onSelectDate }: WeekCalendarSt
         contentOffset={{ x: screenWidth, y: 0 }}
       >
         {threeWeeks.map((weekDays, weekIdx) => (
-          <View key={weekIdx} style={{ width: screenWidth }} className="flex-row justify-between pb-3 px-2 bg-transparent">
+          <View
+            key={weekIdx}
+            style={{ width: screenWidth }}
+            className="flex-row justify-between pb-3 px-2 bg-transparent"
+          >
             {weekDays.map((date, index) => {
               const isSelected = isSameDay(date, selectedDate);
               const isToday = isSameDay(date, new Date());
@@ -87,20 +109,25 @@ export function WeekCalendarStrip({ selectedDate, onSelectDate }: WeekCalendarSt
                 <Pressable
                   key={index}
                   className="items-center justify-center flex-1"
-                  onPress={() => onSelectDate(date)}
+                  onPress={() => {
+                    Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
+                    onSelectDate(date);
+                  }}
                   style={({ pressed }) => ({
-                    opacity: pressed ? 0.7 : 1
+                    opacity: pressed ? 0.7 : 1,
                   })}
                 >
                   <View
                     className="w-10 h-10 rounded-full items-center justify-center border-2"
                     style={{
-                      backgroundColor: isSelected ? '#FF9800' : 'transparent',
-                      borderColor: isSelected ? '#FF9800' : 'transparent'
+                      backgroundColor: isSelected ? "#FF9800" : "transparent",
+                      borderColor: isSelected ? "#FF9800" : "transparent",
                     }}
                   >
-                    <Text className={`text-[20px] font-bold ${isSelected ? 'text-white' : (isToday ? 'text-[#FF9800]' : 'text-black')}`}>
-                      {format(date, 'd')}
+                    <Text
+                      className={`text-[20px] font-bold ${isSelected ? "text-white" : isToday ? "text-[#FF9800]" : "text-black"}`}
+                    >
+                      {format(date, "d")}
                     </Text>
                   </View>
                 </Pressable>

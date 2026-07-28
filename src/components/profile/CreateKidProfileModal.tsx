@@ -1,31 +1,46 @@
-import React, { useState } from 'react';
+import React, { useState } from "react";
 import {
-  View, Text, StyleSheet, Modal,
-  TextInput, ScrollView, Image, Platform, Alert, KeyboardAvoidingView, Keyboard
-} from 'react-native';
-import { useSafeAreaInsets } from 'react-native-safe-area-context';
-import { Ionicons, MaterialIcons } from '@expo/vector-icons';
-import { HapticTouchableOpacity as TouchableOpacity } from '../ui/HapticTouchableOpacity';
-import { Colors } from '../../constants/Colors';
-import { useFamilyControllerCreateFamilyMember, getFamilyControllerGetFamilyDetailsQueryKey } from '../../api/family-management/family-management';
-import { useQueryClient } from '@tanstack/react-query';
-import * as Haptics from 'expo-haptics';
-import { IconPickerModal } from '../chores/IconPickerModal';
-import { DatePickerModal } from '../ui/DatePickerModal';
-import { format } from 'date-fns';
-import { vi } from 'date-fns/locale';
-import { MockAvatars } from '../../constants/MockAvatars';
-import { pickImageFromLibrary, ensureUploadedUrl } from '../../api/upload';
+  View,
+  Text,
+  StyleSheet,
+  Modal,
+  TextInput,
+  ScrollView,
+  Image,
+  Platform,
+  Alert,
+  KeyboardAvoidingView,
+  Keyboard,
+} from "react-native";
+import { useSafeAreaInsets } from "react-native-safe-area-context";
+import { Ionicons } from "@expo/vector-icons";
+import { HapticTouchableOpacity as TouchableOpacity } from "../ui/HapticTouchableOpacity";
+import { Colors } from "../../constants/Colors";
+import {
+  useFamilyControllerCreateFamilyMember,
+  getFamilyControllerGetFamilyDetailsQueryKey,
+} from "../../api/family-management/family-management";
+import { useQueryClient } from "@tanstack/react-query";
+import * as Haptics from "expo-haptics";
+import { IconPickerModal } from "../chores/IconPickerModal";
+import { DatePickerModal } from "../ui/DatePickerModal";
+import { format } from "date-fns";
+import { vi } from "date-fns/locale";
+import { MockAvatars } from "../../constants/MockAvatars";
+import { pickImageFromLibrary, ensureUploadedUrl } from "../../api/upload";
 
 interface CreateKidProfileModalProps {
   visible: boolean;
   onClose: () => void;
 }
 
-export function CreateKidProfileModal({ visible, onClose }: CreateKidProfileModalProps) {
+export function CreateKidProfileModal({
+  visible,
+  onClose,
+}: CreateKidProfileModalProps) {
   const insets = useSafeAreaInsets();
   const queryClient = useQueryClient();
-  const [name, setName] = useState('');
+  const [name, setName] = useState("");
   const [birthday, setBirthday] = useState<Date | null>(null);
   const [isCalendarVisible, setIsCalendarVisible] = useState(false);
   const [isIconPickerVisible, setIsIconPickerVisible] = useState(false);
@@ -42,23 +57,29 @@ export function CreateKidProfileModal({ visible, onClose }: CreateKidProfileModa
     setIsIconPickerVisible(true);
   };
 
-  const { mutate: createMember, isPending } = useFamilyControllerCreateFamilyMember({
-    mutation: {
-      onSuccess: () => {
-        Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success);
-        queryClient.invalidateQueries({ queryKey: getFamilyControllerGetFamilyDetailsQueryKey() });
-        resetForm();
-        onClose();
+  const { mutate: createMember, isPending } =
+    useFamilyControllerCreateFamilyMember({
+      mutation: {
+        onSuccess: () => {
+          Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success);
+          queryClient.invalidateQueries({
+            queryKey: getFamilyControllerGetFamilyDetailsQueryKey(),
+          });
+          resetForm();
+          onClose();
+        },
+        onError: (error: any) => {
+          Haptics.notificationAsync(Haptics.NotificationFeedbackType.Error);
+          Alert.alert(
+            "Lỗi",
+            error?.response?.data?.message || "Có lỗi xảy ra khi tạo hồ sơ bé",
+          );
+        },
       },
-      onError: (error: any) => {
-        Haptics.notificationAsync(Haptics.NotificationFeedbackType.Error);
-        Alert.alert('Lỗi', error?.response?.data?.message || 'Có lỗi xảy ra khi tạo hồ sơ bé');
-      }
-    }
-  });
+    });
 
   const resetForm = () => {
-    setName('');
+    setName("");
     setBirthday(null);
     setAvatarUrl(null);
     setIsUploading(false);
@@ -77,9 +98,9 @@ export function CreateKidProfileModal({ visible, onClose }: CreateKidProfileModa
             onPress: () => {
               resetForm();
               onClose();
-            }
-          }
-        ]
+            },
+          },
+        ],
       );
     } else {
       resetForm();
@@ -89,28 +110,31 @@ export function CreateKidProfileModal({ visible, onClose }: CreateKidProfileModa
 
   const handleCreate = async () => {
     if (!name.trim()) {
-      Alert.alert('Lỗi', 'Vui lòng nhập tên bé');
+      Alert.alert("Lỗi", "Vui lòng nhập tên bé");
       return;
     }
     if (!birthday) {
-      Alert.alert('Lỗi', 'Vui lòng chọn ngày sinh');
+      Alert.alert("Lỗi", "Vui lòng chọn ngày sinh");
       return;
     }
 
     try {
       setIsUploading(true);
-      const finalAvatarUrl = await ensureUploadedUrl(avatarUrl, 'avatars');
+      const finalAvatarUrl = await ensureUploadedUrl(avatarUrl, "avatars");
 
       createMember({
         data: {
           name: name.trim(),
-          role: 'KID',
+          role: "KID",
           birthday: birthday.toISOString(),
           avatarUrl: finalAvatarUrl,
-        } as any
+        } as any,
       });
     } catch (error: any) {
-      Alert.alert('Lỗi Tải Ảnh', error?.message || 'Không thể tải ảnh lên hệ thống. Vui lòng thử lại!');
+      Alert.alert(
+        "Lỗi Tải Ảnh",
+        error?.message || "Không thể tải ảnh lên hệ thống. Vui lòng thử lại!",
+      );
     } finally {
       setIsUploading(false);
     }
@@ -125,16 +149,29 @@ export function CreateKidProfileModal({ visible, onClose }: CreateKidProfileModa
     >
       <KeyboardAvoidingView
         style={styles.container}
-        behavior={Platform.OS === 'ios' ? 'padding' : undefined}
+        behavior={Platform.OS === "ios" ? "padding" : undefined}
       >
         <View style={[styles.header, { paddingTop: Math.max(insets.top, 16) }]}>
           <TouchableOpacity onPress={handleClose} style={styles.headerBtn}>
             <Text style={styles.cancelText}>Hủy</Text>
           </TouchableOpacity>
           <Text style={styles.headerTitle}>Hồ sơ bé mới</Text>
-          <TouchableOpacity style={styles.headerBtn} disabled={!name || isPending || isUploading} onPress={handleCreate}>
-            <Text style={[styles.addText, (name && !isPending && !isUploading) ? styles.addTextActive : {}]}>
-              {isUploading ? "Đang tải ảnh..." : isPending ? "Đang tạo..." : "Thêm"}
+          <TouchableOpacity
+            style={styles.headerBtn}
+            disabled={!name || isPending || isUploading}
+            onPress={handleCreate}
+          >
+            <Text
+              style={[
+                styles.addText,
+                name && !isPending && !isUploading ? styles.addTextActive : {},
+              ]}
+            >
+              {isUploading
+                ? "Đang tải ảnh..."
+                : isPending
+                  ? "Đang tạo..."
+                  : "Thêm"}
             </Text>
           </TouchableOpacity>
         </View>
@@ -147,14 +184,34 @@ export function CreateKidProfileModal({ visible, onClose }: CreateKidProfileModa
         >
           {/* Icon Selection */}
           <View style={styles.iconSelection}>
-            <TouchableOpacity style={styles.iconCircle} onPress={handleAvatarPress} disabled={isUploading}>
+            <TouchableOpacity
+              style={styles.iconCircle}
+              onPress={handleAvatarPress}
+              disabled={isUploading}
+            >
               {avatarUrl ? (
-                <Image source={{ uri: avatarUrl }} style={{ width: 80, height: 80, borderRadius: 40, resizeMode: 'cover' }} />
+                <Image
+                  source={{ uri: avatarUrl }}
+                  style={{
+                    width: 80,
+                    height: 80,
+                    borderRadius: 40,
+                    resizeMode: "cover",
+                  }}
+                />
               ) : (
-                <Ionicons name="person" size={40} color={Colors.parent.primary} />
+                <Ionicons
+                  name="person"
+                  size={40}
+                  color={Colors.parent.primary}
+                />
               )}
               <View style={styles.editIconBadge}>
-                <MaterialIcons name={isUploading ? "sync" : "edit"} size={14} color="#FFF" />
+                <Ionicons
+                  name={isUploading ? "sync-outline" : "pencil"}
+                  size={12}
+                  color="#FFF"
+                />
               </View>
             </TouchableOpacity>
           </View>
@@ -163,7 +220,7 @@ export function CreateKidProfileModal({ visible, onClose }: CreateKidProfileModa
           <View style={styles.inputGroup}>
             <View style={styles.inputRow}>
               <TextInput
-                style={[styles.textInput, { fontWeight: '500' }]}
+                style={[styles.textInput, { fontWeight: "500" }]}
                 placeholder="Tên của bé"
                 placeholderTextColor={Colors.parent.textMuted}
                 value={name}
@@ -181,14 +238,24 @@ export function CreateKidProfileModal({ visible, onClose }: CreateKidProfileModa
             >
               <Text style={styles.rowLabel}>Ngày sinh</Text>
               <View style={styles.valueRow}>
-                <Text style={[styles.valueText, !birthday && { color: Colors.parent.textMuted }]}>
-                  {birthday ? format(birthday, 'dd/MM/yyyy', { locale: vi }) : 'Chọn ngày sinh'}
+                <Text
+                  style={[
+                    styles.valueText,
+                    !birthday && { color: Colors.parent.textMuted },
+                  ]}
+                >
+                  {birthday
+                    ? format(birthday, "dd/MM/yyyy", { locale: vi })
+                    : "Chọn ngày sinh"}
                 </Text>
-                <Ionicons name="chevron-forward" size={20} color={Colors.parent.textMuted} />
+                <Ionicons
+                  name="chevron-forward"
+                  size={20}
+                  color={Colors.parent.textMuted}
+                />
               </View>
             </TouchableOpacity>
           </View>
-
         </ScrollView>
       </KeyboardAvoidingView>
 
@@ -216,15 +283,15 @@ export function CreateKidProfileModal({ visible, onClose }: CreateKidProfileModa
 const styles = StyleSheet.create({
   container: {
     flex: 1,
-    backgroundColor: '#F3F4F6',
+    backgroundColor: "#F3F4F6",
   },
   header: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'space-between',
+    flexDirection: "row",
+    alignItems: "center",
+    justifyContent: "space-between",
     paddingHorizontal: 16,
     paddingBottom: 16,
-    backgroundColor: '#F3F4F6',
+    backgroundColor: "#F3F4F6",
   },
   headerBtn: {
     padding: 8,
@@ -236,16 +303,16 @@ const styles = StyleSheet.create({
   },
   addText: {
     fontSize: 17,
-    fontWeight: 'bold',
-    color: '#9CA3AF',
-    textAlign: 'right',
+    fontWeight: "bold",
+    color: "#9CA3AF",
+    textAlign: "right",
   },
   addTextActive: {
     color: Colors.parent.secondary,
   },
   headerTitle: {
     fontSize: 18,
-    fontWeight: 'bold',
+    fontWeight: "bold",
     color: Colors.parent.text,
   },
   modalScroll: {
@@ -256,7 +323,7 @@ const styles = StyleSheet.create({
     paddingBottom: 40,
   },
   iconSelection: {
-    alignItems: 'center',
+    alignItems: "center",
     marginTop: 4,
     marginBottom: 12,
   },
@@ -264,39 +331,39 @@ const styles = StyleSheet.create({
     width: 80,
     height: 80,
     borderRadius: 40,
-    backgroundColor: '#FFF',
-    justifyContent: 'center',
-    alignItems: 'center',
-    shadowColor: '#000',
+    backgroundColor: "#FFF",
+    justifyContent: "center",
+    alignItems: "center",
+    shadowColor: "#000",
     shadowOffset: { width: 0, height: 2 },
     shadowOpacity: 0.05,
     shadowRadius: 8,
     elevation: 2,
-    position: 'relative',
+    position: "relative",
   },
   editIconBadge: {
-    position: 'absolute',
+    position: "absolute",
     bottom: 0,
     right: 0,
     backgroundColor: Colors.parent.primary,
     width: 24,
     height: 24,
     borderRadius: 12,
-    justifyContent: 'center',
-    alignItems: 'center',
+    justifyContent: "center",
+    alignItems: "center",
     borderWidth: 2,
-    borderColor: '#FFF',
+    borderColor: "#FFF",
   },
   inputGroup: {
-    backgroundColor: '#FFF',
+    backgroundColor: "#FFF",
     borderRadius: 12,
     marginBottom: 16,
-    overflow: 'hidden',
+    overflow: "hidden",
   },
   inputRow: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'space-between',
+    flexDirection: "row",
+    alignItems: "center",
+    justifyContent: "space-between",
     height: 56,
     paddingHorizontal: 16,
   },
@@ -304,15 +371,15 @@ const styles = StyleSheet.create({
     flex: 1,
     fontSize: 16,
     color: Colors.parent.text,
-    height: '100%',
+    height: "100%",
   },
   rowLabel: {
     fontSize: 16,
     color: Colors.parent.text,
   },
   valueRow: {
-    flexDirection: 'row',
-    alignItems: 'center',
+    flexDirection: "row",
+    alignItems: "center",
   },
   valueText: {
     fontSize: 16,
@@ -321,7 +388,7 @@ const styles = StyleSheet.create({
   },
   divider: {
     height: 1,
-    backgroundColor: '#F3F4F6',
+    backgroundColor: "#F3F4F6",
     marginLeft: 16,
   },
 });
