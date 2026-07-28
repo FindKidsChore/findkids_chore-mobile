@@ -24,6 +24,7 @@ export interface CompactTaskCardProps {
   imageUrl?: string;
   selectable?: boolean;
   status?: string;
+  isCompleted?: boolean;
   onSelect?: (onConfirm: () => void) => void;
   onPress?: () => void;
   onDelete?: () => void;
@@ -37,12 +38,15 @@ export function CompactTaskCard({
   imageUrl,
   selectable = false,
   status,
+  isCompleted = false,
   onSelect,
   onPress,
 }: CompactTaskCardProps) {
   const [isChecked, setIsChecked] = useState(false);
   const { animateStar } = useStarAnimation();
   const checkBtnRef = useRef<any>(null);
+
+  const isDone = isChecked || isCompleted;
 
   const [coordinates, setCoordinates] = useState({ x: 100, y: 100 });
 
@@ -96,7 +100,7 @@ export function CompactTaskCard({
 
   return (
     <View style={styles.container}>
-      {selectable && (
+      {(selectable || isDone) && (
         <TouchableOpacity
           ref={checkBtnRef}
           style={styles.checkButton}
@@ -105,10 +109,10 @@ export function CompactTaskCard({
             handleSelect();
           }}
           onLayout={handleLayout}
-          disabled={isChecked}
+          disabled={isDone || !onSelect}
         >
-          <View style={[styles.checkCircle, isChecked && styles.checkedCircle]}>
-            {isChecked && <Feather name="check" size={14} color="#FFF" />}
+          <View style={[styles.checkCircle, isDone && styles.checkedCircle]}>
+            {isDone && <Feather name="check" size={14} color="#FFF" />}
           </View>
         </TouchableOpacity>
       )}
@@ -116,8 +120,9 @@ export function CompactTaskCard({
       <TouchableOpacity
         style={[
           styles.card,
-          isChecked && {
-            backgroundColor: "rgba(140, 198, 63, 0.5)",
+          isDone && {
+            backgroundColor: "rgba(140, 198, 63, 0.25)",
+            opacity: 0.7,
             elevation: 0,
             shadowOpacity: 0,
           },
@@ -131,7 +136,7 @@ export function CompactTaskCard({
         activeOpacity={onPress ? 0.7 : 1}
         disabled={!onPress}
       >
-        <View style={[styles.iconContainer, isChecked && { opacity: 0.7 }]}>
+        <View style={[styles.iconContainer, isDone && { opacity: 0.7 }]}>
           {finalImageUrl ? (
             <Image source={{ uri: finalImageUrl }} style={styles.imageIcon} />
           ) : (
@@ -157,19 +162,20 @@ export function CompactTaskCard({
               </Text>
             </View>
           ) : null}
-          {status === "REJECTED" && (
+          {status === "REJECTED" && !isDone && (
             <View style={styles.statusBadgeRejected}>
               <Ionicons name="refresh-circle" size={12} color="#DC2626" />
               <Text style={styles.statusBadgeTextRejected}>Cần làm lại</Text>
             </View>
           )}
-          {(status === "WAITING_APPROVAL" || status === "SUBMITTED") && (
-            <View style={styles.statusBadgeWaiting}>
-              <Ionicons name="time-outline" size={12} color="#D97706" />
-              <Text style={styles.statusBadgeTextWaiting}>Chờ duyệt</Text>
-            </View>
-          )}
-          {status === "APPROVED" && (
+          {(status === "WAITING_APPROVAL" || status === "SUBMITTED") &&
+            !isDone && (
+              <View style={styles.statusBadgeWaiting}>
+                <Ionicons name="time-outline" size={12} color="#D97706" />
+                <Text style={styles.statusBadgeTextWaiting}>Chờ duyệt</Text>
+              </View>
+            )}
+          {status === "APPROVED" && !isDone && (
             <View style={styles.statusBadgeApproved}>
               <Ionicons name="checkmark-circle" size={12} color="#15803D" />
               <Text style={styles.statusBadgeTextApproved}>Đã nhận thưởng</Text>
@@ -180,7 +186,7 @@ export function CompactTaskCard({
           </Text>
         </View>
 
-        {!isChecked && (
+        {!isDone && (
           <View style={styles.pointsBadge}>
             <Text style={styles.pointsText}>{points}</Text>
             <LottieView

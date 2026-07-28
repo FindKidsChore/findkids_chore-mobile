@@ -38,6 +38,7 @@ import {
 import {
   registerForPushNotificationsAsync,
   sendLocalSystemNotification,
+  syncDailyChoreAlarms,
 } from "../../src/services/notificationService";
 import { useSocket } from "../../src/hooks/useSocket";
 
@@ -62,6 +63,12 @@ export default function ChoresScreen() {
       refetchMe();
     }, [refetchChores, refetchMe]),
   );
+
+  useEffect(() => {
+    if (chores && Array.isArray(chores)) {
+      syncDailyChoreAlarms(chores);
+    }
+  }, [chores]);
 
   const [refreshing, setRefreshing] = useState(false);
   const [selectedChore, setSelectedChore] = useState<any>(null);
@@ -186,12 +193,32 @@ export default function ChoresScreen() {
       }
     };
 
+    const handleChoreAlarm = (data: any) => {
+      console.log("🔔 [SOCKET RECEIVED chore_alarm]:", data);
+      if (!data) return;
+      if (!data.kidId || data.kidId === userId) {
+        refreshKidChores();
+        const notifyMsg =
+          data.message ||
+          `Nhiệm vụ "${data.title || "Việc nhà"}" đang chờ bé hoàn thành để nhận sao đấy!`;
+
+        setRealtimeNotify({
+          visible: true,
+          message: notifyMsg,
+        });
+        sendLocalSystemNotification("⏰ Đến giờ làm việc rồi! ⭐", notifyMsg, {
+          choreId: data.choreId,
+        });
+      }
+    };
+
     socket.on("chore_created", handleChoreCreated);
     socket.on("chore_reviewed", handleChoreReviewed);
     socket.on("chore_accepted", handleChoreUpdate);
     socket.on("chore_submitted", handleChoreUpdate);
     socket.on("chore_updated", handleChoreUpdate);
     socket.on("chore_deleted", handleChoreUpdate);
+    socket.on("chore_alarm", handleChoreAlarm);
 
     return () => {
       socket.off("chore_created", handleChoreCreated);
@@ -200,6 +227,7 @@ export default function ChoresScreen() {
       socket.off("chore_submitted", handleChoreUpdate);
       socket.off("chore_updated", handleChoreUpdate);
       socket.off("chore_deleted", handleChoreUpdate);
+      socket.off("chore_alarm", handleChoreAlarm);
     };
   }, [socket, userId, queryClient]);
 
@@ -330,10 +358,12 @@ export default function ChoresScreen() {
     const taskStartDate = startOfDay(new Date(chore.dueDate));
     const currentTargetDate = startOfDay(targetDate);
 
+    // Không hiển thị nhiệm vụ trước ngày bắt đầu (dueDate)
     if (isBefore(currentTargetDate, taskStartDate)) {
       return false;
     }
 
+    // Nếu có lịch lặp lại (repeatSchedule: Mỗi ngày hoặc Ngày cụ thể)
     if (
       Array.isArray(chore.repeatSchedule) &&
       chore.repeatSchedule.length > 0
@@ -351,13 +381,52 @@ export default function ChoresScreen() {
       return chore.repeatSchedule.includes(selectedDayCode);
     }
 
+    // Nhiệm vụ 1 lần -> kiểm tra đúng ngày dueDate
     return isSameDay(new Date(chore.dueDate), targetDate);
   };
 
+  // Helper: Khi xem ngày mới khác với ngày tạo/hoàn thành của nhiệm vụ lặp lại, trạng thái hiệu lực phải là "PENDING" (task mới chưa làm)
+  const getEffectiveChore = (chore: any, targetDate: Date) => {
+    if (
+      Array.isArray(chore.repeatSchedule) &&
+      chore.repeatSchedule.length > 0 &&
+      chore.dueDate &&
+      !isSameDay(new Date(chore.dueDate), targetDate)
+    ) {
+      return {
+        ...chore,
+        status: "PENDING",
+      };
+    }
+    return chore;
+  };
+
   const allKidChores = chores && chores.length > 0 ? chores : [];
-  const rawChores = allKidChores.filter((c: any) =>
-    checkIsDateMatch(c, new Date()),
-  );
+  const rawChores = allKidChores
+    .filter((c: any) => {
+      const targetDate = new Date();
+      // Nếu đây là bản ghi Instance (thực tế từ DB)
+      if (c.baseChoreId) {
+        return isSameDay(new Date(c.dueDate), targetDate);
+      }
+
+      // Nếu đây là bản ghi Template lặp lại
+      if (Array.isArray(c.repeatSchedule) && c.repeatSchedule.length > 0) {
+        // Nếu đã có bản ghi Instance của Template này cho ngày hôm nay, ưu tiên hiển thị bản ghi Instance
+        const hasInstanceToday = allKidChores.some(
+          (inst: any) =>
+            inst.baseChoreId === c.id &&
+            inst.dueDate &&
+            isSameDay(new Date(inst.dueDate), targetDate),
+        );
+        if (hasInstanceToday) return false;
+
+        return checkIsDateMatch(c, targetDate);
+      }
+
+      return checkIsDateMatch(c, targetDate);
+    })
+    .map((c: any) => getEffectiveChore(c, new Date()));
   const activeTasks = rawChores.filter(
     (c: any) =>
       c.status === "PENDING" ||
@@ -366,7 +435,7 @@ export default function ChoresScreen() {
       c.status === "ACCEPTED",
   );
 
-  const displayTasks = activeTasks;
+  const displayTasks = rawChores;
 
   return (
     <View style={styles.container}>
@@ -416,7 +485,7 @@ export default function ChoresScreen() {
               source={require("../../assets/lottie/empty_state.json")}
               autoPlay
               loop
-              style={{ width: 180, height: 180 }}
+              style={{ width: 240, height: 240 }}
             />
             <Text style={styles.emptyText}>
               Hiện chưa có nhiệm vụ nào hôm nay con nhé!
@@ -454,7 +523,10 @@ export default function ChoresScreen() {
                   ? new Date(task.dueDate) < new Date()
                   : false;
                 const isCompleted =
-                  task.status === "APPROVED" || task.status === "COMPLETED";
+                  task.status === "APPROVED" ||
+                  task.status === "COMPLETED" ||
+                  task.status === "SUBMITTED" ||
+                  task.status === "WAITING_APPROVAL";
 
                 return (
                   <CompactTaskCard
@@ -465,6 +537,7 @@ export default function ChoresScreen() {
                     isOverdue={isOverdue}
                     imageUrl={task.imageUrl}
                     status={task.status}
+                    isCompleted={isCompleted}
                     selectable={true}
                     onSelect={() => handleCompleteTask(task)}
                     onPress={() => handleTaskPress(task)}
@@ -622,7 +695,6 @@ const styles = StyleSheet.create({
     color: "#64748B",
     fontWeight: "500",
     textAlign: "center",
-    marginTop: 12,
   },
   list: {
     gap: 16,

@@ -61,7 +61,7 @@ export default function ApprovalScreen() {
   const [selectedDate, setSelectedDate] = useState(new Date());
   const [modalVisible, setModalVisible] = useState(false);
   const [activeTab, setActiveTab] = useState<"PENDING" | "APPROVAL" | "ALL">(
-    "PENDING",
+    "ALL",
   );
   const [isProfileModalVisible, setIsProfileModalVisible] = useState(false);
   const [refreshing, setRefreshing] = useState(false);
@@ -69,7 +69,6 @@ export default function ApprovalScreen() {
 
   const [selectedTaskForEdit, setSelectedTaskForEdit] = useState<any>(null);
   const [isEditModalVisible, setIsEditModalVisible] = useState(false);
-  const [showParentSuccess, setShowParentSuccess] = useState(false);
 
   // Modal chi tiết nhiệm vụ
   const [detailModalVisible, setDetailModalVisible] = useState(false);
@@ -157,8 +156,6 @@ export default function ApprovalScreen() {
                   queryClient.invalidateQueries({
                     queryKey: getFamilyControllerGetFamilyDetailsQueryKey(),
                   });
-                  setShowParentSuccess(true);
-                  setTimeout(() => setShowParentSuccess(false), 2500);
                 },
               },
             );
@@ -181,10 +178,6 @@ export default function ApprovalScreen() {
             queryKey: getFamilyControllerGetFamilyDetailsQueryKey(),
           });
           setDetailModalVisible(false);
-          setTimeout(() => {
-            setShowParentSuccess(true);
-            setTimeout(() => setShowParentSuccess(false), 2500);
-          }, 250);
         },
       },
     );
@@ -229,12 +222,12 @@ export default function ApprovalScreen() {
     const taskStartDate = startOfDay(new Date(chore.dueDate));
     const currentTargetDate = startOfDay(targetDate);
 
-    // Không hiển thị trước ngày bắt đầu của nhiệm vụ
+    // Không hiển thị nhiệm vụ trước ngày bắt đầu (dueDate)
     if (isBefore(currentTargetDate, taskStartDate)) {
       return false;
     }
 
-    // Nếu có lịch lặp lại (repeatSchedule)
+    // Nếu có lịch lặp lại (repeatSchedule: Mỗi ngày hoặc Ngày cụ thể)
     if (
       Array.isArray(chore.repeatSchedule) &&
       chore.repeatSchedule.length > 0
@@ -252,18 +245,57 @@ export default function ApprovalScreen() {
       return chore.repeatSchedule.includes(selectedDayCode);
     }
 
-    // Nhiệm vụ 1 lần (không lặp lại)
+    // Nhiệm vụ 1 lần -> kiểm tra đúng ngày dueDate
     return isSameDay(new Date(chore.dueDate), targetDate);
   };
 
-  // Lọc nhiệm vụ theo bé hiện tại được chọn và theo ngày được chọn trên Lịch
-  const safeChores = rawChores.filter((c: any) => {
-    const isKidMatch = currentKid?.id
-      ? !c.kidId || c.kidId === currentKid.id
-      : true;
-    const isDateMatch = checkIsDateMatch(c, selectedDate);
-    return isKidMatch && isDateMatch;
-  });
+  // Helper: Khi xem các ngày tiếp theo/trước đó khác với ngày tạo/hoàn thành của nhiệm vụ lặp lại ("Mỗi ngày" / "Ngày cụ thể"), trạng thái cho ngày đó phải là "PENDING" (task mới chưa hoàn thành)
+  const getEffectiveChore = (chore: any, targetDate: Date) => {
+    if (
+      Array.isArray(chore.repeatSchedule) &&
+      chore.repeatSchedule.length > 0 &&
+      chore.dueDate &&
+      !isSameDay(new Date(chore.dueDate), targetDate)
+    ) {
+      return {
+        ...chore,
+        status: "PENDING",
+      };
+    }
+    return chore;
+  };
+
+  // Lọc nhiệm vụ theo bé hiện tại được chọn và theo ngày được chọn trên Lịch (Mô hình Template & Instance)
+  const safeChores = rawChores
+    .filter((c: any) => {
+      const isKidMatch = currentKid?.id
+        ? !c.kidId || c.kidId === currentKid.id
+        : true;
+      if (!isKidMatch) return false;
+
+      // Nếu đây là bản ghi Instance (thực tế từ DB)
+      if (c.baseChoreId) {
+        return isSameDay(new Date(c.dueDate), selectedDate);
+      }
+
+      // Nếu đây là bản ghi Template lặp lại
+      if (Array.isArray(c.repeatSchedule) && c.repeatSchedule.length > 0) {
+        // Nếu đã có bản ghi Instance của Template này cho ngày selectedDate, ưu tiên hiển thị bản ghi Instance
+        const hasInstanceToday = rawChores.some(
+          (inst: any) =>
+            inst.baseChoreId === c.id &&
+            inst.dueDate &&
+            isSameDay(new Date(inst.dueDate), selectedDate),
+        );
+        if (hasInstanceToday) return false;
+
+        return checkIsDateMatch(c, selectedDate);
+      }
+
+      // Nhiệm vụ 1 lần thông thường
+      return checkIsDateMatch(c, selectedDate);
+    })
+    .map((c: any) => getEffectiveChore(c, selectedDate));
 
   const activeTasks = safeChores.filter(
     (c: any) =>
@@ -276,9 +308,11 @@ export default function ApprovalScreen() {
     (c: any) => c.status === "WAITING_APPROVAL" || c.status === "SUBMITTED",
   );
 
-  const visibleAllChores = safeChores.filter(
-    (c: any) => c.status !== "APPROVED",
-  );
+  const visibleAllChores = [...safeChores].sort((a: any, b: any) => {
+    const isAApproved = a.status === "APPROVED" ? 1 : 0;
+    const isBApproved = b.status === "APPROVED" ? 1 : 0;
+    return isAApproved - isBApproved;
+  });
 
   let displayTasks = activeTasks;
   if (activeTab === "PENDING") displayTasks = activeTasks;
@@ -391,11 +425,9 @@ export default function ApprovalScreen() {
               source={require("../../assets/lottie/empty_state.json")}
               autoPlay
               loop
-              style={{ width: 180, height: 180 }}
+              style={{ width: 240, height: 240 }}
             />
-            <Text style={styles.emptyText}>
-              Hiện chưa có nhiệm vụ nào trong ngày!
-            </Text>
+            <Text style={styles.emptyText}>Hiện chưa có nhiệm vụ nào!</Text>
           </View>
         ) : (
           <View style={styles.list}>
@@ -444,9 +476,12 @@ export default function ApprovalScreen() {
                     isOverdue={isOverdue}
                     imageUrl={task.imageUrl}
                     status={task.status}
+                    isCompleted={task.status === "APPROVED"}
                     selectable={needsApproval && activeTab === "APPROVAL"}
-                    onSelect={(onConfirm) =>
-                      handleQuickApprove(task.id, onConfirm)
+                    onSelect={
+                      needsApproval
+                        ? (onConfirm) => handleQuickApprove(task.id, onConfirm)
+                        : undefined
                     }
                     onPress={() => {
                       if (needsApproval || !canEdit) {
@@ -548,21 +583,6 @@ export default function ApprovalScreen() {
           setIsProfileModalVisible(false);
         }}
       />
-
-      {/* Celebration Overlay for Parent */}
-      {showParentSuccess && (
-        <View style={styles.successOverlay}>
-          <LottieView
-            source={require("../../assets/lottie/task-completed.json")}
-            autoPlay
-            loop={false}
-            style={{ width: 280, height: 280 }}
-          />
-          <Text style={styles.successText}>
-            Đã duyệt nhiệm vụ và cộng sao thành công! 🌟
-          </Text>
-        </View>
-      )}
     </ParentScreen>
   );
 }
@@ -649,25 +669,10 @@ const styles = StyleSheet.create({
     elevation: 5,
     zIndex: 100,
   },
-  successOverlay: {
-    ...StyleSheet.absoluteFillObject,
-    backgroundColor: "rgba(15, 23, 42, 0.85)",
-    justifyContent: "center",
-    alignItems: "center",
-    zIndex: 9999,
-    paddingHorizontal: 24,
-  },
-  successText: {
-    color: "#FFF",
-    fontSize: 18,
-    fontWeight: "700",
-    textAlign: "center",
-    marginTop: 16,
-  },
   emptyStateContainer: {
     alignItems: "center",
     justifyContent: "center",
-    paddingVertical: 48,
+    paddingVertical: 12,
     paddingHorizontal: 24,
   },
   emptyText: {
@@ -675,6 +680,5 @@ const styles = StyleSheet.create({
     color: "#64748B",
     fontWeight: "500",
     textAlign: "center",
-    marginTop: 12,
   },
 });
