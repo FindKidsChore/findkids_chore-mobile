@@ -34,10 +34,9 @@ Khác với giao diện của Bé (sống động, thay đổi theo thời gian)
   - Tích hợp `ParentRealtimeNotificationBanner` (`src/components/chores/ParentRealtimeNotificationBanner.tsx`) lắng nghe sự kiện Realtime Socket `'chore_submitted'`. Khi bé hoàn thành nhiệm vụ và gửi duyệt:
     - Hiển thị Banner thông báo ngay trên cùng màn hình phụ huynh kèm rung haptic, sử dụng từ khóa chuẩn "**Phụ huynh**" (VD: _"Bé vừa hoàn thành việc... và cần Phụ huynh kiểm tra duyệt!"_).
     - Đồng thời kích hoạt thông báo hệ thống nội bộ (`sendLocalSystemNotification`).
-    - Bấm vào Banner sẽ tự động chuyển nhanh sang tab **Cần duyệt** (`APPROVAL`) và làm mới danh sách nhiệm vụ.
-  - Tích hợp hiệu ứng ăn mừng `parent_success.json` (Lottie) khi duyệt nhanh nhiệm vụ.
+  - Tối ưu trải nghiệm duyệt việc (**Anti-Inflation UI**): Loại bỏ toàn bộ popup chúc mừng toàn màn hình (Celebration Overlay / Lottie overlay) thừa thãi khi Phụ huynh duyệt nhiệm vụ. Khi duyệt việc cho bé thành công, ứng dụng chỉ phản hồi tinh tế bằng xúc giác (`Haptic Feedback`) kết hợp hiệu ứng cộng sao trên `ProfileHeader` (**Slot Machine Effect** + Lottie sao), giúp Phụ huynh có thể duyệt liên tiếp nhiều công việc mà không bị gián đoạn hay che chắn màn hình.
   - **Màn hình Duyệt việc & Quản lý Nhiệm vụ (`approval.tsx`) (Cập nhật Mới nhất)**:
-    - Quản lý `selectedKidId` động: Chuyển đổi linh hoạt hồ sơ giữa các bé trên `ProfileHeader`. Khi chọn một bé trong `ProfileSwitcherModal`, Header lập tức cập nhật Tên, Số sao và Avatar của đúng bé đó, đồng thời danh sách công việc bên dưới chỉ hiển thị nhiệm vụ thuộc sở hữu của bé đó.
+    - Quản lý `selectedKidId` động: Chuyển đổi linh hoạt hồ sơ giữa các bé trên `ProfileHeader`. Khi chọn một bé trong `ProfileSwitcherModal`, Header lập tức cập nhật Tên, Số sao và Avatar của đúng bé đó, đồng thời danh sách công việc bên dưới chỉ hiển thị nhiệm vụ thuộc sở hữu của bé đó. Khi bấm vào Huy hiệu sao trên `ProfileHeader` để mở `StarBalanceModal`, ảnh đại diện bo tròn của đúng bé đang chọn cũng được truyền và hiển thị hoàn hảo chuẩn Candy-style UI.
     - Đếm số nhiệm vụ thực tế từ API/CSDL theo từng bé (`tasksCount`) hiển thị chính xác trong `ProfileSwitcherModal`.
     - Đã fix triệt để lỗi Lịch mặc định: Ép định dạng `format(new Date(), 'yyyy-MM-dd')` chuẩn múi giờ GMT+7 giúp Lịch luôn focus chính xác 100% vào **ngày hiện tại**.
     - Chuẩn hóa hiển thị Avatar/Icon tràn viền tròn xoe (`resizeMode: 'cover'`, `overflow: 'hidden'`) cho cả `CreateTaskModal.tsx`, `EditTaskModal.tsx` và `CompactTaskCard.tsx`, loại bỏ hoàn toàn các vệt hở trắng lọt lòng.
