@@ -296,9 +296,9 @@ export default function ApprovalScreen() {
   });
 
   const parentTabs: TabOption[] = [
+    { key: "ALL", title: "Tất cả", count: safeChores.length },
     { key: "PENDING", title: "Nhiệm vụ", count: activeTasks.length },
     { key: "APPROVAL", title: "Cần duyệt", count: approvalTasks.length },
-    { key: "ALL", title: "Tất cả", count: safeChores.length },
   ];
 
   return (
