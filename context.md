@@ -243,6 +243,8 @@
               - **Giải pháp**:
                 - Backend (`chore.service.ts`): Cập nhật `deleteChore` sử dụng `deleteMany` tự động xóa triệt để cả bản ghi chỉ định, bản ghi gốc Template VÀ tất cả Instance con liên quan trong 1 truy vấn duy nhất.
                 - Frontend (`EditTaskModal.tsx`): Định hướng ID xóa về `task.baseChoreId || task.id`, gọi `invalidateQueries` khi xóa thành công và vô hiệu hóa nút bấm (`disabled={deleteMutation.isPending}`) kèm ActivityIndicator loading tránh bấm lặp. Xóa thành công 100% trong đúng 1 lần bấm.
+            - **Gỡ Bỏ Thông Báo Banner Nội Bộ In-App (`KidRealtimeNotificationBanner.tsx`, `ParentRealtimeNotificationBanner.tsx`) (Mới nhất)**:
+              - Gỡ bỏ toàn bộ thành phần Banner nổi tự chế rơi từ đỉnh màn hình và state `realtimeNotify` khỏi ứng dụng di động, tập trung 100% sử dụng hệ thống **Thông báo OS Native (`expo-notifications`)** hiển thị ở Màn hình khóa và Thanh thông báo điện thoại.
 
 ## 6. Kế hoạch Tính năng Tương lai (Roadmap / Saved Notes)
 

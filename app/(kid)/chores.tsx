@@ -7,9 +7,7 @@ import {
   ScrollView,
   ActivityIndicator,
   Alert,
-  BackHandler,
 } from "react-native";
-import { useFocusEffect } from "expo-router";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { Feather, Ionicons } from "@expo/vector-icons";
 import LottieView from "lottie-react-native";
@@ -30,6 +28,7 @@ import { ensureUploadedUrl } from "../../src/api/upload";
 import { Colors } from "../../src/constants/Colors";
 import { KidRealtimeNotificationBanner } from "../../src/components/chores/KidRealtimeNotificationBanner";
 import { ProofReviewModal } from "../../src/components/chores/ProofReviewModal";
+import { useFocusEffect } from "expo-router";
 import { TaskDetailModal } from "../../src/components/chores/TaskDetailModal";
 import { isSameDay, isBefore, startOfDay } from "date-fns";
 import {
@@ -98,22 +97,6 @@ export default function ChoresScreen() {
   useEffect(() => {
     registerForPushNotificationsAsync();
   }, []);
-
-  useFocusEffect(
-    useCallback(() => {
-      refetchChores();
-      refetchMe();
-
-      const onBackPress = () => {
-        return true; // Vô hiệu hóa nút Back phần cứng Android để không bị thoát về Onboarding
-      };
-      const subscription = BackHandler.addEventListener(
-        "hardwareBackPress",
-        onBackPress,
-      );
-      return () => subscription.remove();
-    }, [refetchChores, refetchMe]),
-  );
 
   // Listen to realtime socket events for chores
   useEffect(() => {
@@ -370,11 +353,6 @@ export default function ChoresScreen() {
   >("PENDING");
 
   const checkIsDateMatch = (chore: any, targetDate: Date) => {
-    // Nếu nhiệm vụ đang ở trạng thái chờ duyệt hoặc bị từ chối, giữ nguyên để hiển thị đúng tab
-    if (chore.status === "WAITING_APPROVAL" || chore.status === "REJECTED") {
-      return true;
-    }
-
     if (!chore.dueDate) return true;
 
     const taskStartDate = startOfDay(new Date(chore.dueDate));
@@ -409,11 +387,6 @@ export default function ChoresScreen() {
 
   // Helper: Khi xem ngày mới khác với ngày tạo/hoàn thành của nhiệm vụ lặp lại, trạng thái hiệu lực phải là "PENDING" (task mới chưa làm)
   const getEffectiveChore = (chore: any, targetDate: Date) => {
-    // Nếu nhiệm vụ đang ở trạng thái chờ duyệt hoặc bị từ chối, giữ nguyên trạng thái thực tế
-    if (chore.status === "WAITING_APPROVAL" || chore.status === "REJECTED") {
-      return chore;
-    }
-
     if (
       Array.isArray(chore.repeatSchedule) &&
       chore.repeatSchedule.length > 0 &&
@@ -455,30 +428,17 @@ export default function ChoresScreen() {
     })
     .map((c: any) => getEffectiveChore(c, new Date()));
   const activeTasks = rawChores.filter(
-    (c: any) => c.status === "PENDING" || c.status === "REJECTED",
+    (c: any) =>
+      c.status === "PENDING" ||
+      c.status === "REJECTED" ||
+      c.status === "IN_PROGRESS" ||
+      c.status === "ACCEPTED",
   );
 
-  // Sắp xếp danh sách: Nhiệm vụ chưa làm (PENDING, REJECTED) ở TRÊN, nhiệm vụ đã làm/chờ duyệt (WAITING_APPROVAL, APPROVED) ở ĐƯỚI
-  const displayTasks = [...rawChores].sort((a: any, b: any) => {
-    const isADone =
-      a.status === "WAITING_APPROVAL" || a.status === "APPROVED" ? 1 : 0;
-    const isBDone =
-      b.status === "WAITING_APPROVAL" || b.status === "APPROVED" ? 1 : 0;
-    return isADone - isBDone;
-  });
+  const displayTasks = rawChores;
 
   return (
     <View style={styles.container}>
-      {/* Realtime In-App Banner Notification */}
-      <KidRealtimeNotificationBanner
-        visible={realtimeNotify.visible}
-        message={realtimeNotify.message}
-        onClose={() => setRealtimeNotify({ visible: false, message: "" })}
-        onPressBanner={() => {
-          refetchChores();
-        }}
-      />
-
       {/* Header Profile + Title + Tabs wrapped with bottom border */}
       <View className="bg-[#F8FAFC] border-b border-[#E2E8F0] pb-1">
         <ProfileHeader
@@ -554,6 +514,8 @@ export default function ChoresScreen() {
                   : false;
                 const isCompleted =
                   task.status === "APPROVED" ||
+                  task.status === "COMPLETED" ||
+                  task.status === "SUBMITTED" ||
                   task.status === "WAITING_APPROVAL";
 
                 return (
