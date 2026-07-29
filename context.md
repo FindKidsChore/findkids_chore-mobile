@@ -233,8 +233,12 @@
             - **Bảo Lưu Trạng Thái Chờ Duyệt Thực Tế (`getEffectiveChore` & `checkIsDateMatch` tại `approval.tsx` và `chores.tsx`) (Mới nhất)**:
               - **Vấn đề cũ**: Hàm `getEffectiveChore` kiểm tra khác ngày `dueDate` (ngày khởi tạo ban đầu) đối với nhiệm vụ lặp lại và tự động ép trạng thái về `PENDING`, dẫn đến khi bé nhấn Hoàn thành (`submitChore`), mặc dù DB đã cập nhật `WAITING_APPROVAL` / `SUBMITTED`, giao diện Phụ huynh vẫn bị ghi đè thành `PENDING` và không hiển thị bên tab **"Cần duyệt"**.
               - **Giải pháp**: Bổ sung điều kiện kiểm tra ưu tiên giữ nguyên trạng thái thực tế nếu nhiệm vụ đang ở `WAITING_APPROVAL`, `SUBMITTED`, hoặc `REJECTED` trong cả `checkIsDateMatch` và `getEffectiveChore`. Đảm bảo 100% khi bé nộp bài, nhiệm vụ lập tức nhảy sang tab **"Cần duyệt"** trên ứng dụng Phụ huynh bất kể ngày hiển thị trên dải lịch.
-            - **Sắp Xếp Nhiệm Vụ Thông Minh Ứng Dụng Trẻ Em (`app/(kid)/chores.tsx`) (Mới nhất)**:
-              - Tự động sắp xếp danh sách `displayTasks`: Đưa các nhiệm vụ chưa làm (`PENDING`, `REJECTED`) lên **ĐẦU** danh sách, và đẩy các nhiệm vụ đã làm/chờ duyệt (`WAITING_APPROVAL`, `APPROVED`) xuống **ĐÁY** danh sách trong từng phân nhóm buổi (Sáng, Chiều, Tối, Bất cứ lúc nào), giúp bé dễ dàng tập trung vào việc chưa làm.
+            - **Sắp Xếp Nhiệm Vụ 4 Cấp Ưu Tiên Màn Hình Trẻ Em (`app/(kid)/chores.tsx`) (Mới nhất)**:
+              - Áp dụng ma trận `STATUS_PRIORITY` tự động sắp xếp danh sách `displayTasks` theo đúng 4 cấp ưu tiên từ trên xuống dưới trong từng phân nhóm buổi (Sáng, Chiều, Tối, Bất cứ lúc nào):
+                1. `REJECTED` (Cần làm lại) ➔ **TOP #1** (Ưu tiên hàng đầu trên cùng).
+                2. `PENDING` (Đang chờ làm) ➔ **TOP #2** (Kế tiếp phía trên).
+                3. `WAITING_APPROVAL` (Chờ duyệt) ➔ **BOTTOM #1** (Xếp phía dưới).
+                4. `APPROVED` (Đã duyệt & nhận sao) ➔ **BOTTOM #2** (Dưới cùng).
             - **Khắc Phục Lỗi Vuốt Trở Lại Màn Hình Onboarding/Login (`app/_layout.tsx`, `approval.tsx`, `chores.tsx`) (Mới nhất)**:
               - **Vấn đề**: Sau khi đăng nhập hoặc nhập mã gia nhập gia đình thành công, người dùng có thể thực hiện thao tác vuốt từ cạnh trái màn hình (iOS edge swipe gesture) để kéo trượt màn hình chính (`(parent)` / `(kid)`) làm lộ màn hình Onboarding/Sign-in bên dưới.
               - **Giải pháp**: Cấu hình `gestureEnabled: false` cho Root Stack (`(parent)`, `(kid)`, `index`, `(auth)`) trong `app/_layout.tsx` nhằm vô hiệu hóa hoàn toàn vuốt chuyển trang ở cấp ứng dụng chính (chỉ giữ `gestureEnabled: true` cho các màn hình cài đặt phụ như `family-settings`, `kid-profile`, `set-pin`). Đồng thời tích hợp `BackHandler` vô hiệu hóa nút Back cứng trên Android tại màn hình chính `approval.tsx` và `chores.tsx`.

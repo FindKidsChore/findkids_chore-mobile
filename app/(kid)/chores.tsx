@@ -427,14 +427,26 @@ export default function ChoresScreen() {
     })
     .map((c: any) => getEffectiveChore(c, new Date()));
   const activeTasks = rawChores.filter(
-    (c: any) =>
-      c.status === "PENDING" ||
-      c.status === "REJECTED" ||
-      c.status === "IN_PROGRESS" ||
-      c.status === "ACCEPTED",
+    (c: any) => c.status === "PENDING" || c.status === "REJECTED",
   );
 
-  const displayTasks = rawChores;
+  // Ma trận ưu tiên thứ tự từ trên xuống dưới:
+  // 1. REJECTED (Cần làm lại) -> HÀNG ĐẦU
+  // 2. PENDING (Đang chờ làm) -> THỨ HAI
+  // 3. WAITING_APPROVAL (Đã nộp, chờ duyệt) -> DƯỚI
+  // 4. APPROVED (Đã duyệt & tặng sao) -> DƯỚI CÙNG
+  const STATUS_PRIORITY: Record<string, number> = {
+    REJECTED: 0,
+    PENDING: 1,
+    WAITING_APPROVAL: 2,
+    APPROVED: 3,
+  };
+
+  const displayTasks = [...rawChores].sort((a: any, b: any) => {
+    const priorityA = STATUS_PRIORITY[a.status] ?? 99;
+    const priorityB = STATUS_PRIORITY[b.status] ?? 99;
+    return priorityA - priorityB;
+  });
 
   return (
     <View style={styles.container}>
