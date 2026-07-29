@@ -334,14 +334,19 @@ export function EditTaskModal({
   };
 
   const handleDelete = () => {
-    if (!task?.id) return;
+    if (!task?.id || deleteMutation.isPending) return;
+
+    const targetDeleteId = task.baseChoreId || task.id;
 
     const performDelete = () => {
       deleteMutation.mutate(
-        { id: task.id },
+        { id: targetDeleteId },
         {
           onSuccess: () => {
             Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success);
+            queryClient.invalidateQueries({
+              queryKey: getChoreControllerGetFamilyChoresQueryKey(),
+            });
             onClose();
           },
         },
@@ -615,10 +620,18 @@ export function EditTaskModal({
           <View style={{ height: 40 }} />
 
           <TouchableOpacity
-            style={styles.deleteButtonContainer}
+            style={[
+              styles.deleteButtonContainer,
+              deleteMutation.isPending && { opacity: 0.5 },
+            ]}
             onPress={handleDelete}
+            disabled={deleteMutation.isPending}
           >
-            <Text style={styles.deleteButtonText}>Xóa Nhiệm vụ</Text>
+            {deleteMutation.isPending ? (
+              <ActivityIndicator size="small" color="#EF4444" />
+            ) : (
+              <Text style={styles.deleteButtonText}>Xóa Nhiệm vụ</Text>
+            )}
           </TouchableOpacity>
           <View style={{ height: 40 }} />
         </ScrollView>

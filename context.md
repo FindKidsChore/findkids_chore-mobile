@@ -238,6 +238,11 @@
             - **Khắc Phục Lỗi Vuốt Trở Lại Màn Hình Onboarding/Login (`app/_layout.tsx`, `approval.tsx`, `chores.tsx`) (Mới nhất)**:
               - **Vấn đề**: Sau khi đăng nhập hoặc nhập mã gia nhập gia đình thành công, người dùng có thể thực hiện thao tác vuốt từ cạnh trái màn hình (iOS edge swipe gesture) để kéo trượt màn hình chính (`(parent)` / `(kid)`) làm lộ màn hình Onboarding/Sign-in bên dưới.
               - **Giải pháp**: Cấu hình `gestureEnabled: false` cho Root Stack (`(parent)`, `(kid)`, `index`, `(auth)`) trong `app/_layout.tsx` nhằm vô hiệu hóa hoàn toàn vuốt chuyển trang ở cấp ứng dụng chính (chỉ giữ `gestureEnabled: true` cho các màn hình cài đặt phụ như `family-settings`, `kid-profile`, `set-pin`). Đồng thời tích hợp `BackHandler` vô hiệu hóa nút Back cứng trên Android tại màn hình chính `approval.tsx` và `chores.tsx`.
+            - **Khắc Phục Triệt Để Lỗi Phải Nhấn Xóa Task 2 Lần (`chore.service.ts` & `EditTaskModal.tsx`) (Mới nhất)**:
+              - **Vấn đề**: Khi xóa một nhiệm vụ lặp lại, hệ thống cũ chỉ xóa bản ghi Instance (`id`), khiến giao diện rơi lại bản ghi Template gốc (`baseChoreId`) nên nhiệm vụ vẫn xuất hiện trên màn hình và người dùng phải bấm xóa lần thứ 2 mới xóa được Template gốc.
+              - **Giải pháp**:
+                - Backend (`chore.service.ts`): Cập nhật `deleteChore` sử dụng `deleteMany` tự động xóa triệt để cả bản ghi chỉ định, bản ghi gốc Template VÀ tất cả Instance con liên quan trong 1 truy vấn duy nhất.
+                - Frontend (`EditTaskModal.tsx`): Định hướng ID xóa về `task.baseChoreId || task.id`, gọi `invalidateQueries` khi xóa thành công và vô hiệu hóa nút bấm (`disabled={deleteMutation.isPending}`) kèm ActivityIndicator loading tránh bấm lặp. Xóa thành công 100% trong đúng 1 lần bấm.
 
 ## 6. Kế hoạch Tính năng Tương lai (Roadmap / Saved Notes)
 

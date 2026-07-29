@@ -30,7 +30,6 @@ import { ensureUploadedUrl } from "../../src/api/upload";
 import { Colors } from "../../src/constants/Colors";
 import { KidRealtimeNotificationBanner } from "../../src/components/chores/KidRealtimeNotificationBanner";
 import { ProofReviewModal } from "../../src/components/chores/ProofReviewModal";
-import { useFocusEffect } from "expo-router";
 import { TaskDetailModal } from "../../src/components/chores/TaskDetailModal";
 import { isSameDay, isBefore, startOfDay } from "date-fns";
 import {
