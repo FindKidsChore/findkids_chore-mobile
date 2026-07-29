@@ -233,6 +233,8 @@
             - **Bảo Lưu Trạng Thái Chờ Duyệt Thực Tế (`getEffectiveChore` & `checkIsDateMatch` tại `approval.tsx` và `chores.tsx`) (Mới nhất)**:
               - **Vấn đề cũ**: Hàm `getEffectiveChore` kiểm tra khác ngày `dueDate` (ngày khởi tạo ban đầu) đối với nhiệm vụ lặp lại và tự động ép trạng thái về `PENDING`, dẫn đến khi bé nhấn Hoàn thành (`submitChore`), mặc dù DB đã cập nhật `WAITING_APPROVAL` / `SUBMITTED`, giao diện Phụ huynh vẫn bị ghi đè thành `PENDING` và không hiển thị bên tab **"Cần duyệt"**.
               - **Giải pháp**: Bổ sung điều kiện kiểm tra ưu tiên giữ nguyên trạng thái thực tế nếu nhiệm vụ đang ở `WAITING_APPROVAL`, `SUBMITTED`, hoặc `REJECTED` trong cả `checkIsDateMatch` và `getEffectiveChore`. Đảm bảo 100% khi bé nộp bài, nhiệm vụ lập tức nhảy sang tab **"Cần duyệt"** trên ứng dụng Phụ huynh bất kể ngày hiển thị trên dải lịch.
+            - **Sắp Xếp Nhiệm Vụ Thông Minh Ứng Dụng Trẻ Em (`app/(kid)/chores.tsx`) (Mới nhất)**:
+              - Tự động sắp xếp danh sách `displayTasks`: Đưa các nhiệm vụ chưa làm (`PENDING`, `REJECTED`) lên **ĐẦU** danh sách, và đẩy các nhiệm vụ đã làm/chờ duyệt (`WAITING_APPROVAL`, `APPROVED`) xuống **ĐÁY** danh sách trong từng phân nhóm buổi (Sáng, Chiều, Tối, Bất cứ lúc nào), giúp bé dễ dàng tập trung vào việc chưa làm.
 
 ## 6. Kế hoạch Tính năng Tương lai (Roadmap / Saved Notes)
 

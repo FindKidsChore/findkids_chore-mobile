@@ -438,14 +438,17 @@ export default function ChoresScreen() {
     })
     .map((c: any) => getEffectiveChore(c, new Date()));
   const activeTasks = rawChores.filter(
-    (c: any) =>
-      c.status === "PENDING" ||
-      c.status === "REJECTED" ||
-      c.status === "IN_PROGRESS" ||
-      c.status === "ACCEPTED",
+    (c: any) => c.status === "PENDING" || c.status === "REJECTED",
   );
 
-  const displayTasks = rawChores;
+  // Sắp xếp danh sách: Nhiệm vụ chưa làm (PENDING, REJECTED) ở TRÊN, nhiệm vụ đã làm/chờ duyệt (WAITING_APPROVAL, APPROVED) ở ĐƯỚI
+  const displayTasks = [...rawChores].sort((a: any, b: any) => {
+    const isADone =
+      a.status === "WAITING_APPROVAL" || a.status === "APPROVED" ? 1 : 0;
+    const isBDone =
+      b.status === "WAITING_APPROVAL" || b.status === "APPROVED" ? 1 : 0;
+    return isADone - isBDone;
+  });
 
   return (
     <View style={styles.container}>
