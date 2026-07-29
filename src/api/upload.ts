@@ -32,18 +32,28 @@ export const pickImageFromLibrary = async (): Promise<string | null> => {
   return null;
 };
 
+export interface UploadContextOptions {
+  category?: "avatar" | "chore_icon" | "chore_proof";
+  targetUserId?: string;
+  choreId?: string;
+}
+
 /**
  * Xin danh sách Presigned URLs từ Backend cho 1 hoặc nhiều file.
  */
 export const getPresignedUrlsApi = async (
   files: { fileType: string }[],
   folder: string = "avatars",
+  options?: UploadContextOptions,
 ): Promise<PresignedUrlResponseItem[]> => {
   const response = await AXIOS_INSTANCE.post<{
     data: PresignedUrlResponseItem[];
   }>("/api/v1/upload/presigned-urls", {
     folder,
     files,
+    category: options?.category,
+    targetUserId: options?.targetUserId,
+    choreId: options?.choreId,
   });
   return response.data.data;
 };
@@ -78,13 +88,12 @@ export const uploadFileDirectlyToS3 = async (
 export const uploadAvatarDirectly = async (
   imageUri: string,
   folder: string = "avatars",
+  options?: UploadContextOptions,
 ): Promise<string> => {
-  // 0. Sinh tên file độc nhất dựa trên Timestamp + Random String để chống trùng lặp tên file gốc
   const ext = imageUri.split(".").pop()?.toLowerCase() || "jpg";
   const cleanExt = ["jpg", "jpeg", "png", "webp", "gif"].includes(ext)
     ? ext
     : "jpg";
-  const uniqueFilename = `file_${Date.now()}_${Math.random().toString(36).substring(7)}.${cleanExt}`;
 
   const extToMime: Record<string, string> = {
     jpg: "image/jpeg",
@@ -95,8 +104,12 @@ export const uploadAvatarDirectly = async (
   };
   const fileType = extToMime[cleanExt] || "image/jpeg";
 
-  // 1. Xin Presigned URL từ Backend với folder được truyền vào
-  const [presignedItem] = await getPresignedUrlsApi([{ fileType }], folder);
+  // 1. Xin Presigned URL từ Backend với folder và options ngữ cảnh
+  const [presignedItem] = await getPresignedUrlsApi(
+    [{ fileType }],
+    folder,
+    options,
+  );
 
   // 2. Upload trực tiếp từ Mobile -> AWS S3 qua HTTP PUT
   await uploadFileDirectlyToS3(presignedItem.uploadUrl, imageUri, fileType);
@@ -111,10 +124,12 @@ export const uploadAvatarDirectly = async (
  * - Nếu đã là đường dẫn remote (http/https) hoặc null/undefined, giữ nguyên.
  * @param urlOrLocalUri Đường dẫn ảnh (cục bộ hoặc remote)
  * @param folder Thư mục lưu trên S3 (mặc định: 'avatars')
+ * @param options Tham số ngữ cảnh (category, targetUserId, choreId)
  */
 export const ensureUploadedUrl = async (
   urlOrLocalUri?: string | null,
   folder: string = "avatars",
+  options?: UploadContextOptions,
 ): Promise<string | undefined> => {
   if (!urlOrLocalUri) return undefined;
 
@@ -124,7 +139,7 @@ export const ensureUploadedUrl = async (
     urlOrLocalUri.startsWith("content:");
 
   if (isLocalFile) {
-    return await uploadAvatarDirectly(urlOrLocalUri, folder);
+    return await uploadAvatarDirectly(urlOrLocalUri, folder, options);
   }
 
   return urlOrLocalUri;

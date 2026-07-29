@@ -120,7 +120,9 @@ export function CreateKidProfileModal({
 
     try {
       setIsUploading(true);
-      const finalAvatarUrl = await ensureUploadedUrl(avatarUrl, "avatars");
+      const finalAvatarUrl = await ensureUploadedUrl(avatarUrl, "avatars", {
+        category: "avatar",
+      });
 
       createMember({
         data: {

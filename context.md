@@ -249,6 +249,12 @@
                 - Frontend (`EditTaskModal.tsx`): Định hướng ID xóa về `task.baseChoreId || task.id`, gọi `invalidateQueries` khi xóa thành công và vô hiệu hóa nút bấm (`disabled={deleteMutation.isPending}`) kèm ActivityIndicator loading tránh bấm lặp. Xóa thành công 100% trong đúng 1 lần bấm.
             - **Gỡ Bỏ Thông Báo Banner Nội Bộ In-App (`KidRealtimeNotificationBanner.tsx`, `ParentRealtimeNotificationBanner.tsx`) (Mới nhất)**:
               - Gỡ bỏ toàn bộ thành phần Banner nổi tự chế rơi từ đỉnh màn hình và state `realtimeNotify` khỏi ứng dụng di động, tập trung 100% sử dụng hệ thống **Thông báo OS Native (`expo-notifications`)** hiển thị ở Màn hình khóa và Thanh thông báo điện thoại.
+            - **Chuẩn Hóa Thư Mục & Tên File AWS S3 Chuẩn Gợi Ý 1 (`src/api/upload.ts`, `CreateTaskModal.tsx`, `EditTaskModal.tsx`, `chores.tsx`) (Mới nhất)**:
+              - Bổ sung `UploadContextOptions` (`category`, `targetUserId`, `choreId`) truyền lên Backend khi xin cấp Presigned URL S3.
+              - Phân loại đường dẫn S3 Key phân cấp siêu sạch bóc tách dễ dàng:
+                - Profile Avatar: `avatars/users/<user_id>/avatar-<timestamp>.<ext>`
+                - Task Icon: `avatars/chores/<chore_id>/icon-<timestamp>.<ext>`
+                - Chore Proof: `chores/users/<user_id>/tasks/<chore_id>/proof-<timestamp>.<ext>`
 
 ## 6. Kế hoạch Tính năng Tương lai (Roadmap / Saved Notes)
 

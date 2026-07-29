@@ -194,7 +194,9 @@ export function CreateTaskModal({
 
     try {
       setIsUploading(true);
-      const finalIconUrl = await ensureUploadedUrl(selectedIconUrl, "chores");
+      const finalIconUrl = await ensureUploadedUrl(selectedIconUrl, "chores", {
+        category: "chore_icon",
+      });
 
       // Map timeOfDay
       let timeOfDayEnum: "MORNING" | "AFTERNOON" | "EVENING" | "ANYTIME" =

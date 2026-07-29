@@ -326,7 +326,11 @@ export default function ChoresScreen() {
     if (!selectedChore || !proofUri) return;
     try {
       setIsSubmittingProof(true);
-      const cdnProofUrl = await ensureUploadedUrl(proofUri, "chores");
+      const cdnProofUrl = await ensureUploadedUrl(proofUri, "chores", {
+        category: "chore_proof",
+        targetUserId: userId || selectedChore.kidId,
+        choreId: selectedChore.id,
+      });
       await submitChore({
         id: selectedChore.id,
         data: { proofImageUrl: cdnProofUrl },

@@ -244,7 +244,10 @@ export function EditTaskModal({
 
     try {
       setIsUploading(true);
-      const cdnIconUrl = await ensureUploadedUrl(selectedIconUrl, "chores");
+      const cdnIconUrl = await ensureUploadedUrl(selectedIconUrl, "chores", {
+        category: "chore_icon",
+        choreId: task.id,
+      });
 
       // Map timeOfDay
       let timeOfDayEnum: "MORNING" | "AFTERNOON" | "EVENING" | "ANYTIME" =
