@@ -230,6 +230,9 @@
             - **Giao diện Bé tinh gọn (`chores.tsx`)**: Bỏ hoàn toàn thanh Tab lọc phía trên, hiển thị duy nhất 1 danh sách việc nhà cần làm với 100% thẻ `CompactTaskCard` ở chế độ `selectable={true}` cho phép nộp bài trực tiếp.
             - **Làm Sạch Modal Chi Tiết Nhiệm Vụ (`TaskDetailModal.tsx`)**: Loại bỏ hoàn toàn nút bấm legacy **"Nhận việc"** (`onAccept` prop và logic gọi `acceptChore`), đảm bảo khi bé mở xem chi tiết nhiệm vụ ở trạng thái `PENDING`, giao diện chỉ tập trung hiển thị thông tin mô tả, phần thưởng sao và hướng dẫn nộp bài/chụp ảnh minh chứng mà không bị dư thừa thao tác nhận việc cũ.
             - **Bố Cục Tab Phụ Huynh Đều & Đẹp Mắt (`ChoreFilterTabs.tsx`)**: Tối ưu layout dàn đều 3 Tab ("Nhiệm vụ", "Cần duyệt", "Tất cả") trên toàn chiều rộng màn hình (`equalWidth = true`, `flex: 1` cho từng tab button), đảm bảo giao diện Candy-style cân đối 100% trên cả thiết bị màn hình nhỏ lẫn màn hình lớn.
+            - **Bảo Lưu Trạng Thái Chờ Duyệt Thực Tế (`getEffectiveChore` & `checkIsDateMatch` tại `approval.tsx` và `chores.tsx`) (Mới nhất)**:
+              - **Vấn đề cũ**: Hàm `getEffectiveChore` kiểm tra khác ngày `dueDate` (ngày khởi tạo ban đầu) đối với nhiệm vụ lặp lại và tự động ép trạng thái về `PENDING`, dẫn đến khi bé nhấn Hoàn thành (`submitChore`), mặc dù DB đã cập nhật `WAITING_APPROVAL` / `SUBMITTED`, giao diện Phụ huynh vẫn bị ghi đè thành `PENDING` và không hiển thị bên tab **"Cần duyệt"**.
+              - **Giải pháp**: Bổ sung điều kiện kiểm tra ưu tiên giữ nguyên trạng thái thực tế nếu nhiệm vụ đang ở `WAITING_APPROVAL`, `SUBMITTED`, hoặc `REJECTED` trong cả `checkIsDateMatch` và `getEffectiveChore`. Đảm bảo 100% khi bé nộp bài, nhiệm vụ lập tức nhảy sang tab **"Cần duyệt"** trên ứng dụng Phụ huynh bất kể ngày hiển thị trên dải lịch.
 
 ## 6. Kế hoạch Tính năng Tương lai (Roadmap / Saved Notes)
 

@@ -217,6 +217,15 @@ export default function ApprovalScreen() {
 
   // Helper kiểm tra trùng khớp ngày cho cả công việc 1 lần và công việc lặp lại
   const checkIsDateMatch = (chore: any, targetDate: Date) => {
+    // Nếu nhiệm vụ đang ở trạng thái chờ duyệt hoặc bị từ chối, giữ nguyên để Phụ huynh duyệt
+    if (
+      chore.status === "WAITING_APPROVAL" ||
+      chore.status === "SUBMITTED" ||
+      chore.status === "REJECTED"
+    ) {
+      return true;
+    }
+
     if (!chore.dueDate) return true;
 
     const taskStartDate = startOfDay(new Date(chore.dueDate));
@@ -251,6 +260,15 @@ export default function ApprovalScreen() {
 
   // Helper: Khi xem các ngày tiếp theo/trước đó khác với ngày tạo/hoàn thành của nhiệm vụ lặp lại ("Mỗi ngày" / "Ngày cụ thể"), trạng thái cho ngày đó phải là "PENDING" (task mới chưa hoàn thành)
   const getEffectiveChore = (chore: any, targetDate: Date) => {
+    // Nếu nhiệm vụ đang ở trạng thái chờ duyệt hoặc bị từ chối, giữ nguyên trạng thái thực tế
+    if (
+      chore.status === "WAITING_APPROVAL" ||
+      chore.status === "SUBMITTED" ||
+      chore.status === "REJECTED"
+    ) {
+      return chore;
+    }
+
     if (
       Array.isArray(chore.repeatSchedule) &&
       chore.repeatSchedule.length > 0 &&
