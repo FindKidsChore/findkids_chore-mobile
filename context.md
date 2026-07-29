@@ -233,9 +233,9 @@
             - **Bảo Lưu Trạng Thái Chờ Duyệt Thực Tế (`getEffectiveChore` & `checkIsDateMatch` tại `approval.tsx` và `chores.tsx`) (Mới nhất)**:
               - **Vấn đề cũ**: Hàm `getEffectiveChore` kiểm tra khác ngày `dueDate` (ngày khởi tạo ban đầu) đối với nhiệm vụ lặp lại và tự động ép trạng thái về `PENDING`, dẫn đến khi bé nhấn Hoàn thành (`submitChore`), mặc dù DB đã cập nhật `WAITING_APPROVAL` / `SUBMITTED`, giao diện Phụ huynh vẫn bị ghi đè thành `PENDING` và không hiển thị bên tab **"Cần duyệt"**.
               - **Giải pháp**: Bổ sung điều kiện kiểm tra ưu tiên giữ nguyên trạng thái thực tế nếu nhiệm vụ đang ở `WAITING_APPROVAL`, `SUBMITTED`, hoặc `REJECTED` trong cả `checkIsDateMatch` và `getEffectiveChore`. Đảm bảo 100% khi bé nộp bài, nhiệm vụ lập tức nhảy sang tab **"Cần duyệt"** trên ứng dụng Phụ huynh bất kể ngày hiển thị trên dải lịch.
-            - **Sắp Xếp Nhiệm Vụ 4 Cấp Ưu Tiên Màn Hình Trẻ Em (`app/(kid)/chores.tsx`) (Mới nhất)**:
-              - Áp dụng ma trận `STATUS_PRIORITY` tự động sắp xếp danh sách `displayTasks` theo đúng 4 cấp ưu tiên từ trên xuống dưới trong từng phân nhóm buổi (Sáng, Chiều, Tối, Bất cứ lúc nào):
-                1. `REJECTED` (Cần làm lại) ➔ **TOP #1** (Ưu tiên hàng đầu trên cùng).
+            - **Sắp Xếp Nhiệm Vụ 4 Cấp Ưu Tiên Đồng Bộ Màn Hình Phụ Huynh & Trẻ Em (`app/(parent)/approval.tsx` & `app/(kid)/chores.tsx`) (Mới nhất)**:
+              - Áp dụng ma trận `STATUS_PRIORITY` tự động sắp xếp danh sách nhiệm vụ theo đúng 4 cấp ưu tiên từ trên xuống dưới trong từng phân nhóm buổi (Sáng, Chiều, Tối, Bất cứ lúc nào) trên cả 2 màn hình Phụ huynh và Trẻ em:
+                1. `REJECTED` (Cần làm lại / Bị từ chối) ➔ **TOP #1** (Ưu tiên hàng đầu trên cùng).
                 2. `PENDING` (Đang chờ làm) ➔ **TOP #2** (Kế tiếp phía trên).
                 3. `WAITING_APPROVAL` (Chờ duyệt) ➔ **BOTTOM #1** (Xếp phía dưới).
                 4. `APPROVED` (Đã duyệt & nhận sao) ➔ **BOTTOM #2** (Dưới cùng).
