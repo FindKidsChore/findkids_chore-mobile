@@ -354,11 +354,7 @@ export default function ChoresScreen() {
 
   const checkIsDateMatch = (chore: any, targetDate: Date) => {
     // Nếu nhiệm vụ đang ở trạng thái chờ duyệt hoặc bị từ chối, giữ nguyên để hiển thị đúng tab
-    if (
-      chore.status === "WAITING_APPROVAL" ||
-      chore.status === "SUBMITTED" ||
-      chore.status === "REJECTED"
-    ) {
+    if (chore.status === "WAITING_APPROVAL" || chore.status === "REJECTED") {
       return true;
     }
 
@@ -397,11 +393,7 @@ export default function ChoresScreen() {
   // Helper: Khi xem ngày mới khác với ngày tạo/hoàn thành của nhiệm vụ lặp lại, trạng thái hiệu lực phải là "PENDING" (task mới chưa làm)
   const getEffectiveChore = (chore: any, targetDate: Date) => {
     // Nếu nhiệm vụ đang ở trạng thái chờ duyệt hoặc bị từ chối, giữ nguyên trạng thái thực tế
-    if (
-      chore.status === "WAITING_APPROVAL" ||
-      chore.status === "SUBMITTED" ||
-      chore.status === "REJECTED"
-    ) {
+    if (chore.status === "WAITING_APPROVAL" || chore.status === "REJECTED") {
       return chore;
     }
 
@@ -542,8 +534,6 @@ export default function ChoresScreen() {
                   : false;
                 const isCompleted =
                   task.status === "APPROVED" ||
-                  task.status === "COMPLETED" ||
-                  task.status === "SUBMITTED" ||
                   task.status === "WAITING_APPROVAL";
 
                 return (

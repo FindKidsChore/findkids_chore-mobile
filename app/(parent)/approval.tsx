@@ -218,11 +218,7 @@ export default function ApprovalScreen() {
   // Helper kiểm tra trùng khớp ngày cho cả công việc 1 lần và công việc lặp lại
   const checkIsDateMatch = (chore: any, targetDate: Date) => {
     // Nếu nhiệm vụ đang ở trạng thái chờ duyệt hoặc bị từ chối, giữ nguyên để Phụ huynh duyệt
-    if (
-      chore.status === "WAITING_APPROVAL" ||
-      chore.status === "SUBMITTED" ||
-      chore.status === "REJECTED"
-    ) {
+    if (chore.status === "WAITING_APPROVAL" || chore.status === "REJECTED") {
       return true;
     }
 
@@ -261,11 +257,7 @@ export default function ApprovalScreen() {
   // Helper: Khi xem các ngày tiếp theo/trước đó khác với ngày tạo/hoàn thành của nhiệm vụ lặp lại ("Mỗi ngày" / "Ngày cụ thể"), trạng thái cho ngày đó phải là "PENDING" (task mới chưa hoàn thành)
   const getEffectiveChore = (chore: any, targetDate: Date) => {
     // Nếu nhiệm vụ đang ở trạng thái chờ duyệt hoặc bị từ chối, giữ nguyên trạng thái thực tế
-    if (
-      chore.status === "WAITING_APPROVAL" ||
-      chore.status === "SUBMITTED" ||
-      chore.status === "REJECTED"
-    ) {
+    if (chore.status === "WAITING_APPROVAL" || chore.status === "REJECTED") {
       return chore;
     }
 
@@ -316,14 +308,10 @@ export default function ApprovalScreen() {
     .map((c: any) => getEffectiveChore(c, selectedDate));
 
   const activeTasks = safeChores.filter(
-    (c: any) =>
-      c.status === "PENDING" ||
-      c.status === "REJECTED" ||
-      c.status === "ACCEPTED" ||
-      c.status === "IN_PROGRESS",
+    (c: any) => c.status === "PENDING" || c.status === "REJECTED",
   );
   const approvalTasks = safeChores.filter(
-    (c: any) => c.status === "WAITING_APPROVAL" || c.status === "SUBMITTED",
+    (c: any) => c.status === "WAITING_APPROVAL",
   );
 
   const visibleAllChores = [...safeChores].sort((a: any, b: any) => {
