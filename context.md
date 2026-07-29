@@ -235,6 +235,9 @@
               - **Giải pháp**: Bổ sung điều kiện kiểm tra ưu tiên giữ nguyên trạng thái thực tế nếu nhiệm vụ đang ở `WAITING_APPROVAL`, `SUBMITTED`, hoặc `REJECTED` trong cả `checkIsDateMatch` và `getEffectiveChore`. Đảm bảo 100% khi bé nộp bài, nhiệm vụ lập tức nhảy sang tab **"Cần duyệt"** trên ứng dụng Phụ huynh bất kể ngày hiển thị trên dải lịch.
             - **Sắp Xếp Nhiệm Vụ Thông Minh Ứng Dụng Trẻ Em (`app/(kid)/chores.tsx`) (Mới nhất)**:
               - Tự động sắp xếp danh sách `displayTasks`: Đưa các nhiệm vụ chưa làm (`PENDING`, `REJECTED`) lên **ĐẦU** danh sách, và đẩy các nhiệm vụ đã làm/chờ duyệt (`WAITING_APPROVAL`, `APPROVED`) xuống **ĐÁY** danh sách trong từng phân nhóm buổi (Sáng, Chiều, Tối, Bất cứ lúc nào), giúp bé dễ dàng tập trung vào việc chưa làm.
+            - **Khắc Phục Lỗi Vuốt Trở Lại Màn Hình Onboarding/Login (`app/_layout.tsx`, `approval.tsx`, `chores.tsx`) (Mới nhất)**:
+              - **Vấn đề**: Sau khi đăng nhập hoặc nhập mã gia nhập gia đình thành công, người dùng có thể thực hiện thao tác vuốt từ cạnh trái màn hình (iOS edge swipe gesture) để kéo trượt màn hình chính (`(parent)` / `(kid)`) làm lộ màn hình Onboarding/Sign-in bên dưới.
+              - **Giải pháp**: Cấu hình `gestureEnabled: false` cho Root Stack (`(parent)`, `(kid)`, `index`, `(auth)`) trong `app/_layout.tsx` nhằm vô hiệu hóa hoàn toàn vuốt chuyển trang ở cấp ứng dụng chính (chỉ giữ `gestureEnabled: true` cho các màn hình cài đặt phụ như `family-settings`, `kid-profile`, `set-pin`). Đồng thời tích hợp `BackHandler` vô hiệu hóa nút Back cứng trên Android tại màn hình chính `approval.tsx` và `chores.tsx`.
 
 ## 6. Kế hoạch Tính năng Tương lai (Roadmap / Saved Notes)
 

@@ -7,7 +7,9 @@ import {
   ScrollView,
   ActivityIndicator,
   Alert,
+  BackHandler,
 } from "react-native";
+import { useFocusEffect } from "expo-router";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { Feather, Ionicons } from "@expo/vector-icons";
 import LottieView from "lottie-react-native";
@@ -97,6 +99,22 @@ export default function ChoresScreen() {
   useEffect(() => {
     registerForPushNotificationsAsync();
   }, []);
+
+  useFocusEffect(
+    useCallback(() => {
+      refetchChores();
+      refetchMe();
+
+      const onBackPress = () => {
+        return true; // Vô hiệu hóa nút Back phần cứng Android để không bị thoát về Onboarding
+      };
+      const subscription = BackHandler.addEventListener(
+        "hardwareBackPress",
+        onBackPress,
+      );
+      return () => subscription.remove();
+    }, [refetchChores, refetchMe]),
+  );
 
   // Listen to realtime socket events for chores
   useEffect(() => {

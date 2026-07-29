@@ -7,6 +7,7 @@ import {
   ActivityIndicator,
   ScrollView,
   Alert,
+  BackHandler,
 } from "react-native";
 import { ParentScreen } from "../../src/components/layout/ParentScreen";
 import LottieView from "lottie-react-native";
@@ -80,6 +81,15 @@ export default function ApprovalScreen() {
     React.useCallback(() => {
       refetch();
       refetchFamily();
+
+      const onBackPress = () => {
+        return true; // Vô hiệu hóa nút Back phần cứng Android để không bị thoát về Onboarding
+      };
+      const subscription = BackHandler.addEventListener(
+        "hardwareBackPress",
+        onBackPress,
+      );
+      return () => subscription.remove();
     }, [refetch, refetchFamily]),
   );
 
