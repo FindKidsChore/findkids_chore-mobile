@@ -7,6 +7,8 @@ import {
   Animated,
   DeviceEventEmitter,
   Image,
+  Platform,
+  StatusBar,
 } from "react-native";
 import { AntDesign, Ionicons } from "@expo/vector-icons";
 import { Typography } from "../../constants/Typography";
@@ -52,7 +54,10 @@ export function ProfileHeader({
   const prevNameRef = useRef<string>(name);
   const slotIntervalRef = useRef<any>(null);
 
-  const paddingTop = Math.max((insets.top || 0) + 12, 38);
+  const statusBarHeight =
+    Platform.OS === "android" ? StatusBar.currentHeight || 24 : 0;
+  const safeTop = insets.top > 0 ? insets.top : statusBarHeight;
+  const paddingTop = safeTop + (Platform.OS === "android" ? 28 : 12);
 
   // Dọn dẹp interval của Slot Machine Effect khi component unmount
   useEffect(() => {

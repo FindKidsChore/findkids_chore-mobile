@@ -7,6 +7,7 @@ import {
   ActivityIndicator,
   ScrollView,
   Alert,
+  BackHandler,
 } from "react-native";
 import { ParentScreen } from "../../src/components/layout/ParentScreen";
 import LottieView from "lottie-react-native";
@@ -80,6 +81,15 @@ export default function ApprovalScreen() {
     React.useCallback(() => {
       refetch();
       refetchFamily();
+
+      const onBackPress = () => {
+        return true; // Vô hiệu hóa nút Back phần cứng Android để không bị thoát về Onboarding
+      };
+      const subscription = BackHandler.addEventListener(
+        "hardwareBackPress",
+        onBackPress,
+      );
+      return () => subscription.remove();
     }, [refetch, refetchFamily]),
   );
 
@@ -217,6 +227,11 @@ export default function ApprovalScreen() {
 
   // Helper kiểm tra trùng khớp ngày cho cả công việc 1 lần và công việc lặp lại
   const checkIsDateMatch = (chore: any, targetDate: Date) => {
+    // Nếu nhiệm vụ đang ở trạng thái chờ duyệt hoặc bị từ chối, giữ nguyên để Phụ huynh duyệt
+    if (chore.status === "WAITING_APPROVAL" || chore.status === "REJECTED") {
+      return true;
+    }
+
     if (!chore.dueDate) return true;
 
     const taskStartDate = startOfDay(new Date(chore.dueDate));
@@ -251,6 +266,11 @@ export default function ApprovalScreen() {
 
   // Helper: Khi xem các ngày tiếp theo/trước đó khác với ngày tạo/hoàn thành của nhiệm vụ lặp lại ("Mỗi ngày" / "Ngày cụ thể"), trạng thái cho ngày đó phải là "PENDING" (task mới chưa hoàn thành)
   const getEffectiveChore = (chore: any, targetDate: Date) => {
+    // Nếu nhiệm vụ đang ở trạng thái chờ duyệt hoặc bị từ chối, giữ nguyên trạng thái thực tế
+    if (chore.status === "WAITING_APPROVAL" || chore.status === "REJECTED") {
+      return chore;
+    }
+
     if (
       Array.isArray(chore.repeatSchedule) &&
       chore.repeatSchedule.length > 0 &&
@@ -297,22 +317,34 @@ export default function ApprovalScreen() {
     })
     .map((c: any) => getEffectiveChore(c, selectedDate));
 
-  const activeTasks = safeChores.filter(
-    (c: any) =>
-      c.status === "PENDING" ||
-      c.status === "REJECTED" ||
-      c.status === "ACCEPTED" ||
-      c.status === "IN_PROGRESS",
-  );
-  const approvalTasks = safeChores.filter(
-    (c: any) => c.status === "WAITING_APPROVAL" || c.status === "SUBMITTED",
-  );
+  // Ma trận ưu tiên thứ tự từ trên xuống dưới cho Phụ huynh:
+  // 1. REJECTED (Bị từ chối/yêu cầu làm lại) -> HÀNG ĐẦU (#1)
+  // 2. PENDING (Đang chờ làm) -> THỨ HAI (#2)
+  // 3. WAITING_APPROVAL (Cần duyệt) -> PHÍA DƯỚI (#3)
+  // 4. APPROVED (Đã duyệt & tặng sao) -> DƯỚI CÙNG (#4)
+  const STATUS_PRIORITY: Record<string, number> = {
+    REJECTED: 0,
+    PENDING: 1,
+    WAITING_APPROVAL: 2,
+    APPROVED: 3,
+  };
 
-  const visibleAllChores = [...safeChores].sort((a: any, b: any) => {
-    const isAApproved = a.status === "APPROVED" ? 1 : 0;
-    const isBApproved = b.status === "APPROVED" ? 1 : 0;
-    return isAApproved - isBApproved;
-  });
+  const sortChoresByPriority = (tasks: any[]) =>
+    [...tasks].sort((a: any, b: any) => {
+      const priorityA = STATUS_PRIORITY[a.status] ?? 99;
+      const priorityB = STATUS_PRIORITY[b.status] ?? 99;
+      return priorityA - priorityB;
+    });
+
+  const activeTasks = sortChoresByPriority(
+    safeChores.filter(
+      (c: any) => c.status === "PENDING" || c.status === "REJECTED",
+    ),
+  );
+  const approvalTasks = sortChoresByPriority(
+    safeChores.filter((c: any) => c.status === "WAITING_APPROVAL"),
+  );
+  const visibleAllChores = sortChoresByPriority(safeChores);
 
   let displayTasks = activeTasks;
   if (activeTab === "PENDING") displayTasks = activeTasks;
@@ -455,14 +487,36 @@ export default function ApprovalScreen() {
                 }
               });
 
+              const checkIsOverdue = (
+                dueDateStr: string | undefined,
+                alarmTime: string | undefined,
+              ) => {
+                if (!dueDateStr) return false;
+                const dueDate = new Date(dueDateStr);
+                const today = new Date();
+                if (isBefore(startOfDay(dueDate), startOfDay(today)))
+                  return true;
+                if (isSameDay(dueDate, today)) {
+                  if (!alarmTime) return false;
+                  const [alarmHour, alarmMinute] = alarmTime
+                    .split(":")
+                    .map(Number);
+                  const currentHour = today.getHours();
+                  const currentMinute = today.getMinutes();
+                  if (currentHour > alarmHour) return true;
+                  if (currentHour === alarmHour && currentMinute > alarmMinute)
+                    return true;
+                  return false;
+                }
+                return false;
+              };
+
               const renderTaskItem = (task: any) => {
                 const taskTime = task.alarmTime ? task.alarmTime : undefined;
                 const needsApproval =
                   task.status === "WAITING_APPROVAL" ||
                   task.status === "SUBMITTED";
-                const isOverdue = task.dueDate
-                  ? new Date(task.dueDate) < new Date()
-                  : false;
+                const isOverdue = checkIsOverdue(task.dueDate, task.alarmTime);
 
                 const isPending = task.status === "PENDING";
                 const canEdit = isPending;

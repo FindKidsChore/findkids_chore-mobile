@@ -1,45 +1,76 @@
-import { HapticTouchableOpacity as TouchableOpacity } from '../../src/components/ui/HapticTouchableOpacity';
-import { View, Text, StyleSheet, Alert, Image } from 'react-native';
-import { Ionicons } from '@expo/vector-icons';
-import { ParentScreen } from '../../src/components/layout/ParentScreen';
-import { useAuthStore } from '../../src/store/useAuthStore';
-import { useLogout } from '../../src/hooks/useAuthQueries';
-import { LoadingOverlay } from '../../src/components/ui/LoadingOverlay';
+import { HapticTouchableOpacity as TouchableOpacity } from "../../src/components/ui/HapticTouchableOpacity";
+import { View, Text, StyleSheet, Alert, Image } from "react-native";
+import { Ionicons } from "@expo/vector-icons";
+import { ParentScreen } from "../../src/components/layout/ParentScreen";
+import { useAuthStore } from "../../src/store/useAuthStore";
+import { useLogout } from "../../src/hooks/useAuthQueries";
+import { LoadingOverlay } from "../../src/components/ui/LoadingOverlay";
 
-import { useRouter } from 'expo-router';
+import { useFocusEffect, useRouter } from "expo-router";
+import { useCallback, useRef } from "react";
+import LottieView from "lottie-react-native";
 
 export default function SettingsScreen() {
   const { logout, name, avatarUrl } = useAuthStore();
   const { mutate: logoutApi, isPending: isLoggingOut } = useLogout();
   const router = useRouter();
 
-  const userName = name || 'User';
+  const userName = name || "User";
+
+  const lottieRef = useRef<LottieView>(null);
+
+  useFocusEffect(
+    useCallback(() => {
+      if (lottieRef.current) {
+        lottieRef.current.reset();
+        lottieRef.current.play();
+      }
+    }, []),
+  );
+
+  const handlePress = () => {
+    // Reset về frame 0 và chạy lại 1 lần
+    lottieRef.current?.reset();
+    lottieRef.current?.play();
+  };
 
   const handleLogout = () => {
-    Alert.alert('Đăng xuất', 'Bạn có chắc chắn muốn đăng xuất không?', [
-      { text: 'Hủy', style: 'cancel' },
+    Alert.alert("Đăng xuất", "Bạn có chắc chắn muốn đăng xuất không?", [
+      { text: "Hủy", style: "cancel" },
       {
-        text: 'Đăng xuất',
-        style: 'destructive',
+        text: "Đăng xuất",
+        style: "destructive",
         onPress: () => {
           logoutApi(undefined, {
             onSettled: () => {
               logout();
-              router.replace('/(auth)/sign-in');
-            }
+              router.replace("/(auth)/sign-in");
+            },
           });
-        }
-      }
+        },
+      },
     ]);
   };
 
-  const SettingItem = ({ iconName, iconColor = '#fff', iconBgColor, title, value, onPress, isDestructive = false }: any) => (
+  const SettingItem = ({
+    iconName,
+    iconColor = "#fff",
+    iconBgColor,
+    title,
+    value,
+    onPress,
+    isDestructive = false,
+  }: any) => (
     <TouchableOpacity style={styles.settingItem} onPress={onPress}>
       <View style={styles.settingItemLeft}>
         <View style={[styles.iconContainer, { backgroundColor: iconBgColor }]}>
           <Ionicons name={iconName} size={18} color={iconColor} />
         </View>
-        <Text style={[styles.settingTitle, isDestructive && styles.destructiveText]}>{title}</Text>
+        <Text
+          style={[styles.settingTitle, isDestructive && styles.destructiveText]}
+        >
+          {title}
+        </Text>
       </View>
       <View style={styles.settingItemRight}>
         {value && <Text style={styles.settingValue}>{value}</Text>}
@@ -50,19 +81,31 @@ export default function SettingsScreen() {
 
   return (
     <ParentScreen title="Cài đặt">
-
       {/* Premium Banner */}
-      <TouchableOpacity style={styles.premiumBanner} activeOpacity={0.8}>
-        <Text style={styles.premiumEmoji}>⭐</Text>
+      <TouchableOpacity
+        style={styles.premiumBanner}
+        activeOpacity={0.7}
+        onPress={handlePress}
+      >
+        {/* <Text style={styles.premiumEmoji}>⭐</Text> */}
+        <LottieView
+          ref={lottieRef}
+          source={require("../../assets/lottie/star-currency.json")}
+          autoPlay={true}
+          loop={false}
+          style={{ width: 90, height: 90, transform: [{ scale: 1.5 }] }}
+        />
         <View style={styles.premiumTextContainer}>
           <Text style={styles.premiumTitle}>FindKids Premium</Text>
-          <Text style={styles.premiumSubtitle}>Xây dựng thói quen thay đổi cuộc sống</Text>
+          <Text style={styles.premiumSubtitle}>
+            Xây dựng thói quen thay đổi cuộc sống
+          </Text>
         </View>
       </TouchableOpacity>
 
       {/* Card 1: User & Family */}
       <View style={styles.card}>
-        <TouchableOpacity style={styles.settingItem} onPress={() => { }}>
+        <TouchableOpacity style={styles.settingItem} onPress={() => {}}>
           <View style={styles.settingItemLeft}>
             {avatarUrl ? (
               <Image source={{ uri: avatarUrl }} style={styles.avatarImage} />
@@ -82,7 +125,7 @@ export default function SettingsScreen() {
           iconName="people"
           iconBgColor="#00b9e8"
           title="Gia đình"
-          onPress={() => router.push('/family-settings')}
+          onPress={() => router.push("/family-settings")}
         />
       </View>
 
@@ -93,7 +136,7 @@ export default function SettingsScreen() {
           iconBgColor="#5184f9"
           title="Bắt đầu tuần vào"
           value="Chủ nhật"
-          onPress={() => { }}
+          onPress={() => {}}
         />
         <View style={styles.divider} />
         <SettingItem
@@ -101,7 +144,7 @@ export default function SettingsScreen() {
           iconBgColor="#834ff4"
           title="Giao diện"
           value="Hệ thống"
-          onPress={() => { }}
+          onPress={() => {}}
         />
         <View style={styles.divider} />
         <SettingItem
@@ -109,7 +152,7 @@ export default function SettingsScreen() {
           iconBgColor="#00b25e"
           title="Ngôn ngữ"
           value="Tiếng Việt"
-          onPress={() => { }}
+          onPress={() => {}}
         />
         <View style={styles.divider} />
         <SettingItem
@@ -117,7 +160,7 @@ export default function SettingsScreen() {
           iconBgColor="#ff7347"
           title="Thông báo"
           value="Tắt"
-          onPress={() => { }}
+          onPress={() => {}}
         />
       </View>
 
@@ -127,21 +170,21 @@ export default function SettingsScreen() {
           iconName="help-circle"
           iconBgColor="#8fc517"
           title="Câu hỏi thường gặp"
-          onPress={() => { }}
+          onPress={() => {}}
         />
         <View style={styles.divider} />
         <SettingItem
           iconName="mail"
           iconBgColor="#8fc517"
           title="Liên Hệ Chúng Tôi"
-          onPress={() => { }}
+          onPress={() => {}}
         />
         <View style={styles.divider} />
         <SettingItem
           iconName="shield-checkmark"
           iconBgColor="#34c759"
           title="Mã PIN bảo mật"
-          onPress={() => router.push('/set-pin')}
+          onPress={() => router.push("/set-pin")}
         />
         <View style={styles.divider} />
         <SettingItem
@@ -160,13 +203,13 @@ export default function SettingsScreen() {
 
 const styles = StyleSheet.create({
   premiumBanner: {
-    backgroundColor: '#8fc517',
+    backgroundColor: "#8fc517",
     borderRadius: 16,
     padding: 16,
-    flexDirection: 'row',
-    alignItems: 'center',
+    flexDirection: "row",
+    alignItems: "center",
     marginBottom: 24,
-    shadowColor: '#8fc517',
+    shadowColor: "#8fc517",
     shadowOffset: { width: 0, height: 4 },
     shadowOpacity: 0.2,
     shadowRadius: 8,
@@ -180,42 +223,42 @@ const styles = StyleSheet.create({
     flex: 1,
   },
   premiumTitle: {
-    color: '#ffffff',
+    color: "#ffffff",
     fontSize: 18,
-    fontWeight: 'bold',
+    fontWeight: "bold",
     marginBottom: 4,
   },
   premiumSubtitle: {
-    color: '#ffffff',
+    color: "#ffffff",
     fontSize: 14,
     opacity: 0.9,
     lineHeight: 20,
   },
   card: {
-    backgroundColor: '#ffffff',
+    backgroundColor: "#ffffff",
     borderRadius: 12,
     marginBottom: 20,
-    overflow: 'hidden',
+    overflow: "hidden",
   },
   settingItem: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'space-between',
+    flexDirection: "row",
+    alignItems: "center",
+    justifyContent: "space-between",
     paddingVertical: 14,
     paddingHorizontal: 16,
-    backgroundColor: '#ffffff',
+    backgroundColor: "#ffffff",
   },
   settingItemLeft: {
-    flexDirection: 'row',
-    alignItems: 'center',
+    flexDirection: "row",
+    alignItems: "center",
   },
   avatarPlaceholder: {
     width: 36,
     height: 36,
     borderRadius: 18,
-    backgroundColor: '#f2f2f7',
-    alignItems: 'center',
-    justifyContent: 'center',
+    backgroundColor: "#f2f2f7",
+    alignItems: "center",
+    justifyContent: "center",
     marginRight: 14,
   },
   avatarImage: {
@@ -228,31 +271,31 @@ const styles = StyleSheet.create({
     width: 32,
     height: 32,
     borderRadius: 8,
-    alignItems: 'center',
-    justifyContent: 'center',
+    alignItems: "center",
+    justifyContent: "center",
     marginRight: 14,
     marginLeft: 2,
   },
   settingTitle: {
     fontSize: 16,
-    color: '#1c1c1e',
-    fontWeight: '500',
+    color: "#1c1c1e",
+    fontWeight: "500",
   },
   destructiveText: {
-    color: '#ff3b30',
+    color: "#ff3b30",
   },
   settingItemRight: {
-    flexDirection: 'row',
-    alignItems: 'center',
+    flexDirection: "row",
+    alignItems: "center",
   },
   settingValue: {
     fontSize: 15,
-    color: '#8e8e93',
+    color: "#8e8e93",
     marginRight: 8,
   },
   divider: {
     height: 1,
-    backgroundColor: '#f2f2f7',
+    backgroundColor: "#f2f2f7",
     marginLeft: 62,
-  }
+  },
 });

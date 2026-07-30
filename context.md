@@ -230,6 +230,31 @@
             - **Giao diện Bé tinh gọn (`chores.tsx`)**: Bỏ hoàn toàn thanh Tab lọc phía trên, hiển thị duy nhất 1 danh sách việc nhà cần làm với 100% thẻ `CompactTaskCard` ở chế độ `selectable={true}` cho phép nộp bài trực tiếp.
             - **Làm Sạch Modal Chi Tiết Nhiệm Vụ (`TaskDetailModal.tsx`)**: Loại bỏ hoàn toàn nút bấm legacy **"Nhận việc"** (`onAccept` prop và logic gọi `acceptChore`), đảm bảo khi bé mở xem chi tiết nhiệm vụ ở trạng thái `PENDING`, giao diện chỉ tập trung hiển thị thông tin mô tả, phần thưởng sao và hướng dẫn nộp bài/chụp ảnh minh chứng mà không bị dư thừa thao tác nhận việc cũ.
             - **Bố Cục Tab Phụ Huynh Đều & Đẹp Mắt (`ChoreFilterTabs.tsx`)**: Tối ưu layout dàn đều 3 Tab ("Nhiệm vụ", "Cần duyệt", "Tất cả") trên toàn chiều rộng màn hình (`equalWidth = true`, `flex: 1` cho từng tab button), đảm bảo giao diện Candy-style cân đối 100% trên cả thiết bị màn hình nhỏ lẫn màn hình lớn.
+            - **Bảo Lưu Trạng Thái Chờ Duyệt Thực Tế (`getEffectiveChore` & `checkIsDateMatch` tại `approval.tsx` và `chores.tsx`) (Mới nhất)**:
+              - **Vấn đề cũ**: Hàm `getEffectiveChore` kiểm tra khác ngày `dueDate` (ngày khởi tạo ban đầu) đối với nhiệm vụ lặp lại và tự động ép trạng thái về `PENDING`, dẫn đến khi bé nhấn Hoàn thành (`submitChore`), mặc dù DB đã cập nhật `WAITING_APPROVAL` / `SUBMITTED`, giao diện Phụ huynh vẫn bị ghi đè thành `PENDING` và không hiển thị bên tab **"Cần duyệt"**.
+              - **Giải pháp**: Bổ sung điều kiện kiểm tra ưu tiên giữ nguyên trạng thái thực tế nếu nhiệm vụ đang ở `WAITING_APPROVAL`, `SUBMITTED`, hoặc `REJECTED` trong cả `checkIsDateMatch` và `getEffectiveChore`. Đảm bảo 100% khi bé nộp bài, nhiệm vụ lập tức nhảy sang tab **"Cần duyệt"** trên ứng dụng Phụ huynh bất kể ngày hiển thị trên dải lịch.
+            - **Sắp Xếp Nhiệm Vụ 4 Cấp Ưu Tiên Đồng Bộ Màn Hình Phụ Huynh & Trẻ Em (`app/(parent)/approval.tsx` & `app/(kid)/chores.tsx`) (Mới nhất)**:
+              - Áp dụng ma trận `STATUS_PRIORITY` tự động sắp xếp danh sách nhiệm vụ theo đúng 4 cấp ưu tiên từ trên xuống dưới trong từng phân nhóm buổi (Sáng, Chiều, Tối, Bất cứ lúc nào) trên cả 2 màn hình Phụ huynh và Trẻ em:
+                1. `REJECTED` (Cần làm lại / Bị từ chối) ➔ **TOP #1** (Ưu tiên hàng đầu trên cùng).
+                2. `PENDING` (Đang chờ làm) ➔ **TOP #2** (Kế tiếp phía trên).
+                3. `WAITING_APPROVAL` (Chờ duyệt) ➔ **BOTTOM #1** (Xếp phía dưới).
+                4. `APPROVED` (Đã duyệt & nhận sao) ➔ **BOTTOM #2** (Dưới cùng).
+            - **Khắc Phục Lỗi Vuốt Trở Lại Màn Hình Onboarding/Login (`app/_layout.tsx`, `approval.tsx`, `chores.tsx`) (Mới nhất)**:
+              - **Vấn đề**: Sau khi đăng nhập hoặc nhập mã gia nhập gia đình thành công, người dùng có thể thực hiện thao tác vuốt từ cạnh trái màn hình (iOS edge swipe gesture) để kéo trượt màn hình chính (`(parent)` / `(kid)`) làm lộ màn hình Onboarding/Sign-in bên dưới.
+              - **Giải pháp**: Cấu hình `gestureEnabled: false` cho Root Stack (`(parent)`, `(kid)`, `index`, `(auth)`) trong `app/_layout.tsx` nhằm vô hiệu hóa hoàn toàn vuốt chuyển trang ở cấp ứng dụng chính (chỉ giữ `gestureEnabled: true` cho các màn hình cài đặt phụ như `family-settings`, `kid-profile`, `set-pin`). Đồng thời tích hợp `BackHandler` vô hiệu hóa nút Back cứng trên Android tại màn hình chính `approval.tsx` và `chores.tsx`.
+            - **Khắc Phục Triệt Để Lỗi Phải Nhấn Xóa Task 2 Lần (`chore.service.ts` & `EditTaskModal.tsx`) (Mới nhất)**:
+              - **Vấn đề**: Khi xóa một nhiệm vụ lặp lại, hệ thống cũ chỉ xóa bản ghi Instance (`id`), khiến giao diện rơi lại bản ghi Template gốc (`baseChoreId`) nên nhiệm vụ vẫn xuất hiện trên màn hình và người dùng phải bấm xóa lần thứ 2 mới xóa được Template gốc.
+              - **Giải pháp**:
+                - Backend (`chore.service.ts`): Cập nhật `deleteChore` sử dụng `deleteMany` tự động xóa triệt để cả bản ghi chỉ định, bản ghi gốc Template VÀ tất cả Instance con liên quan trong 1 truy vấn duy nhất.
+                - Frontend (`EditTaskModal.tsx`): Định hướng ID xóa về `task.baseChoreId || task.id`, gọi `invalidateQueries` khi xóa thành công và vô hiệu hóa nút bấm (`disabled={deleteMutation.isPending}`) kèm ActivityIndicator loading tránh bấm lặp. Xóa thành công 100% trong đúng 1 lần bấm.
+            - **Gỡ Bỏ Thông Báo Banner Nội Bộ In-App (`KidRealtimeNotificationBanner.tsx`, `ParentRealtimeNotificationBanner.tsx`) (Mới nhất)**:
+              - Gỡ bỏ toàn bộ thành phần Banner nổi tự chế rơi từ đỉnh màn hình và state `realtimeNotify` khỏi ứng dụng di động, tập trung 100% sử dụng hệ thống **Thông báo OS Native (`expo-notifications`)** hiển thị ở Màn hình khóa và Thanh thông báo điện thoại.
+            - **Chuẩn Hóa Thư Mục & Tên File AWS S3 Chuẩn Gợi Ý 1 (`src/api/upload.ts`, `CreateTaskModal.tsx`, `EditTaskModal.tsx`, `chores.tsx`) (Mới nhất)**:
+              - Bổ sung `UploadContextOptions` (`category`, `targetUserId`, `choreId`) truyền lên Backend khi xin cấp Presigned URL S3.
+              - Phân loại đường dẫn S3 Key phân cấp siêu sạch bóc tách dễ dàng:
+                - Profile Avatar: `avatars/users/<user_id>/avatar-<timestamp>.<ext>`
+                - Task Icon: `avatars/chores/<chore_id>/icon-<timestamp>.<ext>`
+                - Chore Proof: `chores/users/<user_id>/tasks/<chore_id>/proof-<timestamp>.<ext>`
 
 ## 6. Kế hoạch Tính năng Tương lai (Roadmap / Saved Notes)
 

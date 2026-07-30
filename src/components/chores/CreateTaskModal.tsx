@@ -194,7 +194,9 @@ export function CreateTaskModal({
 
     try {
       setIsUploading(true);
-      const finalIconUrl = await ensureUploadedUrl(selectedIconUrl, "chores");
+      const finalIconUrl = await ensureUploadedUrl(selectedIconUrl, "chores", {
+        category: "chore_icon",
+      });
 
       // Map timeOfDay
       let timeOfDayEnum: "MORNING" | "AFTERNOON" | "EVENING" | "ANYTIME" =
@@ -331,7 +333,10 @@ export function CreateTaskModal({
 
           <ScrollView
             style={styles.modalScroll}
-            contentContainerStyle={styles.modalContent}
+            contentContainerStyle={[
+              styles.modalContent,
+              { paddingBottom: Math.max(insets.bottom + 16, 40) },
+            ]}
             showsVerticalScrollIndicator={false}
           >
             {/* Icon Selection */}

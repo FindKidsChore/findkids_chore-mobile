@@ -13,6 +13,7 @@ import {
   Alert,
   ActionSheetIOS,
   KeyboardAvoidingView,
+  ActivityIndicator,
 } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { Colors } from "../../constants/Colors";
@@ -243,7 +244,10 @@ export function EditTaskModal({
 
     try {
       setIsUploading(true);
-      const cdnIconUrl = await ensureUploadedUrl(selectedIconUrl, "chores");
+      const cdnIconUrl = await ensureUploadedUrl(selectedIconUrl, "chores", {
+        category: "chore_icon",
+        choreId: task.id,
+      });
 
       // Map timeOfDay
       let timeOfDayEnum: "MORNING" | "AFTERNOON" | "EVENING" | "ANYTIME" =
@@ -334,14 +338,19 @@ export function EditTaskModal({
   };
 
   const handleDelete = () => {
-    if (!task?.id) return;
+    if (!task?.id || deleteMutation.isPending) return;
+
+    const targetDeleteId = task.baseChoreId || task.id;
 
     const performDelete = () => {
       deleteMutation.mutate(
-        { id: task.id },
+        { id: targetDeleteId },
         {
           onSuccess: () => {
             Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success);
+            queryClient.invalidateQueries({
+              queryKey: getChoreControllerGetFamilyChoresQueryKey(),
+            });
             onClose();
           },
         },
@@ -406,7 +415,10 @@ export function EditTaskModal({
 
         <ScrollView
           style={styles.modalScroll}
-          contentContainerStyle={styles.modalContent}
+          contentContainerStyle={[
+            styles.modalContent,
+            { paddingBottom: Math.max(insets.bottom + 16, 40) },
+          ]}
           showsVerticalScrollIndicator={false}
         >
           {/* Icon Selection */}
@@ -615,10 +627,18 @@ export function EditTaskModal({
           <View style={{ height: 40 }} />
 
           <TouchableOpacity
-            style={styles.deleteButtonContainer}
+            style={[
+              styles.deleteButtonContainer,
+              deleteMutation.isPending && { opacity: 0.5 },
+            ]}
             onPress={handleDelete}
+            disabled={deleteMutation.isPending}
           >
-            <Text style={styles.deleteButtonText}>Xóa Nhiệm vụ</Text>
+            {deleteMutation.isPending ? (
+              <ActivityIndicator size="small" color="#EF4444" />
+            ) : (
+              <Text style={styles.deleteButtonText}>Xóa Nhiệm vụ</Text>
+            )}
           </TouchableOpacity>
           <View style={{ height: 40 }} />
         </ScrollView>

@@ -26,7 +26,6 @@ import { getChoreControllerGetKidChoresQueryKey } from "../../src/api/chores-man
 import { ProfileHeader } from "../../src/components/profile/ProfileHeader";
 import { ensureUploadedUrl } from "../../src/api/upload";
 import { Colors } from "../../src/constants/Colors";
-import { KidRealtimeNotificationBanner } from "../../src/components/chores/KidRealtimeNotificationBanner";
 import { ProofReviewModal } from "../../src/components/chores/ProofReviewModal";
 import { useFocusEffect } from "expo-router";
 import { TaskDetailModal } from "../../src/components/chores/TaskDetailModal";
@@ -143,11 +142,16 @@ export default function ChoresScreen() {
       }
     };
 
-    const handleChoreReviewed = (data: any) => {
+    const handleChoreReviewed = async (data: any) => {
       console.log("🔔 [SOCKET RECEIVED chore_reviewed]:", data);
       if (!data) return;
       if (!data.kidId || data.kidId === userId) {
         refreshKidChores();
+
+        // Đợi cập nhật số sao mới trên UI trước khi hiện thông báo
+        if (data.status === "APPROVED") {
+          await refetchMe();
+        }
 
         const now = Date.now();
         const notifyId = `${data.choreId || data.id || "chore"}_${data.status || "REVIEWED"}`;
@@ -173,7 +177,7 @@ export default function ChoresScreen() {
             choreId: data.choreId,
           });
         } else if (data.status === "APPROVED") {
-          refetchMe();
+          // Đã await refetchMe() ở trên để UI cộng sao liền
           const notifyMsg = `Phụ huynh đã duyệt việc "${data.title}" +${data.starsAwarded || 0} sao! 🌟`;
           setRealtimeNotify({
             visible: true,
@@ -327,7 +331,11 @@ export default function ChoresScreen() {
     if (!selectedChore || !proofUri) return;
     try {
       setIsSubmittingProof(true);
-      const cdnProofUrl = await ensureUploadedUrl(proofUri, "chores");
+      const cdnProofUrl = await ensureUploadedUrl(proofUri, "chores", {
+        category: "chore_proof",
+        targetUserId: userId || selectedChore.kidId,
+        choreId: selectedChore.id,
+      });
       await submitChore({
         id: selectedChore.id,
         data: { proofImageUrl: cdnProofUrl },
@@ -428,27 +436,29 @@ export default function ChoresScreen() {
     })
     .map((c: any) => getEffectiveChore(c, new Date()));
   const activeTasks = rawChores.filter(
-    (c: any) =>
-      c.status === "PENDING" ||
-      c.status === "REJECTED" ||
-      c.status === "IN_PROGRESS" ||
-      c.status === "ACCEPTED",
+    (c: any) => c.status === "PENDING" || c.status === "REJECTED",
   );
 
-  const displayTasks = rawChores;
+  // Ma trận ưu tiên thứ tự từ trên xuống dưới:
+  // 1. REJECTED (Cần làm lại) -> HÀNG ĐẦU
+  // 2. PENDING (Đang chờ làm) -> THỨ HAI
+  // 3. WAITING_APPROVAL (Đã nộp, chờ duyệt) -> DƯỚI
+  // 4. APPROVED (Đã duyệt & tặng sao) -> DƯỚI CÙNG
+  const STATUS_PRIORITY: Record<string, number> = {
+    REJECTED: 0,
+    PENDING: 1,
+    WAITING_APPROVAL: 2,
+    APPROVED: 3,
+  };
+
+  const displayTasks = [...rawChores].sort((a: any, b: any) => {
+    const priorityA = STATUS_PRIORITY[a.status] ?? 99;
+    const priorityB = STATUS_PRIORITY[b.status] ?? 99;
+    return priorityA - priorityB;
+  });
 
   return (
     <View style={styles.container}>
-      {/* Realtime In-App Banner Notification */}
-      <KidRealtimeNotificationBanner
-        visible={realtimeNotify.visible}
-        message={realtimeNotify.message}
-        onClose={() => setRealtimeNotify({ visible: false, message: "" })}
-        onPressBanner={() => {
-          refetchChores();
-        }}
-      />
-
       {/* Header Profile + Title + Tabs wrapped with bottom border */}
       <View className="bg-[#F8FAFC] border-b border-[#E2E8F0] pb-1">
         <ProfileHeader
@@ -517,11 +527,33 @@ export default function ChoresScreen() {
                 }
               });
 
+              const checkIsOverdue = (
+                dueDateStr: string | undefined,
+                alarmTime: string | undefined,
+              ) => {
+                if (!dueDateStr) return false;
+                const dueDate = new Date(dueDateStr);
+                const today = new Date();
+                if (isBefore(startOfDay(dueDate), startOfDay(today)))
+                  return true;
+                if (isSameDay(dueDate, today)) {
+                  if (!alarmTime) return false;
+                  const [alarmHour, alarmMinute] = alarmTime
+                    .split(":")
+                    .map(Number);
+                  const currentHour = today.getHours();
+                  const currentMinute = today.getMinutes();
+                  if (currentHour > alarmHour) return true;
+                  if (currentHour === alarmHour && currentMinute > alarmMinute)
+                    return true;
+                  return false;
+                }
+                return false;
+              };
+
               const renderTaskItem = (task: any) => {
                 const taskTime = task.alarmTime ? task.alarmTime : undefined;
-                const isOverdue = task.dueDate
-                  ? new Date(task.dueDate) < new Date()
-                  : false;
+                const isOverdue = checkIsOverdue(task.dueDate, task.alarmTime);
                 const isCompleted =
                   task.status === "APPROVED" ||
                   task.status === "COMPLETED" ||
