@@ -293,7 +293,12 @@ export const TaskDetailModal: React.FC<TaskDetailModalProps> = ({
 
           {/* Action Buttons Footer - Hidden when entering reject reason in scrollview */}
           {!showRejectInput && (
-            <View style={styles.footer}>
+            <View
+              style={[
+                styles.footer,
+                { paddingBottom: Math.max(insets.bottom, 20) },
+              ]}
+            >
               {/* KID ROLES */}
               {role === "KID" && (
                 <>

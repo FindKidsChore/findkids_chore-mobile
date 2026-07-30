@@ -14,7 +14,9 @@ Khác với giao diện của Bé (sống động, thay đổi theo thời gian)
   - Trạng thái: `#22C55E` (Xanh lá - Duyệt/Thành công), `#EF4444` (Đỏ - Hủy/Làm lại), `#F59E0B` (Cam/Vàng - Điểm thưởng).
 - **Phông chữ:** Ưu tiên sử dụng `Inter_700Bold` cho Tiêu đề và `Inter_500Medium` / `Inter_400Regular` cho nội dung.
 - **Quản lý Trạng thái (State):** Sử dụng các store Zustand dùng chung như `useChoreStore` (để duyệt/giao việc) và `useFamilyStore` (để hiển thị thành viên).
-- **Trải nghiệm Tương tác (UX):** Áp dụng `expo-haptics` cho các phản hồi chạm (Haptic Feedback) vào các nút quan trọng như "Duyệt" hoặc "Hủy" nhằm tạo cảm giác bấm vật lý chắc chắn.
+- **Trải nghiệm Tương tác (UX):**
+  - Áp dụng `expo-haptics` cho các phản hồi chạm (Haptic Feedback) vào các nút quan trọng như "Duyệt" hoặc "Hủy" nhằm tạo cảm giác bấm vật lý chắc chắn.
+  - Tích hợp `useFocusEffect` kết hợp `useRef` cho các Lottie Animation (Ví dụ: Ngôi sao ở thẻ nhiệm vụ, Túi tiền ở Phần thưởng). Khi người dùng chuyển tab, các animation này sẽ tự động `reset()` và `play()` tạo cảm giác chuyển động mượt mà, sống động (candy-style micro-animations).
 
 **Cấu trúc Component Tái sử dụng:**
 
@@ -40,6 +42,8 @@ Khác với giao diện của Bé (sống động, thay đổi theo thời gian)
     - Đếm số nhiệm vụ thực tế từ API/CSDL theo từng bé (`tasksCount`) hiển thị chính xác trong `ProfileSwitcherModal`.
     - Đã fix triệt để lỗi Lịch mặc định: Ép định dạng `format(new Date(), 'yyyy-MM-dd')` chuẩn múi giờ GMT+7 giúp Lịch luôn focus chính xác 100% vào **ngày hiện tại**.
     - Chuẩn hóa hiển thị Avatar/Icon tràn viền tròn xoe (`resizeMode: 'cover'`, `overflow: 'hidden'`) cho cả `CreateTaskModal.tsx`, `EditTaskModal.tsx` và `CompactTaskCard.tsx`, loại bỏ hoàn toàn các vệt hở trắng lọt lòng.
+    - **Logic Trạng Thái Phản Hồi Tức Thì (Optimistic Waiting & Check)**: Trong `CompactTaskCard`, phân tách rõ hai luồng bấm: Khi Bé bấm hoàn thành từ `PENDING` -> Thẻ lập tức chuyển sang trạng thái chờ duyệt (vàng) qua biến `isOptimisticWaiting`. Khi Phụ huynh bấm duyệt từ `SUBMITTED` -> Thẻ lập tức chuyển thành xanh hoàn thành (bỏ qua trạng thái chờ). Đi kèm với hiệu ứng Lottie tự reset và play thông qua `useFocusEffect` mỗi khi màn hình được active lại.
+    - **Logic Quá Hạn (Overdue) Chính Xác Đến Từng Phút**: Tối ưu hàm `checkIsOverdue` kết hợp chặt chẽ giữa `dueDate` (ngày hạn chót) và `alarmTime` (giờ quy định). Nếu trong cùng ngày, hệ thống sẽ chẻ nhỏ `alarmTime` ra thành giờ và phút để so sánh với giờ phút hiện tại (`currentHour`, `currentMinute`), đảm bảo task báo đỏ ngay khi vừa lố quá giờ quy định trong ngày.
     - Tối ưu logic phân nhóm thời gian (`approval.tsx`): Nhóm chính xác nhiệm vụ chọn "Bất cứ lúc nào" (`timeOfDay === 'ANYTIME'`) vào mục `anytimeTasks` ("BẤT CỨ LÚC NÀO"). Ẩn nhãn giờ khi không cài báo thức `alarmTime`, sửa dứt điểm lỗi tự gán mốc `07:00` do lệch múi giờ UTC/GMT+7.
     - **Căn chỉnh khoảng cách dọc (`approval.tsx`)**: Tối ưu paddingBottom (12px) cho `ProfileHeader` và margin dọc `my-3` cho Calendar Header tạo khoảng hở thoáng giữa 2 header chính; đồng thời giữ nguyên khoảng cách gốc khít chặt tự nhiên giữa Lịch tuần `WeekCalendarStrip` và thanh Tab bên dưới.
     - **Mô Hình Chuẩn Template & Instance Cho Nhiệm Vụ Lặp Lại**: Phân tách rõ ràng giữa bản ghi Bản mẫu (Template - `baseChoreId: null`, `repeatSchedule != null`) chỉ dùng làm quy tắc định tuyến lặp và các bản ghi Thực thi (Instance - `baseChoreId = template.id`, `repeatSchedule: null`) được sinh theo từng ngày. Khi phụ huynh xem ngày hiện tại hoặc quá khứ, hệ thống ưu tiên hiển thị các bản ghi Instance thực tế từ DB (giữ đúng trạng thái lịch sử `APPROVED`, `SUBMITTED`, `PENDING`). Khi xem ngày tương lai, hệ thống tự động dự phóng các nhiệm vụ từ Template (`checkIsDateMatch`).
@@ -88,6 +92,9 @@ Khác với giao diện của Bé (sống động, thay đổi theo thời gian)
 - **Tích hợp API và TypeScript:** Khi làm việc với các DTO được sinh tự động bởi Orval (ví dụ `ChoreDtoKid`), một số object không xác định định dạng từ Swagger có thể bị gán kiểu `{ [key: string]: unknown }` hoặc `{}`. Cần lưu ý dùng type assertion (ví dụ `(task.kid as any)?.name`) hoặc khai báo lại kiểu dữ liệu chặt chẽ khi component yêu cầu truyền prop tĩnh như `string` (tránh lỗi TS `Type '{}' is not assignable to type 'string'`).
 - **Tối ưu UX Form Nhập Liệu:** Khi thêm form nhập liệu mới, nên tuân thủ cấu trúc Modal vuốt lên (`pageSheet`) như ở `assign.tsx` để tối ưu trải nghiệm sử dụng một tay trên thiết bị di động.
 - **Tính đồng nhất UI:** Luôn sử dụng bộ màu `Colors.parent.xxx` cho các màn hình phụ huynh để giữ vững thiết kế Design System.
+- **Xử lý Vùng an toàn (SafeArea) trên Android & iOS (Defensive Programming):**
+  - **Bottom Navigation Bar (Android):** Đảm bảo tất cả các Modal (BottomSheet, ScrollView có nút ở dưới cùng) phải áp dụng `paddingBottom: Math.max(insets.bottom + 16, 40)` để không bị lẹm vào thanh điều hướng ảo/cử chỉ.
+  - **Translucent Status Bar (Android):** Đối với các Header tự chế (như `ProfileHeader`), hàm `insets.top` có thể thi thoảng trả về `0` hoặc quá nhỏ trên Android (do notch). Luôn dùng cơ chế Fallback: Lấy `StatusBar.currentHeight` làm mức sàn và cộng thêm một khoảng đệm an toàn lớn hơn cho Android so với iOS (VD: `safeTop + (Platform.OS === 'android' ? 28 : 12)`). Mọi Header phải đủ khoảng thở thoáng đãng xuống dưới khu vực rãnh khoét (camera/notch).
 
 ## 4. Tình trạng (TODOs)
 

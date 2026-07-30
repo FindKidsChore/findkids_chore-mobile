@@ -14,7 +14,10 @@ Tài liệu này ghi lại các quyết định thiết kế và tính năng c�
   - **Quản lý công việc (Submit Chore):** Khi chạm vào một nhiệm vụ đang `pending`, một Modal hiện lên cho phép bé chụp ảnh thành quả bằng `expo-image-picker` và nộp lên Backend. Nếu gửi thành công sẽ có hiệu ứng Lottie chúc mừng.
   - **Nhắc nhở Nhiệm vụ khi đến giờ (Dual-Layer Alarm Reminders):**
     - **Tầng 1 (Client - Offline First):** Khi danh sách nhiệm vụ được tải hoặc cập nhật, ứng dụng tự động gọi `syncDailyChoreAlarms(chores)` trong `notificationService.ts` để hủy lịch báo cũ và hẹn giờ nội bộ (`Notifications.scheduleNotificationAsync`) cho tất cả các việc ở trạng thái `PENDING` có cài `alarmTime` (HH:mm) trong ngày. Bảo đảm đúng giờ điện thoại vẫn reo chuông ngay cả khi offline hoặc app ở chế độ nền.
-    - **Tầng 2 (Server - Realtime Socket & Push):** Lắng nghe sự kiện socket `'chore_alarm'` để tự động làm mới danh sách và hiển thị thông báo ngay trên app nếu bé đang mở ứng dụng.
+    - **Push Notifications (Báo thức Tương lai & Báo trước):** Sử dụng `expo-notifications` kết hợp `scheduleChoreAlarmNotification` (tại Tầng 1: Client) để lập lịch báo thức.
+  - Hệ thống hỗ trợ **Thông báo báo trước (Warning Notification)**. Mặc định sẽ báo trước 10 phút (có thể cấu hình động qua trường `reminderOffset` của DTO).
+  - Hệ thống cũng báo chính xác vào giờ đặt alarm.
+  - **Tầng 2 (Server - Realtime Socket & Push):** Lắng nghe sự kiện socket `'chore_alarm'` để tự động làm mới danh sách và hiển thị thông báo ngay trên app nếu bé đang mở ứng dụng.
   - **UI/UX Header:** Gồm Avatar Bé và Bộ đếm phần thưởng (⭐) bo tròn, kết hợp shadow nổi nhẹ tạo chiều sâu theo Material/HIG. Đã tối ưu padding cho màn hình tai thỏ (SafeArea) và thu gọn khoảng cách với lịch tuần.
 - **Tối ưu Đa nền tảng (Cross-platform):**
   - **Thanh Điều Hướng (Tab Bar):** Được tích hợp `useSafeAreaInsets()` ở cả thư mục `(kid)` và `(parent)` để tính toán động `paddingBottom` và `height`. Đảm bảo thanh Tab không bị cấn vào Home Indicator trên iOS đời mới nhưng vẫn gọn gàng trên Android.
@@ -48,12 +51,19 @@ Tài liệu này ghi lại các quyết định thiết kế và tính năng c�
 - **Hệ thống Design & Styling (NativeWind v4):** Toàn bộ dự án đã được chuyển sang sử dụng NativeWind v4 (Tailwind CSS). Không còn sử dụng `StyleSheet` truyền thống. Các thuộc tính giao diện, layout (như `absoluteFill`), và màu sắc phải được khai báo qua class của Tailwind (ví dụ `className="absolute inset-0 bg-primary"`). Điều này giúp UI đồng bộ với Web và dễ bảo trì hơn.
 - **Tích hợp API và TypeScript:** Phân hệ của Bé gọi rất nhiều API liên quan đến Nhiệm vụ và Cửa hàng. Các đối tượng trả về từ Orval (như `ChoreDtoKid`) có thể không xác định rõ kiểu (ví dụ `{ [key: string]: unknown }`). Phải hết sức cẩn thận ép kiểu (Type Assertion) khi render các prop tĩnh vào Component để tránh lỗi TypeScript `Type '{}' is not assignable to type...`.
 - **Lỗi Cấu trúc Dữ liệu API (Data Path):** Khi truy cập vào các response data từ custom hook của Orval (ví dụ: `familyData`), cần kiểm tra kỹ API scheme hoặc file interface để đảm bảo đường dẫn đúng. Điển hình là lỗi truy cập `familyData?.data.members` thay vì `familyData?.members` khi sử dụng `FamilyDetailsResponseDto`.
+- **Xử lý Vùng an toàn (SafeArea) trên Android & iOS (Defensive Programming):**
+  - Giống với phân hệ Phụ huynh, việc xử lý UI trên Android yêu cầu sự cẩn trọng cao độ. Đối với các Header tùy biến như ở tab `store.tsx` và `profile.tsx`, không được tin tưởng hoàn toàn vào `insets.top` vì có thể trả về `0` hoặc không đủ bù đắp cho camera notch.
+  - **Luôn dùng công thức Fallback:** `const statusBarHeight = Platform.OS === 'android' ? (StatusBar.currentHeight || 24) : 0;` kết hợp với khoảng đệm tối thiểu an toàn (`safeTop + 28` cho Android) để Header không bị dí sát lên mép màn hình.
+
+- **Hiệu ứng Cộng Sao & Thông Báo (Real-time Sync):** Khi nhận sự kiện socket báo nhiệm vụ được duyệt (`handleChoreReviewed`), bắt buộc phải sử dụng hàm bất đồng bộ (`async/await`) để gọi `await refetchMe()` (cập nhật số lượng sao mới nhất từ Server) TRƯỚC KHI hiển thị push notification hoặc In-app banner. Việc này đảm bảo tính Data Consistency: giao diện (số sao) cập nhật liền mạch ngay trước khi thông báo "Được duyệt" nổ ra, tránh việc bé thấy thông báo nhưng số sao chưa nhảy.
 
 ## 4. Tình trạng (TODOs)
 
 - Đã tích hợp API lấy danh sách nhiệm vụ và nộp ảnh báo cáo thành công.
 - Đã cài đặt Lottie animation cho trạng thái trống và hoàn thành nhiệm vụ.
-- Tối ưu trải nghiệm danh sách nhiệm vụ của Bé: Khi bé check hoặc hoàn thành/duyệt nhiệm vụ, công việc không bị lọc mất đi (`displayTasks = rawChores`) mà vẫn hiển thị với icon checked xanh (#8CC63F) cùng `opacity: 0.7`, giúp bé dễ dàng quan sát lại các việc đã làm trong ngày.
+- Tối ưu trải nghiệm danh sách nhiệm vụ của Bé (Phân tách Trạng thái Trực quan): Các việc đã làm xong không bị ẩn đi mà vẫn giữ lại trong danh sách để bé theo dõi tiến độ. UI được tối ưu rõ ràng:
+  - Khi nhiệm vụ ở trạng thái **chờ duyệt** (`SUBMITTED`/`WAITING_APPROVAL`): Nền thẻ và nút check chuyển sang màu Vàng/Cam (Secondary - `rgba(245, 158, 11, 0.15)`) kèm `opacity: 0.8`.
+  - Khi nhiệm vụ đã **được duyệt** (`APPROVED`/`COMPLETED`): Nền thẻ và nút check chuyển thành màu Xanh lá (Primary - `rgba(132, 204, 22, 0.25)`) với `opacity: 1` (sáng rực rỡ, không bị mờ), giúp bé thấy rõ phần thưởng đã chắc chắn thuộc về mình.
 - Đã hoàn thiện Mô hình Chuẩn Template & Instance cho Nhiệm vụ Lặp lại (`checkIsDateMatch` & `rawChores`): (1) Khi bé xem danh sách nhiệm vụ trong ngày, hệ thống ưu tiên hiển thị các bản ghi Instance thực tế từ DB (phản ánh đúng trạng thái `APPROVED`, `SUBMITTED`, `PENDING` của ngày hôm nay); (2) Tự động ẩn bản ghi Template trùng lặp khi đã có Instance thực tế của ngày hôm đó.
 - Đã hoàn thiện Giao diện Gia Đình (Family tab) và cấu hình Socket.io nhận sự kiện real-time, Live Location.
 - Tiếp theo: Xây dựng tính năng Nhắn tin (Chat) với gia đình hoặc tinh chỉnh trải nghiệm tổng thể.

@@ -487,14 +487,36 @@ export default function ApprovalScreen() {
                 }
               });
 
+              const checkIsOverdue = (
+                dueDateStr: string | undefined,
+                alarmTime: string | undefined,
+              ) => {
+                if (!dueDateStr) return false;
+                const dueDate = new Date(dueDateStr);
+                const today = new Date();
+                if (isBefore(startOfDay(dueDate), startOfDay(today)))
+                  return true;
+                if (isSameDay(dueDate, today)) {
+                  if (!alarmTime) return false;
+                  const [alarmHour, alarmMinute] = alarmTime
+                    .split(":")
+                    .map(Number);
+                  const currentHour = today.getHours();
+                  const currentMinute = today.getMinutes();
+                  if (currentHour > alarmHour) return true;
+                  if (currentHour === alarmHour && currentMinute > alarmMinute)
+                    return true;
+                  return false;
+                }
+                return false;
+              };
+
               const renderTaskItem = (task: any) => {
                 const taskTime = task.alarmTime ? task.alarmTime : undefined;
                 const needsApproval =
                   task.status === "WAITING_APPROVAL" ||
                   task.status === "SUBMITTED";
-                const isOverdue = task.dueDate
-                  ? new Date(task.dueDate) < new Date()
-                  : false;
+                const isOverdue = checkIsOverdue(task.dueDate, task.alarmTime);
 
                 const isPending = task.status === "PENDING";
                 const canEdit = isPending;

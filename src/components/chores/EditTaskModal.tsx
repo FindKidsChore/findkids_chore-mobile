@@ -415,7 +415,10 @@ export function EditTaskModal({
 
         <ScrollView
           style={styles.modalScroll}
-          contentContainerStyle={styles.modalContent}
+          contentContainerStyle={[
+            styles.modalContent,
+            { paddingBottom: Math.max(insets.bottom + 16, 40) },
+          ]}
           showsVerticalScrollIndicator={false}
         >
           {/* Icon Selection */}

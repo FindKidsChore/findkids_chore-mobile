@@ -142,11 +142,16 @@ export default function ChoresScreen() {
       }
     };
 
-    const handleChoreReviewed = (data: any) => {
+    const handleChoreReviewed = async (data: any) => {
       console.log("🔔 [SOCKET RECEIVED chore_reviewed]:", data);
       if (!data) return;
       if (!data.kidId || data.kidId === userId) {
         refreshKidChores();
+
+        // Đợi cập nhật số sao mới trên UI trước khi hiện thông báo
+        if (data.status === "APPROVED") {
+          await refetchMe();
+        }
 
         const now = Date.now();
         const notifyId = `${data.choreId || data.id || "chore"}_${data.status || "REVIEWED"}`;
@@ -172,7 +177,7 @@ export default function ChoresScreen() {
             choreId: data.choreId,
           });
         } else if (data.status === "APPROVED") {
-          refetchMe();
+          // Đã await refetchMe() ở trên để UI cộng sao liền
           const notifyMsg = `Phụ huynh đã duyệt việc "${data.title}" +${data.starsAwarded || 0} sao! 🌟`;
           setRealtimeNotify({
             visible: true,
@@ -522,11 +527,33 @@ export default function ChoresScreen() {
                 }
               });
 
+              const checkIsOverdue = (
+                dueDateStr: string | undefined,
+                alarmTime: string | undefined,
+              ) => {
+                if (!dueDateStr) return false;
+                const dueDate = new Date(dueDateStr);
+                const today = new Date();
+                if (isBefore(startOfDay(dueDate), startOfDay(today)))
+                  return true;
+                if (isSameDay(dueDate, today)) {
+                  if (!alarmTime) return false;
+                  const [alarmHour, alarmMinute] = alarmTime
+                    .split(":")
+                    .map(Number);
+                  const currentHour = today.getHours();
+                  const currentMinute = today.getMinutes();
+                  if (currentHour > alarmHour) return true;
+                  if (currentHour === alarmHour && currentMinute > alarmMinute)
+                    return true;
+                  return false;
+                }
+                return false;
+              };
+
               const renderTaskItem = (task: any) => {
                 const taskTime = task.alarmTime ? task.alarmTime : undefined;
-                const isOverdue = task.dueDate
-                  ? new Date(task.dueDate) < new Date()
-                  : false;
+                const isOverdue = checkIsOverdue(task.dueDate, task.alarmTime);
                 const isCompleted =
                   task.status === "APPROVED" ||
                   task.status === "COMPLETED" ||

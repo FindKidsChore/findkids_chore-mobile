@@ -1,4 +1,4 @@
-import { useState, useRef } from "react";
+import { useState, useRef, useEffect, useCallback } from "react";
 import {
   View,
   Text,
@@ -15,6 +15,7 @@ import { ensureUploadedUrl } from "../../api/upload";
 import { Colors } from "../../constants/Colors";
 import { CHORE_TEMPLATES } from "../../constants/ChoreTemplate";
 import LottieView from "lottie-react-native";
+import { useFocusEffect } from "expo-router";
 
 export interface CompactTaskCardProps {
   title: string;
@@ -45,8 +46,31 @@ export function CompactTaskCard({
   const [isChecked, setIsChecked] = useState(false);
   const { animateStar } = useStarAnimation();
   const checkBtnRef = useRef<any>(null);
+  const lottieRef = useRef<LottieView>(null);
+
+  useFocusEffect(
+    useCallback(() => {
+      if (lottieRef.current) {
+        lottieRef.current.reset();
+        lottieRef.current.play();
+      }
+    }, []),
+  );
+
+  // Reset optimistic check state when API returns new status
+  useEffect(() => {
+    setIsChecked(false);
+  }, [status]);
 
   const isDone = isChecked || isCompleted;
+
+  // Trạng thái chờ duyệt (vàng/cam)
+  // - Nếu Kid ấn check từ PENDING -> isOptimisticWaiting = true (thành vàng)
+  // - Nếu Parent ấn check từ SUBMITTED -> isChecked = true, isWaiting = false (thành xanh luôn)
+  const isOptimisticWaiting =
+    isChecked && (status === "PENDING" || status === "REJECTED" || !status);
+  const isWaiting =
+    isOptimisticWaiting || (!isChecked && status === "WAITING_APPROVAL");
 
   const [coordinates, setCoordinates] = useState({ x: 100, y: 100 });
 
@@ -111,7 +135,20 @@ export function CompactTaskCard({
           onLayout={handleLayout}
           disabled={isDone || !onSelect}
         >
-          <View style={[styles.checkCircle, isDone && styles.checkedCircle]}>
+          <View
+            style={[
+              styles.checkCircle,
+              isDone && {
+                backgroundColor: isWaiting
+                  ? Colors.parent.secondary
+                  : Colors.parent.primary,
+                borderColor: isWaiting
+                  ? Colors.parent.secondary
+                  : Colors.parent.primary,
+                borderStyle: "solid",
+              },
+            ]}
+          >
             {isDone && <Feather name="check" size={14} color="#FFF" />}
           </View>
         </TouchableOpacity>
@@ -121,8 +158,10 @@ export function CompactTaskCard({
         style={[
           styles.card,
           isDone && {
-            backgroundColor: "rgba(140, 198, 63, 0.25)",
-            opacity: 0.7,
+            backgroundColor: isWaiting
+              ? "rgba(245, 158, 11, 0.15)"
+              : "rgba(132, 204, 22, 0.25)",
+            opacity: isWaiting ? 0.8 : 1, // Dùng opacity 0.8 cho chờ duyệt, 1 (bình thường) cho đã duyệt
             elevation: 0,
             shadowOpacity: 0,
           },
@@ -190,6 +229,7 @@ export function CompactTaskCard({
           <View style={styles.pointsBadge}>
             <Text style={styles.pointsText}>{points}</Text>
             <LottieView
+              ref={lottieRef}
               source={require("../../../assets/lottie/star.json")}
               autoPlay
               loop={false}

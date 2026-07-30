@@ -1,16 +1,29 @@
-import { View, Text, StyleSheet, FlatList, ActivityIndicator, Alert, Image } from 'react-native';
-import { Typography } from '../../src/constants/Typography';
-import { Colors } from '../../src/constants/Colors';
-import { useAuthStore } from '../../src/store/useAuthStore';
-import { PrimaryButton } from '../../src/components/ui/PrimaryButton';
-import { AvatarBadge } from '../../src/components/profile/AvatarBadge';
-import { CandyCard } from '../../src/components/ui/CandyCard';
-import { useSafeAreaInsets } from 'react-native-safe-area-context';
-import { useShopControllerGetInventory, useShopControllerEquipItem } from '../../src/api/shop-inventory/shop-inventory';
-import { Ionicons } from '@expo/vector-icons';
-import { useLogout } from '../../src/hooks/useAuthQueries';
-import { useRouter } from 'expo-router';
-import { LoadingOverlay } from '../../src/components/ui/LoadingOverlay';
+import {
+  View,
+  Text,
+  StyleSheet,
+  FlatList,
+  ActivityIndicator,
+  Alert,
+  Image,
+  Platform,
+  StatusBar,
+} from "react-native";
+import { Typography } from "../../src/constants/Typography";
+import { Colors } from "../../src/constants/Colors";
+import { useAuthStore } from "../../src/store/useAuthStore";
+import { PrimaryButton } from "../../src/components/ui/PrimaryButton";
+import { AvatarBadge } from "../../src/components/profile/AvatarBadge";
+import { CandyCard } from "../../src/components/ui/CandyCard";
+import { useSafeAreaInsets } from "react-native-safe-area-context";
+import {
+  useShopControllerGetInventory,
+  useShopControllerEquipItem,
+} from "../../src/api/shop-inventory/shop-inventory";
+import { Ionicons } from "@expo/vector-icons";
+import { useLogout } from "../../src/hooks/useAuthQueries";
+import { useRouter } from "expo-router";
+import { LoadingOverlay } from "../../src/components/ui/LoadingOverlay";
 
 export default function ProfileScreen() {
   const { name, avatarUrl, logout, token } = useAuthStore();
@@ -18,39 +31,44 @@ export default function ProfileScreen() {
   const router = useRouter();
   const insets = useSafeAreaInsets();
 
-  const { data: inventory = [], isLoading, refetch } = useShopControllerGetInventory({
+  const {
+    data: inventory = [],
+    isLoading,
+    refetch,
+  } = useShopControllerGetInventory({
     query: {
       enabled: !!token,
-    }
+    },
   });
 
-  const { mutate: equipItem, isPending: isEquipping } = useShopControllerEquipItem();
+  const { mutate: equipItem, isPending: isEquipping } =
+    useShopControllerEquipItem();
 
-  const handleEquip = (inventoryId: string, itemName: string, isEquipped: boolean) => {
-    const actionText = isEquipped ? 'Tháo' : 'Sử dụng';
-    Alert.alert(
-      "Xác nhận",
-      `Bạn có muốn ${actionText} "${itemName}" không?`,
-      [
-        { text: "Hủy", style: "cancel" },
-        {
-          text: "Đồng ý",
-          onPress: () => {
-            equipItem(
-              { id: inventoryId, data: { isEquipped: !isEquipped } },
-              {
-                onSuccess: () => {
-                  refetch();
-                },
-                onError: () => {
-                  Alert.alert("Lỗi", `Không thể ${actionText} vật phẩm.`);
-                }
-              }
-            );
-          }
-        }
-      ]
-    );
+  const handleEquip = (
+    inventoryId: string,
+    itemName: string,
+    isEquipped: boolean,
+  ) => {
+    const actionText = isEquipped ? "Tháo" : "Sử dụng";
+    Alert.alert("Xác nhận", `Bạn có muốn ${actionText} "${itemName}" không?`, [
+      { text: "Hủy", style: "cancel" },
+      {
+        text: "Đồng ý",
+        onPress: () => {
+          equipItem(
+            { id: inventoryId, data: { isEquipped: !isEquipped } },
+            {
+              onSuccess: () => {
+                refetch();
+              },
+              onError: () => {
+                Alert.alert("Lỗi", `Không thể ${actionText} vật phẩm.`);
+              },
+            },
+          );
+        },
+      },
+    ]);
   };
 
   const renderInventoryItem = ({ item }: { item: any }) => {
@@ -58,15 +76,29 @@ export default function ProfileScreen() {
     const shopItem = item.item; // Assumes InventoryDto has { item: ShopItemDto }
 
     return (
-      <CandyCard style={[styles.cardContainer, isEquipped && styles.equippedCard]}>
+      <CandyCard
+        style={[styles.cardContainer, isEquipped && styles.equippedCard]}
+      >
         <View style={styles.imageContainer}>
           {shopItem?.imageUrl ? (
-            <Image source={{ uri: shopItem.imageUrl }} style={styles.itemImage} resizeMode="contain" />
+            <Image
+              source={{ uri: shopItem.imageUrl }}
+              style={styles.itemImage}
+              resizeMode="contain"
+            />
           ) : (
-            <Ionicons name="star" size={40} color={isEquipped ? Colors.light.primary : Colors.light.tabIconDefault} />
+            <Ionicons
+              name="star"
+              size={40}
+              color={
+                isEquipped ? Colors.light.primary : Colors.light.tabIconDefault
+              }
+            />
           )}
         </View>
-        <Text style={styles.itemName} numberOfLines={2}>{shopItem?.name}</Text>
+        <Text style={styles.itemName} numberOfLines={2}>
+          {shopItem?.name}
+        </Text>
 
         <PrimaryButton
           title={isEquipped ? "Đang dùng" : "Sử dụng"}
@@ -79,8 +111,13 @@ export default function ProfileScreen() {
     );
   };
 
+  const statusBarHeight =
+    Platform.OS === "android" ? StatusBar.currentHeight || 24 : 0;
+  const safeTop = insets.top > 0 ? insets.top : statusBarHeight;
+  const paddingTop = safeTop + (Platform.OS === "android" ? 28 : 12);
+
   return (
-    <View style={[styles.container, { paddingTop: insets.top }]}>
+    <View style={[styles.container, { paddingTop }]}>
       <View style={styles.header}>
         <Text style={styles.headerTitle}>Hồ sơ của Bé</Text>
       </View>
@@ -94,7 +131,7 @@ export default function ProfileScreen() {
         <View style={styles.levelContainer}>
           <Text style={styles.levelText}>Cấp 1 - Tập việc nhà</Text>
           <View style={styles.progressBar}>
-            <View style={[styles.progressFill, { width: '40%' }]} />
+            <View style={[styles.progressFill, { width: "40%" }]} />
           </View>
         </View>
       </View>
@@ -115,9 +152,15 @@ export default function ProfileScreen() {
             renderItem={renderInventoryItem}
             ListEmptyComponent={
               <View style={styles.emptyContainer}>
-                <Ionicons name="basket-outline" size={48} color={Colors.light.tabIconDefault} />
+                <Ionicons
+                  name="basket-outline"
+                  size={48}
+                  color={Colors.light.tabIconDefault}
+                />
                 <Text style={styles.emptyText}>Kho đồ đang trống.</Text>
-                <Text style={styles.emptySubText}>Hãy làm việc nhà để đổi quà nhé!</Text>
+                <Text style={styles.emptySubText}>
+                  Hãy làm việc nhà để đổi quà nhé!
+                </Text>
               </View>
             }
           />
@@ -125,26 +168,26 @@ export default function ProfileScreen() {
       </View>
 
       <View style={styles.footer}>
-        <PrimaryButton 
-          title="Đăng xuất" 
-          variant="danger" 
+        <PrimaryButton
+          title="Đăng xuất"
+          variant="danger"
           onPress={() => {
-            Alert.alert('Đăng xuất', 'Bạn có chắc chắn muốn đăng xuất không?', [
-              { text: 'Hủy', style: 'cancel' },
+            Alert.alert("Đăng xuất", "Bạn có chắc chắn muốn đăng xuất không?", [
+              { text: "Hủy", style: "cancel" },
               {
-                text: 'Đăng xuất',
-                style: 'destructive',
+                text: "Đăng xuất",
+                style: "destructive",
                 onPress: () => {
                   logoutApi(undefined, {
                     onSettled: () => {
                       logout();
-                      router.replace('/(auth)/sign-in');
-                    }
+                      router.replace("/(auth)/sign-in");
+                    },
                   });
-                }
-              }
+                },
+              },
             ]);
-          }} 
+          }}
         />
       </View>
       <LoadingOverlay visible={isLoggingOut} message="Đang đăng xuất..." />
@@ -155,24 +198,24 @@ export default function ProfileScreen() {
 const styles = StyleSheet.create({
   container: {
     flex: 1,
-    backgroundColor: '#F8FAFC',
+    backgroundColor: "#F8FAFC",
   },
   header: {
     paddingHorizontal: 20,
     paddingVertical: 16,
-    alignItems: 'center',
+    alignItems: "center",
   },
   headerTitle: {
     ...Typography.h1,
     color: Colors.light.text,
   },
   profileSection: {
-    alignItems: 'center',
+    alignItems: "center",
     paddingVertical: 20,
     backgroundColor: Colors.light.card,
     marginHorizontal: 16,
     borderRadius: 24,
-    shadowColor: '#000',
+    shadowColor: "#000",
     shadowOffset: { width: 0, height: 4 },
     shadowOpacity: 0.05,
     shadowRadius: 10,
@@ -181,8 +224,8 @@ const styles = StyleSheet.create({
   },
   levelContainer: {
     marginTop: 16,
-    width: '80%',
-    alignItems: 'center',
+    width: "80%",
+    alignItems: "center",
   },
   levelText: {
     ...Typography.subtitle2,
@@ -190,14 +233,14 @@ const styles = StyleSheet.create({
     marginBottom: 8,
   },
   progressBar: {
-    width: '100%',
+    width: "100%",
     height: 12,
-    backgroundColor: '#E2E8F0',
+    backgroundColor: "#E2E8F0",
     borderRadius: 6,
-    overflow: 'hidden',
+    overflow: "hidden",
   },
   progressFill: {
-    height: '100%',
+    height: "100%",
     backgroundColor: Colors.light.primary,
     borderRadius: 6,
   },
@@ -211,21 +254,21 @@ const styles = StyleSheet.create({
   },
   center: {
     flex: 1,
-    justifyContent: 'center',
-    alignItems: 'center',
+    justifyContent: "center",
+    alignItems: "center",
   },
   listContent: {
     paddingHorizontal: 16,
     paddingBottom: 20,
   },
   row: {
-    justifyContent: 'space-between',
+    justifyContent: "space-between",
     marginBottom: 16,
   },
   cardContainer: {
-    width: '48%',
+    width: "48%",
     padding: 12,
-    alignItems: 'center',
+    alignItems: "center",
   },
   equippedCard: {
     borderColor: Colors.light.primary,
@@ -234,10 +277,10 @@ const styles = StyleSheet.create({
   imageContainer: {
     width: 60,
     height: 60,
-    backgroundColor: '#F1F5F9',
+    backgroundColor: "#F1F5F9",
     borderRadius: 30,
-    justifyContent: 'center',
-    alignItems: 'center',
+    justifyContent: "center",
+    alignItems: "center",
     marginBottom: 10,
   },
   itemImage: {
@@ -246,17 +289,17 @@ const styles = StyleSheet.create({
   },
   itemName: {
     ...Typography.bodyMedium,
-    textAlign: 'center',
+    textAlign: "center",
     marginBottom: 10,
     height: 36,
   },
   equipButton: {
-    width: '100%',
+    width: "100%",
     paddingVertical: 8,
   },
   emptyContainer: {
     padding: 40,
-    alignItems: 'center',
+    alignItems: "center",
     marginTop: 20,
   },
   emptyText: {
@@ -268,10 +311,10 @@ const styles = StyleSheet.create({
     ...Typography.body1,
     color: Colors.light.tabIconDefault,
     marginTop: 8,
-    textAlign: 'center',
+    textAlign: "center",
   },
   footer: {
     padding: 20,
     paddingBottom: 40,
-  }
+  },
 });

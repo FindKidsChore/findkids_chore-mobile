@@ -1,11 +1,21 @@
-import { HapticTouchableOpacity as TouchableOpacity } from '../ui/HapticTouchableOpacity';
-import React, { useState } from 'react';
-import { View, Text, StyleSheet, Modal, TouchableWithoutFeedback, Dimensions, Image, ScrollView } from 'react-native';
-import { Feather, Ionicons } from '@expo/vector-icons';
-import { Typography } from '../../constants/Typography';
-import { Colors } from '../../constants/Colors';
-import { CreateKidProfileModal } from './CreateKidProfileModal';
-import { MockAvatars } from '../../constants/MockAvatars';
+import { HapticTouchableOpacity as TouchableOpacity } from "../ui/HapticTouchableOpacity";
+import React, { useState } from "react";
+import {
+  View,
+  Text,
+  StyleSheet,
+  Modal,
+  TouchableWithoutFeedback,
+  Dimensions,
+  Image,
+  ScrollView,
+} from "react-native";
+import { Feather, Ionicons } from "@expo/vector-icons";
+import { useSafeAreaInsets } from "react-native-safe-area-context";
+import { Typography } from "../../constants/Typography";
+import { Colors } from "../../constants/Colors";
+import { CreateKidProfileModal } from "./CreateKidProfileModal";
+import { MockAvatars } from "../../constants/MockAvatars";
 
 interface ChildProfile {
   id: string;
@@ -33,6 +43,7 @@ export function ProfileSwitcherModal({
   onSelectChild,
 }: ProfileSwitcherModalProps) {
   const [isCreateModalVisible, setIsCreateModalVisible] = useState(false);
+  const insets = useSafeAreaInsets();
 
   return (
     <Modal
@@ -47,7 +58,12 @@ export function ProfileSwitcherModal({
         onPress={onClose}
       >
         <TouchableWithoutFeedback>
-          <View style={styles.modalContainer}>
+          <View
+            style={[
+              styles.modalContainer,
+              { paddingBottom: Math.max(insets.bottom + 20, 40) },
+            ]}
+          >
             <View style={styles.header}>
               <Text style={styles.headerTitle}>Hồ sơ của các bé</Text>
               <TouchableOpacity style={styles.closeButton} onPress={onClose}>
@@ -62,16 +78,18 @@ export function ProfileSwitcherModal({
             >
               {(childrenList || []).map((child, index) => {
                 const isSelected = child.id === selectedChildId;
-                const defaultAvatar = MockAvatars[index % MockAvatars.length].url;
-                const avatar = (child.imageUrl && child.imageUrl.startsWith('http'))
-                  ? child.imageUrl
-                  : defaultAvatar;
+                const defaultAvatar =
+                  MockAvatars[index % MockAvatars.length].url;
+                const avatar =
+                  child.imageUrl && child.imageUrl.startsWith("http")
+                    ? child.imageUrl
+                    : defaultAvatar;
                 return (
                   <TouchableOpacity
                     key={child.id}
                     style={[
                       styles.childCard,
-                      isSelected && styles.childCardSelected
+                      isSelected && styles.childCardSelected,
                     ]}
                     onPress={() => {
                       onSelectChild(child.id);
@@ -79,10 +97,7 @@ export function ProfileSwitcherModal({
                     }}
                   >
                     <View style={styles.childInfo}>
-                      <Image
-                        source={{ uri: avatar }}
-                        style={styles.avatar}
-                      />
+                      <Image source={{ uri: avatar }} style={styles.avatar} />
                       <View>
                         <Text style={styles.childName}>{child.name}</Text>
                         <Text style={styles.childSubtitle}>
@@ -92,16 +107,30 @@ export function ProfileSwitcherModal({
                     </View>
 
                     <View style={styles.childRight}>
-                      <Text style={[styles.pointsText, { marginRight: 4 }]}>{child.points}</Text>
-                      <Ionicons name="star" size={16} color={Colors.parent.warning} />
-                      <Feather name="chevron-right" size={20} color="#CBD5E1" style={{ marginLeft: 4 }} />
+                      <Text style={[styles.pointsText, { marginRight: 4 }]}>
+                        {child.points}
+                      </Text>
+                      <Ionicons
+                        name="star"
+                        size={16}
+                        color={Colors.parent.warning}
+                      />
+                      <Feather
+                        name="chevron-right"
+                        size={20}
+                        color="#CBD5E1"
+                        style={{ marginLeft: 4 }}
+                      />
                     </View>
                   </TouchableOpacity>
                 );
               })}
             </ScrollView>
 
-            <TouchableOpacity style={styles.addButton} onPress={() => setIsCreateModalVisible(true)}>
+            <TouchableOpacity
+              style={styles.addButton}
+              onPress={() => setIsCreateModalVisible(true)}
+            >
               <View style={styles.addIconContainer}>
                 <Feather name="plus" size={20} color="#F59E0B" />
               </View>
@@ -122,95 +151,95 @@ export function ProfileSwitcherModal({
 const styles = StyleSheet.create({
   overlay: {
     flex: 1,
-    backgroundColor: 'rgba(0, 0, 0, 0.4)',
-    justifyContent: 'flex-end',
+    backgroundColor: "rgba(0, 0, 0, 0.4)",
+    justifyContent: "flex-end",
   },
   modalContainer: {
-    backgroundColor: '#F8FAFC',
+    backgroundColor: "#F8FAFC",
     borderTopLeftRadius: 24,
     borderTopRightRadius: 24,
     padding: 24,
     paddingBottom: 40,
-    width: '100%',
+    width: "100%",
   },
   header: {
-    flexDirection: 'row',
-    justifyContent: 'center',
-    alignItems: 'center',
-    position: 'relative',
+    flexDirection: "row",
+    justifyContent: "center",
+    alignItems: "center",
+    position: "relative",
     marginBottom: 24,
   },
   headerTitle: {
     ...Typography.bodyLarge,
-    fontWeight: 'bold',
-    color: '#0F172A',
+    fontWeight: "bold",
+    color: "#0F172A",
   },
   closeButton: {
-    position: 'absolute',
+    position: "absolute",
     right: 0,
     width: 32,
     height: 32,
     borderRadius: 16,
-    backgroundColor: '#E2E8F0',
-    justifyContent: 'center',
-    alignItems: 'center',
+    backgroundColor: "#E2E8F0",
+    justifyContent: "center",
+    alignItems: "center",
   },
   listContainer: {
     gap: 12,
     marginBottom: 16,
   },
   childCard: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'space-between',
-    backgroundColor: '#FFF',
+    flexDirection: "row",
+    alignItems: "center",
+    justifyContent: "space-between",
+    backgroundColor: "#FFF",
     padding: 16,
     borderRadius: 16,
     borderWidth: 1,
-    borderColor: '#E2E8F0',
+    borderColor: "#E2E8F0",
   },
   childCardSelected: {
-    borderColor: '#F59E0B',
-    backgroundColor: '#FFFBEB',
+    borderColor: "#F59E0B",
+    backgroundColor: "#FFFBEB",
   },
   childInfo: {
-    flexDirection: 'row',
-    alignItems: 'center',
+    flexDirection: "row",
+    alignItems: "center",
     gap: 12,
   },
   avatar: {
     width: 48,
     height: 48,
     borderRadius: 24,
-    backgroundColor: '#F1F5F9',
+    backgroundColor: "#F1F5F9",
   },
   childName: {
     ...Typography.bodyLarge,
-    fontWeight: 'bold',
-    color: '#0F172A',
+    fontWeight: "bold",
+    color: "#0F172A",
     marginBottom: 4,
   },
   childSubtitle: {
     ...Typography.bodySmall,
-    color: '#64748B',
+    color: "#64748B",
   },
   childRight: {
-    flexDirection: 'row',
-    alignItems: 'center',
+    flexDirection: "row",
+    alignItems: "center",
   },
   pointsText: {
     ...Typography.bodyLarge,
-    fontWeight: 'bold',
-    color: '#0F172A',
+    fontWeight: "bold",
+    color: "#0F172A",
   },
   addButton: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'center',
-    backgroundColor: '#FFF',
+    flexDirection: "row",
+    alignItems: "center",
+    justifyContent: "center",
+    backgroundColor: "#FFF",
     borderWidth: 1.5,
-    borderColor: '#F59E0B',
-    borderStyle: 'dashed',
+    borderColor: "#F59E0B",
+    borderStyle: "dashed",
     borderRadius: 16,
     padding: 16,
     gap: 8,
@@ -220,13 +249,13 @@ const styles = StyleSheet.create({
     width: 28,
     height: 28,
     borderRadius: 14,
-    backgroundColor: '#FEF3C7',
-    justifyContent: 'center',
-    alignItems: 'center',
+    backgroundColor: "#FEF3C7",
+    justifyContent: "center",
+    alignItems: "center",
   },
   addText: {
     ...Typography.bodyMedium,
-    fontWeight: 'bold',
-    color: '#F59E0B',
+    fontWeight: "bold",
+    color: "#F59E0B",
   },
 });

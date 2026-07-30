@@ -1,5 +1,5 @@
 import { HapticTouchableOpacity as TouchableOpacity } from "../../src/components/ui/HapticTouchableOpacity";
-import React, { useState } from "react";
+import React, { useRef, useState, useCallback } from "react";
 import { View, Text, StyleSheet, Image, Dimensions } from "react-native";
 import { ParentScreen } from "../../src/components/layout/ParentScreen";
 import { Typography } from "../../src/constants/Typography";
@@ -13,6 +13,7 @@ import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { useFamilyStore } from "../../src/store/useFamilyStore";
 import { useFocusEffect } from "expo-router";
 import * as Haptics from "expo-haptics";
+import LottieView from "lottie-react-native";
 
 const { width } = Dimensions.get("window");
 
@@ -22,12 +23,18 @@ export default function RewardsScreen() {
     useFamilyControllerGetFamilyDetails();
   const [isProfileModalVisible, setIsProfileModalVisible] = useState(false);
   const [isRewardModalVisible, setIsRewardModalVisible] = useState(false);
+  const lottieRef = useRef<LottieView>(null);
 
   const { selectedKidId, setSelectedKidId } = useFamilyStore();
 
   useFocusEffect(
-    React.useCallback(() => {
+    useCallback(() => {
       refetchFamily();
+      // Khi màn hình được focus (mở tab này), tự động play lottie 1 lần
+      if (lottieRef.current) {
+        lottieRef.current.reset();
+        lottieRef.current.play();
+      }
     }, [refetchFamily]),
   );
 
@@ -45,6 +52,12 @@ export default function RewardsScreen() {
   const mockChildren = [
     { id: "1", name: "Bé Bo", points: 0, tasksCount: 2, avatarEmoji: "👦🏻" },
   ];
+
+  const handlePress = () => {
+    // Reset về frame 0 và chạy lại 1 lần
+    lottieRef.current?.reset();
+    lottieRef.current?.play();
+  };
 
   const handleAddReward = () => {
     Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Medium);
@@ -70,12 +83,22 @@ export default function RewardsScreen() {
       <Text style={styles.screenTitle}>Phần thưởng</Text>
 
       <View style={styles.emptyStateContainer}>
-        <Image
+        {/* <Image
           source={{
             uri: "https://img.icons8.com/color/256/000000/star--v1.png",
           }}
           style={styles.emptyImage}
-        />
+        /> */}
+
+        <TouchableOpacity onPress={handlePress} activeOpacity={0.7}>
+          <LottieView
+            ref={lottieRef}
+            source={require("../../assets/lottie/star-currency.json")}
+            autoPlay={true}
+            loop={false}
+            style={{ width: 180, height: 180, transform: [{ scale: 1.5 }] }}
+          />
+        </TouchableOpacity>
         <Text style={styles.emptyText}>
           Động Viên Con Bạn Bằng Những Phần Thưởng Hấp Dẫn!
         </Text>

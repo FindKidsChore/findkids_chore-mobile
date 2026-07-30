@@ -108,6 +108,29 @@ export async function scheduleChoreAlarmNotification(task: any) {
     }
 
     const points = task.reward || task.starsReward || 0;
+    const reminderMinutes = task.reminderOffset || 10;
+    let warningNotifId = null;
+
+    const warningDate = new Date(targetDate);
+    warningDate.setMinutes(warningDate.getMinutes() - reminderMinutes);
+
+    if (warningDate > now) {
+      warningNotifId = await Notifications.scheduleNotificationAsync({
+        content: {
+          title: "⏳ Sắp đến giờ làm việc!",
+          body: `Chỉ còn ${reminderMinutes} phút nữa là đến giờ làm nhiệm vụ "${task.title}" rồi bé ơi! Chuẩn bị nhé!`,
+          data: { taskId: task.id, type: "CHORE_WARNING" },
+          sound: "default",
+        },
+        trigger: {
+          type: Notifications.SchedulableTriggerInputTypes.DATE,
+          date: warningDate,
+        },
+      });
+      console.log(
+        `✅ [scheduleChoreAlarmNotification] Scheduled ${reminderMinutes}m warning for "${task.title}" (ID: ${warningNotifId})`,
+      );
+    }
     const notifId = await Notifications.scheduleNotificationAsync({
       content: {
         title: "⏰ Đến giờ làm việc rồi bé ơi!",
