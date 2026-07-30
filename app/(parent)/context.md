@@ -95,6 +95,7 @@ Khác với giao diện của Bé (sống động, thay đổi theo thời gian)
 - **Xử lý Vùng an toàn (SafeArea) trên Android & iOS (Defensive Programming):**
   - **Bottom Navigation Bar (Android):** Đảm bảo tất cả các Modal (BottomSheet, ScrollView có nút ở dưới cùng) phải áp dụng `paddingBottom: Math.max(insets.bottom + 16, 40)` để không bị lẹm vào thanh điều hướng ảo/cử chỉ.
   - **Translucent Status Bar (Android):** Đối với các Header tự chế (như `ProfileHeader`), hàm `insets.top` có thể thi thoảng trả về `0` hoặc quá nhỏ trên Android (do notch). Luôn dùng cơ chế Fallback: Lấy `StatusBar.currentHeight` làm mức sàn và cộng thêm một khoảng đệm an toàn lớn hơn cho Android so với iOS (VD: `safeTop + (Platform.OS === 'android' ? 28 : 12)`). Mọi Header phải đủ khoảng thở thoáng đãng xuống dưới khu vực rãnh khoét (camera/notch).
+- **Lọc Trùng Lặp Template & Instance (Deduplication):** Khi đếm số lượng hoặc hiển thị danh sách nhiệm vụ từ API trả về (`rawChores`), hệ thống sẽ chứa cả bản ghi gốc (Template) và bản ghi thực tế (Instance) trong cùng một ngày. **Bắt buộc** phải áp dụng bộ lọc ưu tiên Instance: Nếu Template đã sinh ra Instance trong ngày hôm đó (có cùng `baseChoreId`), phải loại bỏ Template khỏi danh sách đếm để tránh tình trạng hiển thị trùng lặp hoặc đếm sai số lượng nhiệm vụ "Cần làm" (ví dụ: Bé đã làm xong Instance mang status `APPROVED`, nhưng hệ thống vẫn đếm nhầm Template mang status `PENDING`). Đồng thời, khi đếm nhiệm vụ "Hôm Nay", phải cố định mốc thời gian vào `new Date()` thay vì ngày đang chọn trên Lịch.
 
 ## 4. Tình trạng (TODOs)
 

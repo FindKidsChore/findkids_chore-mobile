@@ -7,6 +7,7 @@ import {
   Image,
   ActivityIndicator,
   TouchableOpacity,
+  Platform,
 } from "react-native";
 import { Ionicons } from "@expo/vector-icons";
 import { Colors } from "../../constants/Colors";
@@ -47,7 +48,12 @@ export const ProofReviewModal: React.FC<ProofReviewModalProps> = ({
         <View
           style={[
             styles.content,
-            { paddingBottom: Math.max(insets.bottom + 16, 40) },
+            {
+              paddingBottom: Math.max(
+                insets.bottom + 16,
+                Platform.OS === "android" ? 64 : 40,
+              ),
+            },
           ]}
         >
           {/* Header */}

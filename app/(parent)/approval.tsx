@@ -353,12 +353,38 @@ export default function ApprovalScreen() {
 
   // Tính số nhiệm vụ hạn hôm nay cho từng bé trong ProfileSwitcherModal
   const childrenListData = kids.map((k: any) => {
-    const count = (chores || []).filter((c: any) => {
-      const isKidMatch = c.kidId === k.id;
-      const isDateMatch = checkIsDateMatch(c, selectedDate);
-      const isNotApproved = c.status !== "APPROVED";
-      return isKidMatch && isDateMatch && isNotApproved;
-    }).length;
+    const today = new Date();
+    // 1. Lấy tất cả các task của bé k
+    const kidChores = rawChores.filter((c: any) => c.kidId === k.id);
+
+    // 2. Lọc task theo ngày hôm nay (giống hệt logic của safeChores để tránh trùng lặp Template/Instance)
+    const kidSafeChores = kidChores.filter((c: any) => {
+      // Nếu đây là bản ghi Instance (thực tế từ DB)
+      if (c.baseChoreId) {
+        return isSameDay(new Date(c.dueDate), today);
+      }
+
+      // Nếu đây là bản ghi Template lặp lại
+      if (Array.isArray(c.repeatSchedule) && c.repeatSchedule.length > 0) {
+        // Nếu đã có bản ghi Instance của Template này cho ngày hôm nay, ưu tiên hiển thị bản ghi Instance
+        const hasInstanceToday = kidChores.some(
+          (inst: any) =>
+            inst.baseChoreId === c.id &&
+            inst.dueDate &&
+            isSameDay(new Date(inst.dueDate), today),
+        );
+        if (hasInstanceToday) return false;
+
+        return checkIsDateMatch(c, today);
+      }
+
+      // Nhiệm vụ 1 lần thông thường
+      return checkIsDateMatch(c, today);
+    });
+
+    const count = kidSafeChores.filter(
+      (c: any) => c.status !== "APPROVED",
+    ).length;
 
     return {
       id: k.id,
