@@ -16,6 +16,7 @@ import { Colors } from "../../constants/Colors";
 import { CHORE_TEMPLATES } from "../../constants/ChoreTemplate";
 import LottieView from "lottie-react-native";
 import { useFocusEffect } from "expo-router";
+import * as Speech from "expo-speech";
 
 export interface CompactTaskCardProps {
   title: string;
@@ -156,7 +157,7 @@ export function CompactTaskCard({
             {isDone ? (
               <Feather name="check" size={14} color="#FFF" />
             ) : requireProof ? (
-              <Ionicons name="camera" size={13} color="#94A3B8" />
+              <Ionicons name="camera" size={12} color="#94A3B8" />
             ) : null}
           </View>
         </TouchableOpacity>
@@ -254,14 +255,13 @@ export function CompactTaskCard({
           onPress={() => {
             Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Medium);
             try {
-              const Speech = require("expo-speech");
-              Speech.speak(title, { language: "vi" });
+              Speech.speak(title, { language: "vi-VN" });
             } catch (e) {
               console.log("Speech trigger error:", e);
             }
           }}
         >
-          <Ionicons name="volume-high" size={24} color="#F97316" />
+          <Ionicons name="volume-high" size={28} color="#F97316" />
         </TouchableOpacity>
       )}
     </View>
