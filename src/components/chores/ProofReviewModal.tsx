@@ -7,9 +7,11 @@ import {
   Image,
   ActivityIndicator,
   TouchableOpacity,
+  Platform,
 } from "react-native";
 import { Ionicons } from "@expo/vector-icons";
 import { Colors } from "../../constants/Colors";
+import { useSafeAreaInsets } from "react-native-safe-area-context";
 
 interface ProofReviewModalProps {
   visible: boolean;
@@ -32,6 +34,7 @@ export const ProofReviewModal: React.FC<ProofReviewModalProps> = ({
   onSubmit,
   onClose,
 }) => {
+  const insets = useSafeAreaInsets();
   if (!visible || !proofUri) return null;
 
   return (
@@ -42,7 +45,17 @@ export const ProofReviewModal: React.FC<ProofReviewModalProps> = ({
       onRequestClose={onClose}
     >
       <View style={styles.overlay}>
-        <View style={styles.content}>
+        <View
+          style={[
+            styles.content,
+            {
+              paddingBottom: Math.max(
+                insets.bottom + 16,
+                Platform.OS === "android" ? 64 : 40,
+              ),
+            },
+          ]}
+        >
           {/* Header */}
           <View style={styles.header}>
             <Text style={styles.headerTitle}>Xác nhận minh chứng</Text>

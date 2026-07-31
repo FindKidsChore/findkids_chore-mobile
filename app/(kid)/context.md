@@ -65,5 +65,8 @@ Tài liệu này ghi lại các quyết định thiết kế và tính năng c�
   - Khi nhiệm vụ ở trạng thái **chờ duyệt** (`SUBMITTED`/`WAITING_APPROVAL`): Nền thẻ và nút check chuyển sang màu Vàng/Cam (Secondary - `rgba(245, 158, 11, 0.15)`) kèm `opacity: 0.8`.
   - Khi nhiệm vụ đã **được duyệt** (`APPROVED`/`COMPLETED`): Nền thẻ và nút check chuyển thành màu Xanh lá (Primary - `rgba(132, 204, 22, 0.25)`) với `opacity: 1` (sáng rực rỡ, không bị mờ), giúp bé thấy rõ phần thưởng đã chắc chắn thuộc về mình.
 - Đã hoàn thiện Mô hình Chuẩn Template & Instance cho Nhiệm vụ Lặp lại (`checkIsDateMatch` & `rawChores`): (1) Khi bé xem danh sách nhiệm vụ trong ngày, hệ thống ưu tiên hiển thị các bản ghi Instance thực tế từ DB (phản ánh đúng trạng thái `APPROVED`, `SUBMITTED`, `PENDING` của ngày hôm nay); (2) Tự động ẩn bản ghi Template trùng lặp khi đã có Instance thực tế của ngày hôm đó.
+- **Tính năng Lồng tiếng & Tùy chỉnh Thẻ Nhiệm vụ (`CompactTaskCard`)**:
+  - **Nút Check Camera:** Hiển thị icon camera nhỏ ở giữa nút tròn nét đứt nếu nhiệm vụ yêu cầu nộp ảnh minh chứng (`requireProof: true`).
+  - **Phát âm ThanhGiọng Đọc Native (`expo-speech`):** Khi tính năng "Lồng tiếng" (`isVoiceOver`) được phụ huynh kích hoạt cho bé, thẻ nhiệm vụ sẽ hiển thị một nút bấm hình Loa màu Cam bên phải ngoài cùng. Khi bé bấm vào sẽ rung nhẹ Haptics và phát ra giọng đọc tiếng Việt tên nhiệm vụ.
 - Đã hoàn thiện Giao diện Gia Đình (Family tab) và cấu hình Socket.io nhận sự kiện real-time, Live Location.
 - Tiếp theo: Xây dựng tính năng Nhắn tin (Chat) với gia đình hoặc tinh chỉnh trải nghiệm tổng thể.

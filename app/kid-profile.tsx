@@ -1,21 +1,55 @@
-import React, { useState } from 'react';
-import { View, Text, StyleSheet, ScrollView, Image, Switch, Alert } from 'react-native';
-import { HapticTouchableOpacity as TouchableOpacity } from '../src/components/ui/HapticTouchableOpacity';
-import { useLocalSearchParams, useRouter } from 'expo-router';
-import { useSafeAreaInsets } from 'react-native-safe-area-context';
-import { Ionicons, Feather } from '@expo/vector-icons';
-import { Colors } from '../src/constants/Colors';
-import { InviteCodeModal } from '../src/components/profile/InviteCodeModal';
+import React, { useState } from "react";
+import {
+  View,
+  Text,
+  StyleSheet,
+  ScrollView,
+  Image,
+  Switch,
+  Alert,
+} from "react-native";
+import { HapticTouchableOpacity as TouchableOpacity } from "../src/components/ui/HapticTouchableOpacity";
+import { useLocalSearchParams, useRouter } from "expo-router";
+import { useSafeAreaInsets } from "react-native-safe-area-context";
+import { Ionicons, Feather } from "@expo/vector-icons";
+import { Colors } from "../src/constants/Colors";
+import { InviteCodeModal } from "../src/components/profile/InviteCodeModal";
+import {
+  useFamilyControllerGetFamilyDetails,
+  useFamilyControllerUpdateKidProfile,
+} from "../src/api/family-management/family-management";
 
 export default function KidProfileScreen() {
   const router = useRouter();
   const insets = useSafeAreaInsets();
   const params = useLocalSearchParams();
-  const kidId = params.kidId as string || params.id as string || '';
-  const kidName = params.name as string || 'Bé Bo';
-  const avatarUrl = params.avatarUrl as string || 'https://ui-avatars.com/api/?name=Bé+Bo';
-  
-  const [isVoiceOverEnabled, setIsVoiceOverEnabled] = useState(false);
+  const kidId = (params.kidId as string) || (params.id as string) || "";
+  const kidName = (params.name as string) || "Bé Bo";
+  const avatarUrl =
+    (params.avatarUrl as string) || "https://ui-avatars.com/api/?name=Bé+Bo";
+  const status = (params.status as string) || "PENDING";
+
+  const { data: familyData, refetch } = useFamilyControllerGetFamilyDetails();
+  const updateKidMutation = useFamilyControllerUpdateKidProfile();
+
+  const allMembers =
+    (familyData as any)?.users || (familyData as any)?.members || [];
+  const currentKid = allMembers.find((m: any) => m.id === kidId);
+  const isVoiceOverEnabled = currentKid?.isVoiceOver ?? false;
+
+  const handleToggleVoiceOver = (val: boolean) => {
+    if (!kidId) return;
+    updateKidMutation.mutate(
+      {
+        childId: kidId,
+        data: { isVoiceOver: val } as any,
+      },
+      {
+        onSuccess: () => refetch(),
+      },
+    );
+  };
+
   const [isInviteModalVisible, setIsInviteModalVisible] = useState(false);
 
   const handleDelete = () => {
@@ -24,51 +58,75 @@ export default function KidProfileScreen() {
       "Bạn có chắc chắn muốn xóa hồ sơ của bé không? Hành động này không thể hoàn tác.",
       [
         { text: "Hủy", style: "cancel" },
-        { 
-          text: "Xóa", 
+        {
+          text: "Xóa",
           style: "destructive",
           onPress: () => {
             router.back();
-          }
-        }
-      ]
+          },
+        },
+      ],
     );
   };
 
   return (
     <View style={styles.container}>
       {/* Header */}
-      <View style={[styles.header, { paddingTop: Math.max(insets.top, 16) + 12 }]}>
-        <TouchableOpacity style={styles.headerLeft} onPress={() => router.back()}>
-          <Ionicons name="chevron-back" size={24} color={Colors.parent.secondary} />
-          <Text style={[styles.headerBtnText, { color: Colors.parent.secondary }]}>Quay lại</Text>
+      <View
+        style={[styles.header, { paddingTop: Math.max(insets.top, 16) + 12 }]}
+      >
+        <TouchableOpacity
+          style={styles.headerLeft}
+          onPress={() => router.back()}
+        >
+          <Ionicons
+            name="chevron-back"
+            size={24}
+            color={Colors.parent.secondary}
+          />
+          <Text
+            style={[styles.headerBtnText, { color: Colors.parent.secondary }]}
+          >
+            Quay lại
+          </Text>
         </TouchableOpacity>
-        
+
         <Text style={styles.headerTitle}>Hồ sơ của bé</Text>
-        
+
         <View style={styles.headerRight} />
       </View>
 
-      <ScrollView 
+      <ScrollView
         showsVerticalScrollIndicator={false}
         contentContainerStyle={styles.scrollContent}
       >
         {/* Avatar Section */}
         <View style={styles.avatarSection}>
           <View style={styles.avatarWrapper}>
-            <Image 
-              source={{ uri: avatarUrl }} 
-              style={styles.avatarImage} 
-            />
+            <Image source={{ uri: avatarUrl }} style={styles.avatarImage} />
             <TouchableOpacity style={styles.editAvatarBtn} activeOpacity={0.8}>
               <Ionicons name="pencil" size={14} color="#FFF" />
             </TouchableOpacity>
           </View>
+          {status === "PENDING" && (
+            <View style={styles.pendingBadgeLarge}>
+              <Text style={styles.pendingBadgeTextLarge}>LỜI MỜI ĐANG CHỜ</Text>
+            </View>
+          )}
         </View>
 
         {/* Info Card */}
         <View style={styles.card}>
-          <TouchableOpacity style={styles.row} activeOpacity={0.7} onPress={() => Alert.alert('Thông báo', 'Tính năng cập nhật tên đang được xây dựng')}>
+          <TouchableOpacity
+            style={styles.row}
+            activeOpacity={0.7}
+            onPress={() =>
+              Alert.alert(
+                "Thông báo",
+                "Tính năng cập nhật tên đang được xây dựng",
+              )
+            }
+          >
             <Text style={styles.rowLabel}>Tên của bé</Text>
             <View style={styles.rowRight}>
               <Text style={styles.rowValue}>{kidName}</Text>
@@ -76,7 +134,16 @@ export default function KidProfileScreen() {
             </View>
           </TouchableOpacity>
           <View style={styles.divider} />
-          <TouchableOpacity style={styles.row} activeOpacity={0.7} onPress={() => Alert.alert('Thông báo', 'Tính năng cập nhật ngày sinh đang được xây dựng')}>
+          <TouchableOpacity
+            style={styles.row}
+            activeOpacity={0.7}
+            onPress={() =>
+              Alert.alert(
+                "Thông báo",
+                "Tính năng cập nhật ngày sinh đang được xây dựng",
+              )
+            }
+          >
             <Text style={styles.rowLabel}>Ngày sinh</Text>
             <View style={styles.rowRight}>
               <Text style={styles.rowValue}>15/08/2015</Text>
@@ -89,18 +156,22 @@ export default function KidProfileScreen() {
         <View style={styles.card}>
           <View style={styles.row}>
             <Text style={styles.rowLabel}>Lồng tiếng</Text>
-            <View style={{ height: 32, justifyContent: 'center' }}>
+            <View style={{ height: 32, justifyContent: "center" }}>
               <Switch
                 value={isVoiceOverEnabled}
-                onValueChange={setIsVoiceOverEnabled}
-                trackColor={{ false: '#E5E5EA', true: Colors.parent.primary }}
+                onValueChange={handleToggleVoiceOver}
+                trackColor={{ false: "#E5E5EA", true: Colors.parent.primary }}
                 thumbColor="#FFF"
-                style={{ alignSelf: 'center' }}
+                style={{ alignSelf: "center" }}
               />
             </View>
           </View>
           <View style={styles.divider} />
-          <TouchableOpacity style={styles.row} activeOpacity={0.7} onPress={() => setIsInviteModalVisible(true)}>
+          <TouchableOpacity
+            style={styles.row}
+            activeOpacity={0.7}
+            onPress={() => setIsInviteModalVisible(true)}
+          >
             <Text style={styles.rowLabel}>Mã mời</Text>
             <Ionicons name="chevron-forward" size={20} color="#C7C7CC" />
           </TouchableOpacity>
@@ -109,14 +180,18 @@ export default function KidProfileScreen() {
         <View style={{ height: 40 }} />
 
         {/* Delete Button */}
-        <TouchableOpacity style={styles.deleteBtn} activeOpacity={0.8} onPress={handleDelete}>
+        <TouchableOpacity
+          style={styles.deleteBtn}
+          activeOpacity={0.8}
+          onPress={handleDelete}
+        >
           <Text style={styles.deleteBtnText}>Xóa Hồ sơ của bé</Text>
         </TouchableOpacity>
       </ScrollView>
 
-      <InviteCodeModal 
-        visible={isInviteModalVisible} 
-        onClose={() => setIsInviteModalVisible(false)} 
+      <InviteCodeModal
+        visible={isInviteModalVisible}
+        onClose={() => setIsInviteModalVisible(false)}
         kidName={kidName}
         kidId={kidId}
       />
@@ -127,31 +202,31 @@ export default function KidProfileScreen() {
 const styles = StyleSheet.create({
   container: {
     flex: 1,
-    backgroundColor: '#F2F2F7',
+    backgroundColor: "#F2F2F7",
   },
   header: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'space-between',
+    flexDirection: "row",
+    alignItems: "center",
+    justifyContent: "space-between",
     paddingHorizontal: 16,
     paddingBottom: 16,
   },
   headerLeft: {
     flex: 1,
-    flexDirection: 'row',
-    alignItems: 'center',
+    flexDirection: "row",
+    alignItems: "center",
   },
   headerBtnText: {
     fontSize: 16,
-    fontWeight: '500',
+    fontWeight: "500",
     marginLeft: -4,
   },
   headerTitle: {
     flex: 2,
-    textAlign: 'center',
+    textAlign: "center",
     fontSize: 17,
-    fontWeight: '600',
-    color: '#000',
+    fontWeight: "600",
+    color: "#000",
   },
   headerRight: {
     flex: 1,
@@ -162,15 +237,15 @@ const styles = StyleSheet.create({
     paddingBottom: 60,
   },
   avatarSection: {
-    alignItems: 'center',
+    alignItems: "center",
     marginBottom: 32,
   },
   avatarWrapper: {
-    position: 'relative',
+    position: "relative",
     padding: 4,
     borderRadius: 60,
-    backgroundColor: '#FFF',
-    shadowColor: '#000',
+    backgroundColor: "#FFF",
+    shadowColor: "#000",
     shadowOffset: { width: 0, height: 2 },
     shadowOpacity: 0.05,
     shadowRadius: 8,
@@ -182,57 +257,70 @@ const styles = StyleSheet.create({
     borderRadius: 50,
   },
   editAvatarBtn: {
-    position: 'absolute',
+    position: "absolute",
     bottom: 0,
     right: 0,
-    backgroundColor: '#8DC63F',
+    backgroundColor: "#8DC63F",
     width: 28,
     height: 28,
     borderRadius: 14,
-    alignItems: 'center',
-    justifyContent: 'center',
+    alignItems: "center",
+    justifyContent: "center",
     borderWidth: 2,
-    borderColor: '#FFF',
+    borderColor: "#FFF",
+  },
+  pendingBadgeLarge: {
+    backgroundColor: "#FF7A00",
+    paddingHorizontal: 16,
+    paddingVertical: 6,
+    borderRadius: 16,
+    marginTop: 12,
+  },
+  pendingBadgeTextLarge: {
+    color: "#FFFFFF",
+    fontSize: 12,
+    fontWeight: "bold",
+    letterSpacing: 0.5,
   },
   card: {
-    backgroundColor: '#FFF',
+    backgroundColor: "#FFF",
     borderRadius: 12,
     marginBottom: 24,
-    overflow: 'hidden',
+    overflow: "hidden",
   },
   row: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'space-between',
+    flexDirection: "row",
+    alignItems: "center",
+    justifyContent: "space-between",
     paddingHorizontal: 16,
     minHeight: 52,
   },
   rowLabel: {
     fontSize: 16,
-    color: '#000',
-    fontWeight: '500',
+    color: "#000",
+    fontWeight: "500",
   },
   rowRight: {
-    flexDirection: 'row',
-    alignItems: 'center',
+    flexDirection: "row",
+    alignItems: "center",
   },
   rowValue: {
     fontSize: 16,
-    color: '#8E8E93',
+    color: "#8E8E93",
     marginRight: 8,
   },
   divider: {
     height: StyleSheet.hairlineWidth,
-    backgroundColor: '#E5E5EA',
+    backgroundColor: "#E5E5EA",
     marginLeft: 16,
   },
   deleteBtn: {
-    backgroundColor: '#FFF',
+    backgroundColor: "#FFF",
     borderRadius: 12,
     minHeight: 56,
-    alignItems: 'center',
-    justifyContent: 'center',
-    shadowColor: '#000',
+    alignItems: "center",
+    justifyContent: "center",
+    shadowColor: "#000",
     shadowOffset: { width: 0, height: 1 },
     shadowOpacity: 0.05,
     shadowRadius: 2,
@@ -240,7 +328,7 @@ const styles = StyleSheet.create({
   },
   deleteBtnText: {
     fontSize: 16,
-    color: '#FF3B30',
-    fontWeight: '500',
+    color: "#FF3B30",
+    fontWeight: "500",
   },
 });
