@@ -255,6 +255,12 @@
                 - Profile Avatar: `avatars/users/<user_id>/avatar-<timestamp>.<ext>`
                 - Task Icon: `avatars/chores/<chore_id>/icon-<timestamp>.<ext>`
                 - Chore Proof: `chores/users/<user_id>/tasks/<chore_id>/proof-<timestamp>.<ext>`
+            - **Cải tiến Trải nghiệm Thẻ Nhiệm vụ (`CompactTaskCard.tsx`) & Hồ sơ Bé (Mới nhất)**:
+              - Tích hợp **Text-to-Speech** (Đọc tên nhiệm vụ bằng giọng nói `vi-VN`) với `expo-speech`, kèm hiệu ứng rung Haptics thông qua nút bấm hình Loa (hiển thị khi bật cờ `isVoiceOver`).
+              - Hiển thị Placeholder **Icon Camera** tinh tế trên thẻ nhiệm vụ nếu tính năng `requireProof` được yêu cầu, nhắc nhở bé cần chụp ảnh minh chứng.
+              - Nâng cấp `family.tsx` với **Pull-to-Refresh** (`RefreshControl`) cho phép làm mới dữ liệu gia đình nhanh chóng.
+              - Khắc phục lỗi cấu trúc DTO gửi lên khi cập nhật hồ sơ bé (`updateKidMutation`), hỗ trợ gán trạng thái bé (`PENDING`, `ACTIVE`) trong hiển thị UI.
+              - Tùy chỉnh App Icon cho Notification Push của Android qua `app.json` (`notification.icon`, `notification.color`).
 
 ## 6. Kế hoạch Tính năng Tương lai (Roadmap / Saved Notes)
 
