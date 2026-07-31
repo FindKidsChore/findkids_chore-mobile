@@ -7,6 +7,9 @@
     "orientation": "portrait",
     "icon": "./assets/FinKidsChoreIcon.png",
     "userInterfaceStyle": "light",
+    "notification": {
+      "icon": "./assets/FinKidsChoreIcon.png"
+    },
     "ios": {
       "supportsTablet": true,
       "bundleIdentifier": "com.findkidschore.mobile",

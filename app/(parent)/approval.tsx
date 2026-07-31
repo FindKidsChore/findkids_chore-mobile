@@ -557,6 +557,8 @@ export default function ApprovalScreen() {
                     imageUrl={task.imageUrl}
                     status={task.status}
                     isCompleted={task.status === "APPROVED"}
+                    requireProof={!!task.requireProof}
+                    isVoiceOverEnabled={!!(currentKid as any)?.isVoiceOver}
                     selectable={needsApproval && activeTab === "APPROVAL"}
                     onSelect={
                       needsApproval

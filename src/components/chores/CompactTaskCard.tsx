@@ -26,6 +26,8 @@ export interface CompactTaskCardProps {
   selectable?: boolean;
   status?: string;
   isCompleted?: boolean;
+  requireProof?: boolean;
+  isVoiceOverEnabled?: boolean;
   onSelect?: (onConfirm: () => void) => void;
   onPress?: () => void;
   onDelete?: () => void;
@@ -40,6 +42,8 @@ export function CompactTaskCard({
   selectable = false,
   status,
   isCompleted = false,
+  requireProof = false,
+  isVoiceOverEnabled = false,
   onSelect,
   onPress,
 }: CompactTaskCardProps) {
@@ -149,7 +153,11 @@ export function CompactTaskCard({
               },
             ]}
           >
-            {isDone && <Feather name="check" size={14} color="#FFF" />}
+            {isDone ? (
+              <Feather name="check" size={14} color="#FFF" />
+            ) : requireProof ? (
+              <Ionicons name="camera" size={13} color="#94A3B8" />
+            ) : null}
           </View>
         </TouchableOpacity>
       )}
@@ -238,6 +246,24 @@ export function CompactTaskCard({
           </View>
         )}
       </TouchableOpacity>
+
+      {isVoiceOverEnabled && (
+        <TouchableOpacity
+          style={styles.speakerButton}
+          activeOpacity={0.6}
+          onPress={() => {
+            Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Medium);
+            try {
+              const Speech = require("expo-speech");
+              Speech.speak(title, { language: "vi" });
+            } catch (e) {
+              console.log("Speech trigger error:", e);
+            }
+          }}
+        >
+          <Ionicons name="volume-high" size={24} color="#F97316" />
+        </TouchableOpacity>
+      )}
     </View>
   );
 }
@@ -247,6 +273,11 @@ const styles = StyleSheet.create({
     flexDirection: "row",
     alignItems: "center",
     marginBottom: 12,
+  },
+  speakerButton: {
+    paddingLeft: 12,
+    justifyContent: "center",
+    alignItems: "center",
   },
   checkButton: {
     paddingRight: 12,

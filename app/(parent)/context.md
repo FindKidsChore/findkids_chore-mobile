@@ -81,10 +81,12 @@ Khác với giao diện của Bé (sống động, thay đổi theo thời gian)
     - **Tối ưu nén ảnh & Tên file duy nhất**: Nén chất lượng 50% (`quality: 0.5`) và xén tỉ lệ 1:1 giúp giảm dung lượng ảnh từ 5MB-10MB xuống ~150KB-250KB. Đổi tên file ở cả Client (`avatar_timestamp_random.jpg`) lẫn Backend (`user_id_timestamp_uuid.jpg`) để đảm bảo không bao giờ bị trùng lặp hay ghi đè file trên AWS S3.
     - **Cơ chế Upload Trì hoãn (Lazy Upload on Submit)**: Khi chụp/chọn ảnh từ `IconPickerModal`, hệ thống chỉ lưu tạm đường dẫn xem trước cục bộ (Preview UI). Chỉ khi người dùng bấm nút **"Thêm"**, `ensureUploadedUrl` mới kích hoạt upload ảnh lên S3. Nếu bấm "Hủy", không có bất kỳ file rác nào bị gửi lên S3.
     - **Sửa triệt để UI Bo tròn Avatar**: Đã đồng bộ icon cây bút (`edit`), bổ sung `overflow: 'hidden'`, `resizeMode: 'cover'` và `borderRadius` 100% cho cả khung xem trước lớn lẫn danh sách Avatar mẫu, loại bỏ hoàn toàn viền vuông bị lòi ra ngoài.
-- **Cài đặt (`settings.tsx`)**
-  - Giao diện danh sách (List) các menu tùy chọn.
-  - Hiển thị trực tiếp ảnh đại diện (Avatar) của phụ huynh thông qua trường `avatarUrl` lấy từ `useAuthStore`.
-  - Xử lý xác nhận trước khi Đăng xuất thông qua `Alert`.
+- **Cài đặt Gia đình & Hồ sơ Bé (`family-settings.tsx`, `kid-profile.tsx`)**
+  - Giao diện danh sách (List) các thành viên người lớn và em bé trong gia đình. Tích hợp `RefreshControl` để kéo làm mới danh sách dữ liệu thực tế từ Backend.
+  - **Quản lý Trạng thái Tài khoản Bé (`status`)**:
+    - **`PENDING`**: Hiển thị Badge màu cam **"ĐANG CHỜ"** ở danh sách Gia đình và thẻ **"LỜI MỜI ĐANG CHỜ"** dưới Avatar màn hình Hồ sơ bé (áp dụng cho bé vừa tạo nhưng chưa từng đăng nhập).
+    - **`ACTIVE`**: Tự động ẩn toàn bộ Badge màu cam ngay sau khi bé đăng nhập thành công bằng mã mời lần đầu.
+  - **Cài đặt Lồng tiếng (`isVoiceOver`)**: Công tắc Bật/Tắt lồng tiếng được đồng bộ trực tiếp với CSDL qua API `useFamilyControllerUpdateKidProfile` (chú ý truyền tham số `{ childId: string, data: ... }`).
 
 ## 3. Những lưu ý kỹ thuật (Gotchas)
 
@@ -96,6 +98,9 @@ Khác với giao diện của Bé (sống động, thay đổi theo thời gian)
   - **Bottom Navigation Bar (Android):** Đảm bảo tất cả các Modal (BottomSheet, ScrollView có nút ở dưới cùng) phải áp dụng `paddingBottom: Math.max(insets.bottom + 16, 40)` để không bị lẹm vào thanh điều hướng ảo/cử chỉ.
   - **Translucent Status Bar (Android):** Đối với các Header tự chế (như `ProfileHeader`), hàm `insets.top` có thể thi thoảng trả về `0` hoặc quá nhỏ trên Android (do notch). Luôn dùng cơ chế Fallback: Lấy `StatusBar.currentHeight` làm mức sàn và cộng thêm một khoảng đệm an toàn lớn hơn cho Android so với iOS (VD: `safeTop + (Platform.OS === 'android' ? 28 : 12)`). Mọi Header phải đủ khoảng thở thoáng đãng xuống dưới khu vực rãnh khoét (camera/notch).
 - **Lọc Trùng Lặp Template & Instance (Deduplication):** Khi đếm số lượng hoặc hiển thị danh sách nhiệm vụ từ API trả về (`rawChores`), hệ thống sẽ chứa cả bản ghi gốc (Template) và bản ghi thực tế (Instance) trong cùng một ngày. **Bắt buộc** phải áp dụng bộ lọc ưu tiên Instance: Nếu Template đã sinh ra Instance trong ngày hôm đó (có cùng `baseChoreId`), phải loại bỏ Template khỏi danh sách đếm để tránh tình trạng hiển thị trùng lặp hoặc đếm sai số lượng nhiệm vụ "Cần làm" (ví dụ: Bé đã làm xong Instance mang status `APPROVED`, nhưng hệ thống vẫn đếm nhầm Template mang status `PENDING`). Đồng thời, khi đếm nhiệm vụ "Hôm Nay", phải cố định mốc thời gian vào `new Date()` thay vì ngày đang chọn trên Lịch.
+- **Tùy chỉnh Giao diện Thẻ Nhiệm vụ (`CompactTaskCard`)**:
+  - **Icon Camera ở Nút Check Nét Đứt:** Khi `requireProof === true` và nhiệm vụ chưa làm xong, tâm nút tròn nét đứt hiển thị icon camera màu xám (`Ionicons camera`). Khi làm xong sẽ thành dấu tích xanh.
+  - **Icon Loa & Giọng đọc Native (`expo-speech`):** Khi `isVoiceOverEnabled === true`, hiển thị icon Loa màu cam bên phải card. Nhấn vào sẽ tạo độ rung Haptics và dùng `expo-speech` đọc giọng tiếng Việt tên nhiệm vụ.
 
 ## 4. Tình trạng (TODOs)
 

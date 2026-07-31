@@ -84,7 +84,7 @@ export function StarBalanceModal({
                 source={require("../../../assets/lottie/star.json")}
                 autoPlay={true} // Tự chạy 1 lần khi vừa mount
                 loop={false} // Luôn để false vì chỉ chạy 1 lần
-                style={{ width: 32, height: 32, transform: [{ scale: 3.5 }] }}
+                style={{ width: 32, height: 32, transform: [{ scale: 3.0 }] }}
               />
             </TouchableOpacity>
           </View>
@@ -199,7 +199,7 @@ const styles = StyleSheet.create({
     gap: 8,
   },
   pointsNumber: {
-    fontSize: 30,
+    fontSize: 24,
     fontWeight: "bold",
     color: Colors.parent.secondary,
   },
