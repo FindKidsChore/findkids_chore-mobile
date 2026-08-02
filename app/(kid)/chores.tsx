@@ -571,7 +571,7 @@ export default function ChoresScreen() {
                     status={task.status}
                     isCompleted={isCompleted}
                     requireProof={!!task.requireProof}
-                    isVoiceOverEnabled={!!(meProfile as any)?.isVoiceOver}
+                    isVoiceOverEnabled={!!userObj?.isVoiceOver}
                     selectable={true}
                     onSelect={() => handleCompleteTask(task)}
                     onPress={() => handleTaskPress(task)}

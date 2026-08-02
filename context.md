@@ -109,6 +109,10 @@
       - **Đồng bộ Dữ liệu Danh sách Gia đình & Phân vai trò (Chủ sở hữu vs Thành viên) (Mới nhất)**:
         - **Khắc phục hiển thị danh sách thành viên**: Đồng bộ đọc cả 2 thuộc tính `users` và `members` từ API trả về (`familyData?.users || familyData?.members`) tại `family-settings.tsx`, `approval.tsx` giúp ứng dụng render danh sách Phụ huynh và Bé chính xác 100%.
         - **Phân định Vai trò Chủ sở hữu (Owner) vs Thành viên**: Cập nhật `family-settings.tsx` hiển thị vai trò dựa trên cờ `isOwner` nhận từ Cơ sở dữ liệu. Phụ huynh khởi tạo gia đình nhận nhãn "Chủ sở hữu", Phụ huynh gia nhập sau nhận nhãn "Thành viên".
+        - **Quản lý Trạng thái Tài khoản Bé (`AccountStatus`)**:
+          - **`PENDING`**: Hiển thị Badge màu cam **"ĐANG CHỜ"** ở danh sách Gia đình (`family-settings.tsx`) và thẻ **"LỜI MỜI ĐANG CHỜ"** dưới Avatar màn hình Hồ sơ bé (`kid-profile.tsx`) đối với bé chưa từng đăng nhập bằng mã mời.
+          - **`ACTIVE`**: Tự động ẩn toàn bộ Badge màu cam ngay sau khi bé đăng nhập thành công.
+        - **Cài đặt Lồng tiếng (`isVoiceOver`)**: Công tắc Bật/Tắt lồng tiếng được đồng bộ trực tiếp với CSDL qua API `useFamilyControllerUpdateKidProfile`. Tích hợp logic cảnh báo chờ duyệt cho luồng Phụ huynh quản lý.
         - **Khắc phục Lỗi Tràn Giao Diện & Đồng bộ Avatar (`ProfileSwitcherModal`)**:
           - Bọc danh sách các bé bằng `ScrollView` có `maxHeight: 360` giúp cuộn mượt mà khi danh sách bé dài mà không bị tràn màn hình.
           - Kết nối lưu và gửi `avatarUrl` từ form `CreateKidProfileModal` lên API `addFamilyMember`.
