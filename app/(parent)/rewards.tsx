@@ -162,9 +162,17 @@ export default function RewardsScreen() {
       <AddRewardModal
         visible={isAddRewardModalVisible}
         onClose={() => setIsAddRewardModalVisible(false)}
+        onBack={() => {
+          setIsAddRewardModalVisible(false);
+          setTimeout(() => {
+            setIsRewardModalVisible(true);
+          }, 400); // Wait for AddRewardModal to close smoothly before opening CreateRewardModal
+        }}
         initialName={rewardInitialValues.name}
         initialIconUrl={rewardInitialValues.iconUrl}
         initialPoints={rewardInitialValues.points}
+        initialKidId={currentKid?.id}
+        kids={kids}
       />
     </ParentScreen>
   );

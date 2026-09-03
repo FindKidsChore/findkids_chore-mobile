@@ -23,6 +23,7 @@ import {
 import { useQueryClient } from "@tanstack/react-query";
 import * as Haptics from "expo-haptics";
 import { IconPickerModal } from "../chores/IconPickerModal";
+import { KidSelector } from "../chores/KidSelector";
 import { DropdownMenu } from "../ui/DropdownMenu";
 import { ensureUploadedUrl } from "../../api/upload";
 import { CreateShopItemDtoType } from "../../api/endpoints.schemas";
@@ -31,21 +32,36 @@ import { Picker } from "@react-native-picker/picker";
 export interface AddRewardModalProps {
   visible: boolean;
   onClose: () => void;
+  onBack?: () => void;
   onSuccess?: () => void;
   initialName?: string;
   initialIconUrl?: string | null;
   initialPoints?: number;
+  initialKidId?: string | null;
+  kids?: any[];
 }
+
+const RENEWAL_OPTIONS = [
+  { label: "Không có", value: "NONE" },
+  { label: "Bất cứ lúc nào", value: "ANYTIME" },
+  { label: "Mỗi ngày", value: "DAILY" },
+  { label: "Mỗi tuần", value: "WEEKLY" },
+  { label: "Tùy chỉnh", value: "CUSTOM" },
+];
 
 export function AddRewardModal({
   visible,
   onClose,
+  onBack,
   onSuccess,
   initialName = "",
   initialIconUrl = null,
   initialPoints = 1,
+  initialKidId = null,
+  kids = [],
 }: AddRewardModalProps) {
   const [rewardName, setRewardName] = useState(initialName);
+  const [targetKidId, setTargetKidId] = useState(initialKidId);
   const [points, setPoints] = useState(initialPoints);
   const [selectedIconUrl, setSelectedIconUrl] = useState<string | null>(
     initialIconUrl,
@@ -54,7 +70,7 @@ export function AddRewardModal({
 
   // Renewal Time (UI Only for now)
   const [isRenewalMenuVisible, setIsRenewalMenuVisible] = useState(false);
-  const [renewalTime, setRenewalTime] = useState("Không có");
+  const [renewalTime, setRenewalTime] = useState<string>("NONE");
   const [customDays, setCustomDays] = useState(1);
   const ITEM_HEIGHT = 44;
 
@@ -69,16 +85,18 @@ export function AddRewardModal({
       setRewardName(initialName);
       setPoints(initialPoints);
       setSelectedIconUrl(initialIconUrl);
-      setRenewalTime("Không có");
+      setRenewalTime("NONE");
+      setTargetKidId(initialKidId);
     }
-  }, [visible, initialName, initialIconUrl, initialPoints]);
+  }, [visible, initialName, initialIconUrl, initialPoints, initialKidId]);
 
   const resetForm = () => {
     setRewardName("");
     setPoints(1);
     setSelectedIconUrl(null);
-    setRenewalTime("Không có");
+    setRenewalTime("NONE");
     setCustomDays(1);
+    setTargetKidId(initialKidId);
     setIsUploading(false);
   };
 
@@ -117,22 +135,24 @@ export function AddRewardModal({
             style: "destructive",
             onPress: () => {
               resetForm();
-              onClose();
+              if (onBack) onBack();
+              else onClose();
             },
           },
         ],
       );
     } else {
       resetForm();
-      onClose();
+      if (onBack) onBack();
+      else onClose();
     }
   };
 
   const handleCreate = async () => {
-    if (!rewardName || points <= 0) {
+    if (!rewardName || points <= 0 || !targetKidId) {
       Alert.alert(
         "Lỗi",
-        "Vui lòng nhập tên phần thưởng và thiết lập số sao > 0",
+        "Vui lòng nhập tên phần thưởng, chọn bé và thiết lập số sao > 0",
       );
       return;
     }
@@ -151,6 +171,10 @@ export function AddRewardModal({
             type: CreateShopItemDtoType.REAL_REWARD,
             priceStars: points,
             imageUrl: finalIconUrl || "", // API expects string, might need to provide a default if empty
+            targetKidId: targetKidId,
+            renewalType: renewalTime as any,
+            customRenewalDays:
+              renewalTime === "CUSTOM" ? customDays : undefined,
           },
         },
         {
@@ -283,6 +307,13 @@ export function AddRewardModal({
                   multiline={false}
                 />
               </View>
+              {/* Chọn bé */}
+              <KidSelector
+                kids={kids}
+                selectedKidId={targetKidId}
+                initialKidId={initialKidId}
+                onSelectKid={setTargetKidId}
+              />
             </View>
 
             {/* Points Section */}
@@ -322,7 +353,10 @@ export function AddRewardModal({
               >
                 <Text style={styles.rowLabel}>Thời Gian Gia Hạn</Text>
                 <View style={styles.valueWithIcon}>
-                  <Text style={styles.valueText}>{renewalTime}</Text>
+                  <Text style={styles.valueText}>
+                    {RENEWAL_OPTIONS.find((opt) => opt.value === renewalTime)
+                      ?.label || ""}
+                  </Text>
                   <Ionicons
                     name="chevron-expand"
                     size={16}
@@ -331,7 +365,7 @@ export function AddRewardModal({
                 </View>
               </TouchableOpacity>
 
-              {renewalTime === "Tùy chỉnh" && (
+              {renewalTime === "CUSTOM" && (
                 <View style={styles.customDaysContainer}>
                   <View style={styles.customDaysHeader}>
                     <Text style={styles.customDaysHeaderText}>
@@ -364,7 +398,15 @@ export function AddRewardModal({
               )}
             </View>
             <Text style={styles.hintText}>
-              Phần thưởng sẽ được gia hạn sau khoảng thời gian đã đặt.
+              {renewalTime === "NONE"
+                ? "Bé chỉ có thể mua món quà này 1 lần duy nhất."
+                : renewalTime === "ANYTIME"
+                  ? "Bé có thể đổi sao lấy phần thưởng này liên tục không giới hạn, miễn là đủ sao."
+                  : renewalTime === "DAILY"
+                    ? "Bé chỉ được phép mua phần thưởng này 1 lần mỗi ngày."
+                    : renewalTime === "WEEKLY"
+                      ? "Bé chỉ được phép mua phần thưởng này 1 lần mỗi tuần."
+                      : `Bé chỉ được phép mua phần thưởng này 1 lần mỗi ${customDays} ngày.`}
             </Text>
 
             <View style={{ height: 40 }} />
@@ -385,13 +427,7 @@ export function AddRewardModal({
       <DropdownMenu
         visible={isRenewalMenuVisible}
         onClose={() => setIsRenewalMenuVisible(false)}
-        options={[
-          "Không có",
-          "Bất cứ lúc nào",
-          "Mỗi ngày",
-          "Mỗi tuần",
-          "Tùy chỉnh",
-        ]}
+        options={RENEWAL_OPTIONS}
         selectedValue={renewalTime}
         onSelect={setRenewalTime}
       />

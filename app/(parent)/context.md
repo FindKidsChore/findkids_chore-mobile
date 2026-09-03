@@ -72,6 +72,10 @@ Khác với giao diện của Bé (sống động, thay đổi theo thời gian)
   - Tích hợp `CreateRewardModal` (Bottom Sheet Form) để tạo phần thưởng:
     - Danh sách các mẫu phần thưởng (Template) được cấu trúc hóa vào file constant `RewardTemplate.ts` tách biệt, dùng icon màu (color flat icons) từ Icons8.
     - Cải thiện UX/UI: Đồng bộ font chữ đậm (`fontWeight: 'bold'`) cho Tiêu đề modal, nút "Thêm phần thưởng tùy chỉnh" và tên các phần thưởng trong lưới (Grid) nhằm mang lại cảm giác nhất quán, chuyên nghiệp giống form tạo nhiệm vụ.
+    - Khắc phục lỗi Modal danh sách mẫu không mở lại được khi bấm "Quay lại" từ `AddRewardModal` do gọi nhầm state setter `setIsCreateModalVisible` thành `setIsRewardModalVisible`.
+  - Tích hợp chi tiết form `AddRewardModal` (Form Điền chi tiết Phần thưởng):
+    - **Tích hợp `KidSelector`**: Tái sử dụng component Chọn Bé từ form Tạo nhiệm vụ. Form tự động "bắt" (auto-select) đúng bé đang hiển thị ở màn hình chính để gán `targetKidId`, đảm bảo phần thưởng được tạo riêng cho bé đó.
+    - **Cấu hình Thời gian gia hạn (Renewal Time - i18n Ready)**: Hỗ trợ 5 mốc gia hạn ("Không có", "Bất cứ lúc nào", "Mỗi ngày", "Mỗi tuần", "Tùy chỉnh"). Mọi giao tiếp dữ liệu ngầm (state và API) đều dùng mã Enum chuẩn (`NONE`, `ANYTIME`, `DAILY`, `WEEKLY`, `CUSTOM`) thay vì Text tiếng Việt, giúp dễ dàng mở rộng tính năng đa ngôn ngữ sau này. Đồng thời có dòng `hintText` linh hoạt giải thích luật đổi quà bên dưới Picker.
 - **Cài đặt Gia đình (`family-settings.tsx`) & Tạo Hồ sơ Bé mới (`CreateKidProfileModal.tsx`)**
   - Đã tích hợp `ProfileSwitcherModal` và `CreateKidProfileModal` cho phép bấm nút "Thêm hồ sơ của bé" để hiển thị Modal tạo bé mới.
   - Tích hợp hook API `useFamilyControllerCreateFamilyMember` với `role: 'KID'` gửi tên, ngày sinh (`birthday`) và URL avatar (`avatarUrl`).

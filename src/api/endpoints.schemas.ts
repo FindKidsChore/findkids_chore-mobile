@@ -36,6 +36,8 @@ export interface AuthUserDto {
   familyId?: string;
   avatarUrl?: string;
   isNewUser?: boolean;
+  isVoiceOver?: boolean;
+  status?: string;
 }
 
 export interface LoginResponseDto {
@@ -43,13 +45,13 @@ export interface LoginResponseDto {
   user: AuthUserDto;
 }
 
-export type SocialLoginDtoProvider = typeof SocialLoginDtoProvider[keyof typeof SocialLoginDtoProvider];
-
+export type SocialLoginDtoProvider =
+  (typeof SocialLoginDtoProvider)[keyof typeof SocialLoginDtoProvider];
 
 // eslint-disable-next-line @typescript-eslint/no-redeclare
 export const SocialLoginDtoProvider = {
-  GOOGLE: 'GOOGLE',
-  APPLE: 'APPLE',
+  GOOGLE: "GOOGLE",
+  APPLE: "APPLE",
 } as const;
 
 export interface SocialLoginDto {
@@ -75,13 +77,13 @@ export interface JoinFamilyDto {
   deviceToken?: string;
 }
 
-export type LinkSocialDtoProvider = typeof LinkSocialDtoProvider[keyof typeof LinkSocialDtoProvider];
-
+export type LinkSocialDtoProvider =
+  (typeof LinkSocialDtoProvider)[keyof typeof LinkSocialDtoProvider];
 
 // eslint-disable-next-line @typescript-eslint/no-redeclare
 export const LinkSocialDtoProvider = {
-  GOOGLE: 'GOOGLE',
-  APPLE: 'APPLE',
+  GOOGLE: "GOOGLE",
+  APPLE: "APPLE",
 } as const;
 
 export interface LinkSocialDto {
@@ -125,6 +127,8 @@ export interface FamilyMemberDto {
   role: string;
   avatarUrl?: string;
   stars?: number;
+  status?: string;
+  isVoiceOver?: boolean;
 }
 
 export interface FamilyDetailsResponseDto {
@@ -134,13 +138,13 @@ export interface FamilyDetailsResponseDto {
   members: FamilyMemberDto[];
 }
 
-export type CreateFamilyMemberDtoRole = typeof CreateFamilyMemberDtoRole[keyof typeof CreateFamilyMemberDtoRole];
-
+export type CreateFamilyMemberDtoRole =
+  (typeof CreateFamilyMemberDtoRole)[keyof typeof CreateFamilyMemberDtoRole];
 
 // eslint-disable-next-line @typescript-eslint/no-redeclare
 export const CreateFamilyMemberDtoRole = {
-  PARENT: 'PARENT',
-  KID: 'KID',
+  PARENT: "PARENT",
+  KID: "KID",
 } as const;
 
 export interface CreateFamilyMemberDto {
@@ -153,6 +157,7 @@ export interface CreateFamilyMemberDto {
 export interface UpdateKidProfileDto {
   fullName?: string;
   avatarUrl?: string;
+  isVoiceOver?: boolean;
 }
 
 export interface UpdateFamilyDto {
@@ -160,29 +165,29 @@ export interface UpdateFamilyDto {
   name?: string;
 }
 
-export type CreateChoreDtoTimeOfDay = typeof CreateChoreDtoTimeOfDay[keyof typeof CreateChoreDtoTimeOfDay];
-
+export type CreateChoreDtoTimeOfDay =
+  (typeof CreateChoreDtoTimeOfDay)[keyof typeof CreateChoreDtoTimeOfDay];
 
 // eslint-disable-next-line @typescript-eslint/no-redeclare
 export const CreateChoreDtoTimeOfDay = {
-  MORNING: 'MORNING',
-  AFTERNOON: 'AFTERNOON',
-  EVENING: 'EVENING',
-  ANYTIME: 'ANYTIME',
+  MORNING: "MORNING",
+  AFTERNOON: "AFTERNOON",
+  EVENING: "EVENING",
+  ANYTIME: "ANYTIME",
 } as const;
 
-export type CreateChoreDtoRepeatScheduleItem = typeof CreateChoreDtoRepeatScheduleItem[keyof typeof CreateChoreDtoRepeatScheduleItem];
-
+export type CreateChoreDtoRepeatScheduleItem =
+  (typeof CreateChoreDtoRepeatScheduleItem)[keyof typeof CreateChoreDtoRepeatScheduleItem];
 
 // eslint-disable-next-line @typescript-eslint/no-redeclare
 export const CreateChoreDtoRepeatScheduleItem = {
-  MON: 'MON',
-  TUE: 'TUE',
-  WED: 'WED',
-  THU: 'THU',
-  FRI: 'FRI',
-  SAT: 'SAT',
-  SUN: 'SUN',
+  MON: "MON",
+  TUE: "TUE",
+  WED: "WED",
+  THU: "THU",
+  FRI: "FRI",
+  SAT: "SAT",
+  SUN: "SUN",
 } as const;
 
 export interface CreateChoreDto {
@@ -196,20 +201,7 @@ export interface CreateChoreDto {
   dueDate: string;
   timeOfDay?: CreateChoreDtoTimeOfDay;
   alarmTime?: string;
-  requireProof?: boolean;
-  aiReview?: boolean;
-  repeatSchedule?: CreateChoreDtoRepeatScheduleItem[];
-  description?: string;
-  imageUrl?: string;
-}
-
-export interface UpdateChoreDto {
-  title?: string;
-  kidId?: string;
-  starsReward?: number;
-  dueDate?: string;
-  timeOfDay?: CreateChoreDtoTimeOfDay;
-  alarmTime?: string;
+  reminderOffset?: number;
   requireProof?: boolean;
   aiReview?: boolean;
   repeatSchedule?: CreateChoreDtoRepeatScheduleItem[];
@@ -224,6 +216,7 @@ export interface ChoreDto {
   title: string;
   description?: string;
   imageUrl?: string;
+  reminderOffset: number;
   starsReward: number;
   status: string;
   kid?: ChoreDtoKid;
@@ -239,18 +232,62 @@ export interface SubmitChoreDto {
   proofImageUrl?: string;
 }
 
-export type ReviewChoreDtoStatus = typeof ReviewChoreDtoStatus[keyof typeof ReviewChoreDtoStatus];
-
+export type ReviewChoreDtoStatus =
+  (typeof ReviewChoreDtoStatus)[keyof typeof ReviewChoreDtoStatus];
 
 // eslint-disable-next-line @typescript-eslint/no-redeclare
 export const ReviewChoreDtoStatus = {
-  APPROVED: 'APPROVED',
-  REJECTED: 'REJECTED',
+  APPROVED: "APPROVED",
+  REJECTED: "REJECTED",
 } as const;
 
 export interface ReviewChoreDto {
   status: ReviewChoreDtoStatus;
   parentFeedback?: string;
+}
+
+export type UpdateChoreDtoTimeOfDay =
+  (typeof UpdateChoreDtoTimeOfDay)[keyof typeof UpdateChoreDtoTimeOfDay];
+
+// eslint-disable-next-line @typescript-eslint/no-redeclare
+export const UpdateChoreDtoTimeOfDay = {
+  MORNING: "MORNING",
+  AFTERNOON: "AFTERNOON",
+  EVENING: "EVENING",
+  ANYTIME: "ANYTIME",
+} as const;
+
+export type UpdateChoreDtoRepeatScheduleItem =
+  (typeof UpdateChoreDtoRepeatScheduleItem)[keyof typeof UpdateChoreDtoRepeatScheduleItem];
+
+// eslint-disable-next-line @typescript-eslint/no-redeclare
+export const UpdateChoreDtoRepeatScheduleItem = {
+  MON: "MON",
+  TUE: "TUE",
+  WED: "WED",
+  THU: "THU",
+  FRI: "FRI",
+  SAT: "SAT",
+  SUN: "SUN",
+} as const;
+
+export interface UpdateChoreDto {
+  /** @minLength 2 */
+  title?: string;
+  kidId?: string;
+  /**
+   * @minimum 1
+   */
+  starsReward?: number;
+  dueDate?: string;
+  timeOfDay?: UpdateChoreDtoTimeOfDay;
+  alarmTime?: string;
+  reminderOffset?: number;
+  requireProof?: boolean;
+  aiReview?: boolean;
+  repeatSchedule?: UpdateChoreDtoRepeatScheduleItem[];
+  description?: string;
+  imageUrl?: string;
 }
 
 export interface ShopItemDto {
@@ -260,24 +297,37 @@ export interface ShopItemDto {
   itemType: string;
   price: number;
   imageUrl?: string;
+  targetKidId?: string;
 }
 
-export type CreateShopItemDtoType = typeof CreateShopItemDtoType[keyof typeof CreateShopItemDtoType];
-
+export type CreateShopItemDtoType =
+  (typeof CreateShopItemDtoType)[keyof typeof CreateShopItemDtoType];
 
 // eslint-disable-next-line @typescript-eslint/no-redeclare
 export const CreateShopItemDtoType = {
-  REAL_REWARD: 'REAL_REWARD',
-  AVATAR_HEAD: 'AVATAR_HEAD',
-  AVATAR_FACE: 'AVATAR_FACE',
-  AVATAR_BODY: 'AVATAR_BODY',
-  AVATAR_BACK: 'AVATAR_BACK',
-  AVATAR_AURA: 'AVATAR_AURA',
+  REAL_REWARD: "REAL_REWARD",
+  AVATAR_HEAD: "AVATAR_HEAD",
+  AVATAR_FACE: "AVATAR_FACE",
+  AVATAR_BODY: "AVATAR_BODY",
+  AVATAR_BACK: "AVATAR_BACK",
+  AVATAR_AURA: "AVATAR_AURA",
 } as const;
 
-export type CreateShopItemDtoBuffEffect = {[key: string]: unknown};
+export type CreateShopItemDtoBuffEffect = { [key: string]: unknown };
 
-export type CreateShopItemDtoImageUrl = string | '';
+export type CreateShopItemDtoImageUrl = string | "";
+
+export type CreateShopItemDtoRenewalType =
+  (typeof CreateShopItemDtoRenewalType)[keyof typeof CreateShopItemDtoRenewalType];
+
+// eslint-disable-next-line @typescript-eslint/no-redeclare
+export const CreateShopItemDtoRenewalType = {
+  NONE: "NONE",
+  ANYTIME: "ANYTIME",
+  DAILY: "DAILY",
+  WEEKLY: "WEEKLY",
+  CUSTOM: "CUSTOM",
+} as const;
 
 export interface CreateShopItemDto {
   /** @minLength 2 */
@@ -293,6 +343,12 @@ export interface CreateShopItemDto {
   unlockLevel?: number;
   buffEffect?: CreateShopItemDtoBuffEffect;
   imageUrl: CreateShopItemDtoImageUrl;
+  targetKidId?: string;
+  renewalType?: CreateShopItemDtoRenewalType;
+  /**
+   * @minimum 1
+   */
+  customRenewalDays?: number;
 }
 
 export interface InventoryDto {
@@ -308,13 +364,13 @@ export interface EquipItemDto {
   isEquipped: boolean;
 }
 
-export type ManualTransactionDtoType = typeof ManualTransactionDtoType[keyof typeof ManualTransactionDtoType];
-
+export type ManualTransactionDtoType =
+  (typeof ManualTransactionDtoType)[keyof typeof ManualTransactionDtoType];
 
 // eslint-disable-next-line @typescript-eslint/no-redeclare
 export const ManualTransactionDtoType = {
-  EARN: 'EARN',
-  PENALTY: 'PENALTY',
+  EARN: "EARN",
+  PENALTY: "PENALTY",
 } as const;
 
 export interface ManualTransactionDto {
@@ -394,9 +450,28 @@ export interface PresignedFileItemDto {
   fileType: string;
 }
 
+/**
+ * Upload category type
+ */
+export type PresignedUrlsDtoCategory =
+  (typeof PresignedUrlsDtoCategory)[keyof typeof PresignedUrlsDtoCategory];
+
+// eslint-disable-next-line @typescript-eslint/no-redeclare
+export const PresignedUrlsDtoCategory = {
+  avatar: "avatar",
+  chore_icon: "chore_icon",
+  chore_proof: "chore_proof",
+} as const;
+
 export interface PresignedUrlsDto {
   /** Folder name in S3 (e.g. avatars, chores) */
   folder?: string;
+  /** Upload category type */
+  category?: PresignedUrlsDtoCategory;
+  /** Target user ID for the asset */
+  targetUserId?: string;
+  /** Chore ID associated with the asset */
+  choreId?: string;
   /** List of files to get presigned upload URLs for */
   files: PresignedFileItemDto[];
 }
@@ -413,23 +488,26 @@ export interface PresignedUrlsResponseDto {
 }
 
 export type ChoreControllerGetFamilyChoresParams = {
-/**
- * Filter by date (YYYY-MM-DD)
- */
-date?: string;
+  /**
+   * Filter by date (YYYY-MM-DD)
+   */
+  date?: string;
+};
+
+export type ShopControllerGetShopItemsParams = {
+  kidId: string;
 };
 
 export type LedgerControllerGetHistoryParams = {
-/**
- * @minimum 0
- * @exclusiveMinimum
- */
-page?: number;
-/**
- * @minimum 0
- * @maximum 50
- * @exclusiveMinimum
- */
-limit?: number;
+  /**
+   * @minimum 0
+   * @exclusiveMinimum
+   */
+  page?: number;
+  /**
+   * @minimum 0
+   * @maximum 50
+   * @exclusiveMinimum
+   */
+  limit?: number;
 };
-
