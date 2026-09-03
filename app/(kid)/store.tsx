@@ -4,7 +4,6 @@ import {
   Text,
   StyleSheet,
   FlatList,
-  Image,
   Alert,
   ActivityIndicator,
   Platform,
@@ -12,31 +11,33 @@ import {
 } from "react-native";
 import { Typography } from "../../src/constants/Typography";
 import { Colors } from "../../src/constants/Colors";
-import { CandyCard } from "../../src/components/ui/CandyCard";
-import { PrimaryButton } from "../../src/components/ui/PrimaryButton";
+import { RewardCard } from "../../src/components/rewards/RewardCard";
 import {
   useShopControllerGetShopItems,
   useShopControllerBuyItem,
 } from "../../src/api/shop-inventory/shop-inventory";
 import { useAuthStore } from "../../src/store/useAuthStore";
-import { Ionicons } from "@expo/vector-icons";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 
 export default function StoreScreen() {
   const insets = useSafeAreaInsets();
-  const token = useAuthStore((state) => state.token);
+  const { token, userId } = useAuthStore();
 
   const {
     data: items = [],
     isLoading,
     refetch,
-  } = useShopControllerGetShopItems({
-    query: {
-      enabled: !!token,
+  } = useShopControllerGetShopItems(
+    { kidId: userId || "" },
+    {
+      query: {
+        enabled: !!token && !!userId,
+      },
     },
-  });
+  );
 
   const { mutate: buyItem, isPending: isBuying } = useShopControllerBuyItem();
+  const [purchasingId, setPurchasingId] = React.useState<string | null>(null);
 
   const handleBuy = (itemId: string, itemName: string, price: number) => {
     Alert.alert(
@@ -47,17 +48,23 @@ export default function StoreScreen() {
         {
           text: "Đồng ý",
           onPress: () => {
+            setPurchasingId(itemId);
             buyItem(
               { itemId },
               {
                 onSuccess: () => {
+                  setPurchasingId(null);
                   Alert.alert("Thành công", "Bạn đã đổi thưởng thành công!");
                   refetch();
                 },
-                onError: () => {
+                onError: (error: any) => {
+                  setPurchasingId(null);
                   Alert.alert(
                     "Lỗi",
-                    "Không thể đổi thưởng. Bạn có đủ sao không?",
+                    error?.response?.data?.message ===
+                      "BAD_REQUEST_REWARD_LIMIT_REACHED"
+                      ? "Bạn đã đổi phần thưởng này rồi, hãy chờ đến đợt tiếp theo nhé!"
+                      : "Không thể đổi thưởng. Bạn có đủ sao không?",
                   );
                 },
               },
@@ -69,33 +76,15 @@ export default function StoreScreen() {
   };
 
   const renderItem = ({ item }: { item: any }) => (
-    <CandyCard style={styles.cardContainer}>
-      <View style={styles.imageContainer}>
-        {item.imageUrl ? (
-          <Image
-            source={{ uri: item.imageUrl }}
-            style={styles.itemImage}
-            resizeMode="contain"
-          />
-        ) : (
-          <Ionicons
-            name="gift-outline"
-            size={48}
-            color={Colors.light.primary}
-          />
-        )}
-      </View>
-      <Text style={styles.itemName} numberOfLines={2}>
-        {item.name}
-      </Text>
-
-      <PrimaryButton
-        title={`${item.price} ⭐`}
-        onPress={() => handleBuy(item.id, item.name, item.price)}
-        disabled={isBuying}
-        style={styles.buyButton}
-      />
-    </CandyCard>
+    <RewardCard
+      id={item.id}
+      name={item.name}
+      iconUrl={item.imageUrl}
+      price={item.priceStars}
+      showRedeemButton={true}
+      isRedeeming={isBuying && purchasingId === item.id}
+      onRedeem={() => handleBuy(item.id, item.name, item.priceStars)}
+    />
   );
 
   const statusBarHeight =
@@ -117,9 +106,8 @@ export default function StoreScreen() {
         <FlatList
           data={items}
           keyExtractor={(item) => item.id}
-          numColumns={2}
+          showsVerticalScrollIndicator={false}
           contentContainerStyle={styles.listContent}
-          columnWrapperStyle={styles.row}
           renderItem={renderItem}
           ListEmptyComponent={
             <View style={styles.emptyContainer}>
@@ -148,6 +136,7 @@ const styles = StyleSheet.create({
     ...Typography.h1,
     color: Colors.light.text,
   },
+
   center: {
     flex: 1,
     justifyContent: "center",
@@ -156,38 +145,6 @@ const styles = StyleSheet.create({
   listContent: {
     padding: 16,
     paddingBottom: 100,
-  },
-  row: {
-    justifyContent: "space-between",
-    marginBottom: 16,
-  },
-  cardContainer: {
-    width: "48%",
-    padding: 12,
-    alignItems: "center",
-  },
-  imageContainer: {
-    width: 80,
-    height: 80,
-    backgroundColor: "#F1F5F9",
-    borderRadius: 40,
-    justifyContent: "center",
-    alignItems: "center",
-    marginBottom: 12,
-  },
-  itemImage: {
-    width: 60,
-    height: 60,
-  },
-  itemName: {
-    ...Typography.subtitle1,
-    textAlign: "center",
-    marginBottom: 12,
-    height: 40,
-  },
-  buyButton: {
-    width: "100%",
-    paddingVertical: 10,
   },
   emptyContainer: {
     padding: 40,

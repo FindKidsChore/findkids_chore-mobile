@@ -33,9 +33,9 @@ Tài liệu này ghi lại các quyết định thiết kế và tính năng c�
 
 - **Cửa hàng Đổi thưởng (store.tsx):**
   - Xây dựng giao diện "Candy-style UI" cho phép trẻ em mua quà bằng số sao tích lũy.
-  - Sử dụng Component `CandyCard` kết hợp với `BouncingButton` để hiển thị vật phẩm dạng Grid 2 cột.
-  - Gọi API `useShopControllerGetShopItems` và `useShopControllerBuyItem` để xử lý giao dịch.
-  - Tích hợp Modal Xác nhận (Alert) an toàn trước khi trừ sao.
+  - Sử dụng Component `RewardCard` (thiết kế theo dạng List dọc) để hiển thị vật phẩm, tối ưu không gian hiển thị tên quà và số sao với nút Đổi thưởng nhỏ gọn màu cam.
+  - Gọi API `useShopControllerGetShopItems` (truyền tham số `{ kidId: userId }`) và `useShopControllerBuyItem` để lấy đúng phần thưởng được giao cho bé và xử lý giao dịch.
+  - Tích hợp Modal Xác nhận (Alert) an toàn trước khi trừ sao, kèm tính năng ngăn chặn lỗi đổi trùng phần thưởng (limit reached).
 - **Hồ sơ của Bé (profile.tsx):**
   - Hiển thị Avatar (với Component `AvatarBadge`), tiến trình cấp độ.
   - Hiển thị "Kho đồ của bạn" dạng Grid bằng cách fetch từ `useShopControllerGetInventory`.

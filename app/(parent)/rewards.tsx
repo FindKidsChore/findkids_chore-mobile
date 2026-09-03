@@ -1,6 +1,14 @@
 import { HapticTouchableOpacity as TouchableOpacity } from "../../src/components/ui/HapticTouchableOpacity";
 import React, { useRef, useState, useCallback } from "react";
-import { View, Text, StyleSheet, Image, Dimensions } from "react-native";
+import {
+  View,
+  Text,
+  StyleSheet,
+  Image,
+  Dimensions,
+  FlatList,
+  ActivityIndicator,
+} from "react-native";
 import { ParentScreen } from "../../src/components/layout/ParentScreen";
 import { Typography } from "../../src/constants/Typography";
 import { Colors } from "../../src/constants/Colors";
@@ -8,7 +16,9 @@ import { ProfileHeader } from "../../src/components/profile/ProfileHeader";
 import { ProfileSwitcherModal } from "../../src/components/profile/ProfileSwitcherModal";
 import { CreateRewardModal } from "../../src/components/rewards/CreateRewardModal";
 import { AddRewardModal } from "../../src/components/rewards/AddRewardModal";
+import { RewardCard } from "../../src/components/rewards/RewardCard";
 import { useFamilyControllerGetFamilyDetails } from "../../src/api/family-management/family-management";
+import { useShopControllerGetShopItems } from "../../src/api/shop-inventory/shop-inventory";
 import { APP_ROLES } from "../../src/store/useAuthStore";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { useFamilyStore } from "../../src/store/useFamilyStore";
@@ -34,17 +44,6 @@ export default function RewardsScreen() {
 
   const { selectedKidId, setSelectedKidId } = useFamilyStore();
 
-  useFocusEffect(
-    useCallback(() => {
-      refetchFamily();
-      // Khi màn hình được focus (mở tab này), tự động play lottie 1 lần
-      if (lottieRef.current) {
-        lottieRef.current.reset();
-        lottieRef.current.play();
-      }
-    }, [refetchFamily]),
-  );
-
   const allMembers = (family as any)?.users || (family as any)?.members || [];
   const kids = allMembers.filter((m: any) => m.role === APP_ROLES.KID);
 
@@ -55,6 +54,33 @@ export default function RewardsScreen() {
   }, [kids]);
 
   const currentKid = kids.find((m: any) => m.id === selectedKidId) || kids[0];
+
+  const {
+    data: items = [],
+    isLoading: isItemsLoading,
+    refetch: refetchItems,
+  } = useShopControllerGetShopItems(
+    { kidId: currentKid?.id || "" },
+    {
+      query: {
+        enabled: !!currentKid?.id,
+      },
+    },
+  );
+
+  useFocusEffect(
+    useCallback(() => {
+      refetchFamily();
+      if (currentKid?.id) {
+        refetchItems();
+      }
+      // Khi màn hình được focus (mở tab này), tự động play lottie 1 lần
+      if (lottieRef.current) {
+        lottieRef.current.reset();
+        lottieRef.current.play();
+      }
+    }, [refetchFamily, refetchItems, currentKid?.id]),
+  );
 
   const mockChildren = [
     { id: "1", name: "Bé Bo", points: 0, tasksCount: 2, avatarEmoji: "👦🏻" },
@@ -89,27 +115,50 @@ export default function RewardsScreen() {
       </View>
       <Text style={styles.screenTitle}>Phần thưởng</Text>
 
-      <View style={styles.emptyStateContainer}>
-        {/* <Image
-          source={{
-            uri: "https://img.icons8.com/color/256/000000/star--v1.png",
-          }}
-          style={styles.emptyImage}
-        /> */}
+      {isItemsLoading ? (
+        <View style={{ flex: 1, justifyContent: "center" }}>
+          <ActivityIndicator size="large" color={Colors.light.primary} />
+        </View>
+      ) : items.length === 0 ? (
+        <View style={styles.emptyStateContainer}>
+          <TouchableOpacity onPress={handlePress} activeOpacity={0.7}>
+            <LottieView
+              ref={lottieRef}
+              source={require("../../assets/lottie/star-currency.json")}
+              autoPlay={true}
+              loop={false}
+              style={{ width: 180, height: 180, transform: [{ scale: 1.5 }] }}
+            />
+          </TouchableOpacity>
+          <Text style={styles.emptyText}>
+            Động Viên Con Bạn Bằng Những Phần Thưởng Hấp Dẫn!
+          </Text>
+        </View>
+      ) : (
+        <FlatList
+          data={items}
+          keyExtractor={(item) => item.id}
+          showsVerticalScrollIndicator={false}
+          contentContainerStyle={styles.listContent}
+          renderItem={({ item }) => (
+            <RewardCard
+              id={item.id}
+              name={item.name}
+              iconUrl={item.imageUrl}
+              price={item.priceStars}
+              showRedeemButton={false}
+            />
+          )}
+        />
+      )}
 
-        <TouchableOpacity onPress={handlePress} activeOpacity={0.7}>
-          <LottieView
-            ref={lottieRef}
-            source={require("../../assets/lottie/star-currency.json")}
-            autoPlay={true}
-            loop={false}
-            style={{ width: 180, height: 180, transform: [{ scale: 1.5 }] }}
-          />
-        </TouchableOpacity>
-        <Text style={styles.emptyText}>
-          Động Viên Con Bạn Bằng Những Phần Thưởng Hấp Dẫn!
-        </Text>
-
+      {/* Sticky Bottom Button */}
+      <View
+        style={[
+          styles.bottomSticky,
+          { paddingBottom: Math.max(insets.bottom, 16) },
+        ]}
+      >
         <TouchableOpacity style={styles.addButton} onPress={handleAddReward}>
           <Text style={styles.addButtonText}>Thêm phần thưởng</Text>
         </TouchableOpacity>
@@ -226,5 +275,18 @@ const styles = StyleSheet.create({
     // fontFamily: 'Roboto_700Bold',
     fontWeight: "bold",
     color: "#FFFFFF",
+  },
+  bottomSticky: {
+    position: "absolute",
+    bottom: 0,
+    left: 0,
+    right: 0,
+    paddingHorizontal: 16,
+    paddingTop: 16,
+    backgroundColor: "transparent",
+  },
+  listContent: {
+    paddingBottom: 100, // Make room for sticky bottom button
+    paddingTop: 16,
   },
 });
