@@ -33,12 +33,15 @@ Tài liệu này ghi lại các quyết định thiết kế và tính năng c�
 
 - **Cửa hàng Đổi thưởng (store.tsx):**
   - Xây dựng giao diện "Candy-style UI" cho phép trẻ em mua quà bằng số sao tích lũy.
-  - Sử dụng Component `RewardCard` (thiết kế theo dạng List dọc) để hiển thị vật phẩm, tối ưu không gian hiển thị tên quà và số sao với nút Đổi thưởng nhỏ gọn màu cam.
+  - Sử dụng Component `RewardCard` (thiết kế theo dạng List dọc) để hiển thị vật phẩm, tối ưu không gian hiển thị tên quà và số sao với nút Đổi thưởng nhỏ gọn màu cam. Hỗ trợ hiển thị icon Loa phát âm bằng `isVoiceOver` của bé.
   - Gọi API `useShopControllerGetShopItems` (truyền tham số `{ kidId: userId }`) và `useShopControllerBuyItem` để lấy đúng phần thưởng được giao cho bé và xử lý giao dịch.
-  - Tích hợp Modal Xác nhận (Alert) an toàn trước khi trừ sao, kèm tính năng ngăn chặn lỗi đổi trùng phần thưởng (limit reached).
+  - Tích hợp các Modal trạng thái giao dịch (`RewardSuccessModal`, `RewardErrorModal`) bo tròn, hiển thị thông điệp khích lệ thay vì Alert cục mịch của hệ thống.
+  - Bổ sung chức năng chi tiết phần thưởng (`KidRewardDetailModal`) với hiệu ứng Lottie khi bé chạm vào thẻ.
+  - **Real-time Socket:** Cắm các sự kiện (`reward_created`, `reward_redeemed`...) để tự động làm mới danh sách khi Phụ huynh thực hiện thao tác thêm/sửa/xoá/trao phần thưởng, giúp trải nghiệm liền mạch không độ trễ.
 - **Hồ sơ của Bé (profile.tsx):**
   - Hiển thị Avatar (với Component `AvatarBadge`), tiến trình cấp độ.
-  - Hiển thị "Kho đồ của bạn" dạng Grid bằng cách fetch từ `useShopControllerGetInventory`.
+  - Hiển thị "Kho đồ của bạn" (Inventory) dạng Grid bằng cách fetch từ `useShopControllerGetInventory`.
+  - **Lọc thông minh (Deduplication/Filtering):** Kho đồ được xử lý lọc chỉ hiển thị các phần thưởng là vật phẩm ảo (Avatar - `type !== 'REAL_REWARD'`). Quà thực tế sau khi đổi sẽ bay thẳng vào tab "Chờ duyệt" của bố mẹ để tránh gây nhiễu cho bé.
   - Hỗ trợ Mặc/Tháo vật phẩm ảo bằng `useShopControllerEquipItem`.
 - **Giao diện Gia đình (family.tsx):**
   - Tích hợp bản đồ `react-native-maps` với chủ đề ngộ nghĩnh (Candy-style Kid Map).

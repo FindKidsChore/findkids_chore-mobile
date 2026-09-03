@@ -32,14 +32,22 @@ export default function ProfileScreen() {
   const insets = useSafeAreaInsets();
 
   const {
-    data: inventory = [],
+    data: rawInventory = [],
     isLoading,
     refetch,
-  } = useShopControllerGetInventory({
-    query: {
-      enabled: !!token,
+  } = useShopControllerGetInventory(
+    {},
+    {
+      query: {
+        enabled: !!token,
+      },
     },
-  });
+  );
+
+  const inventory = rawInventory.filter(
+    (inv: any) =>
+      inv.item?.type !== "REAL_REWARD" && inv.item?.itemType !== "REAL_REWARD",
+  );
 
   const { mutate: equipItem, isPending: isEquipping } =
     useShopControllerEquipItem();

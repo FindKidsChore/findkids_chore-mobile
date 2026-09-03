@@ -18,6 +18,8 @@ import { Typography } from "../../constants/Typography";
 import { Colors } from "../../constants/Colors";
 import {
   useShopControllerCreateCustomReward,
+  useShopControllerUpdateCustomReward,
+  useShopControllerDeleteCustomReward,
   getShopControllerGetShopItemsQueryKey,
 } from "../../api/shop-inventory/shop-inventory";
 import { useQueryClient } from "@tanstack/react-query";
@@ -34,11 +36,15 @@ export interface AddRewardModalProps {
   onClose: () => void;
   onBack?: () => void;
   onSuccess?: () => void;
+  editId?: string;
   initialName?: string;
   initialIconUrl?: string | null;
   initialPoints?: number;
   initialKidId?: string | null;
+  initialRenewalType?: string;
+  initialCustomRenewalDays?: number;
   kids?: any[];
+  isReadOnly?: boolean;
 }
 
 const RENEWAL_OPTIONS = [
@@ -54,11 +60,15 @@ export function AddRewardModal({
   onClose,
   onBack,
   onSuccess,
+  editId,
   initialName = "",
   initialIconUrl = null,
   initialPoints = 1,
   initialKidId = null,
+  initialRenewalType = "NONE",
+  initialCustomRenewalDays = 1,
   kids = [],
+  isReadOnly = false,
 }: AddRewardModalProps) {
   const [rewardName, setRewardName] = useState(initialName);
   const [targetKidId, setTargetKidId] = useState(initialKidId);
@@ -70,14 +80,23 @@ export function AddRewardModal({
 
   // Renewal Time (UI Only for now)
   const [isRenewalMenuVisible, setIsRenewalMenuVisible] = useState(false);
-  const [renewalTime, setRenewalTime] = useState<string>("NONE");
-  const [customDays, setCustomDays] = useState(1);
+  const [renewalTime, setRenewalTime] = useState<string>(
+    initialRenewalType || "NONE",
+  );
+  const [customDays, setCustomDays] = useState(initialCustomRenewalDays || 1);
   const ITEM_HEIGHT = 44;
 
   const [isUploading, setIsUploading] = useState(false);
   const insets = useSafeAreaInsets();
   const queryClient = useQueryClient();
   const createMutation = useShopControllerCreateCustomReward();
+  const updateMutation = useShopControllerUpdateCustomReward();
+  const deleteMutation = useShopControllerDeleteCustomReward();
+
+  const isPending =
+    createMutation.isPending ||
+    updateMutation.isPending ||
+    deleteMutation.isPending;
 
   // Reset form when opened with new initial values
   React.useEffect(() => {
@@ -85,10 +104,19 @@ export function AddRewardModal({
       setRewardName(initialName);
       setPoints(initialPoints);
       setSelectedIconUrl(initialIconUrl);
-      setRenewalTime("NONE");
+      setRenewalTime(initialRenewalType || "NONE");
+      setCustomDays(initialCustomRenewalDays || 1);
       setTargetKidId(initialKidId);
     }
-  }, [visible, initialName, initialIconUrl, initialPoints, initialKidId]);
+  }, [
+    visible,
+    initialName,
+    initialIconUrl,
+    initialPoints,
+    initialKidId,
+    initialRenewalType,
+    initialCustomRenewalDays,
+  ]);
 
   const resetForm = () => {
     setRewardName("");
@@ -106,32 +134,26 @@ export function AddRewardModal({
   };
 
   const handleDecrementPoints = () => {
-    Haptics.selectionAsync();
-    setPoints((p) => (p > 1 ? p - 1 : 1)); // Min 1 point
+    if (points > 1) {
+      Haptics.selectionAsync();
+      setPoints((p) => p - 1);
+    }
   };
-
-  const hasChanges = Boolean(
-    rewardName.trim().length > 0 ||
-    points !== 1 ||
-    selectedIconUrl !== null ||
-    renewalTime !== "Không có" ||
-    customDays !== 1,
-  );
 
   const handleClose = () => {
     if (
-      hasChanges &&
-      (rewardName !== initialName ||
-        points !== initialPoints ||
-        selectedIconUrl !== initialIconUrl)
+      rewardName !== initialName ||
+      points !== initialPoints ||
+      selectedIconUrl !== initialIconUrl ||
+      targetKidId !== initialKidId
     ) {
       Alert.alert(
-        "Hủy bỏ thay đổi",
-        "Bạn có chắc chắn muốn thoát? Các thay đổi sẽ không được lưu.",
+        "Hủy thay đổi",
+        "Bạn có chắc muốn thoát? Các thay đổi sẽ không được lưu.",
         [
-          { text: "Hủy", style: "cancel" },
+          { text: "Không", style: "cancel" },
           {
-            text: "Hủy Bỏ Thay Đổi",
+            text: "Có",
             style: "destructive",
             onPress: () => {
               resetForm();
@@ -146,6 +168,45 @@ export function AddRewardModal({
       if (onBack) onBack();
       else onClose();
     }
+  };
+
+  const handleDelete = () => {
+    if (!editId) return;
+    Alert.alert(
+      "Xóa phần thưởng",
+      "Bạn có chắc muốn xóa phần thưởng này không? Hành động này không thể hoàn tác.",
+      [
+        { text: "Hủy", style: "cancel" },
+        {
+          text: "Xóa",
+          style: "destructive",
+          onPress: () => {
+            deleteMutation.mutate(
+              { id: editId },
+              {
+                onSuccess: () => {
+                  Haptics.notificationAsync(
+                    Haptics.NotificationFeedbackType.Success,
+                  );
+                  queryClient.invalidateQueries({
+                    queryKey: getShopControllerGetShopItemsQueryKey(),
+                  });
+                  resetForm();
+                  onClose();
+                  if (onSuccess) onSuccess();
+                },
+                onError: (err: any) => {
+                  Alert.alert(
+                    "Lỗi",
+                    err?.response?.data?.message || "Không thể xóa phần thưởng",
+                  );
+                },
+              },
+            );
+          },
+        },
+      ],
+    );
   };
 
   const handleCreate = async () => {
@@ -163,40 +224,45 @@ export function AddRewardModal({
         category: "reward_icon",
       });
 
-      // API call to create reward
-      createMutation.mutate(
-        {
-          data: {
-            name: rewardName.trim(),
-            type: CreateShopItemDtoType.REAL_REWARD,
-            priceStars: points,
-            imageUrl: finalIconUrl || "", // API expects string, might need to provide a default if empty
-            targetKidId: targetKidId,
-            renewalType: renewalTime as any,
-            customRenewalDays:
-              renewalTime === "CUSTOM" ? customDays : undefined,
-          },
-        },
-        {
-          onSuccess: () => {
-            Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success);
-            queryClient.invalidateQueries({
-              queryKey: getShopControllerGetShopItemsQueryKey(),
-            });
-            resetForm();
-            onClose();
-            if (onSuccess) onSuccess();
-          },
-          onError: (err: any) => {
-            Alert.alert(
-              "Lỗi",
-              err?.response?.data?.message ||
-                "Có lỗi xảy ra khi tạo phần thưởng",
-            );
-            console.error(err);
-          },
-        },
-      );
+      const data = {
+        name: rewardName.trim(),
+        type: CreateShopItemDtoType.REAL_REWARD,
+        priceStars: points,
+        imageUrl: finalIconUrl || "", // API expects string, might need to provide a default if empty
+        targetKidId: targetKidId,
+        renewalType: renewalTime as any,
+        customRenewalDays: renewalTime === "CUSTOM" ? customDays : undefined,
+      };
+
+      const onSuccessCallback = () => {
+        Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success);
+        queryClient.invalidateQueries({
+          queryKey: getShopControllerGetShopItemsQueryKey(),
+        });
+        resetForm();
+        onClose();
+        if (onSuccess) onSuccess();
+      };
+
+      const onErrorCallback = (err: any) => {
+        Alert.alert(
+          "Lỗi",
+          err?.response?.data?.message || "Có lỗi xảy ra khi lưu phần thưởng",
+        );
+        console.error(err);
+      };
+
+      if (editId) {
+        updateMutation.mutate(
+          { id: editId, data },
+          { onSuccess: onSuccessCallback, onError: onErrorCallback },
+        );
+      } else {
+        createMutation.mutate(
+          { data },
+          { onSuccess: onSuccessCallback, onError: onErrorCallback },
+        );
+      }
     } catch (error: any) {
       Alert.alert(
         "Lỗi Tải Ảnh",
@@ -227,29 +293,41 @@ export function AddRewardModal({
             ]}
           >
             <TouchableOpacity onPress={handleClose} style={styles.headerBtn}>
-              <Text style={styles.cancelText}>Quay lại</Text>
-            </TouchableOpacity>
-            <Text style={styles.modalTitle}>Chi tiết Phần thưởng</Text>
-            <TouchableOpacity
-              style={styles.headerBtn}
-              disabled={!rewardName || createMutation.isPending || isUploading}
-              onPress={handleCreate}
-            >
-              <Text
-                style={[
-                  styles.addText,
-                  rewardName && !createMutation.isPending && !isUploading
-                    ? styles.addTextActive
-                    : {},
-                ]}
-              >
-                {isUploading
-                  ? "Đang tải..."
-                  : createMutation.isPending
-                    ? "Đang tạo..."
-                    : "Thêm"}
+              <Text style={styles.cancelText}>
+                {isReadOnly ? "Đóng" : "Quay lại"}
               </Text>
             </TouchableOpacity>
+            <Text style={styles.modalTitle}>
+              {isReadOnly
+                ? "Chi tiết Phần thưởng"
+                : editId
+                  ? "Sửa Phần thưởng"
+                  : "Thêm Phần thưởng"}
+            </Text>
+            {!isReadOnly && (
+              <TouchableOpacity
+                style={styles.headerBtn}
+                disabled={!rewardName || isPending || isUploading}
+                onPress={handleCreate}
+              >
+                <Text
+                  style={[
+                    styles.addText,
+                    rewardName && !isPending && !isUploading
+                      ? styles.addTextActive
+                      : {},
+                  ]}
+                >
+                  {isUploading
+                    ? "Đang tải..."
+                    : isPending
+                      ? "Đang lưu..."
+                      : editId
+                        ? "Lưu"
+                        : "Thêm"}
+                </Text>
+              </TouchableOpacity>
+            )}
           </View>
 
           <ScrollView
@@ -264,7 +342,8 @@ export function AddRewardModal({
             <View style={styles.iconSelection}>
               <TouchableOpacity
                 style={styles.iconCircle}
-                onPress={() => setIsIconPickerVisible(true)}
+                onPress={() => !isReadOnly && setIsIconPickerVisible(true)}
+                disabled={isReadOnly}
               >
                 {selectedIconUrl ? (
                   <Image
@@ -283,9 +362,11 @@ export function AddRewardModal({
                     color={Colors.parent.primary}
                   />
                 )}
-                <View style={styles.editIconBadge}>
-                  <Ionicons name="pencil" size={12} color="#FFF" />
-                </View>
+                {!isReadOnly && (
+                  <View style={styles.editIconBadge}>
+                    <Ionicons name="pencil" size={12} color="#FFF" />
+                  </View>
+                )}
               </TouchableOpacity>
             </View>
 
@@ -305,15 +386,18 @@ export function AddRewardModal({
                   onChangeText={setRewardName}
                   numberOfLines={1}
                   multiline={false}
+                  editable={!isReadOnly}
                 />
               </View>
               {/* Chọn bé */}
-              <KidSelector
-                kids={kids}
-                selectedKidId={targetKidId}
-                initialKidId={initialKidId}
-                onSelectKid={setTargetKidId}
-              />
+              {!isReadOnly && (
+                <KidSelector
+                  kids={kids}
+                  selectedKidId={targetKidId}
+                  initialKidId={initialKidId}
+                  onSelectKid={setTargetKidId}
+                />
+              )}
             </View>
 
             {/* Points Section */}
@@ -323,11 +407,16 @@ export function AddRewardModal({
                 style={styles.pointBtn}
                 activeOpacity={1}
                 onPress={handleDecrementPoints}
+                disabled={isReadOnly}
               >
                 <Entypo
                   name="minus"
                   size={24}
-                  color={Colors.parent.textMuted}
+                  color={
+                    isReadOnly
+                      ? Colors.parent.textMuted
+                      : Colors.parent.textMuted
+                  }
                 />
               </TouchableOpacity>
 
@@ -340,8 +429,15 @@ export function AddRewardModal({
                 style={styles.pointBtn}
                 activeOpacity={1}
                 onPress={handleIncrementPoints}
+                disabled={isReadOnly}
               >
-                <Entypo name="plus" size={24} color={Colors.parent.success} />
+                <Entypo
+                  name="plus"
+                  size={24}
+                  color={
+                    isReadOnly ? Colors.parent.textMuted : Colors.parent.success
+                  }
+                />
               </TouchableOpacity>
             </View>
 
@@ -349,7 +445,10 @@ export function AddRewardModal({
             <View style={styles.inputGroup}>
               <TouchableOpacity
                 style={styles.inputRow}
-                onPress={() => setIsRenewalMenuVisible(true)}
+                activeOpacity={isReadOnly ? 1 : 0.2}
+                onPress={() => {
+                  if (!isReadOnly) setIsRenewalMenuVisible(true);
+                }}
               >
                 <Text style={styles.rowLabel}>Thời Gian Gia Hạn</Text>
                 <View style={styles.valueWithIcon}>
@@ -374,6 +473,7 @@ export function AddRewardModal({
                   </View>
                   <View style={styles.pickerWrapper}>
                     <Picker
+                      enabled={!isReadOnly}
                       selectedValue={customDays}
                       onValueChange={(itemValue) => {
                         setCustomDays(itemValue);
@@ -408,6 +508,18 @@ export function AddRewardModal({
                       ? "Bé chỉ được phép mua phần thưởng này 1 lần mỗi tuần."
                       : `Bé chỉ được phép mua phần thưởng này 1 lần mỗi ${customDays} ngày.`}
             </Text>
+
+            {editId && !isReadOnly && (
+              <TouchableOpacity
+                style={styles.deleteBtn}
+                onPress={handleDelete}
+                disabled={deleteMutation.isPending}
+              >
+                <Text style={styles.deleteBtnText}>
+                  {deleteMutation.isPending ? "Đang xóa..." : "Xóa phần thưởng"}
+                </Text>
+              </TouchableOpacity>
+            )}
 
             <View style={{ height: 40 }} />
           </ScrollView>
@@ -651,6 +763,19 @@ const styles = StyleSheet.create({
   },
   pickerItemTextSelected: {
     color: "#0F172A",
+    fontWeight: "bold",
+  },
+  deleteBtn: {
+    marginTop: 24,
+    backgroundColor: "#FEE2E2",
+    height: 56,
+    borderRadius: 12,
+    alignItems: "center",
+    justifyContent: "center",
+  },
+  deleteBtnText: {
+    ...Typography.bodyLarge,
+    color: "#EF4444",
     fontWeight: "bold",
   },
 });
