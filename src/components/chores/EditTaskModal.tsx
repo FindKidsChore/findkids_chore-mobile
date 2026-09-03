@@ -36,6 +36,7 @@ import { useFamilyControllerGetFamilyDetails } from "../../api/family-management
 import { APP_ROLES } from "../../store/useAuthStore";
 import { KidSelector } from "./KidSelector";
 import { ensureUploadedUrl } from "../../api/upload";
+import { CHORE_TEMPLATES } from "../../constants/ChoreTemplate";
 
 export interface EditTaskModalProps {
   visible: boolean;
@@ -165,6 +166,18 @@ export function EditTaskModal({
       }
     }
   }, [visible, task]);
+
+  const isCurrentTaskAiReviewable = CHORE_TEMPLATES.some(
+    (t) =>
+      t.name.trim().toLowerCase() === taskName.trim().toLowerCase() &&
+      t.isAiReviewable,
+  );
+
+  React.useEffect(() => {
+    if (!isCurrentTaskAiReviewable && requireAI) {
+      setRequireAI(false);
+    }
+  }, [isCurrentTaskAiReviewable, requireAI]);
 
   // Initial values mapped from task prop for accurate change detection
   const initialTaskName = task?.title || "";
@@ -601,7 +614,7 @@ export function EditTaskModal({
                 />
               </View>
             </View>
-            {requirePhoto && (
+            {requirePhoto && isCurrentTaskAiReviewable && (
               <>
                 <View style={styles.divider} />
                 <View style={styles.inputRow}>

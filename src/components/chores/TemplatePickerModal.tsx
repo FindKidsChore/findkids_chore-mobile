@@ -70,6 +70,12 @@ export function TemplatePickerModal({
                 />
               </View>
               <Text style={styles.templateName}>{template.name}</Text>
+              {template.isAiReviewable && (
+                <View style={styles.aiBadge}>
+                  <Ionicons name="sparkles" size={12} color="#8B5CF6" />
+                  <Text style={styles.aiBadgeText}>AI</Text>
+                </View>
+              )}
               <View style={styles.pointsBadge}>
                 <Text style={styles.pointsText}>{template.points}</Text>
                 <Ionicons
@@ -173,5 +179,20 @@ const styles = StyleSheet.create({
     ...Typography.bodyLarge,
     color: Colors.parent.secondary,
     fontWeight: "bold",
+  },
+  aiBadge: {
+    flexDirection: "row",
+    alignItems: "center",
+    backgroundColor: "#EDE9FE",
+    paddingHorizontal: 6,
+    paddingVertical: 2,
+    borderRadius: 8,
+    marginRight: 8,
+    gap: 2,
+  },
+  aiBadgeText: {
+    fontSize: 10,
+    fontWeight: "bold",
+    color: "#8B5CF6",
   },
 });
