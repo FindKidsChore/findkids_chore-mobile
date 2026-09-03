@@ -26,6 +26,7 @@ import { IconPickerModal } from "../chores/IconPickerModal";
 import { DropdownMenu } from "../ui/DropdownMenu";
 import { ensureUploadedUrl } from "../../api/upload";
 import { CreateShopItemDtoType } from "../../api/endpoints.schemas";
+import { Picker } from "@react-native-picker/picker";
 
 export interface AddRewardModalProps {
   visible: boolean;
@@ -54,6 +55,8 @@ export function AddRewardModal({
   // Renewal Time (UI Only for now)
   const [isRenewalMenuVisible, setIsRenewalMenuVisible] = useState(false);
   const [renewalTime, setRenewalTime] = useState("Không có");
+  const [customDays, setCustomDays] = useState(1);
+  const ITEM_HEIGHT = 44;
 
   const [isUploading, setIsUploading] = useState(false);
   const insets = useSafeAreaInsets();
@@ -75,6 +78,7 @@ export function AddRewardModal({
     setPoints(1);
     setSelectedIconUrl(null);
     setRenewalTime("Không có");
+    setCustomDays(1);
     setIsUploading(false);
   };
 
@@ -92,7 +96,8 @@ export function AddRewardModal({
     rewardName.trim().length > 0 ||
     points !== 1 ||
     selectedIconUrl !== null ||
-    renewalTime !== "Không có",
+    renewalTime !== "Không có" ||
+    customDays !== 1,
   );
 
   const handleClose = () => {
@@ -325,8 +330,42 @@ export function AddRewardModal({
                   />
                 </View>
               </TouchableOpacity>
+
+              {renewalTime === "Tùy chỉnh" && (
+                <View style={styles.customDaysContainer}>
+                  <View style={styles.customDaysHeader}>
+                    <Text style={styles.customDaysHeaderText}>
+                      {customDays} Ngày
+                    </Text>
+                  </View>
+                  <View style={styles.pickerWrapper}>
+                    <Picker
+                      selectedValue={customDays}
+                      onValueChange={(itemValue) => {
+                        setCustomDays(itemValue);
+                        if (Platform.OS === "ios") {
+                          Haptics.selectionAsync();
+                        }
+                      }}
+                    >
+                      {Array.from({ length: 30 }).map((_, i) => {
+                        const day = i + 1;
+                        return (
+                          <Picker.Item
+                            key={day}
+                            label={`${day} Ngày`}
+                            value={day}
+                          />
+                        );
+                      })}
+                    </Picker>
+                  </View>
+                </View>
+              )}
             </View>
-            <Text style={styles.hintText}>Phần thưởng không thể gia hạn.</Text>
+            <Text style={styles.hintText}>
+              Phần thưởng sẽ được gia hạn sau khoảng thời gian đã đặt.
+            </Text>
 
             <View style={{ height: 40 }} />
           </ScrollView>
@@ -524,5 +563,58 @@ const styles = StyleSheet.create({
     color: Colors.parent.textMuted,
     marginLeft: 4,
     marginTop: -8,
+  },
+  customDaysContainer: {
+    borderTopWidth: 1,
+    borderTopColor: "#F1F5F9",
+  },
+  customDaysHeader: {
+    paddingVertical: 12,
+    alignItems: "flex-end",
+    paddingHorizontal: 16,
+    borderBottomWidth: 1,
+    borderBottomColor: "#F1F5F9",
+  },
+  customDaysHeaderText: {
+    ...Typography.bodyMedium,
+    color: Colors.parent.secondary,
+    fontWeight: "bold",
+  },
+  pickerWrapper: {
+    height: 132, // 3 items visible (44 * 3)
+    position: "relative",
+    backgroundColor: "#FFF",
+  },
+  pickerSelection: {
+    position: "absolute",
+    top: 44,
+    left: 16,
+    right: 16,
+    height: 44,
+    backgroundColor: "#F1F5F9",
+    borderRadius: 8,
+    zIndex: 0,
+  },
+  pickerItem: {
+    height: 44,
+    flexDirection: "row",
+    alignItems: "center",
+    justifyContent: "center",
+    zIndex: 1,
+  },
+  pickerItemText: {
+    fontSize: 20,
+    width: 60,
+    textAlign: "center",
+    color: "#64748B",
+  },
+  pickerItemLabel: {
+    fontSize: 18,
+    width: 80,
+    color: "#64748B",
+  },
+  pickerItemTextSelected: {
+    color: "#0F172A",
+    fontWeight: "bold",
   },
 });

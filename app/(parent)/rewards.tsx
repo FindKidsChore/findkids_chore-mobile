@@ -146,13 +146,16 @@ export default function RewardsScreen() {
           setRewardInitialValues({
             name: reward.name,
             iconUrl: reward.iconUrl,
-            points: reward.points,
           });
-          setIsAddRewardModalVisible(true);
+          setTimeout(() => {
+            setIsAddRewardModalVisible(true);
+          }, 400); // Wait for the first modal to close
         }}
         onAddCustomReward={() => {
           setRewardInitialValues({});
-          setIsAddRewardModalVisible(true);
+          setTimeout(() => {
+            setIsAddRewardModalVisible(true);
+          }, 400); // Wait for the first modal to close
         }}
       />
 

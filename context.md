@@ -76,6 +76,8 @@
     - Đồng bộ logic hiển thị dữ liệu giả (`mockChildren`) ở Modal danh sách bé giữa màn hình Nhiệm vụ và Phần thưởng khi dữ liệu API rỗng, tránh hiện tượng màn hình hiển thị bất nhất.
     - Chuẩn hoá toàn bộ lề (padding ngang) của luồng Phụ huynh từ 24px xuống 16px (thông qua `ParentScreen`, `ProfileHeader`, `-mx-4`) để giao diện Header không bị thục quá sâu và thẳng hàng hoàn hảo với các Tabs/Lịch.
     - `rewards.tsx` & `CreateRewardModal`: Xây dựng giao diện danh sách phần thưởng, màn hình trống (Empty State) và Modal tạo phần thưởng mới. Tách danh sách mẫu (24 mẫu) sang file `src/constants/RewardTemplate.tsx` giúp code gọn gàng. Đồng bộ thiết kế chữ đậm (`fontWeight: 'bold'`) cho tiêu đề, nút "Thêm phần thưởng tùy chỉnh" và tên phần thưởng để đồng nhất với form Nhiệm vụ. Sửa lỗi đường dẫn icon 404 (ví dụ đổi `slide.png` sang `playground.png`).
+    - Khắc phục lỗi TypeScript (`Property 'points' does not exist on type 'RewardTemplate'`) tại màn hình `rewards.tsx` bằng cách loại bỏ việc truy cập thuộc tính `points` không tồn tại khi phụ huynh chọn mẫu phần thưởng từ `CreateRewardModal`.
+    - `AddRewardModal`: Khắc phục lỗi TypeScript type narrowing do dead code gây ra ở biến `hasChanges`. Tích hợp thư viện `@react-native-picker/picker` để thay thế ScrollView thủ công bằng Native Wheel Picker (UIPickerView) trên iOS cho chức năng chọn số ngày Tùy chỉnh (tối đa 30 ngày).
     - Gỡ bỏ hoàn toàn tính năng vuốt (swipe-to-delete) sử dụng `react-native-gesture-handler` và `react-native-reanimated` tại `CompactTaskCard` để khắc phục triệt để lỗi crash ứng dụng, đưa giao diện thẻ về trạng thái hiển thị nguyên bản, tối giản và ổn định nhất.
     - Xây dựng `EditTaskModal` cho phép bấm vào các nhiệm vụ đang chờ (PENDING) để chỉnh sửa và xóa trực tiếp thay vì vuốt.
     - Tối ưu `EditTaskModal`: Nút "Xong" tự động đổi màu Cam khi có dữ liệu thay đổi, bật cảnh báo xác nhận khi bấm "Hủy" nếu đang chỉnh sửa dở dang. Thay thế `ActionSheetIOS` bằng `Alert.alert` gốc để khắc phục lỗi mất nút Hủy trên thiết bị iOS.
@@ -276,3 +278,9 @@
   - Dự kiến phát triển (Roadmap): Xây dựng một màn hình/tab riêng **"Lịch sử nhận thưởng"** cho phép Bố/Mẹ tra cứu lại toàn bộ các nhiệm vụ đã hoàn thành theo từng ngày/tuần/tháng, kèm thống kê tổng số sao đã thưởng cho từng bé.
 
     - **Tích hợp Custom Reward (AddRewardModal.tsx)**: Xây dựng modal thêm phần thưởng tùy chỉnh ở luồng Phụ huynh (tái sử dụng UI chuẩn của CreateTaskModal). Cho phép chọn Icon, tên phần thưởng, số sao. Kết nối với useShopControllerCreateCustomReward và ensureUploadedUrl để tự động đẩy ảnh lên S3 và gọi API. Hỗ trợ tính năng điền sẵn (pre-fill) từ danh sách mẫu.
+
+- **Yêu cầu bổ sung cho Backend (BE) - Hệ thống Phần thưởng (Rewards System)**:
+  - **API Tạo Phần thưởng**: Hoàn thiện endpoint `POST /api/v1/shop/rewards` (`ShopController`) để nhận và lưu trữ thông tin phần thưởng do phụ huynh tạo (bao gồm `name`, `points`/`price`, `imageUrl` từ S3, `kidId` hoặc `familyId`).
+  - **Prisma Schema**: Đảm bảo Model `Reward` (hoặc `ShopItem`) có đầy đủ các trường lưu trữ icon/ảnh phần thưởng và điểm số tương ứng để map chính xác với dữ liệu FE gửi lên.
+  - **API Đổi thưởng (Redeem)**: Cần xây dựng luồng API cho phép trẻ em dùng số sao tích lũy để đổi phần thưởng (`POST /api/v1/shop/redeem`), bao gồm logic trừ sao an toàn (transaction) và ghi log lịch sử đổi thưởng.
+  - **Quản lý trạng thái thưởng**: Xây dựng API để phụ huynh duyệt/xác nhận khi trẻ em đổi phần thưởng (nếu có yêu cầu xác nhận thực tế).

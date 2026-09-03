@@ -32,6 +32,7 @@ export function CreateRewardModal({
   visible,
   onClose,
   onSelectReward,
+  onAddCustomReward,
 }: CreateRewardModalProps) {
   const insets = useSafeAreaInsets();
 

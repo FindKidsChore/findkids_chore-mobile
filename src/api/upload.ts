@@ -33,7 +33,7 @@ export const pickImageFromLibrary = async (): Promise<string | null> => {
 };
 
 export interface UploadContextOptions {
-  category?: "avatar" | "chore_icon" | "chore_proof";
+  category?: "avatar" | "chore_icon" | "chore_proof" | "reward_icon";
   targetUserId?: string;
   choreId?: string;
 }
