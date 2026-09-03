@@ -146,6 +146,7 @@ export default function RewardsScreen() {
           setRewardInitialValues({
             name: reward.name,
             iconUrl: reward.iconUrl,
+            points: reward.defaultPoints,
           });
           setTimeout(() => {
             setIsAddRewardModalVisible(true);
