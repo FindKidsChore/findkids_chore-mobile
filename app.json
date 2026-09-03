@@ -48,7 +48,9 @@
           "cameraPermission": "Ứng dụng FindKids Chore cần quyền sử dụng camera của bạn."
         }
       ],
-      "@react-native-community/datetimepicker"
+      "@react-native-community/datetimepicker",
+      "expo-image",
+      "expo-status-bar"
     ],
     "extra": {
       "router": {},

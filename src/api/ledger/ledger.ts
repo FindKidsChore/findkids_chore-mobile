@@ -5,10 +5,7 @@
  * The FindKids Chore API documentation
  * OpenAPI spec version: 1.0
  */
-import {
-  useMutation,
-  useQuery
-} from '@tanstack/react-query';
+import { useMutation, useQuery } from "@tanstack/react-query";
 import type {
   DataTag,
   DefinedInitialDataOptions,
@@ -21,8 +18,8 @@ import type {
   UseMutationOptions,
   UseMutationResult,
   UseQueryOptions,
-  UseQueryResult
-} from '@tanstack/react-query';
+  UseQueryResult,
+} from "@tanstack/react-query";
 
 import type {
   LedgerControllerGetHistoryParams,
@@ -30,239 +27,524 @@ import type {
   ManualTransactionResponseDto,
   TransactionDto,
   TransactionHistoryResponseDto,
-  TransferStarsDto
-} from '../endpoints.schemas';
+  TransferStarsDto,
+} from "../endpoints.schemas";
 
-import { customInstance } from '.././axios';
-
-
-
+import { customInstance } from ".././axios";
 
 /**
  * @summary Parent manually adds or deducts stars for a kid (EARN or PENALTY)
  */
 export const ledgerControllerCreateManualTransaction = (
-    manualTransactionDto: ManualTransactionDto,
- signal?: AbortSignal
+  manualTransactionDto: ManualTransactionDto,
+  signal?: AbortSignal,
 ) => {
-      
-      
-      return customInstance<ManualTransactionResponseDto>(
-      {url: `/ledger/manual-transaction`, method: 'POST',
-      headers: {'Content-Type': 'application/json', },
-      data: manualTransactionDto, signal
-    },
-      );
-    }
-  
+  return customInstance<ManualTransactionResponseDto>({
+    url: `/ledger/manual-transaction`,
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    data: manualTransactionDto,
+    signal,
+  });
+};
 
+export const getLedgerControllerCreateManualTransactionMutationOptions = <
+  TError = void | void | void,
+  TContext = unknown,
+>(options?: {
+  mutation?: UseMutationOptions<
+    Awaited<ReturnType<typeof ledgerControllerCreateManualTransaction>>,
+    TError,
+    { data: ManualTransactionDto },
+    TContext
+  >;
+}): UseMutationOptions<
+  Awaited<ReturnType<typeof ledgerControllerCreateManualTransaction>>,
+  TError,
+  { data: ManualTransactionDto },
+  TContext
+> => {
+  const mutationKey = ["ledgerControllerCreateManualTransaction"];
+  const { mutation: mutationOptions } = options
+    ? options.mutation &&
+      "mutationKey" in options.mutation &&
+      options.mutation.mutationKey
+      ? options
+      : { ...options, mutation: { ...options.mutation, mutationKey } }
+    : { mutation: { mutationKey } };
 
-export const getLedgerControllerCreateManualTransactionMutationOptions = <TError = void | void | void,
-    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof ledgerControllerCreateManualTransaction>>, TError,{data: ManualTransactionDto}, TContext>, }
-): UseMutationOptions<Awaited<ReturnType<typeof ledgerControllerCreateManualTransaction>>, TError,{data: ManualTransactionDto}, TContext> => {
+  const mutationFn: MutationFunction<
+    Awaited<ReturnType<typeof ledgerControllerCreateManualTransaction>>,
+    { data: ManualTransactionDto }
+  > = (props) => {
+    const { data } = props ?? {};
 
-const mutationKey = ['ledgerControllerCreateManualTransaction'];
-const {mutation: mutationOptions} = options ?
-      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
-      options
-      : {...options, mutation: {...options.mutation, mutationKey}}
-      : {mutation: { mutationKey, }};
+    return ledgerControllerCreateManualTransaction(data);
+  };
 
-      
+  return { mutationFn, ...mutationOptions };
+};
 
+export type LedgerControllerCreateManualTransactionMutationResult = NonNullable<
+  Awaited<ReturnType<typeof ledgerControllerCreateManualTransaction>>
+>;
+export type LedgerControllerCreateManualTransactionMutationBody =
+  ManualTransactionDto;
+export type LedgerControllerCreateManualTransactionMutationError =
+  void | void | void;
 
-      const mutationFn: MutationFunction<Awaited<ReturnType<typeof ledgerControllerCreateManualTransaction>>, {data: ManualTransactionDto}> = (props) => {
-          const {data} = props ?? {};
-
-          return  ledgerControllerCreateManualTransaction(data,)
-        }
-
-        
-
-
-  return  { mutationFn, ...mutationOptions }}
-
-    export type LedgerControllerCreateManualTransactionMutationResult = NonNullable<Awaited<ReturnType<typeof ledgerControllerCreateManualTransaction>>>
-    export type LedgerControllerCreateManualTransactionMutationBody = ManualTransactionDto
-    export type LedgerControllerCreateManualTransactionMutationError = void | void | void
-
-    /**
+/**
  * @summary Parent manually adds or deducts stars for a kid (EARN or PENALTY)
  */
-export const useLedgerControllerCreateManualTransaction = <TError = void | void | void,
-    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof ledgerControllerCreateManualTransaction>>, TError,{data: ManualTransactionDto}, TContext>, }
- , queryClient?: QueryClient): UseMutationResult<
-        Awaited<ReturnType<typeof ledgerControllerCreateManualTransaction>>,
-        TError,
-        {data: ManualTransactionDto},
-        TContext
-      > => {
+export const useLedgerControllerCreateManualTransaction = <
+  TError = void | void | void,
+  TContext = unknown,
+>(
+  options?: {
+    mutation?: UseMutationOptions<
+      Awaited<ReturnType<typeof ledgerControllerCreateManualTransaction>>,
+      TError,
+      { data: ManualTransactionDto },
+      TContext
+    >;
+  },
+  queryClient?: QueryClient,
+): UseMutationResult<
+  Awaited<ReturnType<typeof ledgerControllerCreateManualTransaction>>,
+  TError,
+  { data: ManualTransactionDto },
+  TContext
+> => {
+  const mutationOptions =
+    getLedgerControllerCreateManualTransactionMutationOptions(options);
 
-      const mutationOptions = getLedgerControllerCreateManualTransactionMutationOptions(options);
-
-      return useMutation(mutationOptions, queryClient);
-    }
-    /**
+  return useMutation(mutationOptions, queryClient);
+};
+/**
  * @summary Get transaction history of a kid (Both Parent and Kid can view)
  */
 export const ledgerControllerGetHistory = (
-    childId: string,
-    params?: LedgerControllerGetHistoryParams,
- signal?: AbortSignal
+  childId: string,
+  params?: LedgerControllerGetHistoryParams,
+  signal?: AbortSignal,
 ) => {
-      
-      
-      return customInstance<TransactionHistoryResponseDto>(
-      {url: `/ledger/history/${childId}`, method: 'GET',
-        params, signal
-    },
-      );
-    }
-  
+  return customInstance<TransactionHistoryResponseDto>({
+    url: `/ledger/history/${childId}`,
+    method: "GET",
+    params,
+    signal,
+  });
+};
 
-
-
-export const getLedgerControllerGetHistoryQueryKey = (childId?: string,
-    params?: LedgerControllerGetHistoryParams,) => {
-    return [
-    `/ledger/history/${childId}`, ...(params ? [params]: [])
-    ] as const;
-    }
-
-    
-export const getLedgerControllerGetHistoryQueryOptions = <TData = Awaited<ReturnType<typeof ledgerControllerGetHistory>>, TError = void | void>(childId: string,
-    params?: LedgerControllerGetHistoryParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof ledgerControllerGetHistory>>, TError, TData>>, }
+export const getLedgerControllerGetHistoryQueryKey = (
+  childId?: string,
+  params?: LedgerControllerGetHistoryParams,
 ) => {
+  return [`/ledger/history/${childId}`, ...(params ? [params] : [])] as const;
+};
 
-const {query: queryOptions} = options ?? {};
+export const getLedgerControllerGetHistoryQueryOptions = <
+  TData = Awaited<ReturnType<typeof ledgerControllerGetHistory>>,
+  TError = void | void,
+>(
+  childId: string,
+  params?: LedgerControllerGetHistoryParams,
+  options?: {
+    query?: Partial<
+      UseQueryOptions<
+        Awaited<ReturnType<typeof ledgerControllerGetHistory>>,
+        TError,
+        TData
+      >
+    >;
+  },
+) => {
+  const { query: queryOptions } = options ?? {};
 
-  const queryKey =  queryOptions?.queryKey ?? getLedgerControllerGetHistoryQueryKey(childId,params);
+  const queryKey =
+    queryOptions?.queryKey ??
+    getLedgerControllerGetHistoryQueryKey(childId, params);
 
-  
+  const queryFn: QueryFunction<
+    Awaited<ReturnType<typeof ledgerControllerGetHistory>>
+  > = ({ signal }) => ledgerControllerGetHistory(childId, params, signal);
 
-    const queryFn: QueryFunction<Awaited<ReturnType<typeof ledgerControllerGetHistory>>> = ({ signal }) => ledgerControllerGetHistory(childId,params, signal);
+  return {
+    queryKey,
+    queryFn,
+    enabled: !!childId,
+    ...queryOptions,
+  } as UseQueryOptions<
+    Awaited<ReturnType<typeof ledgerControllerGetHistory>>,
+    TError,
+    TData
+  > & { queryKey: DataTag<QueryKey, TData, TError> };
+};
 
-      
+export type LedgerControllerGetHistoryQueryResult = NonNullable<
+  Awaited<ReturnType<typeof ledgerControllerGetHistory>>
+>;
+export type LedgerControllerGetHistoryQueryError = void | void;
 
-      
-
-   return  { queryKey, queryFn, enabled: !!(childId), ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof ledgerControllerGetHistory>>, TError, TData> & { queryKey: DataTag<QueryKey, TData, TError> }
-}
-
-export type LedgerControllerGetHistoryQueryResult = NonNullable<Awaited<ReturnType<typeof ledgerControllerGetHistory>>>
-export type LedgerControllerGetHistoryQueryError = void | void
-
-
-export function useLedgerControllerGetHistory<TData = Awaited<ReturnType<typeof ledgerControllerGetHistory>>, TError = void | void>(
- childId: string,
-    params: undefined |  LedgerControllerGetHistoryParams, options: { query:Partial<UseQueryOptions<Awaited<ReturnType<typeof ledgerControllerGetHistory>>, TError, TData>> & Pick<
+export function useLedgerControllerGetHistory<
+  TData = Awaited<ReturnType<typeof ledgerControllerGetHistory>>,
+  TError = void | void,
+>(
+  childId: string,
+  params: undefined | LedgerControllerGetHistoryParams,
+  options: {
+    query: Partial<
+      UseQueryOptions<
+        Awaited<ReturnType<typeof ledgerControllerGetHistory>>,
+        TError,
+        TData
+      >
+    > &
+      Pick<
         DefinedInitialDataOptions<
           Awaited<ReturnType<typeof ledgerControllerGetHistory>>,
           TError,
           Awaited<ReturnType<typeof ledgerControllerGetHistory>>
-        > , 'initialData'
-      >, }
- , queryClient?: QueryClient
-  ):  DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
-export function useLedgerControllerGetHistory<TData = Awaited<ReturnType<typeof ledgerControllerGetHistory>>, TError = void | void>(
- childId: string,
-    params?: LedgerControllerGetHistoryParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof ledgerControllerGetHistory>>, TError, TData>> & Pick<
+        >,
+        "initialData"
+      >;
+  },
+  queryClient?: QueryClient,
+): DefinedUseQueryResult<TData, TError> & {
+  queryKey: DataTag<QueryKey, TData, TError>;
+};
+export function useLedgerControllerGetHistory<
+  TData = Awaited<ReturnType<typeof ledgerControllerGetHistory>>,
+  TError = void | void,
+>(
+  childId: string,
+  params?: LedgerControllerGetHistoryParams,
+  options?: {
+    query?: Partial<
+      UseQueryOptions<
+        Awaited<ReturnType<typeof ledgerControllerGetHistory>>,
+        TError,
+        TData
+      >
+    > &
+      Pick<
         UndefinedInitialDataOptions<
           Awaited<ReturnType<typeof ledgerControllerGetHistory>>,
           TError,
           Awaited<ReturnType<typeof ledgerControllerGetHistory>>
-        > , 'initialData'
-      >, }
- , queryClient?: QueryClient
-  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
-export function useLedgerControllerGetHistory<TData = Awaited<ReturnType<typeof ledgerControllerGetHistory>>, TError = void | void>(
- childId: string,
-    params?: LedgerControllerGetHistoryParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof ledgerControllerGetHistory>>, TError, TData>>, }
- , queryClient?: QueryClient
-  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+        >,
+        "initialData"
+      >;
+  },
+  queryClient?: QueryClient,
+): UseQueryResult<TData, TError> & {
+  queryKey: DataTag<QueryKey, TData, TError>;
+};
+export function useLedgerControllerGetHistory<
+  TData = Awaited<ReturnType<typeof ledgerControllerGetHistory>>,
+  TError = void | void,
+>(
+  childId: string,
+  params?: LedgerControllerGetHistoryParams,
+  options?: {
+    query?: Partial<
+      UseQueryOptions<
+        Awaited<ReturnType<typeof ledgerControllerGetHistory>>,
+        TError,
+        TData
+      >
+    >;
+  },
+  queryClient?: QueryClient,
+): UseQueryResult<TData, TError> & {
+  queryKey: DataTag<QueryKey, TData, TError>;
+};
 /**
  * @summary Get transaction history of a kid (Both Parent and Kid can view)
  */
 
-export function useLedgerControllerGetHistory<TData = Awaited<ReturnType<typeof ledgerControllerGetHistory>>, TError = void | void>(
- childId: string,
-    params?: LedgerControllerGetHistoryParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof ledgerControllerGetHistory>>, TError, TData>>, }
- , queryClient?: QueryClient 
- ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> } {
+export function useLedgerControllerGetHistory<
+  TData = Awaited<ReturnType<typeof ledgerControllerGetHistory>>,
+  TError = void | void,
+>(
+  childId: string,
+  params?: LedgerControllerGetHistoryParams,
+  options?: {
+    query?: Partial<
+      UseQueryOptions<
+        Awaited<ReturnType<typeof ledgerControllerGetHistory>>,
+        TError,
+        TData
+      >
+    >;
+  },
+  queryClient?: QueryClient,
+): UseQueryResult<TData, TError> & {
+  queryKey: DataTag<QueryKey, TData, TError>;
+} {
+  const queryOptions = getLedgerControllerGetHistoryQueryOptions(
+    childId,
+    params,
+    options,
+  );
 
-  const queryOptions = getLedgerControllerGetHistoryQueryOptions(childId,params,options)
+  const query = useQuery(queryOptions, queryClient) as UseQueryResult<
+    TData,
+    TError
+  > & { queryKey: DataTag<QueryKey, TData, TError> };
 
-  const query = useQuery(queryOptions, queryClient) as  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
-
-  query.queryKey = queryOptions.queryKey ;
+  query.queryKey = queryOptions.queryKey;
 
   return query;
 }
 
+/**
+ * @summary Parent clears kid transaction history
+ */
+export const ledgerControllerClearHistory = (childId: string) => {
+  return customInstance<void>({
+    url: `/ledger/history/${childId}`,
+    method: "DELETE",
+  });
+};
 
+export const getLedgerControllerClearHistoryMutationOptions = <
+  TError = void,
+  TContext = unknown,
+>(options?: {
+  mutation?: UseMutationOptions<
+    Awaited<ReturnType<typeof ledgerControllerClearHistory>>,
+    TError,
+    { childId: string },
+    TContext
+  >;
+}): UseMutationOptions<
+  Awaited<ReturnType<typeof ledgerControllerClearHistory>>,
+  TError,
+  { childId: string },
+  TContext
+> => {
+  const mutationKey = ["ledgerControllerClearHistory"];
+  const { mutation: mutationOptions } = options
+    ? options.mutation &&
+      "mutationKey" in options.mutation &&
+      options.mutation.mutationKey
+      ? options
+      : { ...options, mutation: { ...options.mutation, mutationKey } }
+    : { mutation: { mutationKey } };
 
+  const mutationFn: MutationFunction<
+    Awaited<ReturnType<typeof ledgerControllerClearHistory>>,
+    { childId: string }
+  > = (props) => {
+    const { childId } = props ?? {};
+
+    return ledgerControllerClearHistory(childId);
+  };
+
+  return { mutationFn, ...mutationOptions };
+};
+
+export type LedgerControllerClearHistoryMutationResult = NonNullable<
+  Awaited<ReturnType<typeof ledgerControllerClearHistory>>
+>;
+
+export type LedgerControllerClearHistoryMutationError = void;
+
+/**
+ * @summary Parent clears kid transaction history
+ */
+export const useLedgerControllerClearHistory = <
+  TError = void,
+  TContext = unknown,
+>(
+  options?: {
+    mutation?: UseMutationOptions<
+      Awaited<ReturnType<typeof ledgerControllerClearHistory>>,
+      TError,
+      { childId: string },
+      TContext
+    >;
+  },
+  queryClient?: QueryClient,
+): UseMutationResult<
+  Awaited<ReturnType<typeof ledgerControllerClearHistory>>,
+  TError,
+  { childId: string },
+  TContext
+> => {
+  const mutationOptions =
+    getLedgerControllerClearHistoryMutationOptions(options);
+
+  return useMutation(mutationOptions, queryClient);
+};
 /**
  * @summary Kid transfers stars to another kid in the family
  */
 export const ledgerControllerTransferStars = (
-    transferStarsDto: TransferStarsDto,
- signal?: AbortSignal
+  transferStarsDto: TransferStarsDto,
+  signal?: AbortSignal,
 ) => {
-      
-      
-      return customInstance<TransactionDto>(
-      {url: `/ledger/transfer`, method: 'POST',
-      headers: {'Content-Type': 'application/json', },
-      data: transferStarsDto, signal
-    },
-      );
-    }
-  
+  return customInstance<TransactionDto>({
+    url: `/ledger/transfer`,
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    data: transferStarsDto,
+    signal,
+  });
+};
 
+export const getLedgerControllerTransferStarsMutationOptions = <
+  TError = void | void | void,
+  TContext = unknown,
+>(options?: {
+  mutation?: UseMutationOptions<
+    Awaited<ReturnType<typeof ledgerControllerTransferStars>>,
+    TError,
+    { data: TransferStarsDto },
+    TContext
+  >;
+}): UseMutationOptions<
+  Awaited<ReturnType<typeof ledgerControllerTransferStars>>,
+  TError,
+  { data: TransferStarsDto },
+  TContext
+> => {
+  const mutationKey = ["ledgerControllerTransferStars"];
+  const { mutation: mutationOptions } = options
+    ? options.mutation &&
+      "mutationKey" in options.mutation &&
+      options.mutation.mutationKey
+      ? options
+      : { ...options, mutation: { ...options.mutation, mutationKey } }
+    : { mutation: { mutationKey } };
 
-export const getLedgerControllerTransferStarsMutationOptions = <TError = void | void | void,
-    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof ledgerControllerTransferStars>>, TError,{data: TransferStarsDto}, TContext>, }
-): UseMutationOptions<Awaited<ReturnType<typeof ledgerControllerTransferStars>>, TError,{data: TransferStarsDto}, TContext> => {
+  const mutationFn: MutationFunction<
+    Awaited<ReturnType<typeof ledgerControllerTransferStars>>,
+    { data: TransferStarsDto }
+  > = (props) => {
+    const { data } = props ?? {};
 
-const mutationKey = ['ledgerControllerTransferStars'];
-const {mutation: mutationOptions} = options ?
-      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
-      options
-      : {...options, mutation: {...options.mutation, mutationKey}}
-      : {mutation: { mutationKey, }};
+    return ledgerControllerTransferStars(data);
+  };
 
-      
+  return { mutationFn, ...mutationOptions };
+};
 
+export type LedgerControllerTransferStarsMutationResult = NonNullable<
+  Awaited<ReturnType<typeof ledgerControllerTransferStars>>
+>;
+export type LedgerControllerTransferStarsMutationBody = TransferStarsDto;
+export type LedgerControllerTransferStarsMutationError = void | void | void;
 
-      const mutationFn: MutationFunction<Awaited<ReturnType<typeof ledgerControllerTransferStars>>, {data: TransferStarsDto}> = (props) => {
-          const {data} = props ?? {};
-
-          return  ledgerControllerTransferStars(data,)
-        }
-
-        
-
-
-  return  { mutationFn, ...mutationOptions }}
-
-    export type LedgerControllerTransferStarsMutationResult = NonNullable<Awaited<ReturnType<typeof ledgerControllerTransferStars>>>
-    export type LedgerControllerTransferStarsMutationBody = TransferStarsDto
-    export type LedgerControllerTransferStarsMutationError = void | void | void
-
-    /**
+/**
  * @summary Kid transfers stars to another kid in the family
  */
-export const useLedgerControllerTransferStars = <TError = void | void | void,
-    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof ledgerControllerTransferStars>>, TError,{data: TransferStarsDto}, TContext>, }
- , queryClient?: QueryClient): UseMutationResult<
-        Awaited<ReturnType<typeof ledgerControllerTransferStars>>,
-        TError,
-        {data: TransferStarsDto},
-        TContext
-      > => {
+export const useLedgerControllerTransferStars = <
+  TError = void | void | void,
+  TContext = unknown,
+>(
+  options?: {
+    mutation?: UseMutationOptions<
+      Awaited<ReturnType<typeof ledgerControllerTransferStars>>,
+      TError,
+      { data: TransferStarsDto },
+      TContext
+    >;
+  },
+  queryClient?: QueryClient,
+): UseMutationResult<
+  Awaited<ReturnType<typeof ledgerControllerTransferStars>>,
+  TError,
+  { data: TransferStarsDto },
+  TContext
+> => {
+  const mutationOptions =
+    getLedgerControllerTransferStarsMutationOptions(options);
 
-      const mutationOptions = getLedgerControllerTransferStarsMutationOptions(options);
+  return useMutation(mutationOptions, queryClient);
+};
+/**
+ * @summary Parent resets kid star balance to zero
+ */
+export const ledgerControllerResetBalance = (
+  childId: string,
+  signal?: AbortSignal,
+) => {
+  return customInstance<void>({
+    url: `/ledger/reset/${childId}`,
+    method: "POST",
+    signal,
+  });
+};
 
-      return useMutation(mutationOptions, queryClient);
-    }
-    
+export const getLedgerControllerResetBalanceMutationOptions = <
+  TError = void | void,
+  TContext = unknown,
+>(options?: {
+  mutation?: UseMutationOptions<
+    Awaited<ReturnType<typeof ledgerControllerResetBalance>>,
+    TError,
+    { childId: string },
+    TContext
+  >;
+}): UseMutationOptions<
+  Awaited<ReturnType<typeof ledgerControllerResetBalance>>,
+  TError,
+  { childId: string },
+  TContext
+> => {
+  const mutationKey = ["ledgerControllerResetBalance"];
+  const { mutation: mutationOptions } = options
+    ? options.mutation &&
+      "mutationKey" in options.mutation &&
+      options.mutation.mutationKey
+      ? options
+      : { ...options, mutation: { ...options.mutation, mutationKey } }
+    : { mutation: { mutationKey } };
+
+  const mutationFn: MutationFunction<
+    Awaited<ReturnType<typeof ledgerControllerResetBalance>>,
+    { childId: string }
+  > = (props) => {
+    const { childId } = props ?? {};
+
+    return ledgerControllerResetBalance(childId);
+  };
+
+  return { mutationFn, ...mutationOptions };
+};
+
+export type LedgerControllerResetBalanceMutationResult = NonNullable<
+  Awaited<ReturnType<typeof ledgerControllerResetBalance>>
+>;
+
+export type LedgerControllerResetBalanceMutationError = void | void;
+
+/**
+ * @summary Parent resets kid star balance to zero
+ */
+export const useLedgerControllerResetBalance = <
+  TError = void | void,
+  TContext = unknown,
+>(
+  options?: {
+    mutation?: UseMutationOptions<
+      Awaited<ReturnType<typeof ledgerControllerResetBalance>>,
+      TError,
+      { childId: string },
+      TContext
+    >;
+  },
+  queryClient?: QueryClient,
+): UseMutationResult<
+  Awaited<ReturnType<typeof ledgerControllerResetBalance>>,
+  TError,
+  { childId: string },
+  TContext
+> => {
+  const mutationOptions =
+    getLedgerControllerResetBalanceMutationOptions(options);
+
+  return useMutation(mutationOptions, queryClient);
+};

@@ -176,7 +176,7 @@ export const useAuthControllerLogin = <TError = void,
       return useMutation(mutationOptions, queryClient);
     }
     /**
- * @summary Logout and blacklist token
+ * @summary Logout and terminate session on Redis
  */
 export const authControllerLogout = (
     
@@ -222,7 +222,7 @@ const {mutation: mutationOptions} = options ?
     export type AuthControllerLogoutMutationError = unknown
 
     /**
- * @summary Logout and blacklist token
+ * @summary Logout and terminate session on Redis
  */
 export const useAuthControllerLogout = <TError = unknown,
     TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof authControllerLogout>>, TError,void, TContext>, }

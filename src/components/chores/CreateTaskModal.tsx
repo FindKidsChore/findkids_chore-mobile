@@ -35,6 +35,7 @@ import { CalendarModal } from "../ui/CalendarModal";
 import DateTimePicker from "@react-native-community/datetimepicker";
 import { ensureUploadedUrl } from "../../api/upload";
 import { format } from "date-fns";
+import { CHORE_TEMPLATES } from "../../constants/ChoreTemplate";
 
 export interface CreateTaskModalProps {
   visible: boolean;
@@ -90,6 +91,18 @@ export function CreateTaskModal({
       }
     }
   }, [visible]);
+
+  const isCurrentTaskAiReviewable = CHORE_TEMPLATES.some(
+    (t) =>
+      t.name.trim().toLowerCase() === taskName.trim().toLowerCase() &&
+      t.isAiReviewable,
+  );
+
+  React.useEffect(() => {
+    if (!isCurrentTaskAiReviewable && requireAI) {
+      setRequireAI(false);
+    }
+  }, [isCurrentTaskAiReviewable, requireAI]);
 
   const resetForm = () => {
     setTaskName("");
@@ -613,7 +626,7 @@ export function CreateTaskModal({
                   />
                 </View>
               </View>
-              {requirePhoto && (
+              {requirePhoto && isCurrentTaskAiReviewable && (
                 <>
                   <View style={styles.divider} />
                   <View style={styles.inputRow}>

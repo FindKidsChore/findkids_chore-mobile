@@ -3,42 +3,146 @@ import {
   View,
   Text,
   StyleSheet,
-  FlatList,
-  Image,
   Alert,
   ActivityIndicator,
-  Platform,
-  StatusBar,
+  RefreshControl,
+  ScrollView,
 } from "react-native";
 import { Typography } from "../../src/constants/Typography";
 import { Colors } from "../../src/constants/Colors";
-import { CandyCard } from "../../src/components/ui/CandyCard";
-import { PrimaryButton } from "../../src/components/ui/PrimaryButton";
+import { RewardCard } from "../../src/components/rewards/RewardCard";
+import { Ionicons } from "@expo/vector-icons";
 import {
   useShopControllerGetShopItems,
   useShopControllerBuyItem,
+  useShopControllerGetInventory,
 } from "../../src/api/shop-inventory/shop-inventory";
+import { AddRewardModal } from "../../src/components/rewards/AddRewardModal";
+import { KidRewardDetailModal } from "../../src/components/rewards/KidRewardDetailModal";
+import { RewardSuccessModal } from "../../src/components/rewards/RewardSuccessModal";
+import { RewardErrorModal } from "../../src/components/rewards/RewardErrorModal";
 import { useAuthStore } from "../../src/store/useAuthStore";
-import { Ionicons } from "@expo/vector-icons";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
+import { ProfileHeader } from "../../src/components/profile/ProfileHeader";
+import { useAuthControllerGetMe } from "../../src/api/authentication/authentication";
+import { useFocusEffect } from "expo-router";
+import { isRewardLimitReached } from "../../src/utils/rewardLimits";
+import { useSocket } from "../../src/hooks/useSocket";
 
 export default function StoreScreen() {
   const insets = useSafeAreaInsets();
-  const token = useAuthStore((state) => state.token);
+  const {
+    token,
+    userId,
+    name: authName,
+    avatarUrl: authAvatarUrl,
+  } = useAuthStore();
+  const { data: meProfile, refetch: refetchMe } = useAuthControllerGetMe();
+  const [refreshing, setRefreshing] = React.useState(false);
+  const [isDetailModalVisible, setIsDetailModalVisible] = React.useState(false);
+  const [rewardInitialValues, setRewardInitialValues] = React.useState<{
+    name?: string;
+    iconUrl?: string | null;
+    points?: number;
+    renewalType?: string;
+    customRenewalDays?: number;
+  }>({});
+  const [successModalVisible, setSuccessModalVisible] = React.useState(false);
+  const [successRewardData, setSuccessRewardData] = React.useState<{
+    name: string;
+    points: number;
+    iconUrl?: string | null;
+  }>({ name: "", points: 0 });
+  const [errorModalVisible, setErrorModalVisible] = React.useState(false);
+  const [errorMessage, setErrorMessage] = React.useState("");
 
   const {
-    data: items = [],
+    data: rawItems = [],
     isLoading,
     refetch,
-  } = useShopControllerGetShopItems({
-    query: {
-      enabled: !!token,
+  } = useShopControllerGetShopItems(
+    { kidId: userId || "" },
+    {
+      query: {
+        enabled: !!token && !!userId,
+      },
     },
+  );
+
+  const { data: inventory = [], refetch: refetchInventory } =
+    useShopControllerGetInventory(
+      { kidId: userId || "" },
+      {
+        query: {
+          enabled: !!token && !!userId,
+        },
+      },
+    );
+
+  const { socket } = useSocket();
+
+  React.useEffect(() => {
+    if (!socket) return;
+
+    const handleRewardUpdate = () => {
+      refetch();
+      refetchInventory();
+    };
+
+    socket.on("reward_created", handleRewardUpdate);
+    socket.on("reward_updated", handleRewardUpdate);
+    socket.on("reward_deleted", handleRewardUpdate);
+    socket.on("reward_redeemed", handleRewardUpdate);
+    socket.on("reward_delivered", handleRewardUpdate);
+
+    return () => {
+      socket.off("reward_created", handleRewardUpdate);
+      socket.off("reward_updated", handleRewardUpdate);
+      socket.off("reward_deleted", handleRewardUpdate);
+      socket.off("reward_redeemed", handleRewardUpdate);
+      socket.off("reward_delivered", handleRewardUpdate);
+    };
+  }, [socket, refetch, refetchInventory]);
+
+  const onRefresh = React.useCallback(() => {
+    setRefreshing(true);
+    Promise.all([refetchMe(), refetch(), refetchInventory()]).finally(() =>
+      setRefreshing(false),
+    );
+  }, [refetchMe, refetch, refetchInventory]);
+
+  React.useEffect(() => {
+    refetchMe();
+  }, []);
+
+  useFocusEffect(
+    React.useCallback(() => {
+      refetchMe();
+      refetch();
+      refetchInventory();
+    }, [refetchMe, refetch, refetchInventory]),
+  );
+
+  const items = rawItems.filter((item) => {
+    if (!item.familyId) return false;
+
+    // Hide one-time rewards (NONE) if they are already bought
+    if (item.renewalType === "NONE" && isRewardLimitReached(item, inventory)) {
+      return false;
+    }
+
+    return true;
   });
 
   const { mutate: buyItem, isPending: isBuying } = useShopControllerBuyItem();
+  const [purchasingId, setPurchasingId] = React.useState<string | null>(null);
 
-  const handleBuy = (itemId: string, itemName: string, price: number) => {
+  const handleBuy = (
+    itemId: string,
+    itemName: string,
+    price: number,
+    iconUrl: string | null = null,
+  ) => {
     Alert.alert(
       "Xác nhận",
       `Bạn có muốn dùng ${price} sao để đổi "${itemName}" không?`,
@@ -47,18 +151,30 @@ export default function StoreScreen() {
         {
           text: "Đồng ý",
           onPress: () => {
+            setPurchasingId(itemId);
             buyItem(
               { itemId },
               {
                 onSuccess: () => {
-                  Alert.alert("Thành công", "Bạn đã đổi thưởng thành công!");
+                  setPurchasingId(null);
+                  setSuccessRewardData({
+                    name: itemName,
+                    points: price,
+                    iconUrl,
+                  });
+                  setSuccessModalVisible(true);
                   refetch();
+                  refetchInventory();
                 },
-                onError: () => {
-                  Alert.alert(
-                    "Lỗi",
-                    "Không thể đổi thưởng. Bạn có đủ sao không?",
+                onError: (error: any) => {
+                  setPurchasingId(null);
+                  setErrorMessage(
+                    error?.response?.data?.message ===
+                      "BAD_REQUEST_REWARD_LIMIT_REACHED"
+                      ? "Bạn đã đổi phần thưởng này rồi, hãy chờ đến đợt tiếp theo nhé!"
+                      : "Không thể đổi thưởng. Bạn chưa có đủ sao, hãy làm thêm nhiệm vụ nhé!",
                   );
+                  setErrorModalVisible(true);
                 },
               },
             );
@@ -68,66 +184,180 @@ export default function StoreScreen() {
     );
   };
 
-  const renderItem = ({ item }: { item: any }) => (
-    <CandyCard style={styles.cardContainer}>
-      <View style={styles.imageContainer}>
-        {item.imageUrl ? (
-          <Image
-            source={{ uri: item.imageUrl }}
-            style={styles.itemImage}
-            resizeMode="contain"
-          />
-        ) : (
-          <Ionicons
-            name="gift-outline"
-            size={48}
-            color={Colors.light.primary}
-          />
-        )}
-      </View>
-      <Text style={styles.itemName} numberOfLines={2}>
-        {item.name}
-      </Text>
+  const renderItem = ({ item }: { item: any }) => {
+    const limitReached = isRewardLimitReached(item, inventory);
+    const pendingInventory = inventory.find(
+      (inv: any) =>
+        inv.item?.id === item.id &&
+        (inv.rewardStatus === "PENDING" || inv.deliveryStatus === "PENDING"),
+    );
+    const isPending = !!pendingInventory;
 
-      <PrimaryButton
-        title={`${item.price} ⭐`}
-        onPress={() => handleBuy(item.id, item.name, item.price)}
-        disabled={isBuying}
-        style={styles.buyButton}
+    return (
+      <RewardCard
+        id={item.id}
+        name={item.name}
+        iconUrl={item.imageUrl}
+        price={item.priceStars}
+        showRedeemButton={true}
+        isRedeeming={isBuying && purchasingId === item.id}
+        disabled={limitReached}
+        buttonText={
+          limitReached
+            ? item.renewalType === "NONE"
+              ? "Đã đổi"
+              : "Chờ hồi phục"
+            : "Đổi thưởng"
+        }
+        statusTag={isPending ? "Chờ duyệt" : undefined}
+        isVoiceOverEnabled={!!userObj?.isVoiceOver}
+        onRedeem={() =>
+          handleBuy(item.id, item.name, item.priceStars, item.imageUrl)
+        }
+        onPress={() => {
+          setRewardInitialValues({
+            name: item.name,
+            iconUrl: item.imageUrl,
+            points: item.priceStars,
+            renewalType: item.renewalType,
+            customRenewalDays: item.customRenewalDays,
+          });
+          setIsDetailModalVisible(true);
+        }}
       />
-    </CandyCard>
-  );
+    );
+  };
 
-  const statusBarHeight =
-    Platform.OS === "android" ? StatusBar.currentHeight || 24 : 0;
-  const safeTop = insets.top > 0 ? insets.top : statusBarHeight;
-  const paddingTop = safeTop + (Platform.OS === "android" ? 28 : 12);
+  const userObj = (meProfile as any)?.data || meProfile;
+  const kidName = userObj?.name || userObj?.fullName || authName || "Bé";
+  const kidPoints =
+    userObj?.starBalance ?? userObj?.stars ?? userObj?.points ?? 0;
+  const kidAvatar = userObj?.avatarUrl || authAvatarUrl || undefined;
 
   return (
-    <View style={[styles.container, { paddingTop }]}>
-      <View style={styles.header}>
-        <Text style={styles.headerTitle}>Cửa hàng</Text>
+    <View style={styles.container}>
+      {/* Header Profile + Title wrapped with bottom border */}
+      <View className="bg-[#F8FAFC] border-b border-[#E2E8F0] pb-1">
+        <ProfileHeader
+          kidId={userObj?.id}
+          name={kidName}
+          points={kidPoints}
+          imageUrl={kidAvatar}
+          style={{ paddingTop: Math.max(insets.top, 16), paddingBottom: 8 }}
+        />
+        <View style={styles.titleContainer}>
+          <Text style={styles.mainTitle}>Cửa Hàng</Text>
+        </View>
       </View>
 
-      {isLoading ? (
-        <View style={styles.center}>
-          <ActivityIndicator size="large" color={Colors.light.primary} />
-        </View>
-      ) : (
-        <FlatList
-          data={items}
-          keyExtractor={(item) => item.id}
-          numColumns={2}
-          contentContainerStyle={styles.listContent}
-          columnWrapperStyle={styles.row}
-          renderItem={renderItem}
-          ListEmptyComponent={
-            <View style={styles.emptyContainer}>
-              <Text style={styles.emptyText}>Chưa có phần thưởng nào.</Text>
-            </View>
-          }
-        />
-      )}
+      <View className="flex-1 bg-[#F1F5F9]">
+        {isLoading ? (
+          <View style={styles.center}>
+            <ActivityIndicator size="large" color={Colors.light.primary} />
+          </View>
+        ) : items.length === 0 ? (
+          <ScrollView
+            contentContainerStyle={styles.emptyContainer}
+            refreshControl={
+              <RefreshControl
+                refreshing={refreshing}
+                onRefresh={onRefresh}
+                colors={[Colors.parent.primary]}
+                tintColor={Colors.parent.primary}
+              />
+            }
+          >
+            <Text style={styles.emptyText}>Chưa có phần thưởng nào.</Text>
+          </ScrollView>
+        ) : (
+          <ScrollView
+            showsVerticalScrollIndicator={false}
+            contentContainerStyle={styles.listContent}
+            refreshControl={
+              <RefreshControl
+                refreshing={refreshing}
+                onRefresh={onRefresh}
+                colors={[Colors.parent.primary]}
+                tintColor={Colors.parent.primary}
+              />
+            }
+          >
+            {(() => {
+              const anytimeItems: any[] = [];
+              const dailyItems: any[] = [];
+              const weeklyItems: any[] = [];
+              const customItems: any[] = [];
+              const noneItems: any[] = [];
+
+              items.forEach((item: any) => {
+                if (!item.renewalType || item.renewalType === "ANYTIME") {
+                  anytimeItems.push(item);
+                } else if (item.renewalType === "DAILY") {
+                  dailyItems.push(item);
+                } else if (item.renewalType === "WEEKLY") {
+                  weeklyItems.push(item);
+                } else if (item.renewalType === "CUSTOM") {
+                  customItems.push(item);
+                } else if (item.renewalType === "NONE") {
+                  noneItems.push(item);
+                }
+              });
+
+              const renderSection = (title: string, icon: any, data: any[]) => {
+                if (data.length === 0) return null;
+                return (
+                  <View style={styles.sectionContainer} key={title}>
+                    <View style={styles.sectionHeader}>
+                      <Text style={styles.sectionTitle}>{title}</Text>
+                      <Ionicons name={icon as any} size={14} color="#94A3B8" />
+                    </View>
+                    {data.map((item) => (
+                      <View key={item.id}>{renderItem({ item })}</View>
+                    ))}
+                  </View>
+                );
+              };
+
+              return (
+                <>
+                  {renderSection(
+                    "Bất cứ lúc nào",
+                    "time-outline",
+                    anytimeItems,
+                  )}
+                  {renderSection("Mỗi ngày", "calendar-outline", dailyItems)}
+                  {renderSection("Mỗi tuần", "calendar-outline", weeklyItems)}
+                  {renderSection("Định kỳ", "repeat-outline", customItems)}
+                  {renderSection("Một lần duy nhất", "gift-outline", noneItems)}
+                </>
+              );
+            })()}
+          </ScrollView>
+        )}
+      </View>
+
+      <KidRewardDetailModal
+        visible={isDetailModalVisible}
+        onClose={() => setIsDetailModalVisible(false)}
+        name={rewardInitialValues.name}
+        iconUrl={rewardInitialValues.iconUrl}
+        points={rewardInitialValues.points}
+        isVoiceOverEnabled={!!userObj?.isVoiceOver}
+      />
+
+      <RewardSuccessModal
+        visible={successModalVisible}
+        onClose={() => setSuccessModalVisible(false)}
+        name={successRewardData.name}
+        points={successRewardData.points}
+        iconUrl={successRewardData.iconUrl}
+      />
+
+      <RewardErrorModal
+        visible={errorModalVisible}
+        onClose={() => setErrorModalVisible(false)}
+        message={errorMessage}
+      />
     </View>
   );
 }
@@ -137,16 +367,16 @@ const styles = StyleSheet.create({
     flex: 1,
     backgroundColor: "#F8FAFC",
   },
-  header: {
-    paddingHorizontal: 20,
-    paddingVertical: 16,
-    flexDirection: "row",
-    alignItems: "center",
-    justifyContent: "space-between",
+  titleContainer: {
+    paddingHorizontal: 16,
+    paddingTop: 12,
+    paddingBottom: 8,
   },
-  headerTitle: {
+  mainTitle: {
     ...Typography.h1,
-    color: Colors.light.text,
+    color: Colors.parent.text,
+    fontSize: 26,
+    marginTop: 0,
   },
   center: {
     flex: 1,
@@ -157,38 +387,6 @@ const styles = StyleSheet.create({
     padding: 16,
     paddingBottom: 100,
   },
-  row: {
-    justifyContent: "space-between",
-    marginBottom: 16,
-  },
-  cardContainer: {
-    width: "48%",
-    padding: 12,
-    alignItems: "center",
-  },
-  imageContainer: {
-    width: 80,
-    height: 80,
-    backgroundColor: "#F1F5F9",
-    borderRadius: 40,
-    justifyContent: "center",
-    alignItems: "center",
-    marginBottom: 12,
-  },
-  itemImage: {
-    width: 60,
-    height: 60,
-  },
-  itemName: {
-    ...Typography.subtitle1,
-    textAlign: "center",
-    marginBottom: 12,
-    height: 40,
-  },
-  buyButton: {
-    width: "100%",
-    paddingVertical: 10,
-  },
   emptyContainer: {
     padding: 40,
     alignItems: "center",
@@ -196,5 +394,21 @@ const styles = StyleSheet.create({
   emptyText: {
     ...Typography.body1,
     color: Colors.light.tabIconDefault,
+  },
+  sectionContainer: {
+    marginBottom: 8,
+  },
+  sectionHeader: {
+    flexDirection: "row",
+    alignItems: "center",
+    gap: 6,
+    marginBottom: 8,
+    paddingLeft: 4,
+  },
+  sectionTitle: {
+    ...Typography.bodySmall,
+    color: "#64748B",
+    textTransform: "uppercase",
+    fontWeight: "600",
   },
 });

@@ -14,7 +14,6 @@ import LottieView from "lottie-react-native";
 import {
   useChoreControllerGetKidChores,
   useChoreControllerSubmitChore,
-  useChoreControllerAcceptChore,
 } from "../../src/api/chores-management/chores-management";
 import { useAuthControllerGetMe } from "../../src/api/authentication/authentication";
 import { useAuthStore } from "../../src/store/useAuthStore";
@@ -40,6 +39,7 @@ import {
   syncDailyChoreAlarms,
 } from "../../src/services/notificationService";
 import { useSocket } from "../../src/hooks/useSocket";
+import { Typography } from "../../src/constants/Typography";
 
 export default function ChoresScreen() {
   const insets = useSafeAreaInsets();
@@ -54,7 +54,6 @@ export default function ChoresScreen() {
     refetch: refetchChores,
   } = useChoreControllerGetKidChores(userId || "");
   const { mutateAsync: submitChore } = useChoreControllerSubmitChore();
-  const { mutateAsync: acceptChore } = useChoreControllerAcceptChore();
 
   useFocusEffect(
     useCallback(() => {
@@ -462,6 +461,7 @@ export default function ChoresScreen() {
       {/* Header Profile + Title + Tabs wrapped with bottom border */}
       <View className="bg-[#F8FAFC] border-b border-[#E2E8F0] pb-1">
         <ProfileHeader
+          kidId={userObj?.id}
           name={kidName}
           points={kidPoints}
           imageUrl={kidAvatar}
@@ -571,7 +571,7 @@ export default function ChoresScreen() {
                     status={task.status}
                     isCompleted={isCompleted}
                     requireProof={!!task.requireProof}
-                    isVoiceOverEnabled={!!(meProfile as any)?.isVoiceOver}
+                    isVoiceOverEnabled={!!userObj?.isVoiceOver}
                     selectable={true}
                     onSelect={() => handleCompleteTask(task)}
                     onPress={() => handleTaskPress(task)}
@@ -667,10 +667,10 @@ const styles = StyleSheet.create({
     paddingBottom: 8,
   },
   mainTitle: {
-    fontSize: 28,
-    fontWeight: "800",
-    color: "#0F172A",
-    letterSpacing: -0.5,
+    ...Typography.h1,
+    color: Colors.parent.text,
+    fontSize: 26,
+    marginTop: 0,
   },
   tabsContainer: {
     paddingVertical: 8,
@@ -750,7 +750,11 @@ const styles = StyleSheet.create({
     letterSpacing: 0.5,
   },
   successOverlay: {
-    ...StyleSheet.absoluteFillObject,
+    position: "absolute",
+    top: 0,
+    left: 0,
+    right: 0,
+    bottom: 0,
     backgroundColor: "rgba(15, 23, 42, 0.75)",
     justifyContent: "center",
     alignItems: "center",

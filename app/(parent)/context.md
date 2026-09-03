@@ -67,11 +67,22 @@ Khác với giao diện của Bé (sống động, thay đổi theo thời gian)
   - Quản lý mã mời: Khối nổi bật hiển thị Mã mời cực lớn kèm nút Copy.
   - Quản lý thành viên: Sử dụng lưới (Grid) hiển thị các bé thông qua `AvatarBadge`.
 - **Phần thưởng (`rewards.tsx`)**
-  - Hiển thị danh sách phần thưởng, tích hợp component `ProfileSwitcherModal` cho phép phụ huynh dễ dàng chuyển đổi nhanh giữa các bé để xem/quản lý phần thưởng của từng bé.
-  - Giao diện "Trống" (Empty State) với thông điệp động viên và nút "Thêm phần thưởng" nổi bật.
+  - Hiển thị danh sách phần thưởng dưới dạng `FlatList` bằng thẻ `RewardCard`. Đã loại bỏ hiệu ứng đổ bóng (box-shadow) của thẻ và đặt trên nền xám nhạt (`#F1F5F9`) để tạo sự đồng bộ 100% với màn hình Duyệt việc.
+  - **Kéo để làm mới (Pull-to-refresh)**: Tích hợp `RefreshControl` với màu chủ đạo (`Colors.parent.primary`) cho cả danh sách phần thưởng lẫn trạng thái trống (Empty State), giúp phụ huynh chủ động tải lại dữ liệu điểm số và phần thưởng nhanh chóng.
+  - **Phụ huynh chủ động đổi thưởng**: Bổ sung nút "Đổi thưởng" ngay trên từng thẻ phần thưởng. Phụ huynh có thể bấm đổi cho bé thông qua API `buyItem` có hỗ trợ tham số `kidId`, kèm theo hộp thoại xác nhận số sao để tránh chạm nhầm. Các phần thưởng từ hệ thống (`familyId === null`) tạm thời được lọc đi để hiển thị giao diện tinh gọn hơn.
+  - **Scroll Animation cho nút Thêm phần thưởng**: Nút "Thêm phần thưởng" được ghim dưới đáy màn hình với hiệu ứng thu/phóng thông minh (sử dụng `LayoutAnimation.Presets.spring` tùy chỉnh độ nảy và tốc độ 450ms). Khi danh sách dài, nút thu gọn lại vừa vặn nội dung (như một nút pill) để không che khuất thẻ. Khi người dùng cuộn đến cuối danh sách (hoặc khi danh sách trống), nút tự động bung rộng (`width: 100%`) tạo lời gọi hành động (CTA) rõ ràng.
+  - Tích hợp component `ProfileSwitcherModal` cho phép phụ huynh dễ dàng chuyển đổi nhanh giữa các bé để xem/quản lý phần thưởng của từng bé. Mọi dữ liệu (danh sách phần thưởng) sẽ được load lại ứng với `kidId` của bé đang chọn.
+  - Giao diện "Trống" (Empty State) với thông điệp động viên.
   - Tích hợp `CreateRewardModal` (Bottom Sheet Form) để tạo phần thưởng:
-    - Danh sách các mẫu phần thưởng (Template) được cấu trúc hóa vào file constant `RewardTemplate.ts` tách biệt, dùng icon màu (color flat icons) từ Icons8.
-    - Cải thiện UX/UI: Đồng bộ font chữ đậm (`fontWeight: 'bold'`) cho Tiêu đề modal, nút "Thêm phần thưởng tùy chỉnh" và tên các phần thưởng trong lưới (Grid) nhằm mang lại cảm giác nhất quán, chuyên nghiệp giống form tạo nhiệm vụ.
+    - Danh sách các mẫu phần thưởng (Template) được cấu trúc hóa vào file constant `RewardTemplate.ts` tách biệt, dùng icon màu (color flat icons) từ Icons8, kèm số sao đề xuất (`defaultPoints`).
+    - Cải thiện UX/UI: Đồng bộ font chữ đậm (`fontWeight: 'bold'`) cho Tiêu đề modal.
+  - Tích hợp chi tiết form `AddRewardModal` (Form Điền chi tiết Phần thưởng):
+    - **Tích hợp `KidSelector`**: Tái sử dụng component Chọn Bé từ form Tạo nhiệm vụ.
+    - **Cấu hình Thời gian gia hạn (Renewal Time - i18n Ready)**: Hỗ trợ 5 mốc gia hạn ("Không có", "Bất cứ lúc nào", "Mỗi ngày", "Mỗi tuần", "Tùy chỉnh").
+  - **Quản lý Đổi & Trao Thưởng (Mới nhất)**:
+    - **Hệ thống Tab Cửa Hàng & Chờ Trao**: Áp dụng `ChoreFilterTabs` với 2 thẻ "Cửa hàng" và "Chờ trao". Thẻ "Chờ trao" sẽ hiện Badge màu đỏ (số lượng) dựa trên dữ liệu kho đồ (`inventory`) của bé lọc theo `itemType === 'REAL_REWARD'` và `rewardStatus === 'PENDING'`. (Các vật phẩm số như Avatar không vào tab này vì bé có thể dùng ngay).
+    - **Cơ chế Ẩn Quà "1 Lần"**: Để tránh lỗi bé đổi quà nhiều lần (nếu `renewalType === 'NONE'`), ứng dụng tải trước `inventory` cả ở màn hình Phụ huynh (`rewards.tsx`) và Bé (`store.tsx`). Những món đồ mua 1 lần nếu đã nằm trong kho đồ sẽ tự động bị **ẩn đi khỏi danh sách Cửa hàng**.
+    - **Tính năng Trao Thưởng (Deliver)**: Tại tab "Chờ trao", phụ huynh bấm "Trao thưởng" sẽ gọi API cập nhật trạng thái kho đồ sang `DELIVERED`, sau đó tự động refetch để xoá item đó khỏi danh sách chờ.
 - **Cài đặt Gia đình (`family-settings.tsx`) & Tạo Hồ sơ Bé mới (`CreateKidProfileModal.tsx`)**
   - Đã tích hợp `ProfileSwitcherModal` và `CreateKidProfileModal` cho phép bấm nút "Thêm hồ sơ của bé" để hiển thị Modal tạo bé mới.
   - Tích hợp hook API `useFamilyControllerCreateFamilyMember` với `role: 'KID'` gửi tên, ngày sinh (`birthday`) và URL avatar (`avatarUrl`).
@@ -101,6 +112,13 @@ Khác với giao diện của Bé (sống động, thay đổi theo thời gian)
 - **Tùy chỉnh Giao diện Thẻ Nhiệm vụ (`CompactTaskCard`)**:
   - **Icon Camera ở Nút Check Nét Đứt:** Khi `requireProof === true` và nhiệm vụ chưa làm xong, tâm nút tròn nét đứt hiển thị icon camera màu xám (`Ionicons camera`). Khi làm xong sẽ thành dấu tích xanh.
   - **Icon Loa & Giọng đọc Native (`expo-speech`):** Khi `isVoiceOverEnabled === true`, hiển thị icon Loa màu cam bên phải card. Nhấn vào sẽ tạo độ rung Haptics và dùng `expo-speech` đọc giọng tiếng Việt tên nhiệm vụ.
+- **Màn hình Đổi thưởng (`rewards.tsx`):**
+  - **Tabs System:** Sử dụng `ChoreFilterTabs` tương tự như màn hình Nhiệm vụ, tách biệt phần quản lý cửa hàng (Tab "Cửa hàng") và phần duyệt quà (Tab "Chờ trao").
+  - **Duyệt quà thực tế (Real Rewards):** Phụ huynh cần phải thấy được những quà mà bé đã mua. Ta lấy được danh sách thông qua hook `useShopControllerGetInventory({ kidId: currentKid.id })`, lọc theo `item.type === 'REAL_REWARD'` và trạng thái `PENDING`. Số lượng này được hiển thị đính kèm (Badge) ngay trên Tab "Chờ trao".
+  - **Mua hộ bé:** Phụ huynh có thể bấm "Đổi thưởng" từ Tab "Cửa hàng" để chủ động gọi `useShopControllerBuyItem` mua một phần thưởng cho bé, tự động trừ vào số dư sao của bé.
+  - **Real-time Socket (Cửa hàng):** Lắng nghe các sự kiện socket (`reward_created`, `reward_updated`, `reward_deleted`, `reward_redeemed`, `reward_delivered`) để tự động tải lại (refetch) danh sách cửa hàng và túi đồ (inventory) mà không cần người dùng kéo để làm mới.
+  - **Modals Giao dịch Đẹp mắt:** Tích hợp `RewardSuccessModal` và `RewardErrorModal` dạng bottom sheet bo góc thay thế cho Alert mặc định của hệ thống khi mua quà thành công hoặc thất bại do thiếu sao/đạt giới hạn.
+  - **Lồng tiếng (TTS):** Gắn kết tuỳ chọn `isVoiceOver` của bé đang được chọn vào `RewardCard`, giúp loa phát âm tên món quà đồng bộ với cài đặt riêng của từng bé.
 
 ## 4. Tình trạng (TODOs)
 

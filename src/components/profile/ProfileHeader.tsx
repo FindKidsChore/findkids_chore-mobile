@@ -20,6 +20,7 @@ import LottieView from "lottie-react-native";
 import * as Haptics from "expo-haptics";
 
 export interface ProfileHeaderProps {
+  kidId?: string;
   name: string;
   points: number;
   imageUrl?: string;
@@ -33,6 +34,7 @@ export interface ProfileHeaderProps {
 }
 
 export function ProfileHeader({
+  kidId,
   name,
   points,
   imageUrl,
@@ -244,6 +246,7 @@ export function ProfileHeader({
       <StarBalanceModal
         visible={isStarBalanceVisible}
         onClose={() => setIsStarBalanceVisible(false)}
+        kidId={kidId}
         kidName={name}
         points={optimisticPoints}
         avatarUrl={

@@ -5,10 +5,7 @@
  * The FindKids Chore API documentation
  * OpenAPI spec version: 1.0
  */
-import {
-  useMutation,
-  useQuery
-} from '@tanstack/react-query';
+import { useMutation, useQuery } from "@tanstack/react-query";
 import type {
   DataTag,
   DefinedInitialDataOptions,
@@ -21,543 +18,994 @@ import type {
   UseMutationOptions,
   UseMutationResult,
   UseQueryOptions,
-  UseQueryResult
-} from '@tanstack/react-query';
+  UseQueryResult,
+} from "@tanstack/react-query";
 
 import type {
   CreateShopItemDto,
   EquipItemDto,
   InventoryDto,
+  ShopControllerBuyItemParams,
+  ShopControllerGetInventoryParams,
+  ShopControllerGetShopItemsParams,
   ShopItemDto,
-  SuccessResponseDto
-} from '../endpoints.schemas';
+  SuccessResponseDto,
+} from "../endpoints.schemas";
 
-import { customInstance } from '.././axios';
-
-
-
+import { customInstance } from ".././axios";
 
 /**
  * @summary Get all shop items available to the family
  */
 export const shopControllerGetShopItems = (
-    
- signal?: AbortSignal
+  params: ShopControllerGetShopItemsParams,
+  signal?: AbortSignal,
 ) => {
-      
-      
-      return customInstance<ShopItemDto[]>(
-      {url: `/api/v1/shop`, method: 'GET', signal
-    },
-      );
-    }
-  
+  return customInstance<ShopItemDto[]>({
+    url: `/api/v1/shop`,
+    method: "GET",
+    params,
+    signal,
+  });
+};
 
-
-
-export const getShopControllerGetShopItemsQueryKey = () => {
-    return [
-    `/api/v1/shop`
-    ] as const;
-    }
-
-    
-export const getShopControllerGetShopItemsQueryOptions = <TData = Awaited<ReturnType<typeof shopControllerGetShopItems>>, TError = void>( options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof shopControllerGetShopItems>>, TError, TData>>, }
+export const getShopControllerGetShopItemsQueryKey = (
+  params?: ShopControllerGetShopItemsParams,
 ) => {
+  return [`/api/v1/shop`, ...(params ? [params] : [])] as const;
+};
 
-const {query: queryOptions} = options ?? {};
+export const getShopControllerGetShopItemsQueryOptions = <
+  TData = Awaited<ReturnType<typeof shopControllerGetShopItems>>,
+  TError = void,
+>(
+  params: ShopControllerGetShopItemsParams,
+  options?: {
+    query?: Partial<
+      UseQueryOptions<
+        Awaited<ReturnType<typeof shopControllerGetShopItems>>,
+        TError,
+        TData
+      >
+    >;
+  },
+) => {
+  const { query: queryOptions } = options ?? {};
 
-  const queryKey =  queryOptions?.queryKey ?? getShopControllerGetShopItemsQueryKey();
+  const queryKey =
+    queryOptions?.queryKey ?? getShopControllerGetShopItemsQueryKey(params);
 
-  
+  const queryFn: QueryFunction<
+    Awaited<ReturnType<typeof shopControllerGetShopItems>>
+  > = ({ signal }) => shopControllerGetShopItems(params, signal);
 
-    const queryFn: QueryFunction<Awaited<ReturnType<typeof shopControllerGetShopItems>>> = ({ signal }) => shopControllerGetShopItems(signal);
+  return { queryKey, queryFn, ...queryOptions } as UseQueryOptions<
+    Awaited<ReturnType<typeof shopControllerGetShopItems>>,
+    TError,
+    TData
+  > & { queryKey: DataTag<QueryKey, TData, TError> };
+};
 
-      
+export type ShopControllerGetShopItemsQueryResult = NonNullable<
+  Awaited<ReturnType<typeof shopControllerGetShopItems>>
+>;
+export type ShopControllerGetShopItemsQueryError = void;
 
-      
-
-   return  { queryKey, queryFn, ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof shopControllerGetShopItems>>, TError, TData> & { queryKey: DataTag<QueryKey, TData, TError> }
-}
-
-export type ShopControllerGetShopItemsQueryResult = NonNullable<Awaited<ReturnType<typeof shopControllerGetShopItems>>>
-export type ShopControllerGetShopItemsQueryError = void
-
-
-export function useShopControllerGetShopItems<TData = Awaited<ReturnType<typeof shopControllerGetShopItems>>, TError = void>(
-  options: { query:Partial<UseQueryOptions<Awaited<ReturnType<typeof shopControllerGetShopItems>>, TError, TData>> & Pick<
+export function useShopControllerGetShopItems<
+  TData = Awaited<ReturnType<typeof shopControllerGetShopItems>>,
+  TError = void,
+>(
+  params: ShopControllerGetShopItemsParams,
+  options: {
+    query: Partial<
+      UseQueryOptions<
+        Awaited<ReturnType<typeof shopControllerGetShopItems>>,
+        TError,
+        TData
+      >
+    > &
+      Pick<
         DefinedInitialDataOptions<
           Awaited<ReturnType<typeof shopControllerGetShopItems>>,
           TError,
           Awaited<ReturnType<typeof shopControllerGetShopItems>>
-        > , 'initialData'
-      >, }
- , queryClient?: QueryClient
-  ):  DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
-export function useShopControllerGetShopItems<TData = Awaited<ReturnType<typeof shopControllerGetShopItems>>, TError = void>(
-  options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof shopControllerGetShopItems>>, TError, TData>> & Pick<
+        >,
+        "initialData"
+      >;
+  },
+  queryClient?: QueryClient,
+): DefinedUseQueryResult<TData, TError> & {
+  queryKey: DataTag<QueryKey, TData, TError>;
+};
+export function useShopControllerGetShopItems<
+  TData = Awaited<ReturnType<typeof shopControllerGetShopItems>>,
+  TError = void,
+>(
+  params: ShopControllerGetShopItemsParams,
+  options?: {
+    query?: Partial<
+      UseQueryOptions<
+        Awaited<ReturnType<typeof shopControllerGetShopItems>>,
+        TError,
+        TData
+      >
+    > &
+      Pick<
         UndefinedInitialDataOptions<
           Awaited<ReturnType<typeof shopControllerGetShopItems>>,
           TError,
           Awaited<ReturnType<typeof shopControllerGetShopItems>>
-        > , 'initialData'
-      >, }
- , queryClient?: QueryClient
-  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
-export function useShopControllerGetShopItems<TData = Awaited<ReturnType<typeof shopControllerGetShopItems>>, TError = void>(
-  options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof shopControllerGetShopItems>>, TError, TData>>, }
- , queryClient?: QueryClient
-  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+        >,
+        "initialData"
+      >;
+  },
+  queryClient?: QueryClient,
+): UseQueryResult<TData, TError> & {
+  queryKey: DataTag<QueryKey, TData, TError>;
+};
+export function useShopControllerGetShopItems<
+  TData = Awaited<ReturnType<typeof shopControllerGetShopItems>>,
+  TError = void,
+>(
+  params: ShopControllerGetShopItemsParams,
+  options?: {
+    query?: Partial<
+      UseQueryOptions<
+        Awaited<ReturnType<typeof shopControllerGetShopItems>>,
+        TError,
+        TData
+      >
+    >;
+  },
+  queryClient?: QueryClient,
+): UseQueryResult<TData, TError> & {
+  queryKey: DataTag<QueryKey, TData, TError>;
+};
 /**
  * @summary Get all shop items available to the family
  */
 
-export function useShopControllerGetShopItems<TData = Awaited<ReturnType<typeof shopControllerGetShopItems>>, TError = void>(
-  options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof shopControllerGetShopItems>>, TError, TData>>, }
- , queryClient?: QueryClient 
- ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> } {
+export function useShopControllerGetShopItems<
+  TData = Awaited<ReturnType<typeof shopControllerGetShopItems>>,
+  TError = void,
+>(
+  params: ShopControllerGetShopItemsParams,
+  options?: {
+    query?: Partial<
+      UseQueryOptions<
+        Awaited<ReturnType<typeof shopControllerGetShopItems>>,
+        TError,
+        TData
+      >
+    >;
+  },
+  queryClient?: QueryClient,
+): UseQueryResult<TData, TError> & {
+  queryKey: DataTag<QueryKey, TData, TError>;
+} {
+  const queryOptions = getShopControllerGetShopItemsQueryOptions(
+    params,
+    options,
+  );
 
-  const queryOptions = getShopControllerGetShopItemsQueryOptions(options)
+  const query = useQuery(queryOptions, queryClient) as UseQueryResult<
+    TData,
+    TError
+  > & { queryKey: DataTag<QueryKey, TData, TError> };
 
-  const query = useQuery(queryOptions, queryClient) as  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
-
-  query.queryKey = queryOptions.queryKey ;
+  query.queryKey = queryOptions.queryKey;
 
   return query;
 }
-
-
 
 /**
  * @summary Create a custom real reward (Parent only)
  */
 export const shopControllerCreateCustomReward = (
-    createShopItemDto: CreateShopItemDto,
- signal?: AbortSignal
+  createShopItemDto: CreateShopItemDto,
+  signal?: AbortSignal,
 ) => {
-      
-      
-      return customInstance<ShopItemDto>(
-      {url: `/api/v1/shop`, method: 'POST',
-      headers: {'Content-Type': 'application/json', },
-      data: createShopItemDto, signal
-    },
-      );
-    }
-  
+  return customInstance<ShopItemDto>({
+    url: `/api/v1/shop`,
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    data: createShopItemDto,
+    signal,
+  });
+};
 
+export const getShopControllerCreateCustomRewardMutationOptions = <
+  TError = void | void,
+  TContext = unknown,
+>(options?: {
+  mutation?: UseMutationOptions<
+    Awaited<ReturnType<typeof shopControllerCreateCustomReward>>,
+    TError,
+    { data: CreateShopItemDto },
+    TContext
+  >;
+}): UseMutationOptions<
+  Awaited<ReturnType<typeof shopControllerCreateCustomReward>>,
+  TError,
+  { data: CreateShopItemDto },
+  TContext
+> => {
+  const mutationKey = ["shopControllerCreateCustomReward"];
+  const { mutation: mutationOptions } = options
+    ? options.mutation &&
+      "mutationKey" in options.mutation &&
+      options.mutation.mutationKey
+      ? options
+      : { ...options, mutation: { ...options.mutation, mutationKey } }
+    : { mutation: { mutationKey } };
 
-export const getShopControllerCreateCustomRewardMutationOptions = <TError = void | void,
-    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof shopControllerCreateCustomReward>>, TError,{data: CreateShopItemDto}, TContext>, }
-): UseMutationOptions<Awaited<ReturnType<typeof shopControllerCreateCustomReward>>, TError,{data: CreateShopItemDto}, TContext> => {
+  const mutationFn: MutationFunction<
+    Awaited<ReturnType<typeof shopControllerCreateCustomReward>>,
+    { data: CreateShopItemDto }
+  > = (props) => {
+    const { data } = props ?? {};
 
-const mutationKey = ['shopControllerCreateCustomReward'];
-const {mutation: mutationOptions} = options ?
-      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
-      options
-      : {...options, mutation: {...options.mutation, mutationKey}}
-      : {mutation: { mutationKey, }};
+    return shopControllerCreateCustomReward(data);
+  };
 
-      
+  return { mutationFn, ...mutationOptions };
+};
 
+export type ShopControllerCreateCustomRewardMutationResult = NonNullable<
+  Awaited<ReturnType<typeof shopControllerCreateCustomReward>>
+>;
+export type ShopControllerCreateCustomRewardMutationBody = CreateShopItemDto;
+export type ShopControllerCreateCustomRewardMutationError = void | void;
 
-      const mutationFn: MutationFunction<Awaited<ReturnType<typeof shopControllerCreateCustomReward>>, {data: CreateShopItemDto}> = (props) => {
-          const {data} = props ?? {};
-
-          return  shopControllerCreateCustomReward(data,)
-        }
-
-        
-
-
-  return  { mutationFn, ...mutationOptions }}
-
-    export type ShopControllerCreateCustomRewardMutationResult = NonNullable<Awaited<ReturnType<typeof shopControllerCreateCustomReward>>>
-    export type ShopControllerCreateCustomRewardMutationBody = CreateShopItemDto
-    export type ShopControllerCreateCustomRewardMutationError = void | void
-
-    /**
+/**
  * @summary Create a custom real reward (Parent only)
  */
-export const useShopControllerCreateCustomReward = <TError = void | void,
-    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof shopControllerCreateCustomReward>>, TError,{data: CreateShopItemDto}, TContext>, }
- , queryClient?: QueryClient): UseMutationResult<
-        Awaited<ReturnType<typeof shopControllerCreateCustomReward>>,
-        TError,
-        {data: CreateShopItemDto},
-        TContext
-      > => {
+export const useShopControllerCreateCustomReward = <
+  TError = void | void,
+  TContext = unknown,
+>(
+  options?: {
+    mutation?: UseMutationOptions<
+      Awaited<ReturnType<typeof shopControllerCreateCustomReward>>,
+      TError,
+      { data: CreateShopItemDto },
+      TContext
+    >;
+  },
+  queryClient?: QueryClient,
+): UseMutationResult<
+  Awaited<ReturnType<typeof shopControllerCreateCustomReward>>,
+  TError,
+  { data: CreateShopItemDto },
+  TContext
+> => {
+  const mutationOptions =
+    getShopControllerCreateCustomRewardMutationOptions(options);
 
-      const mutationOptions = getShopControllerCreateCustomRewardMutationOptions(options);
+  return useMutation(mutationOptions, queryClient);
+};
+/**
+ * @summary Update a custom real reward (Parent only)
+ */
+export const shopControllerUpdateCustomReward = (
+  id: string,
+  createShopItemDto: CreateShopItemDto,
+) => {
+  return customInstance<ShopItemDto>({
+    url: `/api/v1/shop/${id}`,
+    method: "PUT",
+    headers: { "Content-Type": "application/json" },
+    data: createShopItemDto,
+  });
+};
 
-      return useMutation(mutationOptions, queryClient);
-    }
-    /**
+export const getShopControllerUpdateCustomRewardMutationOptions = <
+  TError = void | void,
+  TContext = unknown,
+>(options?: {
+  mutation?: UseMutationOptions<
+    Awaited<ReturnType<typeof shopControllerUpdateCustomReward>>,
+    TError,
+    { id: string; data: CreateShopItemDto },
+    TContext
+  >;
+}): UseMutationOptions<
+  Awaited<ReturnType<typeof shopControllerUpdateCustomReward>>,
+  TError,
+  { id: string; data: CreateShopItemDto },
+  TContext
+> => {
+  const mutationKey = ["shopControllerUpdateCustomReward"];
+  const { mutation: mutationOptions } = options
+    ? options.mutation &&
+      "mutationKey" in options.mutation &&
+      options.mutation.mutationKey
+      ? options
+      : { ...options, mutation: { ...options.mutation, mutationKey } }
+    : { mutation: { mutationKey } };
+
+  const mutationFn: MutationFunction<
+    Awaited<ReturnType<typeof shopControllerUpdateCustomReward>>,
+    { id: string; data: CreateShopItemDto }
+  > = (props) => {
+    const { id, data } = props ?? {};
+
+    return shopControllerUpdateCustomReward(id, data);
+  };
+
+  return { mutationFn, ...mutationOptions };
+};
+
+export type ShopControllerUpdateCustomRewardMutationResult = NonNullable<
+  Awaited<ReturnType<typeof shopControllerUpdateCustomReward>>
+>;
+export type ShopControllerUpdateCustomRewardMutationBody = CreateShopItemDto;
+export type ShopControllerUpdateCustomRewardMutationError = void | void;
+
+/**
+ * @summary Update a custom real reward (Parent only)
+ */
+export const useShopControllerUpdateCustomReward = <
+  TError = void | void,
+  TContext = unknown,
+>(
+  options?: {
+    mutation?: UseMutationOptions<
+      Awaited<ReturnType<typeof shopControllerUpdateCustomReward>>,
+      TError,
+      { id: string; data: CreateShopItemDto },
+      TContext
+    >;
+  },
+  queryClient?: QueryClient,
+): UseMutationResult<
+  Awaited<ReturnType<typeof shopControllerUpdateCustomReward>>,
+  TError,
+  { id: string; data: CreateShopItemDto },
+  TContext
+> => {
+  const mutationOptions =
+    getShopControllerUpdateCustomRewardMutationOptions(options);
+
+  return useMutation(mutationOptions, queryClient);
+};
+/**
+ * @summary Delete a custom real reward (Parent only)
+ */
+export const shopControllerDeleteCustomReward = (id: string) => {
+  return customInstance<SuccessResponseDto>({
+    url: `/api/v1/shop/${id}`,
+    method: "DELETE",
+  });
+};
+
+export const getShopControllerDeleteCustomRewardMutationOptions = <
+  TError = void,
+  TContext = unknown,
+>(options?: {
+  mutation?: UseMutationOptions<
+    Awaited<ReturnType<typeof shopControllerDeleteCustomReward>>,
+    TError,
+    { id: string },
+    TContext
+  >;
+}): UseMutationOptions<
+  Awaited<ReturnType<typeof shopControllerDeleteCustomReward>>,
+  TError,
+  { id: string },
+  TContext
+> => {
+  const mutationKey = ["shopControllerDeleteCustomReward"];
+  const { mutation: mutationOptions } = options
+    ? options.mutation &&
+      "mutationKey" in options.mutation &&
+      options.mutation.mutationKey
+      ? options
+      : { ...options, mutation: { ...options.mutation, mutationKey } }
+    : { mutation: { mutationKey } };
+
+  const mutationFn: MutationFunction<
+    Awaited<ReturnType<typeof shopControllerDeleteCustomReward>>,
+    { id: string }
+  > = (props) => {
+    const { id } = props ?? {};
+
+    return shopControllerDeleteCustomReward(id);
+  };
+
+  return { mutationFn, ...mutationOptions };
+};
+
+export type ShopControllerDeleteCustomRewardMutationResult = NonNullable<
+  Awaited<ReturnType<typeof shopControllerDeleteCustomReward>>
+>;
+
+export type ShopControllerDeleteCustomRewardMutationError = void;
+
+/**
+ * @summary Delete a custom real reward (Parent only)
+ */
+export const useShopControllerDeleteCustomReward = <
+  TError = void,
+  TContext = unknown,
+>(
+  options?: {
+    mutation?: UseMutationOptions<
+      Awaited<ReturnType<typeof shopControllerDeleteCustomReward>>,
+      TError,
+      { id: string },
+      TContext
+    >;
+  },
+  queryClient?: QueryClient,
+): UseMutationResult<
+  Awaited<ReturnType<typeof shopControllerDeleteCustomReward>>,
+  TError,
+  { id: string },
+  TContext
+> => {
+  const mutationOptions =
+    getShopControllerDeleteCustomRewardMutationOptions(options);
+
+  return useMutation(mutationOptions, queryClient);
+};
+/**
  * @summary Kid buys an item from the shop (Kid only)
  */
 export const shopControllerBuyItem = (
-    itemId: string,
- signal?: AbortSignal
+  itemId: string,
+  params?: ShopControllerBuyItemParams,
+  signal?: AbortSignal,
 ) => {
-      
-      
-      return customInstance<InventoryDto>(
-      {url: `/api/v1/shop/${itemId}/buy`, method: 'POST', signal
-    },
-      );
-    }
-  
+  return customInstance<void>({
+    url: `/api/v1/shop/${itemId}/buy`,
+    method: "POST",
+    params,
+    signal,
+  });
+};
 
+export const getShopControllerBuyItemMutationOptions = <
+  TError = void | void,
+  TContext = unknown,
+>(options?: {
+  mutation?: UseMutationOptions<
+    Awaited<ReturnType<typeof shopControllerBuyItem>>,
+    TError,
+    { itemId: string; params?: ShopControllerBuyItemParams },
+    TContext
+  >;
+}): UseMutationOptions<
+  Awaited<ReturnType<typeof shopControllerBuyItem>>,
+  TError,
+  { itemId: string; params?: ShopControllerBuyItemParams },
+  TContext
+> => {
+  const mutationKey = ["shopControllerBuyItem"];
+  const { mutation: mutationOptions } = options
+    ? options.mutation &&
+      "mutationKey" in options.mutation &&
+      options.mutation.mutationKey
+      ? options
+      : { ...options, mutation: { ...options.mutation, mutationKey } }
+    : { mutation: { mutationKey } };
 
-export const getShopControllerBuyItemMutationOptions = <TError = void | void,
-    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof shopControllerBuyItem>>, TError,{itemId: string}, TContext>, }
-): UseMutationOptions<Awaited<ReturnType<typeof shopControllerBuyItem>>, TError,{itemId: string}, TContext> => {
+  const mutationFn: MutationFunction<
+    Awaited<ReturnType<typeof shopControllerBuyItem>>,
+    { itemId: string; params?: ShopControllerBuyItemParams }
+  > = (props) => {
+    const { itemId, params } = props ?? {};
 
-const mutationKey = ['shopControllerBuyItem'];
-const {mutation: mutationOptions} = options ?
-      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
-      options
-      : {...options, mutation: {...options.mutation, mutationKey}}
-      : {mutation: { mutationKey, }};
+    return shopControllerBuyItem(itemId, params);
+  };
 
-      
+  return { mutationFn, ...mutationOptions };
+};
 
+export type ShopControllerBuyItemMutationResult = NonNullable<
+  Awaited<ReturnType<typeof shopControllerBuyItem>>
+>;
 
-      const mutationFn: MutationFunction<Awaited<ReturnType<typeof shopControllerBuyItem>>, {itemId: string}> = (props) => {
-          const {itemId} = props ?? {};
+export type ShopControllerBuyItemMutationError = void | void;
 
-          return  shopControllerBuyItem(itemId,)
-        }
-
-        
-
-
-  return  { mutationFn, ...mutationOptions }}
-
-    export type ShopControllerBuyItemMutationResult = NonNullable<Awaited<ReturnType<typeof shopControllerBuyItem>>>
-    
-    export type ShopControllerBuyItemMutationError = void | void
-
-    /**
+/**
  * @summary Kid buys an item from the shop (Kid only)
  */
-export const useShopControllerBuyItem = <TError = void | void,
-    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof shopControllerBuyItem>>, TError,{itemId: string}, TContext>, }
- , queryClient?: QueryClient): UseMutationResult<
-        Awaited<ReturnType<typeof shopControllerBuyItem>>,
-        TError,
-        {itemId: string},
-        TContext
-      > => {
+export const useShopControllerBuyItem = <
+  TError = void | void,
+  TContext = unknown,
+>(
+  options?: {
+    mutation?: UseMutationOptions<
+      Awaited<ReturnType<typeof shopControllerBuyItem>>,
+      TError,
+      { itemId: string; params?: ShopControllerBuyItemParams },
+      TContext
+    >;
+  },
+  queryClient?: QueryClient,
+): UseMutationResult<
+  Awaited<ReturnType<typeof shopControllerBuyItem>>,
+  TError,
+  { itemId: string; params?: ShopControllerBuyItemParams },
+  TContext
+> => {
+  const mutationOptions = getShopControllerBuyItemMutationOptions(options);
 
-      const mutationOptions = getShopControllerBuyItemMutationOptions(options);
-
-      return useMutation(mutationOptions, queryClient);
-    }
-    /**
+  return useMutation(mutationOptions, queryClient);
+};
+/**
  * @summary Get kid inventory items
  */
 export const shopControllerGetInventory = (
-    
- signal?: AbortSignal
+  params?: ShopControllerGetInventoryParams,
+  signal?: AbortSignal,
 ) => {
-      
-      
-      return customInstance<InventoryDto[]>(
-      {url: `/api/v1/shop/inventory`, method: 'GET', signal
-    },
-      );
-    }
-  
+  return customInstance<InventoryDto[]>({
+    url: `/api/v1/shop/inventory`,
+    method: "GET",
+    params,
+    signal,
+  });
+};
 
-
-
-export const getShopControllerGetInventoryQueryKey = () => {
-    return [
-    `/api/v1/shop/inventory`
-    ] as const;
-    }
-
-    
-export const getShopControllerGetInventoryQueryOptions = <TData = Awaited<ReturnType<typeof shopControllerGetInventory>>, TError = void>( options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof shopControllerGetInventory>>, TError, TData>>, }
+export const getShopControllerGetInventoryQueryKey = (
+  params?: ShopControllerGetInventoryParams,
 ) => {
+  return [`/api/v1/shop/inventory`, ...(params ? [params] : [])] as const;
+};
 
-const {query: queryOptions} = options ?? {};
+export const getShopControllerGetInventoryQueryOptions = <
+  TData = Awaited<ReturnType<typeof shopControllerGetInventory>>,
+  TError = void,
+>(
+  params?: ShopControllerGetInventoryParams,
+  options?: {
+    query?: Partial<
+      UseQueryOptions<
+        Awaited<ReturnType<typeof shopControllerGetInventory>>,
+        TError,
+        TData
+      >
+    >;
+  },
+) => {
+  const { query: queryOptions } = options ?? {};
 
-  const queryKey =  queryOptions?.queryKey ?? getShopControllerGetInventoryQueryKey();
+  const queryKey =
+    queryOptions?.queryKey ?? getShopControllerGetInventoryQueryKey(params);
 
-  
+  const queryFn: QueryFunction<
+    Awaited<ReturnType<typeof shopControllerGetInventory>>
+  > = ({ signal }) => shopControllerGetInventory(params, signal);
 
-    const queryFn: QueryFunction<Awaited<ReturnType<typeof shopControllerGetInventory>>> = ({ signal }) => shopControllerGetInventory(signal);
+  return { queryKey, queryFn, ...queryOptions } as UseQueryOptions<
+    Awaited<ReturnType<typeof shopControllerGetInventory>>,
+    TError,
+    TData
+  > & { queryKey: DataTag<QueryKey, TData, TError> };
+};
 
-      
+export type ShopControllerGetInventoryQueryResult = NonNullable<
+  Awaited<ReturnType<typeof shopControllerGetInventory>>
+>;
+export type ShopControllerGetInventoryQueryError = void;
 
-      
-
-   return  { queryKey, queryFn, ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof shopControllerGetInventory>>, TError, TData> & { queryKey: DataTag<QueryKey, TData, TError> }
-}
-
-export type ShopControllerGetInventoryQueryResult = NonNullable<Awaited<ReturnType<typeof shopControllerGetInventory>>>
-export type ShopControllerGetInventoryQueryError = void
-
-
-export function useShopControllerGetInventory<TData = Awaited<ReturnType<typeof shopControllerGetInventory>>, TError = void>(
-  options: { query:Partial<UseQueryOptions<Awaited<ReturnType<typeof shopControllerGetInventory>>, TError, TData>> & Pick<
+export function useShopControllerGetInventory<
+  TData = Awaited<ReturnType<typeof shopControllerGetInventory>>,
+  TError = void,
+>(
+  params: undefined | ShopControllerGetInventoryParams,
+  options: {
+    query: Partial<
+      UseQueryOptions<
+        Awaited<ReturnType<typeof shopControllerGetInventory>>,
+        TError,
+        TData
+      >
+    > &
+      Pick<
         DefinedInitialDataOptions<
           Awaited<ReturnType<typeof shopControllerGetInventory>>,
           TError,
           Awaited<ReturnType<typeof shopControllerGetInventory>>
-        > , 'initialData'
-      >, }
- , queryClient?: QueryClient
-  ):  DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
-export function useShopControllerGetInventory<TData = Awaited<ReturnType<typeof shopControllerGetInventory>>, TError = void>(
-  options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof shopControllerGetInventory>>, TError, TData>> & Pick<
+        >,
+        "initialData"
+      >;
+  },
+  queryClient?: QueryClient,
+): DefinedUseQueryResult<TData, TError> & {
+  queryKey: DataTag<QueryKey, TData, TError>;
+};
+export function useShopControllerGetInventory<
+  TData = Awaited<ReturnType<typeof shopControllerGetInventory>>,
+  TError = void,
+>(
+  params?: ShopControllerGetInventoryParams,
+  options?: {
+    query?: Partial<
+      UseQueryOptions<
+        Awaited<ReturnType<typeof shopControllerGetInventory>>,
+        TError,
+        TData
+      >
+    > &
+      Pick<
         UndefinedInitialDataOptions<
           Awaited<ReturnType<typeof shopControllerGetInventory>>,
           TError,
           Awaited<ReturnType<typeof shopControllerGetInventory>>
-        > , 'initialData'
-      >, }
- , queryClient?: QueryClient
-  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
-export function useShopControllerGetInventory<TData = Awaited<ReturnType<typeof shopControllerGetInventory>>, TError = void>(
-  options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof shopControllerGetInventory>>, TError, TData>>, }
- , queryClient?: QueryClient
-  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+        >,
+        "initialData"
+      >;
+  },
+  queryClient?: QueryClient,
+): UseQueryResult<TData, TError> & {
+  queryKey: DataTag<QueryKey, TData, TError>;
+};
+export function useShopControllerGetInventory<
+  TData = Awaited<ReturnType<typeof shopControllerGetInventory>>,
+  TError = void,
+>(
+  params?: ShopControllerGetInventoryParams,
+  options?: {
+    query?: Partial<
+      UseQueryOptions<
+        Awaited<ReturnType<typeof shopControllerGetInventory>>,
+        TError,
+        TData
+      >
+    >;
+  },
+  queryClient?: QueryClient,
+): UseQueryResult<TData, TError> & {
+  queryKey: DataTag<QueryKey, TData, TError>;
+};
 /**
  * @summary Get kid inventory items
  */
 
-export function useShopControllerGetInventory<TData = Awaited<ReturnType<typeof shopControllerGetInventory>>, TError = void>(
-  options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof shopControllerGetInventory>>, TError, TData>>, }
- , queryClient?: QueryClient 
- ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> } {
+export function useShopControllerGetInventory<
+  TData = Awaited<ReturnType<typeof shopControllerGetInventory>>,
+  TError = void,
+>(
+  params?: ShopControllerGetInventoryParams,
+  options?: {
+    query?: Partial<
+      UseQueryOptions<
+        Awaited<ReturnType<typeof shopControllerGetInventory>>,
+        TError,
+        TData
+      >
+    >;
+  },
+  queryClient?: QueryClient,
+): UseQueryResult<TData, TError> & {
+  queryKey: DataTag<QueryKey, TData, TError>;
+} {
+  const queryOptions = getShopControllerGetInventoryQueryOptions(
+    params,
+    options,
+  );
 
-  const queryOptions = getShopControllerGetInventoryQueryOptions(options)
+  const query = useQuery(queryOptions, queryClient) as UseQueryResult<
+    TData,
+    TError
+  > & { queryKey: DataTag<QueryKey, TData, TError> };
 
-  const query = useQuery(queryOptions, queryClient) as  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
-
-  query.queryKey = queryOptions.queryKey ;
+  query.queryKey = queryOptions.queryKey;
 
   return query;
 }
-
-
 
 /**
  * @summary Equip or unequip an avatar item (Kid only)
  */
 export const shopControllerEquipItem = (
-    id: string,
-    equipItemDto: EquipItemDto,
- ) => {
-      
-      
-      return customInstance<SuccessResponseDto>(
-      {url: `/api/v1/shop/inventory/${id}/equip`, method: 'PUT',
-      headers: {'Content-Type': 'application/json', },
-      data: equipItemDto
-    },
-      );
-    }
-  
+  id: string,
+  equipItemDto: EquipItemDto,
+) => {
+  return customInstance<SuccessResponseDto>({
+    url: `/api/v1/shop/inventory/${id}/equip`,
+    method: "PUT",
+    headers: { "Content-Type": "application/json" },
+    data: equipItemDto,
+  });
+};
 
+export const getShopControllerEquipItemMutationOptions = <
+  TError = void | void,
+  TContext = unknown,
+>(options?: {
+  mutation?: UseMutationOptions<
+    Awaited<ReturnType<typeof shopControllerEquipItem>>,
+    TError,
+    { id: string; data: EquipItemDto },
+    TContext
+  >;
+}): UseMutationOptions<
+  Awaited<ReturnType<typeof shopControllerEquipItem>>,
+  TError,
+  { id: string; data: EquipItemDto },
+  TContext
+> => {
+  const mutationKey = ["shopControllerEquipItem"];
+  const { mutation: mutationOptions } = options
+    ? options.mutation &&
+      "mutationKey" in options.mutation &&
+      options.mutation.mutationKey
+      ? options
+      : { ...options, mutation: { ...options.mutation, mutationKey } }
+    : { mutation: { mutationKey } };
 
-export const getShopControllerEquipItemMutationOptions = <TError = void | void,
-    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof shopControllerEquipItem>>, TError,{id: string;data: EquipItemDto}, TContext>, }
-): UseMutationOptions<Awaited<ReturnType<typeof shopControllerEquipItem>>, TError,{id: string;data: EquipItemDto}, TContext> => {
+  const mutationFn: MutationFunction<
+    Awaited<ReturnType<typeof shopControllerEquipItem>>,
+    { id: string; data: EquipItemDto }
+  > = (props) => {
+    const { id, data } = props ?? {};
 
-const mutationKey = ['shopControllerEquipItem'];
-const {mutation: mutationOptions} = options ?
-      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
-      options
-      : {...options, mutation: {...options.mutation, mutationKey}}
-      : {mutation: { mutationKey, }};
+    return shopControllerEquipItem(id, data);
+  };
 
-      
+  return { mutationFn, ...mutationOptions };
+};
 
+export type ShopControllerEquipItemMutationResult = NonNullable<
+  Awaited<ReturnType<typeof shopControllerEquipItem>>
+>;
+export type ShopControllerEquipItemMutationBody = EquipItemDto;
+export type ShopControllerEquipItemMutationError = void | void;
 
-      const mutationFn: MutationFunction<Awaited<ReturnType<typeof shopControllerEquipItem>>, {id: string;data: EquipItemDto}> = (props) => {
-          const {id,data} = props ?? {};
-
-          return  shopControllerEquipItem(id,data,)
-        }
-
-        
-
-
-  return  { mutationFn, ...mutationOptions }}
-
-    export type ShopControllerEquipItemMutationResult = NonNullable<Awaited<ReturnType<typeof shopControllerEquipItem>>>
-    export type ShopControllerEquipItemMutationBody = EquipItemDto
-    export type ShopControllerEquipItemMutationError = void | void
-
-    /**
+/**
  * @summary Equip or unequip an avatar item (Kid only)
  */
-export const useShopControllerEquipItem = <TError = void | void,
-    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof shopControllerEquipItem>>, TError,{id: string;data: EquipItemDto}, TContext>, }
- , queryClient?: QueryClient): UseMutationResult<
-        Awaited<ReturnType<typeof shopControllerEquipItem>>,
-        TError,
-        {id: string;data: EquipItemDto},
-        TContext
-      > => {
+export const useShopControllerEquipItem = <
+  TError = void | void,
+  TContext = unknown,
+>(
+  options?: {
+    mutation?: UseMutationOptions<
+      Awaited<ReturnType<typeof shopControllerEquipItem>>,
+      TError,
+      { id: string; data: EquipItemDto },
+      TContext
+    >;
+  },
+  queryClient?: QueryClient,
+): UseMutationResult<
+  Awaited<ReturnType<typeof shopControllerEquipItem>>,
+  TError,
+  { id: string; data: EquipItemDto },
+  TContext
+> => {
+  const mutationOptions = getShopControllerEquipItemMutationOptions(options);
 
-      const mutationOptions = getShopControllerEquipItemMutationOptions(options);
-
-      return useMutation(mutationOptions, queryClient);
-    }
-    /**
+  return useMutation(mutationOptions, queryClient);
+};
+/**
  * @summary Mark a real reward as delivered (Parent only)
  */
-export const shopControllerDeliverReward = (
-    id: string,
- ) => {
-      
-      
-      return customInstance<SuccessResponseDto>(
-      {url: `/api/v1/shop/inventory/${id}/deliver`, method: 'PUT'
-    },
-      );
-    }
-  
+export const shopControllerDeliverReward = (id: string) => {
+  return customInstance<SuccessResponseDto>({
+    url: `/api/v1/shop/inventory/${id}/deliver`,
+    method: "PUT",
+  });
+};
 
+export const getShopControllerDeliverRewardMutationOptions = <
+  TError = void | void,
+  TContext = unknown,
+>(options?: {
+  mutation?: UseMutationOptions<
+    Awaited<ReturnType<typeof shopControllerDeliverReward>>,
+    TError,
+    { id: string },
+    TContext
+  >;
+}): UseMutationOptions<
+  Awaited<ReturnType<typeof shopControllerDeliverReward>>,
+  TError,
+  { id: string },
+  TContext
+> => {
+  const mutationKey = ["shopControllerDeliverReward"];
+  const { mutation: mutationOptions } = options
+    ? options.mutation &&
+      "mutationKey" in options.mutation &&
+      options.mutation.mutationKey
+      ? options
+      : { ...options, mutation: { ...options.mutation, mutationKey } }
+    : { mutation: { mutationKey } };
 
-export const getShopControllerDeliverRewardMutationOptions = <TError = void | void,
-    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof shopControllerDeliverReward>>, TError,{id: string}, TContext>, }
-): UseMutationOptions<Awaited<ReturnType<typeof shopControllerDeliverReward>>, TError,{id: string}, TContext> => {
+  const mutationFn: MutationFunction<
+    Awaited<ReturnType<typeof shopControllerDeliverReward>>,
+    { id: string }
+  > = (props) => {
+    const { id } = props ?? {};
 
-const mutationKey = ['shopControllerDeliverReward'];
-const {mutation: mutationOptions} = options ?
-      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
-      options
-      : {...options, mutation: {...options.mutation, mutationKey}}
-      : {mutation: { mutationKey, }};
+    return shopControllerDeliverReward(id);
+  };
 
-      
+  return { mutationFn, ...mutationOptions };
+};
 
+export type ShopControllerDeliverRewardMutationResult = NonNullable<
+  Awaited<ReturnType<typeof shopControllerDeliverReward>>
+>;
 
-      const mutationFn: MutationFunction<Awaited<ReturnType<typeof shopControllerDeliverReward>>, {id: string}> = (props) => {
-          const {id} = props ?? {};
+export type ShopControllerDeliverRewardMutationError = void | void;
 
-          return  shopControllerDeliverReward(id,)
-        }
-
-        
-
-
-  return  { mutationFn, ...mutationOptions }}
-
-    export type ShopControllerDeliverRewardMutationResult = NonNullable<Awaited<ReturnType<typeof shopControllerDeliverReward>>>
-    
-    export type ShopControllerDeliverRewardMutationError = void | void
-
-    /**
+/**
  * @summary Mark a real reward as delivered (Parent only)
  */
-export const useShopControllerDeliverReward = <TError = void | void,
-    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof shopControllerDeliverReward>>, TError,{id: string}, TContext>, }
- , queryClient?: QueryClient): UseMutationResult<
-        Awaited<ReturnType<typeof shopControllerDeliverReward>>,
-        TError,
-        {id: string},
-        TContext
-      > => {
+export const useShopControllerDeliverReward = <
+  TError = void | void,
+  TContext = unknown,
+>(
+  options?: {
+    mutation?: UseMutationOptions<
+      Awaited<ReturnType<typeof shopControllerDeliverReward>>,
+      TError,
+      { id: string },
+      TContext
+    >;
+  },
+  queryClient?: QueryClient,
+): UseMutationResult<
+  Awaited<ReturnType<typeof shopControllerDeliverReward>>,
+  TError,
+  { id: string },
+  TContext
+> => {
+  const mutationOptions =
+    getShopControllerDeliverRewardMutationOptions(options);
 
-      const mutationOptions = getShopControllerDeliverRewardMutationOptions(options);
-
-      return useMutation(mutationOptions, queryClient);
-    }
-    /**
+  return useMutation(mutationOptions, queryClient);
+};
+/**
  * @summary Get avatar metadata for 3D Engine
  */
-export const shopControllerGetAvatarMetadata = (
-    
- signal?: AbortSignal
-) => {
-      
-      
-      return customInstance<ShopItemDto[]>(
-      {url: `/api/v1/shop/avatar-metadata`, method: 'GET', signal
-    },
-      );
-    }
-  
-
-
+export const shopControllerGetAvatarMetadata = (signal?: AbortSignal) => {
+  return customInstance<ShopItemDto[]>({
+    url: `/api/v1/shop/avatar-metadata`,
+    method: "GET",
+    signal,
+  });
+};
 
 export const getShopControllerGetAvatarMetadataQueryKey = () => {
-    return [
-    `/api/v1/shop/avatar-metadata`
-    ] as const;
-    }
+  return [`/api/v1/shop/avatar-metadata`] as const;
+};
 
-    
-export const getShopControllerGetAvatarMetadataQueryOptions = <TData = Awaited<ReturnType<typeof shopControllerGetAvatarMetadata>>, TError = void>( options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof shopControllerGetAvatarMetadata>>, TError, TData>>, }
-) => {
+export const getShopControllerGetAvatarMetadataQueryOptions = <
+  TData = Awaited<ReturnType<typeof shopControllerGetAvatarMetadata>>,
+  TError = void,
+>(options?: {
+  query?: Partial<
+    UseQueryOptions<
+      Awaited<ReturnType<typeof shopControllerGetAvatarMetadata>>,
+      TError,
+      TData
+    >
+  >;
+}) => {
+  const { query: queryOptions } = options ?? {};
 
-const {query: queryOptions} = options ?? {};
+  const queryKey =
+    queryOptions?.queryKey ?? getShopControllerGetAvatarMetadataQueryKey();
 
-  const queryKey =  queryOptions?.queryKey ?? getShopControllerGetAvatarMetadataQueryKey();
+  const queryFn: QueryFunction<
+    Awaited<ReturnType<typeof shopControllerGetAvatarMetadata>>
+  > = ({ signal }) => shopControllerGetAvatarMetadata(signal);
 
-  
+  return { queryKey, queryFn, ...queryOptions } as UseQueryOptions<
+    Awaited<ReturnType<typeof shopControllerGetAvatarMetadata>>,
+    TError,
+    TData
+  > & { queryKey: DataTag<QueryKey, TData, TError> };
+};
 
-    const queryFn: QueryFunction<Awaited<ReturnType<typeof shopControllerGetAvatarMetadata>>> = ({ signal }) => shopControllerGetAvatarMetadata(signal);
+export type ShopControllerGetAvatarMetadataQueryResult = NonNullable<
+  Awaited<ReturnType<typeof shopControllerGetAvatarMetadata>>
+>;
+export type ShopControllerGetAvatarMetadataQueryError = void;
 
-      
-
-      
-
-   return  { queryKey, queryFn, ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof shopControllerGetAvatarMetadata>>, TError, TData> & { queryKey: DataTag<QueryKey, TData, TError> }
-}
-
-export type ShopControllerGetAvatarMetadataQueryResult = NonNullable<Awaited<ReturnType<typeof shopControllerGetAvatarMetadata>>>
-export type ShopControllerGetAvatarMetadataQueryError = void
-
-
-export function useShopControllerGetAvatarMetadata<TData = Awaited<ReturnType<typeof shopControllerGetAvatarMetadata>>, TError = void>(
-  options: { query:Partial<UseQueryOptions<Awaited<ReturnType<typeof shopControllerGetAvatarMetadata>>, TError, TData>> & Pick<
+export function useShopControllerGetAvatarMetadata<
+  TData = Awaited<ReturnType<typeof shopControllerGetAvatarMetadata>>,
+  TError = void,
+>(
+  options: {
+    query: Partial<
+      UseQueryOptions<
+        Awaited<ReturnType<typeof shopControllerGetAvatarMetadata>>,
+        TError,
+        TData
+      >
+    > &
+      Pick<
         DefinedInitialDataOptions<
           Awaited<ReturnType<typeof shopControllerGetAvatarMetadata>>,
           TError,
           Awaited<ReturnType<typeof shopControllerGetAvatarMetadata>>
-        > , 'initialData'
-      >, }
- , queryClient?: QueryClient
-  ):  DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
-export function useShopControllerGetAvatarMetadata<TData = Awaited<ReturnType<typeof shopControllerGetAvatarMetadata>>, TError = void>(
-  options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof shopControllerGetAvatarMetadata>>, TError, TData>> & Pick<
+        >,
+        "initialData"
+      >;
+  },
+  queryClient?: QueryClient,
+): DefinedUseQueryResult<TData, TError> & {
+  queryKey: DataTag<QueryKey, TData, TError>;
+};
+export function useShopControllerGetAvatarMetadata<
+  TData = Awaited<ReturnType<typeof shopControllerGetAvatarMetadata>>,
+  TError = void,
+>(
+  options?: {
+    query?: Partial<
+      UseQueryOptions<
+        Awaited<ReturnType<typeof shopControllerGetAvatarMetadata>>,
+        TError,
+        TData
+      >
+    > &
+      Pick<
         UndefinedInitialDataOptions<
           Awaited<ReturnType<typeof shopControllerGetAvatarMetadata>>,
           TError,
           Awaited<ReturnType<typeof shopControllerGetAvatarMetadata>>
-        > , 'initialData'
-      >, }
- , queryClient?: QueryClient
-  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
-export function useShopControllerGetAvatarMetadata<TData = Awaited<ReturnType<typeof shopControllerGetAvatarMetadata>>, TError = void>(
-  options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof shopControllerGetAvatarMetadata>>, TError, TData>>, }
- , queryClient?: QueryClient
-  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+        >,
+        "initialData"
+      >;
+  },
+  queryClient?: QueryClient,
+): UseQueryResult<TData, TError> & {
+  queryKey: DataTag<QueryKey, TData, TError>;
+};
+export function useShopControllerGetAvatarMetadata<
+  TData = Awaited<ReturnType<typeof shopControllerGetAvatarMetadata>>,
+  TError = void,
+>(
+  options?: {
+    query?: Partial<
+      UseQueryOptions<
+        Awaited<ReturnType<typeof shopControllerGetAvatarMetadata>>,
+        TError,
+        TData
+      >
+    >;
+  },
+  queryClient?: QueryClient,
+): UseQueryResult<TData, TError> & {
+  queryKey: DataTag<QueryKey, TData, TError>;
+};
 /**
  * @summary Get avatar metadata for 3D Engine
  */
 
-export function useShopControllerGetAvatarMetadata<TData = Awaited<ReturnType<typeof shopControllerGetAvatarMetadata>>, TError = void>(
-  options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof shopControllerGetAvatarMetadata>>, TError, TData>>, }
- , queryClient?: QueryClient 
- ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> } {
+export function useShopControllerGetAvatarMetadata<
+  TData = Awaited<ReturnType<typeof shopControllerGetAvatarMetadata>>,
+  TError = void,
+>(
+  options?: {
+    query?: Partial<
+      UseQueryOptions<
+        Awaited<ReturnType<typeof shopControllerGetAvatarMetadata>>,
+        TError,
+        TData
+      >
+    >;
+  },
+  queryClient?: QueryClient,
+): UseQueryResult<TData, TError> & {
+  queryKey: DataTag<QueryKey, TData, TError>;
+} {
+  const queryOptions = getShopControllerGetAvatarMetadataQueryOptions(options);
 
-  const queryOptions = getShopControllerGetAvatarMetadataQueryOptions(options)
+  const query = useQuery(queryOptions, queryClient) as UseQueryResult<
+    TData,
+    TError
+  > & { queryKey: DataTag<QueryKey, TData, TError> };
 
-  const query = useQuery(queryOptions, queryClient) as  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
-
-  query.queryKey = queryOptions.queryKey ;
+  query.queryKey = queryOptions.queryKey;
 
   return query;
 }
-
-
-

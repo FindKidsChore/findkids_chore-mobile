@@ -6,7 +6,19 @@ Chào mừng bạn đến với Repository Frontend của dự án **FindKids Ch
 
 Dự án được thiết kế để kết nối trực tiếp với Backend REST API và đảm bảo trải nghiệm mượt mà, Native-like trên cả hai nền tảng.
 
+```mermaid
+graph TD
+    Client[📱 Mobile App - Expo]
+    API[🔌 NestJS Backend API]
+    S3[☁️ AWS S3 & CloudFront]
+
+    Client -->|REST API / JWT| API
+    Client -->|Upload / Download Trực tiếp (Direct)| S3
+    API -.->|Cấp Presigned URL| Client
+```
+
 - Ứng dụng di động chính dành cho cả Phụ huynh (Parent) và Trẻ em (Kid).
+- **Direct Upload AWS**: Tích hợp quy trình lấy Presigned URL từ Backend và đẩy file ảnh/video nặng lên mạng lưới AWS S3 và CDN CloudFront hoàn toàn độc lập, không đi qua máy chủ Node.js.
 - Tích hợp điều hướng dựa trên tệp (File-based Routing) thông qua **Expo Router**.
 - Cấu trúc thư mục chia theo các nhóm tính năng (như `(auth)`, `(parent)`, `(kid)`).
 
@@ -25,6 +37,9 @@ Dự án được thiết kế để kết nối trực tiếp với Backend RES
   - Thiết kế các Components dùng chung như `BouncingButton` (có hiệu ứng nhún với React Native Reanimated và phản hồi Haptic).
   - Sử dụng `KeyboardAwareScrollView` để tránh bàn phím che khuất Form nhập liệu.
   - Nâng cấp Modal "Nhiệm vụ mới" với thiết kế Bottom Sheet chuyên nghiệp, tự động căn chỉnh và giới hạn thời gian (Time Snapping) thông minh, cùng tính năng xác thực công việc bằng AI.
+- **Tối ưu Hóa Lưu trữ & Băng thông (AWS S3 & CloudFront)**:
+  - Sử dụng **Presigned URLs** để Upload/Download trực tiếp (Direct Upload) ảnh và video minh chứng công việc từ thiết bị di động lên S3.
+  - Giảm tải tối đa cho Backend và tận dụng mạng lưới phân phối nội dung toàn cầu (CDN) của AWS CloudFront để tăng tốc độ tải ảnh mượt mà cho app.
 
 ## 📂 Cấu trúc thư mục
 
@@ -62,11 +77,12 @@ Tại thư mục gốc của dự án, mở Terminal / Command Prompt và chạy
 npm install
 ```
 
-*(Lưu ý: Nếu dùng Windows PowerShell bị lỗi chặn script, hãy dùng **Command Prompt (cmd)** hoặc **Git Bash**).*
+_(Lưu ý: Nếu dùng Windows PowerShell bị lỗi chặn script, hãy dùng **Command Prompt (cmd)** hoặc **Git Bash**)._
 
 ### 2. Cấu hình biến môi trường
 
 Đảm bảo bạn đã có file `.env` ở thư mục gốc. Nếu bạn chạy trên máy ảo Android (Emulator), biến API nên trỏ về IP nội bộ của máy ảo:
+
 ```env
 EXPO_PUBLIC_API_URL=http://10.0.2.2:3000
 ```
@@ -84,7 +100,7 @@ Dự án này có sử dụng một số thư viện chứa mã native (như `ex
   npx expo run:ios
   ```
 
-*(Lệnh này sẽ tiến hành biên dịch mã native và khởi chạy ứng dụng trực tiếp trên máy ảo của bạn, đồng thời bật luôn Metro Bundler).*
+_(Lệnh này sẽ tiến hành biên dịch mã native và khởi chạy ứng dụng trực tiếp trên máy ảo của bạn, đồng thời bật luôn Metro Bundler)._
 
 ### 4. Cập nhật lại API Client (Khi Backend thay đổi)
 

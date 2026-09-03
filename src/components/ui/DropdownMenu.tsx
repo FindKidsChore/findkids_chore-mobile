@@ -1,45 +1,77 @@
-import { HapticTouchableOpacity as TouchableOpacity } from '../../../src/components/ui/HapticTouchableOpacity';
-import React from 'react';
-import { View, Text, StyleSheet, Modal, Dimensions } from 'react-native';
-import { Feather } from '@expo/vector-icons';
+import { HapticTouchableOpacity as TouchableOpacity } from "../../../src/components/ui/HapticTouchableOpacity";
+import React from "react";
+import { View, Text, StyleSheet, Modal, Dimensions } from "react-native";
+import { Feather } from "@expo/vector-icons";
+
+export type DropdownOption = string | { label: string; value: string };
 
 interface DropdownMenuProps {
   visible: boolean;
   onClose: () => void;
-  options: string[];
+  options: DropdownOption[];
   selectedValue: string;
   onSelect: (value: string) => void;
   title?: string;
 }
 
-const { width } = Dimensions.get('window');
+const { width } = Dimensions.get("window");
 
-export function DropdownMenu({ visible, onClose, options, selectedValue, onSelect, title }: DropdownMenuProps) {
+export function DropdownMenu({
+  visible,
+  onClose,
+  options,
+  selectedValue,
+  onSelect,
+  title,
+}: DropdownMenuProps) {
   return (
-    <Modal visible={visible} transparent={true} animationType="fade" onRequestClose={onClose}>
-      <TouchableOpacity style={styles.overlay} activeOpacity={1} onPress={onClose}>
+    <Modal
+      visible={visible}
+      transparent={true}
+      animationType="fade"
+      onRequestClose={onClose}
+    >
+      <TouchableOpacity
+        style={styles.overlay}
+        activeOpacity={1}
+        onPress={onClose}
+      >
         <View style={styles.menuContainer}>
           {title && (
             <View style={styles.titleContainer}>
               <Text style={styles.titleText}>{title}</Text>
             </View>
           )}
-          {options.map((option, index) => {
-            const isSelected = option === selectedValue;
+          {options.map((opt, index) => {
+            const isString = typeof opt === "string";
+            const label = isString ? opt : opt.label;
+            const value = isString ? opt : opt.value;
+            const isSelected = value === selectedValue;
+
             return (
               <TouchableOpacity
-                key={option}
-                style={[styles.menuItem, index < options.length - 1 && styles.borderBottom]}
+                key={value}
+                style={[
+                  styles.menuItem,
+                  index < options.length - 1 && styles.borderBottom,
+                ]}
                 onPress={() => {
-                  onSelect(option);
+                  onSelect(value);
                   onClose();
                 }}
               >
                 <View style={styles.iconContainer}>
-                  {isSelected && <Feather name="check" size={18} color="#000" />}
+                  {isSelected && (
+                    <Feather name="check" size={18} color="#000" />
+                  )}
                 </View>
-                <Text style={[styles.optionText, isSelected && styles.selectedOptionText]}>
-                  {option}
+                <Text
+                  style={[
+                    styles.optionText,
+                    isSelected && styles.selectedOptionText,
+                  ]}
+                >
+                  {label}
                 </Text>
               </TouchableOpacity>
             );
@@ -53,54 +85,54 @@ export function DropdownMenu({ visible, onClose, options, selectedValue, onSelec
 const styles = StyleSheet.create({
   overlay: {
     flex: 1,
-    backgroundColor: 'rgba(0, 0, 0, 0.15)', // Light overlay
-    justifyContent: 'center',
-    alignItems: 'center',
+    backgroundColor: "rgba(0, 0, 0, 0.15)", // Light overlay
+    justifyContent: "center",
+    alignItems: "center",
   },
   menuContainer: {
-    backgroundColor: '#FFF',
+    backgroundColor: "#FFF",
     width: width * 0.7,
     borderRadius: 14,
-    shadowColor: '#000',
+    shadowColor: "#000",
     shadowOffset: { width: 0, height: 4 },
     shadowOpacity: 0.15,
     shadowRadius: 12,
     elevation: 5,
-    overflow: 'hidden',
+    overflow: "hidden",
   },
   titleContainer: {
     paddingVertical: 12,
     borderBottomWidth: StyleSheet.hairlineWidth,
-    borderBottomColor: '#E5E7EB',
-    alignItems: 'center',
+    borderBottomColor: "#E5E7EB",
+    alignItems: "center",
   },
   titleText: {
     fontSize: 13,
-    color: '#6B7280',
-    fontWeight: '500',
+    color: "#6B7280",
+    fontWeight: "500",
   },
   menuItem: {
-    flexDirection: 'row',
-    alignItems: 'center',
+    flexDirection: "row",
+    alignItems: "center",
     paddingVertical: 16,
     paddingHorizontal: 16,
-    backgroundColor: '#FFF',
+    backgroundColor: "#FFF",
   },
   borderBottom: {
     borderBottomWidth: StyleSheet.hairlineWidth,
-    borderBottomColor: '#E5E7EB',
+    borderBottomColor: "#E5E7EB",
   },
   iconContainer: {
     width: 24,
-    alignItems: 'center',
-    justifyContent: 'center',
+    alignItems: "center",
+    justifyContent: "center",
     marginRight: 8,
   },
   optionText: {
     fontSize: 16,
-    color: '#1F2937',
+    color: "#1F2937",
   },
   selectedOptionText: {
-    fontWeight: '500',
+    fontWeight: "500",
   },
 });
