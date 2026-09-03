@@ -274,3 +274,5 @@
 - **Tính năng "Lịch sử nhận thưởng & Thống kê nhiệm vụ" (Task History Roadmap)**:
   - Hiện tại: Các nhiệm vụ sau khi được phụ huynh duyệt (`status === 'APPROVED'`) được tự động ẩn khỏi tab "Tất cả" (`ALL`) trên màn hình `approval.tsx` để giữ danh sách việc nhà mỗi ngày luôn tinh gọn.
   - Dự kiến phát triển (Roadmap): Xây dựng một màn hình/tab riêng **"Lịch sử nhận thưởng"** cho phép Bố/Mẹ tra cứu lại toàn bộ các nhiệm vụ đã hoàn thành theo từng ngày/tuần/tháng, kèm thống kê tổng số sao đã thưởng cho từng bé.
+
+    - **Tích hợp Custom Reward (AddRewardModal.tsx)**: Xây dựng modal thêm phần thưởng tùy chỉnh ở luồng Phụ huynh (tái sử dụng UI chuẩn của CreateTaskModal). Cho phép chọn Icon, tên phần thưởng, số sao. Kết nối với useShopControllerCreateCustomReward và ensureUploadedUrl để tự động đẩy ảnh lên S3 và gọi API. Hỗ trợ tính năng điền sẵn (pre-fill) từ danh sách mẫu.

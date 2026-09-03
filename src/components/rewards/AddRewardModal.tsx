@@ -1,0 +1,528 @@
+import { HapticTouchableOpacity as TouchableOpacity } from "../ui/HapticTouchableOpacity";
+import React, { useState } from "react";
+import {
+  View,
+  Text,
+  StyleSheet,
+  Modal,
+  TextInput,
+  ScrollView,
+  Image,
+  Platform,
+  Alert,
+  KeyboardAvoidingView,
+} from "react-native";
+import { useSafeAreaInsets } from "react-native-safe-area-context";
+import { Ionicons, Entypo } from "@expo/vector-icons";
+import { Typography } from "../../constants/Typography";
+import { Colors } from "../../constants/Colors";
+import {
+  useShopControllerCreateCustomReward,
+  getShopControllerGetShopItemsQueryKey,
+} from "../../api/shop-inventory/shop-inventory";
+import { useQueryClient } from "@tanstack/react-query";
+import * as Haptics from "expo-haptics";
+import { IconPickerModal } from "../chores/IconPickerModal";
+import { DropdownMenu } from "../ui/DropdownMenu";
+import { ensureUploadedUrl } from "../../api/upload";
+import { CreateShopItemDtoType } from "../../api/endpoints.schemas";
+
+export interface AddRewardModalProps {
+  visible: boolean;
+  onClose: () => void;
+  onSuccess?: () => void;
+  initialName?: string;
+  initialIconUrl?: string | null;
+  initialPoints?: number;
+}
+
+export function AddRewardModal({
+  visible,
+  onClose,
+  onSuccess,
+  initialName = "",
+  initialIconUrl = null,
+  initialPoints = 1,
+}: AddRewardModalProps) {
+  const [rewardName, setRewardName] = useState(initialName);
+  const [points, setPoints] = useState(initialPoints);
+  const [selectedIconUrl, setSelectedIconUrl] = useState<string | null>(
+    initialIconUrl,
+  );
+  const [isIconPickerVisible, setIsIconPickerVisible] = useState(false);
+
+  // Renewal Time (UI Only for now)
+  const [isRenewalMenuVisible, setIsRenewalMenuVisible] = useState(false);
+  const [renewalTime, setRenewalTime] = useState("Không có");
+
+  const [isUploading, setIsUploading] = useState(false);
+  const insets = useSafeAreaInsets();
+  const queryClient = useQueryClient();
+  const createMutation = useShopControllerCreateCustomReward();
+
+  // Reset form when opened with new initial values
+  React.useEffect(() => {
+    if (visible) {
+      setRewardName(initialName);
+      setPoints(initialPoints);
+      setSelectedIconUrl(initialIconUrl);
+      setRenewalTime("Không có");
+    }
+  }, [visible, initialName, initialIconUrl, initialPoints]);
+
+  const resetForm = () => {
+    setRewardName("");
+    setPoints(1);
+    setSelectedIconUrl(null);
+    setRenewalTime("Không có");
+    setIsUploading(false);
+  };
+
+  const handleIncrementPoints = () => {
+    Haptics.selectionAsync();
+    setPoints((p) => p + 1);
+  };
+
+  const handleDecrementPoints = () => {
+    Haptics.selectionAsync();
+    setPoints((p) => (p > 1 ? p - 1 : 1)); // Min 1 point
+  };
+
+  const hasChanges = Boolean(
+    rewardName.trim().length > 0 ||
+    points !== 1 ||
+    selectedIconUrl !== null ||
+    renewalTime !== "Không có",
+  );
+
+  const handleClose = () => {
+    if (
+      hasChanges &&
+      (rewardName !== initialName ||
+        points !== initialPoints ||
+        selectedIconUrl !== initialIconUrl)
+    ) {
+      Alert.alert(
+        "Hủy bỏ thay đổi",
+        "Bạn có chắc chắn muốn thoát? Các thay đổi sẽ không được lưu.",
+        [
+          { text: "Hủy", style: "cancel" },
+          {
+            text: "Hủy Bỏ Thay Đổi",
+            style: "destructive",
+            onPress: () => {
+              resetForm();
+              onClose();
+            },
+          },
+        ],
+      );
+    } else {
+      resetForm();
+      onClose();
+    }
+  };
+
+  const handleCreate = async () => {
+    if (!rewardName || points <= 0) {
+      Alert.alert(
+        "Lỗi",
+        "Vui lòng nhập tên phần thưởng và thiết lập số sao > 0",
+      );
+      return;
+    }
+
+    try {
+      setIsUploading(true);
+      const finalIconUrl = await ensureUploadedUrl(selectedIconUrl, "rewards", {
+        category: "reward_icon",
+      });
+
+      // API call to create reward
+      createMutation.mutate(
+        {
+          data: {
+            name: rewardName.trim(),
+            type: CreateShopItemDtoType.REAL_REWARD,
+            priceStars: points,
+            imageUrl: finalIconUrl || "", // API expects string, might need to provide a default if empty
+          },
+        },
+        {
+          onSuccess: () => {
+            Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success);
+            queryClient.invalidateQueries({
+              queryKey: getShopControllerGetShopItemsQueryKey(),
+            });
+            resetForm();
+            onClose();
+            if (onSuccess) onSuccess();
+          },
+          onError: (err: any) => {
+            Alert.alert(
+              "Lỗi",
+              err?.response?.data?.message ||
+                "Có lỗi xảy ra khi tạo phần thưởng",
+            );
+            console.error(err);
+          },
+        },
+      );
+    } catch (error: any) {
+      Alert.alert(
+        "Lỗi Tải Ảnh",
+        error?.message || "Không thể tải ảnh lên hệ thống. Vui lòng thử lại!",
+      );
+    } finally {
+      setIsUploading(false);
+    }
+  };
+
+  return (
+    <Modal
+      visible={visible}
+      animationType="slide"
+      presentationStyle="pageSheet"
+      onRequestClose={handleClose}
+    >
+      <KeyboardAvoidingView
+        behavior={Platform.OS === "ios" ? "padding" : undefined}
+        style={{ flex: 1 }}
+      >
+        <View style={styles.modalContainer}>
+          {/* Header */}
+          <View
+            style={[
+              styles.modalHeader,
+              { paddingTop: Math.max(insets.top, 16) },
+            ]}
+          >
+            <TouchableOpacity onPress={handleClose} style={styles.headerBtn}>
+              <Text style={styles.cancelText}>Quay lại</Text>
+            </TouchableOpacity>
+            <Text style={styles.modalTitle}>Chi tiết Phần thưởng</Text>
+            <TouchableOpacity
+              style={styles.headerBtn}
+              disabled={!rewardName || createMutation.isPending || isUploading}
+              onPress={handleCreate}
+            >
+              <Text
+                style={[
+                  styles.addText,
+                  rewardName && !createMutation.isPending && !isUploading
+                    ? styles.addTextActive
+                    : {},
+                ]}
+              >
+                {isUploading
+                  ? "Đang tải..."
+                  : createMutation.isPending
+                    ? "Đang tạo..."
+                    : "Thêm"}
+              </Text>
+            </TouchableOpacity>
+          </View>
+
+          <ScrollView
+            style={styles.modalScroll}
+            contentContainerStyle={[
+              styles.modalContent,
+              { paddingBottom: Math.max(insets.bottom + 16, 40) },
+            ]}
+            showsVerticalScrollIndicator={false}
+          >
+            {/* Icon Selection */}
+            <View style={styles.iconSelection}>
+              <TouchableOpacity
+                style={styles.iconCircle}
+                onPress={() => setIsIconPickerVisible(true)}
+              >
+                {selectedIconUrl ? (
+                  <Image
+                    source={{ uri: selectedIconUrl }}
+                    style={{
+                      width: "100%",
+                      height: "100%",
+                      borderRadius: 40,
+                      resizeMode: "cover",
+                    }}
+                  />
+                ) : (
+                  <Ionicons
+                    name="gift"
+                    size={40}
+                    color={Colors.parent.primary}
+                  />
+                )}
+                <View style={styles.editIconBadge}>
+                  <Ionicons name="pencil" size={12} color="#FFF" />
+                </View>
+              </TouchableOpacity>
+            </View>
+
+            {/* Input Name */}
+            <View
+              style={[
+                styles.inputGroup,
+                { borderColor: "#FFB020", borderWidth: 1 },
+              ]}
+            >
+              <View style={styles.inputRow}>
+                <TextInput
+                  style={[styles.textInput, { fontWeight: "500" }]}
+                  placeholder="VD: Mua đồ chơi"
+                  placeholderTextColor={Colors.parent.textMuted}
+                  value={rewardName}
+                  onChangeText={setRewardName}
+                  numberOfLines={1}
+                  multiline={false}
+                />
+              </View>
+            </View>
+
+            {/* Points Section */}
+            <Text style={styles.sectionLabel}>SỐ SAO CẦN ĐỂ NHẬN THƯỞNG</Text>
+            <View style={styles.pointsRow}>
+              <TouchableOpacity
+                style={styles.pointBtn}
+                activeOpacity={1}
+                onPress={handleDecrementPoints}
+              >
+                <Entypo
+                  name="minus"
+                  size={24}
+                  color={Colors.parent.textMuted}
+                />
+              </TouchableOpacity>
+
+              <View style={styles.pointValueBox}>
+                <Text style={styles.pointValue}>{points}</Text>
+                <Ionicons name="star" size={20} color={Colors.parent.warning} />
+              </View>
+
+              <TouchableOpacity
+                style={styles.pointBtn}
+                activeOpacity={1}
+                onPress={handleIncrementPoints}
+              >
+                <Entypo name="plus" size={24} color={Colors.parent.success} />
+              </TouchableOpacity>
+            </View>
+
+            {/* Renewal Time */}
+            <View style={styles.inputGroup}>
+              <TouchableOpacity
+                style={styles.inputRow}
+                onPress={() => setIsRenewalMenuVisible(true)}
+              >
+                <Text style={styles.rowLabel}>Thời Gian Gia Hạn</Text>
+                <View style={styles.valueWithIcon}>
+                  <Text style={styles.valueText}>{renewalTime}</Text>
+                  <Ionicons
+                    name="chevron-expand"
+                    size={16}
+                    color={Colors.parent.textMuted}
+                  />
+                </View>
+              </TouchableOpacity>
+            </View>
+            <Text style={styles.hintText}>Phần thưởng không thể gia hạn.</Text>
+
+            <View style={{ height: 40 }} />
+          </ScrollView>
+        </View>
+      </KeyboardAvoidingView>
+
+      <IconPickerModal
+        visible={isIconPickerVisible}
+        onClose={() => setIsIconPickerVisible(false)}
+        selectedIconUrl={selectedIconUrl}
+        onSelectIcon={(url) => {
+          setSelectedIconUrl(url);
+          setIsIconPickerVisible(false);
+        }}
+      />
+
+      <DropdownMenu
+        visible={isRenewalMenuVisible}
+        onClose={() => setIsRenewalMenuVisible(false)}
+        options={[
+          "Không có",
+          "Bất cứ lúc nào",
+          "Mỗi ngày",
+          "Mỗi tuần",
+          "Tùy chỉnh",
+        ]}
+        selectedValue={renewalTime}
+        onSelect={setRenewalTime}
+      />
+    </Modal>
+  );
+}
+
+const styles = StyleSheet.create({
+  modalContainer: {
+    flex: 1,
+    backgroundColor: "#F8FAFC",
+  },
+  modalHeader: {
+    flexDirection: "row",
+    justifyContent: "space-between",
+    alignItems: "center",
+    paddingHorizontal: 16,
+    paddingBottom: 16,
+    backgroundColor: "#F8FAFC",
+  },
+  headerBtn: {
+    padding: 8,
+    minWidth: 60,
+  },
+  cancelText: {
+    ...Typography.bodyLarge,
+    color: Colors.parent.secondary,
+  },
+  addText: {
+    ...Typography.bodyLarge,
+    color: "#9CA3AF",
+    fontWeight: "bold",
+    textAlign: "right",
+  },
+  addTextActive: {
+    color: Colors.parent.secondary,
+  },
+  modalTitle: {
+    ...Typography.h3,
+    color: Colors.parent.text,
+    fontSize: 18,
+    fontWeight: "bold",
+  },
+  modalScroll: {
+    flex: 1,
+  },
+  modalContent: {
+    paddingHorizontal: 16,
+    paddingBottom: 40,
+  },
+
+  iconSelection: {
+    alignItems: "center",
+    marginTop: 4,
+    marginBottom: 24,
+  },
+  iconCircle: {
+    width: 80,
+    height: 80,
+    borderRadius: 40,
+    backgroundColor: "#FFF",
+    alignItems: "center",
+    justifyContent: "center",
+    shadowColor: "#000",
+    shadowOffset: { width: 0, height: 2 },
+    shadowOpacity: 0.05,
+    shadowRadius: 8,
+    elevation: 2,
+  },
+  editIconBadge: {
+    position: "absolute",
+    bottom: 0,
+    right: 0,
+    backgroundColor: Colors.parent.primary,
+    width: 24,
+    height: 24,
+    borderRadius: 12,
+    alignItems: "center",
+    justifyContent: "center",
+    borderWidth: 2,
+    borderColor: "#FFF",
+  },
+
+  inputGroup: {
+    backgroundColor: "#FFF",
+    borderRadius: 12,
+    marginBottom: 16,
+    overflow: "hidden",
+  },
+  inputRow: {
+    flexDirection: "row",
+    alignItems: "center",
+    justifyContent: "space-between",
+    paddingHorizontal: 16,
+    height: 56,
+  },
+  textInput: {
+    flex: 1,
+    height: "100%",
+    ...Typography.bodyLarge,
+    color: Colors.parent.text,
+  },
+  rowLabel: {
+    ...Typography.bodyLarge,
+    color: Colors.parent.text,
+    fontWeight: "500",
+  },
+  valueWithIcon: {
+    flexDirection: "row",
+    alignItems: "center",
+    gap: 4,
+  },
+  valueText: {
+    ...Typography.bodyMedium,
+    color: Colors.parent.textMuted,
+  },
+
+  sectionLabel: {
+    ...Typography.bodySmall,
+    color: "#94A3B8",
+    fontWeight: "bold",
+    marginBottom: 8,
+    marginLeft: 4,
+    textTransform: "uppercase",
+  },
+  pointsRow: {
+    flexDirection: "row",
+    alignItems: "center",
+    justifyContent: "space-between",
+    marginBottom: 24,
+  },
+  pointBtn: {
+    width: 48,
+    height: 48,
+    backgroundColor: "#FFF",
+    borderRadius: 12,
+    alignItems: "center",
+    justifyContent: "center",
+    shadowColor: "#000",
+    shadowOffset: { width: 0, height: 1 },
+    shadowOpacity: 0.05,
+    shadowRadius: 4,
+    elevation: 2,
+  },
+  pointValueBox: {
+    flex: 1,
+    height: 48,
+    backgroundColor: "#FFF",
+    borderRadius: 12,
+    marginHorizontal: 12,
+    flexDirection: "row",
+    alignItems: "center",
+    justifyContent: "center",
+    gap: 8,
+    shadowColor: "#000",
+    shadowOffset: { width: 0, height: 1 },
+    shadowOpacity: 0.05,
+    shadowRadius: 4,
+    elevation: 2,
+  },
+  pointValue: {
+    ...Typography.h2,
+    color: Colors.parent.text,
+    fontSize: 20,
+  },
+
+  hintText: {
+    ...Typography.bodySmall,
+    color: Colors.parent.textMuted,
+    marginLeft: 4,
+    marginTop: -8,
+  },
+});

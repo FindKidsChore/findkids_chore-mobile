@@ -7,6 +7,7 @@ import { Colors } from "../../src/constants/Colors";
 import { ProfileHeader } from "../../src/components/profile/ProfileHeader";
 import { ProfileSwitcherModal } from "../../src/components/profile/ProfileSwitcherModal";
 import { CreateRewardModal } from "../../src/components/rewards/CreateRewardModal";
+import { AddRewardModal } from "../../src/components/rewards/AddRewardModal";
 import { useFamilyControllerGetFamilyDetails } from "../../src/api/family-management/family-management";
 import { APP_ROLES } from "../../src/store/useAuthStore";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
@@ -23,6 +24,12 @@ export default function RewardsScreen() {
     useFamilyControllerGetFamilyDetails();
   const [isProfileModalVisible, setIsProfileModalVisible] = useState(false);
   const [isRewardModalVisible, setIsRewardModalVisible] = useState(false);
+  const [isAddRewardModalVisible, setIsAddRewardModalVisible] = useState(false);
+  const [rewardInitialValues, setRewardInitialValues] = useState<{
+    name?: string;
+    iconUrl?: string | null;
+    points?: number;
+  }>({});
   const lottieRef = useRef<LottieView>(null);
 
   const { selectedKidId, setSelectedKidId } = useFamilyStore();
@@ -136,8 +143,25 @@ export default function RewardsScreen() {
         visible={isRewardModalVisible}
         onClose={() => setIsRewardModalVisible(false)}
         onSelectReward={(reward) => {
-          console.log("Selected reward:", reward);
+          setRewardInitialValues({
+            name: reward.name,
+            iconUrl: reward.iconUrl,
+            points: reward.points,
+          });
+          setIsAddRewardModalVisible(true);
         }}
+        onAddCustomReward={() => {
+          setRewardInitialValues({});
+          setIsAddRewardModalVisible(true);
+        }}
+      />
+
+      <AddRewardModal
+        visible={isAddRewardModalVisible}
+        onClose={() => setIsAddRewardModalVisible(false)}
+        initialName={rewardInitialValues.name}
+        initialIconUrl={rewardInitialValues.iconUrl}
+        initialPoints={rewardInitialValues.points}
       />
     </ParentScreen>
   );

@@ -22,6 +22,7 @@ interface CreateRewardModalProps {
   visible: boolean;
   onClose: () => void;
   onSelectReward?: (reward: RewardTemplate) => void;
+  onAddCustomReward?: () => void;
 }
 
 const { width } = Dimensions.get("window");
@@ -44,6 +45,9 @@ export function CreateRewardModal({
 
   const handleCustomReward = () => {
     Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Medium);
+    if (onAddCustomReward) {
+      onAddCustomReward();
+    }
     onClose();
   };
 
