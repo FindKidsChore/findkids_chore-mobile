@@ -5,7 +5,10 @@
  * The FindKids Chore API documentation
  * OpenAPI spec version: 1.0
  */
-import { useMutation, useQuery } from "@tanstack/react-query";
+import {
+  useMutation,
+  useQuery
+} from '@tanstack/react-query';
 import type {
   DataTag,
   DefinedInitialDataOptions,
@@ -18,8 +21,8 @@ import type {
   UseMutationOptions,
   UseMutationResult,
   UseQueryOptions,
-  UseQueryResult,
-} from "@tanstack/react-query";
+  UseQueryResult
+} from '@tanstack/react-query';
 
 import type {
   ChoreControllerGetFamilyChoresParams,
@@ -29,902 +32,603 @@ import type {
   ReviewChoreDto,
   SubmitChoreDto,
   SuccessResponseDto,
-  UpdateChoreDto,
-} from "../endpoints.schemas";
+  UpdateChoreDto
+} from '../endpoints.schemas';
 
-import { customInstance } from ".././axios";
+import { customInstance } from '.././axios';
+
+
+
 
 /**
  * @summary Create a new chore for a kid (Parent only)
  */
 export const choreControllerCreateChore = (
-  createChoreDto: CreateChoreDto,
-  signal?: AbortSignal,
+    createChoreDto: CreateChoreDto,
+ signal?: AbortSignal
 ) => {
-  return customInstance<ChoreDto>({
-    url: `/api/v1/chores`,
-    method: "POST",
-    headers: { "Content-Type": "application/json" },
-    data: createChoreDto,
-    signal,
-  });
-};
+      
+      
+      return customInstance<ChoreDto>(
+      {url: `/api/v1/chores`, method: 'POST',
+      headers: {'Content-Type': 'application/json', },
+      data: createChoreDto, signal
+    },
+      );
+    }
+  
 
-export const getChoreControllerCreateChoreMutationOptions = <
-  TError = void | void,
-  TContext = unknown,
->(options?: {
-  mutation?: UseMutationOptions<
-    Awaited<ReturnType<typeof choreControllerCreateChore>>,
-    TError,
-    { data: CreateChoreDto },
-    TContext
-  >;
-}): UseMutationOptions<
-  Awaited<ReturnType<typeof choreControllerCreateChore>>,
-  TError,
-  { data: CreateChoreDto },
-  TContext
-> => {
-  const mutationKey = ["choreControllerCreateChore"];
-  const { mutation: mutationOptions } = options
-    ? options.mutation &&
-      "mutationKey" in options.mutation &&
-      options.mutation.mutationKey
-      ? options
-      : { ...options, mutation: { ...options.mutation, mutationKey } }
-    : { mutation: { mutationKey } };
 
-  const mutationFn: MutationFunction<
-    Awaited<ReturnType<typeof choreControllerCreateChore>>,
-    { data: CreateChoreDto }
-  > = (props) => {
-    const { data } = props ?? {};
+export const getChoreControllerCreateChoreMutationOptions = <TError = void | void,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof choreControllerCreateChore>>, TError,{data: CreateChoreDto}, TContext>, }
+): UseMutationOptions<Awaited<ReturnType<typeof choreControllerCreateChore>>, TError,{data: CreateChoreDto}, TContext> => {
 
-    return choreControllerCreateChore(data);
-  };
+const mutationKey = ['choreControllerCreateChore'];
+const {mutation: mutationOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }};
 
-  return { mutationFn, ...mutationOptions };
-};
+      
 
-export type ChoreControllerCreateChoreMutationResult = NonNullable<
-  Awaited<ReturnType<typeof choreControllerCreateChore>>
->;
-export type ChoreControllerCreateChoreMutationBody = CreateChoreDto;
-export type ChoreControllerCreateChoreMutationError = void | void;
 
-/**
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof choreControllerCreateChore>>, {data: CreateChoreDto}> = (props) => {
+          const {data} = props ?? {};
+
+          return  choreControllerCreateChore(data,)
+        }
+
+        
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type ChoreControllerCreateChoreMutationResult = NonNullable<Awaited<ReturnType<typeof choreControllerCreateChore>>>
+    export type ChoreControllerCreateChoreMutationBody = CreateChoreDto
+    export type ChoreControllerCreateChoreMutationError = void | void
+
+    /**
  * @summary Create a new chore for a kid (Parent only)
  */
-export const useChoreControllerCreateChore = <
-  TError = void | void,
-  TContext = unknown,
->(
-  options?: {
-    mutation?: UseMutationOptions<
-      Awaited<ReturnType<typeof choreControllerCreateChore>>,
-      TError,
-      { data: CreateChoreDto },
-      TContext
-    >;
-  },
-  queryClient?: QueryClient,
-): UseMutationResult<
-  Awaited<ReturnType<typeof choreControllerCreateChore>>,
-  TError,
-  { data: CreateChoreDto },
-  TContext
-> => {
-  const mutationOptions = getChoreControllerCreateChoreMutationOptions(options);
+export const useChoreControllerCreateChore = <TError = void | void,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof choreControllerCreateChore>>, TError,{data: CreateChoreDto}, TContext>, }
+ , queryClient?: QueryClient): UseMutationResult<
+        Awaited<ReturnType<typeof choreControllerCreateChore>>,
+        TError,
+        {data: CreateChoreDto},
+        TContext
+      > => {
 
-  return useMutation(mutationOptions, queryClient);
-};
-/**
+      const mutationOptions = getChoreControllerCreateChoreMutationOptions(options);
+
+      return useMutation(mutationOptions, queryClient);
+    }
+    /**
  * @summary Get list of task templates for quick chore creation
  */
-export const choreControllerGetTemplates = (signal?: AbortSignal) => {
-  return customInstance<ChoreTemplateDto[]>({
-    url: `/api/v1/chores/templates`,
-    method: "GET",
-    signal,
-  });
-};
+export const choreControllerGetTemplates = (
+    
+ signal?: AbortSignal
+) => {
+      
+      
+      return customInstance<ChoreTemplateDto[]>(
+      {url: `/api/v1/chores/templates`, method: 'GET', signal
+    },
+      );
+    }
+  
+
+
 
 export const getChoreControllerGetTemplatesQueryKey = () => {
-  return [`/api/v1/chores/templates`] as const;
-};
+    return [
+    `/api/v1/chores/templates`
+    ] as const;
+    }
 
-export const getChoreControllerGetTemplatesQueryOptions = <
-  TData = Awaited<ReturnType<typeof choreControllerGetTemplates>>,
-  TError = void,
->(options?: {
-  query?: Partial<
-    UseQueryOptions<
-      Awaited<ReturnType<typeof choreControllerGetTemplates>>,
-      TError,
-      TData
-    >
-  >;
-}) => {
-  const { query: queryOptions } = options ?? {};
+    
+export const getChoreControllerGetTemplatesQueryOptions = <TData = Awaited<ReturnType<typeof choreControllerGetTemplates>>, TError = void>( options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof choreControllerGetTemplates>>, TError, TData>>, }
+) => {
 
-  const queryKey =
-    queryOptions?.queryKey ?? getChoreControllerGetTemplatesQueryKey();
+const {query: queryOptions} = options ?? {};
 
-  const queryFn: QueryFunction<
-    Awaited<ReturnType<typeof choreControllerGetTemplates>>
-  > = ({ signal }) => choreControllerGetTemplates(signal);
+  const queryKey =  queryOptions?.queryKey ?? getChoreControllerGetTemplatesQueryKey();
 
-  return { queryKey, queryFn, ...queryOptions } as UseQueryOptions<
-    Awaited<ReturnType<typeof choreControllerGetTemplates>>,
-    TError,
-    TData
-  > & { queryKey: DataTag<QueryKey, TData, TError> };
-};
+  
 
-export type ChoreControllerGetTemplatesQueryResult = NonNullable<
-  Awaited<ReturnType<typeof choreControllerGetTemplates>>
->;
-export type ChoreControllerGetTemplatesQueryError = void;
+    const queryFn: QueryFunction<Awaited<ReturnType<typeof choreControllerGetTemplates>>> = ({ signal }) => choreControllerGetTemplates(signal);
 
-export function useChoreControllerGetTemplates<
-  TData = Awaited<ReturnType<typeof choreControllerGetTemplates>>,
-  TError = void,
->(
-  options: {
-    query: Partial<
-      UseQueryOptions<
-        Awaited<ReturnType<typeof choreControllerGetTemplates>>,
-        TError,
-        TData
-      >
-    > &
-      Pick<
+      
+
+      
+
+   return  { queryKey, queryFn, ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof choreControllerGetTemplates>>, TError, TData> & { queryKey: DataTag<QueryKey, TData, TError> }
+}
+
+export type ChoreControllerGetTemplatesQueryResult = NonNullable<Awaited<ReturnType<typeof choreControllerGetTemplates>>>
+export type ChoreControllerGetTemplatesQueryError = void
+
+
+export function useChoreControllerGetTemplates<TData = Awaited<ReturnType<typeof choreControllerGetTemplates>>, TError = void>(
+  options: { query:Partial<UseQueryOptions<Awaited<ReturnType<typeof choreControllerGetTemplates>>, TError, TData>> & Pick<
         DefinedInitialDataOptions<
           Awaited<ReturnType<typeof choreControllerGetTemplates>>,
           TError,
           Awaited<ReturnType<typeof choreControllerGetTemplates>>
-        >,
-        "initialData"
-      >;
-  },
-  queryClient?: QueryClient,
-): DefinedUseQueryResult<TData, TError> & {
-  queryKey: DataTag<QueryKey, TData, TError>;
-};
-export function useChoreControllerGetTemplates<
-  TData = Awaited<ReturnType<typeof choreControllerGetTemplates>>,
-  TError = void,
->(
-  options?: {
-    query?: Partial<
-      UseQueryOptions<
-        Awaited<ReturnType<typeof choreControllerGetTemplates>>,
-        TError,
-        TData
-      >
-    > &
-      Pick<
+        > , 'initialData'
+      >, }
+ , queryClient?: QueryClient
+  ):  DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+export function useChoreControllerGetTemplates<TData = Awaited<ReturnType<typeof choreControllerGetTemplates>>, TError = void>(
+  options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof choreControllerGetTemplates>>, TError, TData>> & Pick<
         UndefinedInitialDataOptions<
           Awaited<ReturnType<typeof choreControllerGetTemplates>>,
           TError,
           Awaited<ReturnType<typeof choreControllerGetTemplates>>
-        >,
-        "initialData"
-      >;
-  },
-  queryClient?: QueryClient,
-): UseQueryResult<TData, TError> & {
-  queryKey: DataTag<QueryKey, TData, TError>;
-};
-export function useChoreControllerGetTemplates<
-  TData = Awaited<ReturnType<typeof choreControllerGetTemplates>>,
-  TError = void,
->(
-  options?: {
-    query?: Partial<
-      UseQueryOptions<
-        Awaited<ReturnType<typeof choreControllerGetTemplates>>,
-        TError,
-        TData
-      >
-    >;
-  },
-  queryClient?: QueryClient,
-): UseQueryResult<TData, TError> & {
-  queryKey: DataTag<QueryKey, TData, TError>;
-};
+        > , 'initialData'
+      >, }
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+export function useChoreControllerGetTemplates<TData = Awaited<ReturnType<typeof choreControllerGetTemplates>>, TError = void>(
+  options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof choreControllerGetTemplates>>, TError, TData>>, }
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
 /**
  * @summary Get list of task templates for quick chore creation
  */
 
-export function useChoreControllerGetTemplates<
-  TData = Awaited<ReturnType<typeof choreControllerGetTemplates>>,
-  TError = void,
->(
-  options?: {
-    query?: Partial<
-      UseQueryOptions<
-        Awaited<ReturnType<typeof choreControllerGetTemplates>>,
-        TError,
-        TData
-      >
-    >;
-  },
-  queryClient?: QueryClient,
-): UseQueryResult<TData, TError> & {
-  queryKey: DataTag<QueryKey, TData, TError>;
-} {
-  const queryOptions = getChoreControllerGetTemplatesQueryOptions(options);
+export function useChoreControllerGetTemplates<TData = Awaited<ReturnType<typeof choreControllerGetTemplates>>, TError = void>(
+  options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof choreControllerGetTemplates>>, TError, TData>>, }
+ , queryClient?: QueryClient 
+ ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> } {
 
-  const query = useQuery(queryOptions, queryClient) as UseQueryResult<
-    TData,
-    TError
-  > & { queryKey: DataTag<QueryKey, TData, TError> };
+  const queryOptions = getChoreControllerGetTemplatesQueryOptions(options)
 
-  query.queryKey = queryOptions.queryKey;
+  const query = useQuery(queryOptions, queryClient) as  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
+
+  query.queryKey = queryOptions.queryKey ;
 
   return query;
 }
+
+
 
 /**
  * @summary Get all chores for the family
  */
 export const choreControllerGetFamilyChores = (
-  params?: ChoreControllerGetFamilyChoresParams,
-  signal?: AbortSignal,
+    params?: ChoreControllerGetFamilyChoresParams,
+ signal?: AbortSignal
 ) => {
-  return customInstance<ChoreDto[]>({
-    url: `/api/v1/chores/family`,
-    method: "GET",
-    params,
-    signal,
-  });
-};
+      
+      
+      return customInstance<ChoreDto[]>(
+      {url: `/api/v1/chores/family`, method: 'GET',
+        params, signal
+    },
+      );
+    }
+  
 
-export const getChoreControllerGetFamilyChoresQueryKey = (
-  params?: ChoreControllerGetFamilyChoresParams,
+
+
+export const getChoreControllerGetFamilyChoresQueryKey = (params?: ChoreControllerGetFamilyChoresParams,) => {
+    return [
+    `/api/v1/chores/family`, ...(params ? [params]: [])
+    ] as const;
+    }
+
+    
+export const getChoreControllerGetFamilyChoresQueryOptions = <TData = Awaited<ReturnType<typeof choreControllerGetFamilyChores>>, TError = void>(params?: ChoreControllerGetFamilyChoresParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof choreControllerGetFamilyChores>>, TError, TData>>, }
 ) => {
-  return [`/api/v1/chores/family`, ...(params ? [params] : [])] as const;
-};
 
-export const getChoreControllerGetFamilyChoresQueryOptions = <
-  TData = Awaited<ReturnType<typeof choreControllerGetFamilyChores>>,
-  TError = void,
->(
-  params?: ChoreControllerGetFamilyChoresParams,
-  options?: {
-    query?: Partial<
-      UseQueryOptions<
-        Awaited<ReturnType<typeof choreControllerGetFamilyChores>>,
-        TError,
-        TData
-      >
-    >;
-  },
-) => {
-  const { query: queryOptions } = options ?? {};
+const {query: queryOptions} = options ?? {};
 
-  const queryKey =
-    queryOptions?.queryKey ?? getChoreControllerGetFamilyChoresQueryKey(params);
+  const queryKey =  queryOptions?.queryKey ?? getChoreControllerGetFamilyChoresQueryKey(params);
 
-  const queryFn: QueryFunction<
-    Awaited<ReturnType<typeof choreControllerGetFamilyChores>>
-  > = ({ signal }) => choreControllerGetFamilyChores(params, signal);
+  
 
-  return { queryKey, queryFn, ...queryOptions } as UseQueryOptions<
-    Awaited<ReturnType<typeof choreControllerGetFamilyChores>>,
-    TError,
-    TData
-  > & { queryKey: DataTag<QueryKey, TData, TError> };
-};
+    const queryFn: QueryFunction<Awaited<ReturnType<typeof choreControllerGetFamilyChores>>> = ({ signal }) => choreControllerGetFamilyChores(params, signal);
 
-export type ChoreControllerGetFamilyChoresQueryResult = NonNullable<
-  Awaited<ReturnType<typeof choreControllerGetFamilyChores>>
->;
-export type ChoreControllerGetFamilyChoresQueryError = void;
+      
 
-export function useChoreControllerGetFamilyChores<
-  TData = Awaited<ReturnType<typeof choreControllerGetFamilyChores>>,
-  TError = void,
->(
-  params: undefined | ChoreControllerGetFamilyChoresParams,
-  options: {
-    query: Partial<
-      UseQueryOptions<
-        Awaited<ReturnType<typeof choreControllerGetFamilyChores>>,
-        TError,
-        TData
-      >
-    > &
-      Pick<
+      
+
+   return  { queryKey, queryFn, ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof choreControllerGetFamilyChores>>, TError, TData> & { queryKey: DataTag<QueryKey, TData, TError> }
+}
+
+export type ChoreControllerGetFamilyChoresQueryResult = NonNullable<Awaited<ReturnType<typeof choreControllerGetFamilyChores>>>
+export type ChoreControllerGetFamilyChoresQueryError = void
+
+
+export function useChoreControllerGetFamilyChores<TData = Awaited<ReturnType<typeof choreControllerGetFamilyChores>>, TError = void>(
+ params: undefined |  ChoreControllerGetFamilyChoresParams, options: { query:Partial<UseQueryOptions<Awaited<ReturnType<typeof choreControllerGetFamilyChores>>, TError, TData>> & Pick<
         DefinedInitialDataOptions<
           Awaited<ReturnType<typeof choreControllerGetFamilyChores>>,
           TError,
           Awaited<ReturnType<typeof choreControllerGetFamilyChores>>
-        >,
-        "initialData"
-      >;
-  },
-  queryClient?: QueryClient,
-): DefinedUseQueryResult<TData, TError> & {
-  queryKey: DataTag<QueryKey, TData, TError>;
-};
-export function useChoreControllerGetFamilyChores<
-  TData = Awaited<ReturnType<typeof choreControllerGetFamilyChores>>,
-  TError = void,
->(
-  params?: ChoreControllerGetFamilyChoresParams,
-  options?: {
-    query?: Partial<
-      UseQueryOptions<
-        Awaited<ReturnType<typeof choreControllerGetFamilyChores>>,
-        TError,
-        TData
-      >
-    > &
-      Pick<
+        > , 'initialData'
+      >, }
+ , queryClient?: QueryClient
+  ):  DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+export function useChoreControllerGetFamilyChores<TData = Awaited<ReturnType<typeof choreControllerGetFamilyChores>>, TError = void>(
+ params?: ChoreControllerGetFamilyChoresParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof choreControllerGetFamilyChores>>, TError, TData>> & Pick<
         UndefinedInitialDataOptions<
           Awaited<ReturnType<typeof choreControllerGetFamilyChores>>,
           TError,
           Awaited<ReturnType<typeof choreControllerGetFamilyChores>>
-        >,
-        "initialData"
-      >;
-  },
-  queryClient?: QueryClient,
-): UseQueryResult<TData, TError> & {
-  queryKey: DataTag<QueryKey, TData, TError>;
-};
-export function useChoreControllerGetFamilyChores<
-  TData = Awaited<ReturnType<typeof choreControllerGetFamilyChores>>,
-  TError = void,
->(
-  params?: ChoreControllerGetFamilyChoresParams,
-  options?: {
-    query?: Partial<
-      UseQueryOptions<
-        Awaited<ReturnType<typeof choreControllerGetFamilyChores>>,
-        TError,
-        TData
-      >
-    >;
-  },
-  queryClient?: QueryClient,
-): UseQueryResult<TData, TError> & {
-  queryKey: DataTag<QueryKey, TData, TError>;
-};
+        > , 'initialData'
+      >, }
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+export function useChoreControllerGetFamilyChores<TData = Awaited<ReturnType<typeof choreControllerGetFamilyChores>>, TError = void>(
+ params?: ChoreControllerGetFamilyChoresParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof choreControllerGetFamilyChores>>, TError, TData>>, }
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
 /**
  * @summary Get all chores for the family
  */
 
-export function useChoreControllerGetFamilyChores<
-  TData = Awaited<ReturnType<typeof choreControllerGetFamilyChores>>,
-  TError = void,
->(
-  params?: ChoreControllerGetFamilyChoresParams,
-  options?: {
-    query?: Partial<
-      UseQueryOptions<
-        Awaited<ReturnType<typeof choreControllerGetFamilyChores>>,
-        TError,
-        TData
-      >
-    >;
-  },
-  queryClient?: QueryClient,
-): UseQueryResult<TData, TError> & {
-  queryKey: DataTag<QueryKey, TData, TError>;
-} {
-  const queryOptions = getChoreControllerGetFamilyChoresQueryOptions(
-    params,
-    options,
-  );
+export function useChoreControllerGetFamilyChores<TData = Awaited<ReturnType<typeof choreControllerGetFamilyChores>>, TError = void>(
+ params?: ChoreControllerGetFamilyChoresParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof choreControllerGetFamilyChores>>, TError, TData>>, }
+ , queryClient?: QueryClient 
+ ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> } {
 
-  const query = useQuery(queryOptions, queryClient) as UseQueryResult<
-    TData,
-    TError
-  > & { queryKey: DataTag<QueryKey, TData, TError> };
+  const queryOptions = getChoreControllerGetFamilyChoresQueryOptions(params,options)
 
-  query.queryKey = queryOptions.queryKey;
+  const query = useQuery(queryOptions, queryClient) as  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
+
+  query.queryKey = queryOptions.queryKey ;
 
   return query;
 }
+
+
 
 /**
  * @summary Get all chores for a specific kid
  */
 export const choreControllerGetKidChores = (
-  kidId: string,
-  signal?: AbortSignal,
+    kidId: string,
+ signal?: AbortSignal
 ) => {
-  return customInstance<ChoreDto[]>({
-    url: `/api/v1/chores/kid/${kidId}`,
-    method: "GET",
-    signal,
-  });
-};
+      
+      
+      return customInstance<ChoreDto[]>(
+      {url: `/api/v1/chores/kid/${kidId}`, method: 'GET', signal
+    },
+      );
+    }
+  
 
-export const getChoreControllerGetKidChoresQueryKey = (kidId?: string) => {
-  return [`/api/v1/chores/kid/${kidId}`] as const;
-};
 
-export const getChoreControllerGetKidChoresQueryOptions = <
-  TData = Awaited<ReturnType<typeof choreControllerGetKidChores>>,
-  TError = void,
->(
-  kidId: string,
-  options?: {
-    query?: Partial<
-      UseQueryOptions<
-        Awaited<ReturnType<typeof choreControllerGetKidChores>>,
-        TError,
-        TData
-      >
-    >;
-  },
+
+export const getChoreControllerGetKidChoresQueryKey = (kidId?: string,) => {
+    return [
+    `/api/v1/chores/kid/${kidId}`
+    ] as const;
+    }
+
+    
+export const getChoreControllerGetKidChoresQueryOptions = <TData = Awaited<ReturnType<typeof choreControllerGetKidChores>>, TError = void>(kidId: string, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof choreControllerGetKidChores>>, TError, TData>>, }
 ) => {
-  const { query: queryOptions } = options ?? {};
 
-  const queryKey =
-    queryOptions?.queryKey ?? getChoreControllerGetKidChoresQueryKey(kidId);
+const {query: queryOptions} = options ?? {};
 
-  const queryFn: QueryFunction<
-    Awaited<ReturnType<typeof choreControllerGetKidChores>>
-  > = ({ signal }) => choreControllerGetKidChores(kidId, signal);
+  const queryKey =  queryOptions?.queryKey ?? getChoreControllerGetKidChoresQueryKey(kidId);
 
-  return {
-    queryKey,
-    queryFn,
-    enabled: !!kidId,
-    ...queryOptions,
-  } as UseQueryOptions<
-    Awaited<ReturnType<typeof choreControllerGetKidChores>>,
-    TError,
-    TData
-  > & { queryKey: DataTag<QueryKey, TData, TError> };
-};
+  
 
-export type ChoreControllerGetKidChoresQueryResult = NonNullable<
-  Awaited<ReturnType<typeof choreControllerGetKidChores>>
->;
-export type ChoreControllerGetKidChoresQueryError = void;
+    const queryFn: QueryFunction<Awaited<ReturnType<typeof choreControllerGetKidChores>>> = ({ signal }) => choreControllerGetKidChores(kidId, signal);
 
-export function useChoreControllerGetKidChores<
-  TData = Awaited<ReturnType<typeof choreControllerGetKidChores>>,
-  TError = void,
->(
-  kidId: string,
-  options: {
-    query: Partial<
-      UseQueryOptions<
-        Awaited<ReturnType<typeof choreControllerGetKidChores>>,
-        TError,
-        TData
-      >
-    > &
-      Pick<
+      
+
+      
+
+   return  { queryKey, queryFn, enabled: !!(kidId), ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof choreControllerGetKidChores>>, TError, TData> & { queryKey: DataTag<QueryKey, TData, TError> }
+}
+
+export type ChoreControllerGetKidChoresQueryResult = NonNullable<Awaited<ReturnType<typeof choreControllerGetKidChores>>>
+export type ChoreControllerGetKidChoresQueryError = void
+
+
+export function useChoreControllerGetKidChores<TData = Awaited<ReturnType<typeof choreControllerGetKidChores>>, TError = void>(
+ kidId: string, options: { query:Partial<UseQueryOptions<Awaited<ReturnType<typeof choreControllerGetKidChores>>, TError, TData>> & Pick<
         DefinedInitialDataOptions<
           Awaited<ReturnType<typeof choreControllerGetKidChores>>,
           TError,
           Awaited<ReturnType<typeof choreControllerGetKidChores>>
-        >,
-        "initialData"
-      >;
-  },
-  queryClient?: QueryClient,
-): DefinedUseQueryResult<TData, TError> & {
-  queryKey: DataTag<QueryKey, TData, TError>;
-};
-export function useChoreControllerGetKidChores<
-  TData = Awaited<ReturnType<typeof choreControllerGetKidChores>>,
-  TError = void,
->(
-  kidId: string,
-  options?: {
-    query?: Partial<
-      UseQueryOptions<
-        Awaited<ReturnType<typeof choreControllerGetKidChores>>,
-        TError,
-        TData
-      >
-    > &
-      Pick<
+        > , 'initialData'
+      >, }
+ , queryClient?: QueryClient
+  ):  DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+export function useChoreControllerGetKidChores<TData = Awaited<ReturnType<typeof choreControllerGetKidChores>>, TError = void>(
+ kidId: string, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof choreControllerGetKidChores>>, TError, TData>> & Pick<
         UndefinedInitialDataOptions<
           Awaited<ReturnType<typeof choreControllerGetKidChores>>,
           TError,
           Awaited<ReturnType<typeof choreControllerGetKidChores>>
-        >,
-        "initialData"
-      >;
-  },
-  queryClient?: QueryClient,
-): UseQueryResult<TData, TError> & {
-  queryKey: DataTag<QueryKey, TData, TError>;
-};
-export function useChoreControllerGetKidChores<
-  TData = Awaited<ReturnType<typeof choreControllerGetKidChores>>,
-  TError = void,
->(
-  kidId: string,
-  options?: {
-    query?: Partial<
-      UseQueryOptions<
-        Awaited<ReturnType<typeof choreControllerGetKidChores>>,
-        TError,
-        TData
-      >
-    >;
-  },
-  queryClient?: QueryClient,
-): UseQueryResult<TData, TError> & {
-  queryKey: DataTag<QueryKey, TData, TError>;
-};
+        > , 'initialData'
+      >, }
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+export function useChoreControllerGetKidChores<TData = Awaited<ReturnType<typeof choreControllerGetKidChores>>, TError = void>(
+ kidId: string, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof choreControllerGetKidChores>>, TError, TData>>, }
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
 /**
  * @summary Get all chores for a specific kid
  */
 
-export function useChoreControllerGetKidChores<
-  TData = Awaited<ReturnType<typeof choreControllerGetKidChores>>,
-  TError = void,
->(
-  kidId: string,
-  options?: {
-    query?: Partial<
-      UseQueryOptions<
-        Awaited<ReturnType<typeof choreControllerGetKidChores>>,
-        TError,
-        TData
-      >
-    >;
-  },
-  queryClient?: QueryClient,
-): UseQueryResult<TData, TError> & {
-  queryKey: DataTag<QueryKey, TData, TError>;
-} {
-  const queryOptions = getChoreControllerGetKidChoresQueryOptions(
-    kidId,
-    options,
-  );
+export function useChoreControllerGetKidChores<TData = Awaited<ReturnType<typeof choreControllerGetKidChores>>, TError = void>(
+ kidId: string, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof choreControllerGetKidChores>>, TError, TData>>, }
+ , queryClient?: QueryClient 
+ ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> } {
 
-  const query = useQuery(queryOptions, queryClient) as UseQueryResult<
-    TData,
-    TError
-  > & { queryKey: DataTag<QueryKey, TData, TError> };
+  const queryOptions = getChoreControllerGetKidChoresQueryOptions(kidId,options)
 
-  query.queryKey = queryOptions.queryKey;
+  const query = useQuery(queryOptions, queryClient) as  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
+
+  query.queryKey = queryOptions.queryKey ;
 
   return query;
 }
+
+
 
 /**
  * @summary Kid submits a chore (Kid only)
  */
 export const choreControllerSubmitChore = (
-  id: string,
-  submitChoreDto: SubmitChoreDto,
-) => {
-  return customInstance<SuccessResponseDto>({
-    url: `/api/v1/chores/${id}/submit`,
-    method: "PUT",
-    headers: { "Content-Type": "application/json" },
-    data: submitChoreDto,
-  });
-};
+    id: string,
+    submitChoreDto: SubmitChoreDto,
+ ) => {
+      
+      
+      return customInstance<SuccessResponseDto>(
+      {url: `/api/v1/chores/${id}/submit`, method: 'PUT',
+      headers: {'Content-Type': 'application/json', },
+      data: submitChoreDto
+    },
+      );
+    }
+  
 
-export const getChoreControllerSubmitChoreMutationOptions = <
-  TError = void | void | void,
-  TContext = unknown,
->(options?: {
-  mutation?: UseMutationOptions<
-    Awaited<ReturnType<typeof choreControllerSubmitChore>>,
-    TError,
-    { id: string; data: SubmitChoreDto },
-    TContext
-  >;
-}): UseMutationOptions<
-  Awaited<ReturnType<typeof choreControllerSubmitChore>>,
-  TError,
-  { id: string; data: SubmitChoreDto },
-  TContext
-> => {
-  const mutationKey = ["choreControllerSubmitChore"];
-  const { mutation: mutationOptions } = options
-    ? options.mutation &&
-      "mutationKey" in options.mutation &&
-      options.mutation.mutationKey
-      ? options
-      : { ...options, mutation: { ...options.mutation, mutationKey } }
-    : { mutation: { mutationKey } };
 
-  const mutationFn: MutationFunction<
-    Awaited<ReturnType<typeof choreControllerSubmitChore>>,
-    { id: string; data: SubmitChoreDto }
-  > = (props) => {
-    const { id, data } = props ?? {};
+export const getChoreControllerSubmitChoreMutationOptions = <TError = void | void | void,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof choreControllerSubmitChore>>, TError,{id: string;data: SubmitChoreDto}, TContext>, }
+): UseMutationOptions<Awaited<ReturnType<typeof choreControllerSubmitChore>>, TError,{id: string;data: SubmitChoreDto}, TContext> => {
 
-    return choreControllerSubmitChore(id, data);
-  };
+const mutationKey = ['choreControllerSubmitChore'];
+const {mutation: mutationOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }};
 
-  return { mutationFn, ...mutationOptions };
-};
+      
 
-export type ChoreControllerSubmitChoreMutationResult = NonNullable<
-  Awaited<ReturnType<typeof choreControllerSubmitChore>>
->;
-export type ChoreControllerSubmitChoreMutationBody = SubmitChoreDto;
-export type ChoreControllerSubmitChoreMutationError = void | void | void;
 
-/**
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof choreControllerSubmitChore>>, {id: string;data: SubmitChoreDto}> = (props) => {
+          const {id,data} = props ?? {};
+
+          return  choreControllerSubmitChore(id,data,)
+        }
+
+        
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type ChoreControllerSubmitChoreMutationResult = NonNullable<Awaited<ReturnType<typeof choreControllerSubmitChore>>>
+    export type ChoreControllerSubmitChoreMutationBody = SubmitChoreDto
+    export type ChoreControllerSubmitChoreMutationError = void | void | void
+
+    /**
  * @summary Kid submits a chore (Kid only)
  */
-export const useChoreControllerSubmitChore = <
-  TError = void | void | void,
-  TContext = unknown,
->(
-  options?: {
-    mutation?: UseMutationOptions<
-      Awaited<ReturnType<typeof choreControllerSubmitChore>>,
-      TError,
-      { id: string; data: SubmitChoreDto },
-      TContext
-    >;
-  },
-  queryClient?: QueryClient,
-): UseMutationResult<
-  Awaited<ReturnType<typeof choreControllerSubmitChore>>,
-  TError,
-  { id: string; data: SubmitChoreDto },
-  TContext
-> => {
-  const mutationOptions = getChoreControllerSubmitChoreMutationOptions(options);
+export const useChoreControllerSubmitChore = <TError = void | void | void,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof choreControllerSubmitChore>>, TError,{id: string;data: SubmitChoreDto}, TContext>, }
+ , queryClient?: QueryClient): UseMutationResult<
+        Awaited<ReturnType<typeof choreControllerSubmitChore>>,
+        TError,
+        {id: string;data: SubmitChoreDto},
+        TContext
+      > => {
 
-  return useMutation(mutationOptions, queryClient);
-};
-/**
+      const mutationOptions = getChoreControllerSubmitChoreMutationOptions(options);
+
+      return useMutation(mutationOptions, queryClient);
+    }
+    /**
  * @summary Parent reviews a chore (Parent only)
  */
 export const choreControllerReviewChore = (
-  id: string,
-  reviewChoreDto: ReviewChoreDto,
-) => {
-  return customInstance<SuccessResponseDto>({
-    url: `/api/v1/chores/${id}/review`,
-    method: "PUT",
-    headers: { "Content-Type": "application/json" },
-    data: reviewChoreDto,
-  });
-};
+    id: string,
+    reviewChoreDto: ReviewChoreDto,
+ ) => {
+      
+      
+      return customInstance<SuccessResponseDto>(
+      {url: `/api/v1/chores/${id}/review`, method: 'PUT',
+      headers: {'Content-Type': 'application/json', },
+      data: reviewChoreDto
+    },
+      );
+    }
+  
 
-export const getChoreControllerReviewChoreMutationOptions = <
-  TError = void | void | void,
-  TContext = unknown,
->(options?: {
-  mutation?: UseMutationOptions<
-    Awaited<ReturnType<typeof choreControllerReviewChore>>,
-    TError,
-    { id: string; data: ReviewChoreDto },
-    TContext
-  >;
-}): UseMutationOptions<
-  Awaited<ReturnType<typeof choreControllerReviewChore>>,
-  TError,
-  { id: string; data: ReviewChoreDto },
-  TContext
-> => {
-  const mutationKey = ["choreControllerReviewChore"];
-  const { mutation: mutationOptions } = options
-    ? options.mutation &&
-      "mutationKey" in options.mutation &&
-      options.mutation.mutationKey
-      ? options
-      : { ...options, mutation: { ...options.mutation, mutationKey } }
-    : { mutation: { mutationKey } };
 
-  const mutationFn: MutationFunction<
-    Awaited<ReturnType<typeof choreControllerReviewChore>>,
-    { id: string; data: ReviewChoreDto }
-  > = (props) => {
-    const { id, data } = props ?? {};
+export const getChoreControllerReviewChoreMutationOptions = <TError = void | void | void,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof choreControllerReviewChore>>, TError,{id: string;data: ReviewChoreDto}, TContext>, }
+): UseMutationOptions<Awaited<ReturnType<typeof choreControllerReviewChore>>, TError,{id: string;data: ReviewChoreDto}, TContext> => {
 
-    return choreControllerReviewChore(id, data);
-  };
+const mutationKey = ['choreControllerReviewChore'];
+const {mutation: mutationOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }};
 
-  return { mutationFn, ...mutationOptions };
-};
+      
 
-export type ChoreControllerReviewChoreMutationResult = NonNullable<
-  Awaited<ReturnType<typeof choreControllerReviewChore>>
->;
-export type ChoreControllerReviewChoreMutationBody = ReviewChoreDto;
-export type ChoreControllerReviewChoreMutationError = void | void | void;
 
-/**
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof choreControllerReviewChore>>, {id: string;data: ReviewChoreDto}> = (props) => {
+          const {id,data} = props ?? {};
+
+          return  choreControllerReviewChore(id,data,)
+        }
+
+        
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type ChoreControllerReviewChoreMutationResult = NonNullable<Awaited<ReturnType<typeof choreControllerReviewChore>>>
+    export type ChoreControllerReviewChoreMutationBody = ReviewChoreDto
+    export type ChoreControllerReviewChoreMutationError = void | void | void
+
+    /**
  * @summary Parent reviews a chore (Parent only)
  */
-export const useChoreControllerReviewChore = <
-  TError = void | void | void,
-  TContext = unknown,
->(
-  options?: {
-    mutation?: UseMutationOptions<
-      Awaited<ReturnType<typeof choreControllerReviewChore>>,
-      TError,
-      { id: string; data: ReviewChoreDto },
-      TContext
-    >;
-  },
-  queryClient?: QueryClient,
-): UseMutationResult<
-  Awaited<ReturnType<typeof choreControllerReviewChore>>,
-  TError,
-  { id: string; data: ReviewChoreDto },
-  TContext
-> => {
-  const mutationOptions = getChoreControllerReviewChoreMutationOptions(options);
+export const useChoreControllerReviewChore = <TError = void | void | void,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof choreControllerReviewChore>>, TError,{id: string;data: ReviewChoreDto}, TContext>, }
+ , queryClient?: QueryClient): UseMutationResult<
+        Awaited<ReturnType<typeof choreControllerReviewChore>>,
+        TError,
+        {id: string;data: ReviewChoreDto},
+        TContext
+      > => {
 
-  return useMutation(mutationOptions, queryClient);
-};
-/**
+      const mutationOptions = getChoreControllerReviewChoreMutationOptions(options);
+
+      return useMutation(mutationOptions, queryClient);
+    }
+    /**
  * @summary Update a chore (Parent only)
  */
 export const choreControllerUpdateChore = (
-  id: string,
-  updateChoreDto: UpdateChoreDto,
-) => {
-  return customInstance<ChoreDto>({
-    url: `/api/v1/chores/${id}`,
-    method: "PATCH",
-    headers: { "Content-Type": "application/json" },
-    data: updateChoreDto,
-  });
-};
+    id: string,
+    updateChoreDto: UpdateChoreDto,
+ ) => {
+      
+      
+      return customInstance<ChoreDto>(
+      {url: `/api/v1/chores/${id}`, method: 'PATCH',
+      headers: {'Content-Type': 'application/json', },
+      data: updateChoreDto
+    },
+      );
+    }
+  
 
-export const getChoreControllerUpdateChoreMutationOptions = <
-  TError = void | void | void,
-  TContext = unknown,
->(options?: {
-  mutation?: UseMutationOptions<
-    Awaited<ReturnType<typeof choreControllerUpdateChore>>,
-    TError,
-    { id: string; data: UpdateChoreDto },
-    TContext
-  >;
-}): UseMutationOptions<
-  Awaited<ReturnType<typeof choreControllerUpdateChore>>,
-  TError,
-  { id: string; data: UpdateChoreDto },
-  TContext
-> => {
-  const mutationKey = ["choreControllerUpdateChore"];
-  const { mutation: mutationOptions } = options
-    ? options.mutation &&
-      "mutationKey" in options.mutation &&
-      options.mutation.mutationKey
-      ? options
-      : { ...options, mutation: { ...options.mutation, mutationKey } }
-    : { mutation: { mutationKey } };
 
-  const mutationFn: MutationFunction<
-    Awaited<ReturnType<typeof choreControllerUpdateChore>>,
-    { id: string; data: UpdateChoreDto }
-  > = (props) => {
-    const { id, data } = props ?? {};
+export const getChoreControllerUpdateChoreMutationOptions = <TError = void | void | void,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof choreControllerUpdateChore>>, TError,{id: string;data: UpdateChoreDto}, TContext>, }
+): UseMutationOptions<Awaited<ReturnType<typeof choreControllerUpdateChore>>, TError,{id: string;data: UpdateChoreDto}, TContext> => {
 
-    return choreControllerUpdateChore(id, data);
-  };
+const mutationKey = ['choreControllerUpdateChore'];
+const {mutation: mutationOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }};
 
-  return { mutationFn, ...mutationOptions };
-};
+      
 
-export type ChoreControllerUpdateChoreMutationResult = NonNullable<
-  Awaited<ReturnType<typeof choreControllerUpdateChore>>
->;
-export type ChoreControllerUpdateChoreMutationBody = UpdateChoreDto;
-export type ChoreControllerUpdateChoreMutationError = void | void | void;
 
-/**
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof choreControllerUpdateChore>>, {id: string;data: UpdateChoreDto}> = (props) => {
+          const {id,data} = props ?? {};
+
+          return  choreControllerUpdateChore(id,data,)
+        }
+
+        
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type ChoreControllerUpdateChoreMutationResult = NonNullable<Awaited<ReturnType<typeof choreControllerUpdateChore>>>
+    export type ChoreControllerUpdateChoreMutationBody = UpdateChoreDto
+    export type ChoreControllerUpdateChoreMutationError = void | void | void
+
+    /**
  * @summary Update a chore (Parent only)
  */
-export const useChoreControllerUpdateChore = <
-  TError = void | void | void,
-  TContext = unknown,
->(
-  options?: {
-    mutation?: UseMutationOptions<
-      Awaited<ReturnType<typeof choreControllerUpdateChore>>,
-      TError,
-      { id: string; data: UpdateChoreDto },
-      TContext
-    >;
-  },
-  queryClient?: QueryClient,
-): UseMutationResult<
-  Awaited<ReturnType<typeof choreControllerUpdateChore>>,
-  TError,
-  { id: string; data: UpdateChoreDto },
-  TContext
-> => {
-  const mutationOptions = getChoreControllerUpdateChoreMutationOptions(options);
+export const useChoreControllerUpdateChore = <TError = void | void | void,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof choreControllerUpdateChore>>, TError,{id: string;data: UpdateChoreDto}, TContext>, }
+ , queryClient?: QueryClient): UseMutationResult<
+        Awaited<ReturnType<typeof choreControllerUpdateChore>>,
+        TError,
+        {id: string;data: UpdateChoreDto},
+        TContext
+      > => {
 
-  return useMutation(mutationOptions, queryClient);
-};
-/**
+      const mutationOptions = getChoreControllerUpdateChoreMutationOptions(options);
+
+      return useMutation(mutationOptions, queryClient);
+    }
+    /**
  * @summary Delete a chore (Parent only)
  */
-export const choreControllerDeleteChore = (id: string) => {
-  return customInstance<SuccessResponseDto>({
-    url: `/api/v1/chores/${id}`,
-    method: "DELETE",
-  });
-};
+export const choreControllerDeleteChore = (
+    id: string,
+ ) => {
+      
+      
+      return customInstance<SuccessResponseDto>(
+      {url: `/api/v1/chores/${id}`, method: 'DELETE'
+    },
+      );
+    }
+  
 
-export const getChoreControllerDeleteChoreMutationOptions = <
-  TError = void | void,
-  TContext = unknown,
->(options?: {
-  mutation?: UseMutationOptions<
-    Awaited<ReturnType<typeof choreControllerDeleteChore>>,
-    TError,
-    { id: string },
-    TContext
-  >;
-}): UseMutationOptions<
-  Awaited<ReturnType<typeof choreControllerDeleteChore>>,
-  TError,
-  { id: string },
-  TContext
-> => {
-  const mutationKey = ["choreControllerDeleteChore"];
-  const { mutation: mutationOptions } = options
-    ? options.mutation &&
-      "mutationKey" in options.mutation &&
-      options.mutation.mutationKey
-      ? options
-      : { ...options, mutation: { ...options.mutation, mutationKey } }
-    : { mutation: { mutationKey } };
 
-  const mutationFn: MutationFunction<
-    Awaited<ReturnType<typeof choreControllerDeleteChore>>,
-    { id: string }
-  > = (props) => {
-    const { id } = props ?? {};
+export const getChoreControllerDeleteChoreMutationOptions = <TError = void | void,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof choreControllerDeleteChore>>, TError,{id: string}, TContext>, }
+): UseMutationOptions<Awaited<ReturnType<typeof choreControllerDeleteChore>>, TError,{id: string}, TContext> => {
 
-    return choreControllerDeleteChore(id);
-  };
+const mutationKey = ['choreControllerDeleteChore'];
+const {mutation: mutationOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }};
 
-  return { mutationFn, ...mutationOptions };
-};
+      
 
-export type ChoreControllerDeleteChoreMutationResult = NonNullable<
-  Awaited<ReturnType<typeof choreControllerDeleteChore>>
->;
 
-export type ChoreControllerDeleteChoreMutationError = void | void;
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof choreControllerDeleteChore>>, {id: string}> = (props) => {
+          const {id} = props ?? {};
 
-/**
+          return  choreControllerDeleteChore(id,)
+        }
+
+        
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type ChoreControllerDeleteChoreMutationResult = NonNullable<Awaited<ReturnType<typeof choreControllerDeleteChore>>>
+    
+    export type ChoreControllerDeleteChoreMutationError = void | void
+
+    /**
  * @summary Delete a chore (Parent only)
  */
-export const useChoreControllerDeleteChore = <
-  TError = void | void,
-  TContext = unknown,
->(
-  options?: {
-    mutation?: UseMutationOptions<
-      Awaited<ReturnType<typeof choreControllerDeleteChore>>,
-      TError,
-      { id: string },
-      TContext
-    >;
-  },
-  queryClient?: QueryClient,
-): UseMutationResult<
-  Awaited<ReturnType<typeof choreControllerDeleteChore>>,
-  TError,
-  { id: string },
-  TContext
-> => {
-  const mutationOptions = getChoreControllerDeleteChoreMutationOptions(options);
+export const useChoreControllerDeleteChore = <TError = void | void,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof choreControllerDeleteChore>>, TError,{id: string}, TContext>, }
+ , queryClient?: QueryClient): UseMutationResult<
+        Awaited<ReturnType<typeof choreControllerDeleteChore>>,
+        TError,
+        {id: string},
+        TContext
+      > => {
 
-  return useMutation(mutationOptions, queryClient);
-};
+      const mutationOptions = getChoreControllerDeleteChoreMutationOptions(options);
+
+      return useMutation(mutationOptions, queryClient);
+    }
+    
