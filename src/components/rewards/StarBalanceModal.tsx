@@ -15,19 +15,19 @@ import { Typography } from "../../constants/Typography";
 import { Colors } from "../../constants/Colors";
 import * as Haptics from "expo-haptics";
 import LottieView from "lottie-react-native";
-import React, { useRef, useState, useMemo } from "react";
-import { useAuthStore } from "../../store/auth.store";
+import { useRef, useState, useMemo } from "react";
+import { useAuthStore } from "../../store/useAuthStore";
 import {
   useLedgerControllerGetHistory,
   useLedgerControllerClearHistory,
   useLedgerControllerResetBalance,
-  TransactionDto,
 } from "../../api/ledger/ledger";
+import { TransactionDto } from "../../api/endpoints.schemas";
 import { AdjustBalanceModal } from "./AdjustBalanceModal";
 import { useQueryClient } from "@tanstack/react-query";
 import { format } from "date-fns";
 import { vi } from "date-fns/locale";
-import { DropdownMenu, DropdownOption } from "../ui/DropdownMenu";
+import { DropdownMenu } from "../ui/DropdownMenu";
 
 export interface StarBalanceModalProps {
   visible: boolean;
@@ -38,7 +38,7 @@ export interface StarBalanceModalProps {
   avatarUrl?: string;
 }
 
-const FILTER_OPTIONS: DropdownOption[] = [
+const FILTER_OPTIONS: Array<{ label: string; value: string }> = [
   { label: "Tất Cả Bản Ghi", value: "ALL" },
   { label: "Chỉ Nhiệm Vụ", value: "CHORES" },
   { label: "Chỉ Phần Thưởng", value: "REWARDS" },
@@ -55,8 +55,8 @@ export function StarBalanceModal({
 }: StarBalanceModalProps) {
   const insets = useSafeAreaInsets();
   const lottieRef = useRef<LottieView>(null);
-  const { user: authUser } = useAuthStore();
-  const isParent = authUser?.role === "PARENT";
+  const { role } = useAuthStore();
+  const isParent = role === "PARENT";
   const queryClient = useQueryClient();
 
   const [filterType, setFilterType] = useState("ALL");
@@ -69,7 +69,7 @@ export function StarBalanceModal({
     refetch,
   } = useLedgerControllerGetHistory(
     kidId || "",
-    { type: filterType === "ALL" ? undefined : filterType, limit: 50 },
+    { limit: 50 },
     { query: { enabled: !!kidId && visible } },
   );
 
@@ -153,6 +153,8 @@ export function StarBalanceModal({
 
     const groups: { [key: string]: TransactionDto[] } = {};
     historyData.data.forEach((txn) => {
+      if (filterType !== "ALL" && txn.type !== filterType) return;
+
       const dateStr = format(new Date(txn.createdAt), "EEEE, 'THG' M d", {
         locale: vi,
       }).toUpperCase();
@@ -164,7 +166,7 @@ export function StarBalanceModal({
       title: date,
       data: groups[date],
     }));
-  }, [historyData]);
+  }, [historyData, filterType]);
 
   const fallbackAvatar = `https://ui-avatars.com/api/?name=${encodeURIComponent(
     kidName || "Bé",
@@ -172,10 +174,15 @@ export function StarBalanceModal({
   const displayAvatar = avatarUrl || fallbackAvatar;
 
   const renderHistoryItem = ({ item }: { item: TransactionDto }) => {
-    const isPositive = item.amount > 0;
+    // If backend incorrectly stored SPEND as positive, treat it as negative anyway.
+    const isPositive =
+      item.amount > 0 && item.type !== "SPEND" && item.type !== "PENALTY";
     const amountColor = isPositive
       ? Colors.parent.success
       : Colors.parent.danger;
+
+    const displayAmount = Math.abs(item.amount);
+    const sign = isPositive ? "+" : "-";
 
     let iconName = "star";
     let title = item.description || (isPositive ? "Nhận sao" : "Dùng sao");
@@ -187,7 +194,7 @@ export function StarBalanceModal({
       iconName = "gift";
     } else if (item.type === "PENALTY") {
       iconName = "remove-circle";
-    } else if (!item.referenceId) {
+    } else if (!item.id) {
       // Manual
       iconName = "create";
       title = "Điều Chỉnh Số Dư";
@@ -203,17 +210,10 @@ export function StarBalanceModal({
         </Text>
         <View style={styles.historyAmountBox}>
           <Text style={[styles.historyAmountText, { color: amountColor }]}>
-            {isPositive ? "+" : ""}
-            {item.amount}
+            {sign}
+            {displayAmount}
           </Text>
-          <Image
-            source={
-              isPositive
-                ? require("../../../assets/images/reward-icon.png") // or star icon
-                : require("../../../assets/images/reward-icon.png") // we can use the same or different
-            }
-            style={styles.smallStarIcon}
-          />
+          <Ionicons name="star" size={16} color="#F59E0B" />
         </View>
       </View>
     );
