@@ -1,45 +1,223 @@
 import { HapticTouchableOpacity as TouchableOpacity } from "../ui/HapticTouchableOpacity";
-import { View, Text, StyleSheet, Modal, Image } from "react-native";
+import {
+  View,
+  Text,
+  StyleSheet,
+  Modal,
+  Image,
+  SectionList,
+  ActivityIndicator,
+  Alert,
+} from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
-import { Ionicons } from "@expo/vector-icons";
+import { Ionicons, Feather } from "@expo/vector-icons";
 import { Typography } from "../../constants/Typography";
 import { Colors } from "../../constants/Colors";
 import * as Haptics from "expo-haptics";
 import LottieView from "lottie-react-native";
-import { useRef, useState } from "react";
+import React, { useRef, useState, useMemo } from "react";
+import { useAuthStore } from "../../store/auth.store";
+import {
+  useLedgerControllerGetHistory,
+  useLedgerControllerClearHistory,
+  useLedgerControllerResetBalance,
+  TransactionDto,
+} from "../../api/ledger/ledger";
+import { AdjustBalanceModal } from "./AdjustBalanceModal";
+import { useQueryClient } from "@tanstack/react-query";
+import { format } from "date-fns";
+import { vi } from "date-fns/locale";
+import { DropdownMenu, DropdownOption } from "../ui/DropdownMenu";
 
 export interface StarBalanceModalProps {
   visible: boolean;
   onClose: () => void;
+  kidId?: string;
   kidName: string;
   points: number;
   avatarUrl?: string;
 }
 
+const FILTER_OPTIONS: DropdownOption[] = [
+  { label: "Tất Cả Bản Ghi", value: "ALL" },
+  { label: "Chỉ Nhiệm Vụ", value: "CHORES" },
+  { label: "Chỉ Phần Thưởng", value: "REWARDS" },
+  { label: "Chỉ Điều Chỉnh Số Dư", value: "MANUAL" },
+];
+
 export function StarBalanceModal({
   visible,
   onClose,
+  kidId,
   kidName,
   points,
   avatarUrl,
 }: StarBalanceModalProps) {
   const insets = useSafeAreaInsets();
   const lottieRef = useRef<LottieView>(null);
+  const { user: authUser } = useAuthStore();
+  const isParent = authUser?.role === "PARENT";
+  const queryClient = useQueryClient();
 
-  const handlePress = () => {
-    // Reset về frame 0 và chạy lại 1 lần
+  const [filterType, setFilterType] = useState("ALL");
+  const [filterVisible, setFilterVisible] = useState(false);
+  const [adjustModalVisible, setAdjustModalVisible] = useState(false);
+
+  const {
+    data: historyData,
+    isLoading,
+    refetch,
+  } = useLedgerControllerGetHistory(
+    kidId || "",
+    { type: filterType === "ALL" ? undefined : filterType, limit: 50 },
+    { query: { enabled: !!kidId && visible } },
+  );
+
+  const clearHistoryMutation = useLedgerControllerClearHistory();
+  const resetBalanceMutation = useLedgerControllerResetBalance();
+
+  const handlePressStar = () => {
     lottieRef.current?.reset();
     lottieRef.current?.play();
+    Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Medium);
   };
-  const handleAction = () => {
-    Haptics.notificationAsync(Haptics.NotificationFeedbackType.Warning);
-    alert("Tính năng này sẽ được cập nhật trong phiên bản tiếp theo!");
+
+  const handleReset = () => {
+    if (!kidId) return;
+    Alert.alert(
+      "Đặt lại số dư",
+      "Bạn có chắc chắn muốn đặt lại số dư sao của bé về 0? Hành động này sẽ được lưu vào lịch sử.",
+      [
+        { text: "Hủy", style: "cancel" },
+        {
+          text: "Đặt lại",
+          style: "destructive",
+          onPress: () => {
+            resetBalanceMutation.mutate(
+              { childId: kidId },
+              {
+                onSuccess: () => {
+                  queryClient.invalidateQueries({
+                    queryKey: ["ledgerControllerGetHistory"],
+                  });
+                  queryClient.invalidateQueries({
+                    queryKey: ["userControllerGetMe"],
+                  });
+                  queryClient.invalidateQueries({
+                    queryKey: ["familyControllerGetMyFamily"],
+                  });
+                  Haptics.notificationAsync(
+                    Haptics.NotificationFeedbackType.Success,
+                  );
+                },
+              },
+            );
+          },
+        },
+      ],
+    );
   };
+
+  const handleClearHistory = () => {
+    if (!kidId) return;
+    Alert.alert(
+      "Xóa sạch lịch sử",
+      "Toàn bộ lịch sử giao dịch của bé sẽ bị xóa. Bạn có chắc không?",
+      [
+        { text: "Hủy", style: "cancel" },
+        {
+          text: "Xóa sạch",
+          style: "destructive",
+          onPress: () => {
+            clearHistoryMutation.mutate(
+              { childId: kidId },
+              {
+                onSuccess: () => {
+                  queryClient.invalidateQueries({
+                    queryKey: ["ledgerControllerGetHistory"],
+                  });
+                  Haptics.notificationAsync(
+                    Haptics.NotificationFeedbackType.Success,
+                  );
+                },
+              },
+            );
+          },
+        },
+      ],
+    );
+  };
+
+  const groupedHistory = useMemo(() => {
+    if (!historyData?.data) return [];
+
+    const groups: { [key: string]: TransactionDto[] } = {};
+    historyData.data.forEach((txn) => {
+      const dateStr = format(new Date(txn.createdAt), "EEEE, 'THG' M d", {
+        locale: vi,
+      }).toUpperCase();
+      if (!groups[dateStr]) groups[dateStr] = [];
+      groups[dateStr].push(txn);
+    });
+
+    return Object.keys(groups).map((date) => ({
+      title: date,
+      data: groups[date],
+    }));
+  }, [historyData]);
 
   const fallbackAvatar = `https://ui-avatars.com/api/?name=${encodeURIComponent(
     kidName || "Bé",
   )}&background=FEF3C7&color=F59E0B`;
   const displayAvatar = avatarUrl || fallbackAvatar;
+
+  const renderHistoryItem = ({ item }: { item: TransactionDto }) => {
+    const isPositive = item.amount > 0;
+    const amountColor = isPositive
+      ? Colors.parent.success
+      : Colors.parent.danger;
+
+    let iconName = "star";
+    let title = item.description || (isPositive ? "Nhận sao" : "Dùng sao");
+
+    if (item.type === "TRANSFER") {
+      iconName = "swap-horizontal";
+      title = item.description || "Chuyển sao";
+    } else if (item.type === "SPEND") {
+      iconName = "gift";
+    } else if (item.type === "PENALTY") {
+      iconName = "remove-circle";
+    } else if (!item.referenceId) {
+      // Manual
+      iconName = "create";
+      title = "Điều Chỉnh Số Dư";
+    }
+
+    return (
+      <View style={styles.historyItem}>
+        <View style={styles.historyIconBox}>
+          <Ionicons name={iconName as any} size={20} color="#FFF" />
+        </View>
+        <Text style={styles.historyTitle} numberOfLines={1}>
+          {title}
+        </Text>
+        <View style={styles.historyAmountBox}>
+          <Text style={[styles.historyAmountText, { color: amountColor }]}>
+            {isPositive ? "+" : ""}
+            {item.amount}
+          </Text>
+          <Image
+            source={
+              isPositive
+                ? require("../../../assets/images/reward-icon.png") // or star icon
+                : require("../../../assets/images/reward-icon.png") // we can use the same or different
+            }
+            style={styles.smallStarIcon}
+          />
+        </View>
+      </View>
+    );
+  };
 
   return (
     <Modal
@@ -75,49 +253,115 @@ export function StarBalanceModal({
 
             <TouchableOpacity
               style={styles.pointsBadge}
-              onPress={handlePress}
+              onPress={handlePressStar}
               activeOpacity={0.7}
             >
               <Text style={styles.pointsNumber}>{points}</Text>
               <LottieView
                 ref={lottieRef}
                 source={require("../../../assets/lottie/star.json")}
-                autoPlay={true} // Tự chạy 1 lần khi vừa mount
-                loop={false} // Luôn để false vì chỉ chạy 1 lần
+                autoPlay={true}
+                loop={false}
                 style={{ width: 32, height: 32, transform: [{ scale: 3.0 }] }}
               />
             </TouchableOpacity>
           </View>
 
-          {/* Action Buttons */}
-          {/* <View style={styles.actionsRow}>
-            <TouchableOpacity style={styles.actionBtn} onPress={handleAction}>
-              <Ionicons name="add-circle-outline" size={20} color={Colors.parent.primary} />
-              <Text style={styles.actionText}>Điều chỉnh</Text>
-            </TouchableOpacity>
+          {/* Action Buttons (Parent Only) */}
+          {isParent && (
+            <View style={styles.actionsRow}>
+              <TouchableOpacity
+                style={styles.actionBtn}
+                onPress={() => setAdjustModalVisible(true)}
+              >
+                <Text style={styles.actionIcon}>+/-</Text>
+                <Text style={styles.actionText}>Điều chỉnh</Text>
+              </TouchableOpacity>
 
-            <TouchableOpacity style={styles.actionBtn} onPress={handleAction}>
-              <Ionicons name="refresh" size={20} color={Colors.parent.primary} />
-              <Text style={styles.actionText}>Đặt lại</Text>
-            </TouchableOpacity>
-          </View> */}
+              <TouchableOpacity style={styles.actionBtn} onPress={handleReset}>
+                <Ionicons
+                  name="refresh"
+                  size={20}
+                  color={Colors.parent.primary}
+                />
+                <Text style={styles.actionText}>Đặt lại</Text>
+              </TouchableOpacity>
+            </View>
+          )}
 
           {/* History Section */}
           <View style={styles.historySection}>
-            <Text style={styles.sectionTitle}>Lịch sử</Text>
-
-            <View style={styles.emptyState}>
-              <LottieView
-                source={require("../../../assets/lottie/history-ghost.json")}
-                autoPlay={true}
-                loop
-                style={{ width: 180, height: 180, transform: [{ scale: 1.5 }] }}
-              />
-              <Text style={styles.emptyText}>Chưa Có Lịch Sử</Text>
+            <View style={styles.historyHeader}>
+              <Text style={styles.sectionTitle}>Lịch sử</Text>
+              {isParent && (
+                <TouchableOpacity onPress={handleClearHistory}>
+                  <Text style={styles.clearText}>Xóa sạch</Text>
+                </TouchableOpacity>
+              )}
             </View>
+
+            <View style={styles.filterContainer}>
+              <TouchableOpacity
+                style={styles.filterBox}
+                onPress={() => setFilterVisible(true)}
+              >
+                <Text style={styles.filterText}>
+                  {FILTER_OPTIONS.find((o) => o.value === filterType)?.label}
+                </Text>
+                <Feather name="chevron-down" size={16} color="#64748B" />
+              </TouchableOpacity>
+            </View>
+
+            {isLoading ? (
+              <View style={styles.emptyState}>
+                <ActivityIndicator size="large" color={Colors.parent.primary} />
+              </View>
+            ) : groupedHistory.length > 0 ? (
+              <SectionList
+                sections={groupedHistory}
+                keyExtractor={(item) => item.id}
+                renderItem={renderHistoryItem}
+                renderSectionHeader={({ section: { title } }) => (
+                  <Text style={styles.sectionDate}>{title}</Text>
+                )}
+                showsVerticalScrollIndicator={false}
+                contentContainerStyle={{ paddingBottom: 40 }}
+              />
+            ) : (
+              <View style={styles.emptyState}>
+                <LottieView
+                  source={require("../../../assets/lottie/history-ghost.json")}
+                  autoPlay={true}
+                  loop
+                  style={{
+                    width: 180,
+                    height: 180,
+                    transform: [{ scale: 1.5 }],
+                  }}
+                />
+                <Text style={styles.emptyText}>Chưa Có Lịch Sử</Text>
+              </View>
+            )}
           </View>
         </View>
       </View>
+
+      <DropdownMenu
+        visible={filterVisible}
+        onClose={() => setFilterVisible(false)}
+        options={FILTER_OPTIONS}
+        selectedValue={filterType}
+        onSelect={setFilterType}
+      />
+
+      {kidId && (
+        <AdjustBalanceModal
+          visible={adjustModalVisible}
+          onClose={() => setAdjustModalVisible(false)}
+          kidId={kidId}
+          currentBalance={points}
+        />
+      )}
     </Modal>
   );
 }
@@ -157,12 +401,12 @@ const styles = StyleSheet.create({
   },
   contentContainer: {
     flex: 1,
-    paddingHorizontal: 24,
-    paddingTop: 32,
+    paddingHorizontal: 16,
+    paddingTop: 16,
   },
   profileSection: {
     alignItems: "center",
-    marginBottom: 32,
+    marginBottom: 24,
   },
   avatarCircle: {
     width: 80,
@@ -178,20 +422,17 @@ const styles = StyleSheet.create({
     shadowOpacity: 0.05,
     shadowRadius: 4,
     elevation: 2,
-    marginBottom: 16,
+    marginBottom: 12,
     overflow: "hidden",
   },
   avatarImg: {
     width: "100%",
     height: "100%",
   },
-  avatarEmoji: {
-    fontSize: 40,
-  },
   kidName: {
     ...Typography.h3,
     color: Colors.parent.text,
-    marginBottom: 8,
+    marginBottom: 4,
   },
   pointsBadge: {
     flexDirection: "row",
@@ -206,58 +447,71 @@ const styles = StyleSheet.create({
   actionsRow: {
     flexDirection: "row",
     justifyContent: "center",
-    gap: 16,
-    marginBottom: 40,
+    gap: 12,
+    marginBottom: 24,
+    paddingHorizontal: 8,
   },
   actionBtn: {
     flex: 1,
     backgroundColor: "#FFF",
-    borderWidth: 1,
-    borderColor: "#F1F5F9",
     borderRadius: 12,
-    paddingVertical: 16,
+    paddingVertical: 12,
     alignItems: "center",
     justifyContent: "center",
     shadowColor: "#000",
-    shadowOffset: { width: 0, height: 2 },
-    shadowOpacity: 0.03,
-    shadowRadius: 4,
+    shadowOffset: { width: 0, height: 1 },
+    shadowOpacity: 0.05,
+    shadowRadius: 2,
     elevation: 1,
-    position: "relative",
-    gap: 8,
+    flexDirection: "column",
+    gap: 4,
+  },
+  actionIcon: {
+    color: Colors.parent.primary,
+    fontSize: 18,
+    fontWeight: "bold",
   },
   actionText: {
     ...Typography.bodyMedium,
     color: Colors.parent.primary,
     fontWeight: "500",
   },
-  diamondBadge: {
-    position: "absolute",
-    top: -6,
-    right: -6,
-    width: 20,
-    height: 20,
-    backgroundColor: "#FFF",
-    borderRadius: 10,
-    justifyContent: "center",
-    alignItems: "center",
-    shadowColor: "#000",
-    shadowOffset: { width: 0, height: 1 },
-    shadowOpacity: 0.1,
-    shadowRadius: 2,
-    elevation: 2,
-  },
-  diamondImg: {
-    width: 12,
-    height: 12,
-  },
   historySection: {
     flex: 1,
+  },
+  historyHeader: {
+    flexDirection: "row",
+    justifyContent: "space-between",
+    alignItems: "center",
+    marginBottom: 12,
+    paddingHorizontal: 8,
   },
   sectionTitle: {
     ...Typography.h3,
     color: Colors.parent.text,
-    marginBottom: 24,
+  },
+  clearText: {
+    ...Typography.bodyMedium,
+    color: "#94A3B8",
+  },
+  filterContainer: {
+    marginBottom: 16,
+    paddingHorizontal: 8,
+  },
+  filterBox: {
+    flexDirection: "row",
+    alignItems: "center",
+    backgroundColor: "#F1F5F9",
+    paddingHorizontal: 12,
+    paddingVertical: 8,
+    borderRadius: 8,
+    alignSelf: "flex-start",
+    gap: 4,
+  },
+  filterText: {
+    color: "#64748B",
+    fontSize: 14,
+    fontWeight: "500",
   },
   emptyState: {
     alignItems: "center",
@@ -265,15 +519,60 @@ const styles = StyleSheet.create({
     marginTop: 40,
     gap: 16,
   },
-  hourglassImg: {
-    width: 80,
-    height: 80,
-    opacity: 0.8,
-  },
   emptyText: {
     ...Typography.bodyMedium,
     fontSize: 16,
     color: "#64748B",
     fontWeight: "500",
+  },
+  sectionDate: {
+    fontSize: 13,
+    color: "#94A3B8",
+    fontWeight: "600",
+    marginTop: 16,
+    marginBottom: 8,
+    paddingHorizontal: 8,
+  },
+  historyItem: {
+    flexDirection: "row",
+    alignItems: "center",
+    backgroundColor: "#FFF",
+    padding: 16,
+    borderRadius: 16,
+    marginBottom: 8,
+    shadowColor: "#000",
+    shadowOffset: { width: 0, height: 1 },
+    shadowOpacity: 0.05,
+    shadowRadius: 2,
+    elevation: 1,
+  },
+  historyIconBox: {
+    width: 32,
+    height: 32,
+    borderRadius: 8,
+    backgroundColor: "#F59E0B",
+    justifyContent: "center",
+    alignItems: "center",
+    marginRight: 12,
+  },
+  historyTitle: {
+    flex: 1,
+    ...Typography.bodyMedium,
+    color: Colors.parent.text,
+    fontWeight: "500",
+    marginRight: 8,
+  },
+  historyAmountBox: {
+    flexDirection: "row",
+    alignItems: "center",
+    gap: 4,
+  },
+  historyAmountText: {
+    fontSize: 16,
+    fontWeight: "bold",
+  },
+  smallStarIcon: {
+    width: 16,
+    height: 16,
   },
 });

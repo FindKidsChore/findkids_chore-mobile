@@ -461,6 +461,7 @@ export default function ChoresScreen() {
       {/* Header Profile + Title + Tabs wrapped with bottom border */}
       <View className="bg-[#F8FAFC] border-b border-[#E2E8F0] pb-1">
         <ProfileHeader
+          kidId={userObj?.id}
           name={kidName}
           points={kidPoints}
           imageUrl={kidAvatar}

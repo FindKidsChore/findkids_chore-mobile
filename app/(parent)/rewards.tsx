@@ -333,6 +333,7 @@ export default function RewardsScreen() {
     <ParentScreen noScroll>
       <View className="-mx-4 bg-white border-b border-[#E2E8F0] pb-4">
         <ProfileHeader
+          kidId={currentKid?.id}
           name={currentKid?.name || "Bé Bo"}
           points={
             currentKid?.starBalance ||
