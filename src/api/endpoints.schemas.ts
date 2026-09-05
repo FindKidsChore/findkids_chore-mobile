@@ -489,6 +489,97 @@ export interface PresignedUrlsResponseDto {
   data: PresignedUrlResponseItemDto[];
 }
 
+export interface ChatThreadResponseDto {
+  threadId: string;
+  threadName?: string;
+  threadAvatar?: string;
+  isGroup?: boolean;
+  lastMessage?: string;
+  lastMessageAt?: string;
+  unreadCount?: number;
+  pinnedMessageIds?: string[];
+}
+
+export type ChatMessageResponseDtoMetadata = { [key: string]: unknown };
+
+export interface ChatMessageResponseDto {
+  messageId: string;
+  senderId: string;
+  content: string;
+  type: string;
+  status: string;
+  createdAt: string;
+  metadata?: ChatMessageResponseDtoMetadata;
+  replyToMessageId?: string;
+}
+
+export type SendMessageDtoType =
+  (typeof SendMessageDtoType)[keyof typeof SendMessageDtoType];
+
+// eslint-disable-next-line @typescript-eslint/no-redeclare
+export const SendMessageDtoType = {
+  TEXT: "TEXT",
+  IMAGE: "IMAGE",
+  PROMISE: "PROMISE",
+  SYSTEM: "SYSTEM",
+} as const;
+
+export type SendMessageDtoMetadataAnyOfStatus =
+  (typeof SendMessageDtoMetadataAnyOfStatus)[keyof typeof SendMessageDtoMetadataAnyOfStatus];
+
+// eslint-disable-next-line @typescript-eslint/no-redeclare
+export const SendMessageDtoMetadataAnyOfStatus = {
+  ACTIVE: "ACTIVE",
+  ACHIEVED: "ACHIEVED",
+  FAILED: "FAILED",
+} as const;
+
+export type SendMessageDtoMetadataAnyOfConditionType =
+  (typeof SendMessageDtoMetadataAnyOfConditionType)[keyof typeof SendMessageDtoMetadataAnyOfConditionType];
+
+// eslint-disable-next-line @typescript-eslint/no-redeclare
+export const SendMessageDtoMetadataAnyOfConditionType = {
+  STAR_TARGET: "STAR_TARGET",
+  SPECIFIC_CHORE: "SPECIFIC_CHORE",
+  CHORE_COUNT: "CHORE_COUNT",
+  MANUAL: "MANUAL",
+} as const;
+
+export type SendMessageDtoMetadataAnyOfCondition = {
+  type: SendMessageDtoMetadataAnyOfConditionType;
+  targetValue?: number;
+  choreId?: string;
+  currentProgress?: number;
+};
+
+export type SendMessageDtoMetadataAnyOf = {
+  status?: SendMessageDtoMetadataAnyOfStatus;
+  deadline?: string;
+  reward?: string;
+  condition: SendMessageDtoMetadataAnyOfCondition;
+};
+
+export type SendMessageDtoMetadataAnyOfFive = { [key: string]: unknown };
+
+export type SendMessageDtoMetadata =
+  SendMessageDtoMetadataAnyOf | SendMessageDtoMetadataAnyOfFive;
+
+export interface SendMessageDto {
+  content: string;
+  type?: SendMessageDtoType;
+  metadata?: SendMessageDtoMetadata;
+  replyToMessageId?: string;
+}
+
+export interface MarkAsReadDto {
+  messageId: string;
+}
+
+export interface InternalSystemMessageDto {
+  familyId: string;
+  content: string;
+}
+
 export type ChoreControllerGetFamilyChoresParams = {
   /**
    * Filter by date (YYYY-MM-DD)
@@ -526,4 +617,23 @@ export type LedgerControllerGetHistoryParams = {
    * @exclusiveMinimum
    */
   limit?: number;
+  type?: string;
+};
+
+export type ChatControllerGetMessagesParams = {
+  /**
+   * Số lượng tin nhắn trả về (mặc định 20)
+   */
+  limit?: number;
+  /**
+   * Khóa phân trang (ID tin nhắn cuối cùng của trang trước)
+   */
+  lastKey?: string;
+};
+
+export type CallControllerGetTokenParams = {
+  /**
+   * Tên phòng (ví dụ: thread:FAMILY#123)
+   */
+  roomName: string;
 };

@@ -34,9 +34,13 @@ if (
 
 export interface FamilyChatListProps {
   conversations: ChatListItemProps[];
+  groupConversation?: ChatListItemProps;
 }
 
-export function FamilyChatList({ conversations }: FamilyChatListProps) {
+export function FamilyChatList({
+  conversations,
+  groupConversation,
+}: FamilyChatListProps) {
   const insets = useSafeAreaInsets();
   const router = useRouter();
   const [isExpanded, setIsExpanded] = useState(true);
@@ -188,7 +192,9 @@ export function FamilyChatList({ conversations }: FamilyChatListProps) {
             {/* Overlapping Avatars & Latest Message */}
             <TouchableOpacity
               onPress={() =>
-                router.push("/chat/group?name=Tổ Ấm Yêu Thương&isGroup=true")
+                router.push(
+                  `/chat/${groupConversation?.id || "group"}?name=Tổ Ấm Yêu Thương&isGroup=true`,
+                )
               }
               onLongPress={() => setIsPreviewVisible(true)}
               delayLongPress={300}
@@ -225,7 +231,7 @@ export function FamilyChatList({ conversations }: FamilyChatListProps) {
                   </View>
                   <View className="flex-1 items-end">
                     <Text className="text-sm text-slate-500 font-medium bg-white/50 px-2 py-1 rounded-full">
-                      11:42
+                      {groupConversation?.time || ""}
                     </Text>
                   </View>
                 </View>
@@ -234,13 +240,13 @@ export function FamilyChatList({ conversations }: FamilyChatListProps) {
                   <Text className="text-xl mr-2">🌸</Text>
                   <View className="flex-1">
                     <Text className="text-base font-bold text-slate-700">
-                      Mẹ Hiền
+                      Tổ Ấm Yêu Thương
                     </Text>
                     <Text
                       className="text-base text-slate-600"
                       numberOfLines={1}
                     >
-                      Tối nay cả nhà mình ăn lẩu ấm nhé cả nhà yêu ơi
+                      {groupConversation?.lastMessage || "Chưa có tin nhắn nào"}
                     </Text>
                   </View>
                 </View>
@@ -296,17 +302,18 @@ export function FamilyChatList({ conversations }: FamilyChatListProps) {
 
         {/* Chat List */}
         <View className="px-4">
-          {conversations.map((item) => (
-            <ChatListItem
-              key={item.id}
-              {...item}
-              onPress={() =>
-                router.push(
-                  `/chat/${item.id}?name=${encodeURIComponent(item.name)}&avatar=${encodeURIComponent(item.avatarUrl || "")}&isGroup=false`,
-                )
-              }
-            />
-          ))}
+          {conversations.length > 0 &&
+            conversations.map((item) => (
+              <ChatListItem
+                key={item.id}
+                {...item}
+                onPress={() =>
+                  router.push(
+                    `/chat/${item.id}?name=${encodeURIComponent(item.name)}&avatar=${encodeURIComponent(item.avatarUrl || "")}&isGroup=${item.id.startsWith("FAMILY_")}`,
+                  )
+                }
+              />
+            ))}
         </View>
       </ScrollView>
 

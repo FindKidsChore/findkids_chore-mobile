@@ -15,8 +15,17 @@ import { useLocalSearchParams, useRouter } from "expo-router";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { Ionicons } from "@expo/vector-icons";
 import * as Haptics from "expo-haptics";
+import LottieView from "lottie-react-native";
+import { useQueryClient } from "@tanstack/react-query";
 import { Colors } from "../../src/constants/Colors";
 import { useAuthStore, APP_ROLES } from "../../src/store/useAuthStore";
+import {
+  useChatControllerGetMessages,
+  useChatControllerSendMessage,
+  getChatControllerGetMessagesQueryKey,
+} from "../../src/api/chat/chat";
+import { ActivityIndicator } from "react-native";
+import { useMemo } from "react";
 
 interface Message {
   id: string;
@@ -41,7 +50,7 @@ export default function ChatRoomScreen() {
 
   const [message, setMessage] = useState("");
   const [isMenuExpanded, setIsMenuExpanded] = useState(false);
-  const { role } = useAuthStore();
+  const { role, userId } = useAuthStore();
   const [isAudioMode, setIsAudioMode] = useState(role === APP_ROLES.KID);
   const [isRecording, setIsRecording] = useState(false);
 
@@ -55,93 +64,91 @@ export default function ChatRoomScreen() {
     setIsMenuExpanded(expanded);
   };
 
-  // Dummy messages
-  const [messages, setMessages] = useState<Message[]>([
+  const queryClient = useQueryClient();
+  const { data: messagesResponse, isLoading } = useChatControllerGetMessages(
+    chatId,
+    undefined,
     {
-      id: "1",
-      sender: "Ba Quang",
-      content: "Cuối tuần này nhà mình đi công viên nhé?",
-      isMe: false,
-      timestamp: "10:00",
+      query: {
+        enabled: !!chatId,
+      },
     },
-    {
-      id: "2",
-      sender: "Mình",
-      content: "Dạ, con thích đi xem thú ạ!",
-      isMe: true,
-      timestamp: "10:05",
-    },
-    {
-      id: "3",
-      sender: "Mẹ Hiền",
-      content:
-        "Tối nay cả nhà mình ăn lẩu ấm nhé cả nhà yêu ơi, mẹ mua nhiều đồ ngon lắm!",
-      isMe: false,
-      avatar: "https://i.pravatar.cc/150?img=5",
-      timestamp: "11:42",
-    },
-  ]);
+  );
+
+  const { mutate: sendMessageAPI } = useChatControllerSendMessage();
+
+  const messages: Message[] = useMemo(() => {
+    if (!messagesResponse) return [];
+
+    // Safely extract the messages array (backend returns { messages, lastKey } despite swagger typing)
+    const rawMessages = Array.isArray(messagesResponse)
+      ? messagesResponse
+      : (messagesResponse as any).messages;
+
+    if (!Array.isArray(rawMessages)) return [];
+
+    return rawMessages.map((msg: any) => ({
+      id: msg.messageId,
+      sender: msg.senderId === userId ? "Mình" : chatName,
+      content: msg.content,
+      isMe: msg.senderId === userId,
+      timestamp: new Date(msg.createdAt).toLocaleTimeString([], {
+        hour: "2-digit",
+        minute: "2-digit",
+      }),
+      type: (msg.type?.toLowerCase() as any) || "text",
+    }));
+  }, [messagesResponse, userId, chatName]);
 
   const handleSend = () => {
     if (!message.trim()) return;
     Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
-    const newMsg: Message = {
-      id: Date.now().toString(),
-      sender: "Mình",
-      content: message.trim(),
-      isMe: true,
-      timestamp: new Date().toLocaleTimeString([], {
-        hour: "2-digit",
-        minute: "2-digit",
-      }),
-    };
 
-    // Defer state update to allow touch animation to finish
-    setTimeout(() => {
-      setMessages((prev) => [...prev, newMsg]);
-      setMessage("");
-    }, 100);
+    sendMessageAPI(
+      {
+        threadId: chatId,
+        data: {
+          type: "TEXT",
+          content: message.trim(),
+        },
+      },
+      {
+        onSuccess: () => {
+          queryClient.invalidateQueries({
+            queryKey: getChatControllerGetMessagesQueryKey(chatId),
+          });
+        },
+      },
+    );
+
+    setMessage("");
   };
 
   const handleSendHeart = () => {
     Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
-    const newMsg: Message = {
-      id: Date.now().toString(),
-      sender: "Mình",
-      content: "❤️",
-      isMe: true,
-      timestamp: new Date().toLocaleTimeString([], {
-        hour: "2-digit",
-        minute: "2-digit",
-      }),
-    };
 
-    // Defer state update to allow touch animation to finish
-    setTimeout(() => {
-      setMessages((prev) => [...prev, newMsg]);
-    }, 100);
+    sendMessageAPI(
+      {
+        threadId: chatId,
+        data: {
+          type: "TEXT",
+          content: "❤️",
+        },
+      },
+      {
+        onSuccess: () => {
+          queryClient.invalidateQueries({
+            queryKey: getChatControllerGetMessagesQueryKey(chatId),
+          });
+        },
+      },
+    );
   };
 
   const handleSendAudio = () => {
     Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Medium);
     setIsRecording(false);
-
-    const newMsg: Message = {
-      id: Date.now().toString(),
-      sender: "Mình",
-      content: "",
-      isMe: true,
-      timestamp: new Date().toLocaleTimeString([], {
-        hour: "2-digit",
-        minute: "2-digit",
-      }),
-      type: "audio",
-      duration: "0:04",
-    };
-
-    setTimeout(() => {
-      setMessages((prev) => [...prev, newMsg]);
-    }, 100);
+    // TODO: Implement actual audio upload
   };
 
   const renderHeader = () => (
@@ -243,6 +250,38 @@ export default function ChatRoomScreen() {
           flexGrow: 1,
           justifyContent: "flex-start",
         }}
+        ListEmptyComponent={
+          !isLoading ? (
+            <View
+              className="flex-1 items-center justify-center pt-20"
+              style={{ transform: [{ scaleY: -1 }] }}
+            >
+              <LottieView
+                source={require("../../assets/lottie/hand-wave.json")}
+                autoPlay
+                loop
+                style={{
+                  width: 200,
+                  height: 200,
+                  transform: [{ rotate: "-45deg" }],
+                }}
+              />
+              <Text className="text-gray-500 mt-4 font-medium text-center">
+                Chưa có tin nhắn nào
+              </Text>
+              <Text className="text-gray-400 mt-1 text-sm text-center">
+                Hãy vẫy tay chào nhé!
+              </Text>
+            </View>
+          ) : (
+            <View
+              className="flex-1 items-center justify-center pt-20"
+              style={{ transform: [{ scaleY: -1 }] }}
+            >
+              <ActivityIndicator size="large" color="#84cc16" />
+            </View>
+          )
+        }
         renderItem={({ item: msg }) => (
           <View
             className={`flex-row ${msg.isMe ? "justify-end" : "justify-start"} items-end w-full mb-3`}
