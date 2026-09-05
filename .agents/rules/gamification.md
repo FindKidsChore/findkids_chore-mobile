@@ -1,3 +1,7 @@
+---
+trigger: manual
+---
+
 # QUY TẮC GAMIFICATION (GAMIFICATION RULES)
 
 ## 1. Kiểm soát Kinh tế (Chống Lạm Phát)

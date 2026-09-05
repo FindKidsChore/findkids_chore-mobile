@@ -1,0 +1,170 @@
+import React, { useState } from "react";
+import { View, Text, Image } from "react-native";
+import { Ionicons } from "@expo/vector-icons";
+import { HapticTouchableOpacity as TouchableOpacity } from "../ui/HapticTouchableOpacity";
+import { ChatPreviewModal } from "./ChatPreviewModal";
+
+export interface ChatListItemProps {
+  id: string;
+  name: string;
+  roleEmoji: string;
+  avatarUrl: string;
+  isOnline?: boolean;
+  lastMessage?: string;
+  time?: string;
+  type?: "text" | "voice";
+  voiceDuration?: string;
+  unreadCount?: number;
+  rightAction?: "call" | "reaction" | "message";
+  reactionEmoji?: string;
+  onPress?: () => void;
+}
+
+export function ChatListItem({
+  name,
+  roleEmoji,
+  avatarUrl,
+  isOnline = false,
+  lastMessage,
+  time,
+  type = "text",
+  voiceDuration,
+  unreadCount = 0,
+  rightAction = "message",
+  reactionEmoji,
+  onPress,
+}: ChatListItemProps) {
+  const [isPreviewVisible, setIsPreviewVisible] = useState(false);
+
+  const mockMessages = [
+    {
+      id: "1",
+      sender: name,
+      content: "Nay ở trường có gì vui không con?",
+      isMe: false,
+      avatar: avatarUrl,
+    },
+    {
+      id: "2",
+      sender: "Con",
+      content: "Dạ hôm nay con được điểm 10 môn Toán ạ!",
+      isMe: true,
+    },
+    {
+      id: "3",
+      sender: name,
+      content:
+        type === "text" && lastMessage
+          ? lastMessage
+          : "Nhớ làm việc nhà nhé, yêu con!",
+      isMe: false,
+      avatar: avatarUrl,
+    },
+  ];
+
+  return (
+    <TouchableOpacity
+      onPress={onPress}
+      onLongPress={() => setIsPreviewVisible(true)}
+      delayLongPress={300}
+      className="flex-row items-center bg-white rounded-3xl p-3 mb-4 shadow-sm border border-slate-100"
+      activeOpacity={0.7}
+    >
+      {/* Avatar Section */}
+      <View className="relative mr-4">
+        <Image
+          source={{ uri: avatarUrl }}
+          className="w-14 h-14 rounded-full bg-slate-200"
+        />
+        {isOnline && (
+          <View className="absolute bottom-0 right-0 w-4 h-4 bg-lime-500 rounded-full border-2 border-white" />
+        )}
+      </View>
+
+      {/* Content Section */}
+      <View className="flex-1 justify-center">
+        <View className="flex-row items-center justify-between mb-1">
+          <Text className="text-xl font-bold text-slate-800" numberOfLines={1}>
+            {name} {roleEmoji}
+          </Text>
+          <Text className="text-sm text-slate-500 font-medium">{time}</Text>
+        </View>
+
+        {type === "text" ? (
+          <Text className="text-base text-slate-500" numberOfLines={1}>
+            {lastMessage}
+          </Text>
+        ) : (
+          <View className="flex-row items-center">
+            <Ionicons name="mic" size={18} color="#0EA5E9" className="mr-1" />
+            <Text className="text-base font-medium text-sky-500 mr-2">
+              Tin nhắn thoại mới
+            </Text>
+            <Text className="text-sm text-slate-400">({voiceDuration})</Text>
+          </View>
+        )}
+
+        {/* Voice Play UI if type is voice */}
+        {type === "voice" && (
+          <View className="flex-row items-center mt-2 bg-slate-50 rounded-full p-2">
+            <View className="w-8 h-8 rounded-full bg-teal-700 items-center justify-center mr-2">
+              <Ionicons
+                name="play"
+                size={16}
+                color="white"
+                style={{ marginLeft: 2 }}
+              />
+            </View>
+            <View className="flex-row items-center flex-1 gap-1">
+              <View className="w-1 h-3 bg-teal-700 rounded-full" />
+              <View className="w-1 h-4 bg-teal-700 rounded-full" />
+              <View className="w-1 h-5 bg-teal-700 rounded-full" />
+              <View className="w-1 h-4 bg-teal-600 rounded-full" />
+              <View className="w-1 h-3 bg-teal-500 rounded-full" />
+              <View className="w-1 h-2 bg-slate-300 rounded-full" />
+              <View className="w-1 h-2 bg-slate-300 rounded-full" />
+            </View>
+            <Text className="text-sm text-slate-500 font-medium mr-2">
+              {voiceDuration}
+            </Text>
+            <Ionicons name="musical-notes" size={14} color="#94A3B8" />
+          </View>
+        )}
+      </View>
+
+      {/* Right Action / Badges Section */}
+      <View className="ml-2 items-center justify-center">
+        {unreadCount > 0 && (
+          <View className="w-6 h-6 rounded-full bg-amber-500 items-center justify-center mb-1 absolute -top-4 right-0 z-10">
+            <Text className="text-white text-sm font-bold">{unreadCount}</Text>
+          </View>
+        )}
+
+        {rightAction === "call" && (
+          <View className="w-10 h-10 rounded-full bg-lime-500 items-center justify-center shadow-sm">
+            <Ionicons name="call" size={22} color="white" />
+          </View>
+        )}
+
+        {rightAction === "reaction" && reactionEmoji && (
+          <View className="w-10 h-10 rounded-full bg-orange-100 items-center justify-center">
+            <Text className="text-2xl">{reactionEmoji}</Text>
+          </View>
+        )}
+
+        {rightAction === "message" && (
+          <View className="w-10 h-10 rounded-full bg-slate-100 items-center justify-center">
+            <Ionicons name="chatbubble-ellipses" size={22} color="#475569" />
+          </View>
+        )}
+      </View>
+
+      <ChatPreviewModal
+        visible={isPreviewVisible}
+        onClose={() => setIsPreviewVisible(false)}
+        title={name}
+        messages={mockMessages}
+      />
+    </TouchableOpacity>
+  );
+}

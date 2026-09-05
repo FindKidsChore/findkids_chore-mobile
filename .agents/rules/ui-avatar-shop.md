@@ -1,3 +1,7 @@
+---
+trigger: manual
+---
+
 # UI/UX SKILL: PHÒNG THAY ĐỒ & CỬA HÀNG AVATAR (AVATAR SHOP)
 
 ## 1. Nền tảng (Platform)

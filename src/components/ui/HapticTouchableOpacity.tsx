@@ -1,9 +1,13 @@
-import React, { forwardRef } from 'react';
-import { TouchableOpacity as RNTouchableOpacity, TouchableOpacityProps, View } from 'react-native';
-import * as Haptics from 'expo-haptics';
+import React, { forwardRef } from "react";
+import {
+  TouchableOpacity as RNTouchableOpacity,
+  TouchableOpacityProps,
+  View,
+} from "react-native";
+import * as Haptics from "expo-haptics";
 
 export const HapticTouchableOpacity = forwardRef<View, TouchableOpacityProps>(
-  ({ onPress, ...props }, ref) => {
+  ({ onPress, onLongPress, ...props }, ref) => {
     const handlePress = (e: any) => {
       Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
       if (onPress) {
@@ -11,6 +15,20 @@ export const HapticTouchableOpacity = forwardRef<View, TouchableOpacityProps>(
       }
     };
 
-    return <RNTouchableOpacity ref={ref as any} onPress={handlePress} {...props} />;
-  }
+    const handleLongPress = (e: any) => {
+      Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Medium);
+      if (onLongPress) {
+        onLongPress(e);
+      }
+    };
+
+    return (
+      <RNTouchableOpacity
+        ref={ref as any}
+        onPress={onPress ? handlePress : undefined}
+        onLongPress={onLongPress ? handleLongPress : undefined}
+        {...props}
+      />
+    );
+  },
 );

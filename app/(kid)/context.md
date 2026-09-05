@@ -44,10 +44,9 @@ Tài liệu này ghi lại các quyết định thiết kế và tính năng c�
   - **Lọc thông minh (Deduplication/Filtering):** Kho đồ được xử lý lọc chỉ hiển thị các phần thưởng là vật phẩm ảo (Avatar - `type !== 'REAL_REWARD'`). Quà thực tế sau khi đổi sẽ bay thẳng vào tab "Chờ duyệt" của bố mẹ để tránh gây nhiễu cho bé.
   - Hỗ trợ Mặc/Tháo vật phẩm ảo bằng `useShopControllerEquipItem`.
 - **Giao diện Gia đình (family.tsx):**
-  - Tích hợp bản đồ `react-native-maps` với chủ đề ngộ nghĩnh (Candy-style Kid Map).
-  - Xử lý chia sẻ vị trí trực tiếp (Live Location) thông qua Socket.io (`useLiveLocation`, `useSocket`).
-  - Hiển thị vị trí các thành viên trên bản đồ và hiển thị danh sách thành viên dạng cuộn (Bottom Sheet) sử dụng `CandyCard`.
-  - Tính năng bật/tắt chia sẻ vị trí dành cho bé.
+  - Màn hình giao tiếp trung tâm (Tổ Ấm Yêu Thương) được thiết kế bằng NativeWind v4 với giao diện danh sách Chat ngộ nghĩnh (Candy-style UI).
+  - Khối danh sách "Người thân của con" hiển thị danh sách các thành viên, tin nhắn gần nhất và các nút gửi tin nhắn nhanh.
+  - Sử dụng chung component `FamilyChatList` với phân hệ phụ huynh để đảm bảo tính đồng bộ về mặt UI/UX.
 
 ## 3. Những lưu ý kỹ thuật (Gotchas)
 

@@ -1,3 +1,7 @@
+---
+trigger: manual
+---
+
 # UI/UX SKILL: BẢNG TIN LOCKET GIA ĐÌNH (LOCKET FEED)
 
 ## 1. Nền tảng (Platform)

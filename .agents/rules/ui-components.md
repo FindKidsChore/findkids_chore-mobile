@@ -1,3 +1,7 @@
+---
+trigger: manual
+---
+
 # QUY TẮC THIẾT KẾ UI/UX (UI COMPONENTS RULES)
 
 ## 1. Phong Cách Kẹo Ngọt (Candy-style)
