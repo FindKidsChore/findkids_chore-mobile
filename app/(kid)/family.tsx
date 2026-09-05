@@ -1,6 +1,8 @@
 import React from "react";
 import { FamilyChatList } from "../../src/components/chat/FamilyChatList";
 import { ChatListItemProps } from "../../src/components/chat/ChatListItem";
+import { ParentScreen } from "../../src/components/layout/ParentScreen";
+import { View, StyleSheet } from "react-native";
 
 export default function FamilyScreen() {
   const mockConversations: ChatListItemProps[] = [
@@ -13,7 +15,6 @@ export default function FamilyScreen() {
       lastMessage: "Bố sắp về rồi, có quà siêu...",
       time: "11:35",
       type: "text",
-      rightAction: "call",
     },
     {
       id: "2",
@@ -24,8 +25,6 @@ export default function FamilyScreen() {
       lastMessage: "Con ăn xế chưa nào? Bé...",
       time: "11:10",
       type: "text",
-      rightAction: "reaction",
-      reactionEmoji: "😀",
     },
     {
       id: "3",
@@ -36,7 +35,6 @@ export default function FamilyScreen() {
       type: "voice",
       voiceDuration: "0:15",
       time: "10:45",
-      rightAction: "call",
     },
     {
       id: "4",
@@ -48,8 +46,6 @@ export default function FamilyScreen() {
       time: "09:18",
       type: "text",
       unreadCount: 1,
-      rightAction: "reaction",
-      reactionEmoji: "❤️",
     },
     {
       id: "5",
@@ -60,9 +56,22 @@ export default function FamilyScreen() {
       lastMessage: "Học bài xong cùng chơi...",
       time: "Hôm qua",
       type: "text",
-      rightAction: "message",
     },
   ];
 
-  return <FamilyChatList conversations={mockConversations} />;
+  return (
+    <ParentScreen title="Gia đình" noScroll>
+      <View style={styles.container}>
+        <FamilyChatList conversations={mockConversations} />
+      </View>
+    </ParentScreen>
+  );
 }
+
+const styles = StyleSheet.create({
+  container: {
+    flex: 1,
+    marginHorizontal: -16,
+    marginBottom: -16,
+  },
+});

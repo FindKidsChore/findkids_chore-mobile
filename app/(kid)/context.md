@@ -71,4 +71,9 @@ Tài liệu này ghi lại các quyết định thiết kế và tính năng c�
   - **Nút Check Camera:** Hiển thị icon camera nhỏ ở giữa nút tròn nét đứt nếu nhiệm vụ yêu cầu nộp ảnh minh chứng (`requireProof: true`).
   - **Phát âm ThanhGiọng Đọc Native (`expo-speech`):** Khi tính năng "Lồng tiếng" (`isVoiceOver`) được phụ huynh kích hoạt cho bé, thẻ nhiệm vụ sẽ hiển thị một nút bấm hình Loa màu Cam bên phải ngoài cùng. Khi bé bấm vào sẽ rung nhẹ Haptics và phát ra giọng đọc tiếng Việt tên nhiệm vụ.
 - Đã hoàn thiện Giao diện Gia Đình (Family tab) và cấu hình Socket.io nhận sự kiện real-time, Live Location.
-- Tiếp theo: Xây dựng tính năng Nhắn tin (Chat) với gia đình hoặc tinh chỉnh trải nghiệm tổng thể.
+- **Tính năng Trò Chuyện Gia Đình (Family Chat):**
+  - Đã xây dựng `ChatPreviewModal` (tính năng xem lướt Peek Preview bằng cách nhấn giữ) và Màn hình `ChatRoomScreen` (`app/chat/[id].tsx`).
+  - Sử dụng chung thủ thuật **`FlatList` + `inverted={true}` + `reverse()`** để load mảng tin nhắn mới nhất từ dưới lên mà không gây ra hiện tượng giật khung hình (visual jump) như khi dùng ScrollView.
+  - Hỗ trợ phân biệt linh hoạt giao diện **Chat Nhóm** (hiển thị Avatar xếp chồng) và **Chat Cá nhân** thông qua query params của Expo Router.
+  - Tích hợp `KeyboardAvoidingView` tiêu chuẩn để ô nhập tin nhắn tự động đẩy lên khi bàn phím xuất hiện trên cả Android/iOS.
+- Tiếp theo: Tích hợp API Chat thật và xử lý logic gửi nhận qua Socket hoặc tinh chỉnh trải nghiệm tổng thể.

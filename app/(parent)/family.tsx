@@ -15,8 +15,6 @@ export default function FamilyScreen() {
       lastMessage: "Mẹ ơi con dọn xong phòng rồi!",
       time: "11:35",
       type: "text",
-      rightAction: "reaction",
-      reactionEmoji: "❤️",
     },
     {
       id: "2",
@@ -27,7 +25,6 @@ export default function FamilyScreen() {
       lastMessage: "Tí muốn đổi quà mô hình xe...",
       time: "11:10",
       type: "text",
-      rightAction: "call",
     },
     {
       id: "3",
@@ -39,7 +36,6 @@ export default function FamilyScreen() {
       voiceDuration: "0:15",
       time: "10:45",
       unreadCount: 1,
-      rightAction: "call",
     },
   ];
 

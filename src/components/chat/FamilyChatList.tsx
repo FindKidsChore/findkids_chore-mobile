@@ -20,6 +20,7 @@ import {
   requestRecordingPermissionsAsync,
   setAudioModeAsync,
 } from "expo-audio";
+import { useRouter } from "expo-router";
 import { ChatListItem, ChatListItemProps } from "./ChatListItem";
 import { HapticTouchableOpacity as TouchableOpacity } from "../ui/HapticTouchableOpacity";
 import { ChatPreviewModal } from "./ChatPreviewModal";
@@ -37,6 +38,7 @@ export interface FamilyChatListProps {
 
 export function FamilyChatList({ conversations }: FamilyChatListProps) {
   const insets = useSafeAreaInsets();
+  const router = useRouter();
   const [isExpanded, setIsExpanded] = useState(true);
   const [isRecording, setIsRecording] = useState(false);
   const [isPreviewVisible, setIsPreviewVisible] = useState(false);
@@ -185,10 +187,20 @@ export function FamilyChatList({ conversations }: FamilyChatListProps) {
 
             {/* Overlapping Avatars & Latest Message */}
             <TouchableOpacity
+              onPress={() =>
+                router.push("/chat/group?name=Tổ Ấm Yêu Thương&isGroup=true")
+              }
               onLongPress={() => setIsPreviewVisible(true)}
               delayLongPress={300}
               activeOpacity={0.85}
-              className="mb-4 shadow-sm"
+              className="mb-4"
+              style={{
+                shadowColor: "#000",
+                shadowOffset: { width: 0, height: 1 },
+                shadowOpacity: 0.05,
+                shadowRadius: 2,
+                elevation: 2,
+              }}
             >
               <View className="bg-white/80 rounded-2xl p-3 backdrop-blur-sm border border-white/40">
                 <View className="flex-row items-center mb-2">
@@ -275,17 +287,25 @@ export function FamilyChatList({ conversations }: FamilyChatListProps) {
               Người thân
             </Text>
           </View>
-          <View className="bg-orange-100 px-3 py-1 rounded-full">
+          {/* <View className="bg-orange-100 px-3 py-1 rounded-full">
             <Text className="text-orange-600 text-sm font-bold">
               5 hội thoại
             </Text>
-          </View>
+          </View> */}
         </View>
 
         {/* Chat List */}
         <View className="px-4">
           {conversations.map((item) => (
-            <ChatListItem key={item.id} {...item} />
+            <ChatListItem
+              key={item.id}
+              {...item}
+              onPress={() =>
+                router.push(
+                  `/chat/${item.id}?name=${encodeURIComponent(item.name)}&avatar=${encodeURIComponent(item.avatarUrl || "")}&isGroup=false`,
+                )
+              }
+            />
           ))}
         </View>
       </ScrollView>
