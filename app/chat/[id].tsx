@@ -17,11 +17,55 @@ import { useLocalSearchParams, useRouter } from "expo-router";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import * as Haptics from "expo-haptics";
 import LottieView from "lottie-react-native";
-import { useQueryClient } from "@tanstack/react-query";
+import { useQueryClient, useInfiniteQuery } from "@tanstack/react-query";
 import { useAuthStore, APP_ROLES } from "../../src/store/useAuthStore";
+
+const formatTimeDivider = (dateString: string) => {
+  const date = new Date(dateString);
+  const time = date.toLocaleTimeString([], {
+    hour: "2-digit",
+    minute: "2-digit",
+  });
+
+  const now = new Date();
+
+  const isToday =
+    date.getDate() === now.getDate() &&
+    date.getMonth() === now.getMonth() &&
+    date.getFullYear() === now.getFullYear();
+
+  if (isToday) {
+    return `${time} HÔM NAY`;
+  }
+
+  const isCurrentYear = date.getFullYear() === now.getFullYear();
+
+  const dayOfWeek = date.getDay();
+  const dayStr = dayOfWeek === 0 ? "CN" : `THỨ ${dayOfWeek + 1}`;
+
+  const currentDay = now.getDay() || 7;
+  const monday = new Date(now);
+  monday.setHours(0, 0, 0, 0);
+  monday.setDate(now.getDate() - currentDay + 1);
+
+  const nextMonday = new Date(monday);
+  nextMonday.setDate(monday.getDate() + 7);
+
+  const isThisWeek = date >= monday && date < nextMonday;
+
+  if (isThisWeek) {
+    return `${time}, ${dayStr}`;
+  }
+
+  if (isCurrentYear) {
+    return `${time} ${date.getDate()} THG ${date.getMonth() + 1}`;
+  }
+
+  return `${time} ${date.getDate()} THG ${date.getMonth() + 1}, ${date.getFullYear()}`;
+};
 import { useSocket } from "../../src/hooks/useSocket";
 import {
-  useChatControllerGetMessages,
+  chatControllerGetMessages,
   useChatControllerSendMessage,
   getChatControllerGetMessagesQueryKey,
 } from "../../src/api/chat/chat";
@@ -59,15 +103,24 @@ export default function ChatRoomScreen() {
   };
 
   const queryClient = useQueryClient();
-  const { data: messagesResponse, isLoading } = useChatControllerGetMessages(
-    chatId,
-    undefined,
-    {
-      query: {
-        enabled: !!chatId,
-      },
-    },
-  );
+  const {
+    data: messagesResponse,
+    isLoading,
+    fetchNextPage,
+    hasNextPage,
+    isFetchingNextPage,
+  } = useInfiniteQuery({
+    queryKey: ["chatControllerGetMessages", chatId],
+    queryFn: ({ pageParam, signal }) =>
+      chatControllerGetMessages(
+        chatId,
+        { limit: 20, lastKey: (pageParam as string) || undefined },
+        signal,
+      ),
+    getNextPageParam: (lastPage: any) => lastPage?.lastKey || null,
+    initialPageParam: "",
+    enabled: !!chatId,
+  });
 
   const { socket } = useSocket();
 
@@ -101,7 +154,7 @@ export default function ChatRoomScreen() {
 
       // Chỉ invalidate nếu tin nhắn thuộc về thread hiện tại
       queryClient.invalidateQueries({
-        queryKey: getChatControllerGetMessagesQueryKey(chatId),
+        queryKey: ["chatControllerGetMessages", chatId],
       });
       // Optionally scroll to bottom here
     };
@@ -133,14 +186,14 @@ export default function ChatRoomScreen() {
   const { mutate: sendMessageAPI } = useChatControllerSendMessage();
 
   const messages: Message[] = useMemo(() => {
-    if (!messagesResponse) return [];
+    if (!messagesResponse?.pages) return [];
 
-    // Safely extract the messages array (backend returns { messages, lastKey } despite swagger typing)
-    const rawMessages = Array.isArray(messagesResponse)
-      ? messagesResponse
-      : (messagesResponse as any).messages;
+    // Safely extract and flatten messages from all pages
+    const rawMessages = messagesResponse.pages.flatMap((page: any) => {
+      return Array.isArray(page) ? page : page.messages || [];
+    });
 
-    if (!Array.isArray(rawMessages)) return [];
+    if (!Array.isArray(rawMessages) || rawMessages.length === 0) return [];
 
     const parsedMessages: Message[] = rawMessages.map((msg: any) => {
       const isMe = msg.senderId === userId;
@@ -199,6 +252,26 @@ export default function ChatRoomScreen() {
 
       currentMsg.isFirstInGroup = !(isSameSenderAsOlder && isCloseToOlder);
       currentMsg.isLastInGroup = !(isSameSenderAsNewer && isCloseToNewer);
+
+      const timeDiff = nextMsg
+        ? new Date(currentMsg.createdAt as string).getTime() -
+          new Date(nextMsg.createdAt as string).getTime()
+        : Infinity;
+
+      const msgDate = new Date(currentMsg.createdAt as string);
+      const now = new Date();
+      const isToday =
+        msgDate.getDate() === now.getDate() &&
+        msgDate.getMonth() === now.getMonth() &&
+        msgDate.getFullYear() === now.getFullYear();
+
+      const threshold = isToday ? 5 * 60 * 1000 : 60 * 60 * 1000;
+
+      if (timeDiff > threshold) {
+        currentMsg.timeDivider = formatTimeDivider(
+          currentMsg.createdAt as string,
+        );
+      }
     }
 
     if (isInitialLoad.current) {
@@ -254,12 +327,24 @@ export default function ChatRoomScreen() {
     };
 
     queryClient.setQueryData(queryKey, (oldData: any) => {
-      if (!oldData) return { messages: [optimisticMessage] };
-      const oldMessages = Array.isArray(oldData) ? oldData : oldData.messages;
-      const newMessagesArray = [optimisticMessage, ...oldMessages];
-      return Array.isArray(oldData)
-        ? newMessagesArray
-        : { ...oldData, messages: newMessagesArray };
+      if (!oldData || !oldData.pages)
+        return { pages: [[optimisticMessage]], pageParams: [undefined] };
+
+      const newPages = [...oldData.pages];
+      if (newPages.length > 0) {
+        const firstPage = newPages[0];
+        if (Array.isArray(firstPage)) {
+          newPages[0] = [optimisticMessage, ...firstPage];
+        } else {
+          newPages[0] = {
+            ...firstPage,
+            messages: [optimisticMessage, ...(firstPage.messages || [])],
+          };
+        }
+      } else {
+        newPages.push([optimisticMessage]);
+      }
+      return { ...oldData, pages: newPages };
     });
     // -------------------------
 
@@ -304,12 +389,24 @@ export default function ChatRoomScreen() {
     };
 
     queryClient.setQueryData(queryKey, (oldData: any) => {
-      if (!oldData) return { messages: [optimisticMessage] };
-      const oldMessages = Array.isArray(oldData) ? oldData : oldData.messages;
-      const newMessagesArray = [optimisticMessage, ...oldMessages];
-      return Array.isArray(oldData)
-        ? newMessagesArray
-        : { ...oldData, messages: newMessagesArray };
+      if (!oldData || !oldData.pages)
+        return { pages: [[optimisticMessage]], pageParams: [undefined] };
+
+      const newPages = [...oldData.pages];
+      if (newPages.length > 0) {
+        const firstPage = newPages[0];
+        if (Array.isArray(firstPage)) {
+          newPages[0] = [optimisticMessage, ...firstPage];
+        } else {
+          newPages[0] = {
+            ...firstPage,
+            messages: [optimisticMessage, ...(firstPage.messages || [])],
+          };
+        }
+      } else {
+        newPages.push([optimisticMessage]);
+      }
+      return { ...oldData, pages: newPages };
     });
     // -------------------------
 
@@ -405,6 +502,22 @@ export default function ChatRoomScreen() {
               <ActivityIndicator size="large" color="#84cc16" />
             </View>
           )
+        }
+        onEndReached={() => {
+          if (hasNextPage && !isFetchingNextPage) {
+            fetchNextPage();
+          }
+        }}
+        onEndReachedThreshold={0.5}
+        ListFooterComponent={
+          isFetchingNextPage ? (
+            <View
+              className="py-4 items-center justify-center"
+              style={{ transform: [{ scaleY: -1 }] }}
+            >
+              <ActivityIndicator size="small" color="#84cc16" />
+            </View>
+          ) : null
         }
         renderItem={({ item: msg }) => (
           <MessageBubble msg={msg} isGroup={isGroup} />

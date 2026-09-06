@@ -5,16 +5,20 @@
  * The FindKids Chore API documentation
  * OpenAPI spec version: 1.0
  */
-import { useMutation, useQuery } from "@tanstack/react-query";
+import { useInfiniteQuery, useMutation, useQuery } from "@tanstack/react-query";
 import type {
   DataTag,
   DefinedInitialDataOptions,
+  DefinedUseInfiniteQueryResult,
   DefinedUseQueryResult,
+  InfiniteData,
   MutationFunction,
   QueryClient,
   QueryFunction,
   QueryKey,
   UndefinedInitialDataOptions,
+  UseInfiniteQueryOptions,
+  UseInfiniteQueryResult,
   UseMutationOptions,
   UseMutationResult,
   UseQueryOptions,
@@ -196,6 +200,17 @@ export const chatControllerGetMessages = (
   });
 };
 
+export const getChatControllerGetMessagesInfiniteQueryKey = (
+  threadId?: string,
+  params?: ChatControllerGetMessagesParams,
+) => {
+  return [
+    "infinate",
+    `/api/v1/chat/threads/${threadId}/messages`,
+    ...(params ? [params] : []),
+  ] as const;
+};
+
 export const getChatControllerGetMessagesQueryKey = (
   threadId?: string,
   params?: ChatControllerGetMessagesParams,
@@ -205,6 +220,199 @@ export const getChatControllerGetMessagesQueryKey = (
     ...(params ? [params] : []),
   ] as const;
 };
+
+export const getChatControllerGetMessagesInfiniteQueryOptions = <
+  TData = InfiniteData<
+    Awaited<ReturnType<typeof chatControllerGetMessages>>,
+    ChatControllerGetMessagesParams["lastKey"]
+  >,
+  TError = unknown,
+>(
+  threadId: string,
+  params?: ChatControllerGetMessagesParams,
+  options?: {
+    query?: Partial<
+      UseInfiniteQueryOptions<
+        Awaited<ReturnType<typeof chatControllerGetMessages>>,
+        TError,
+        TData,
+        QueryKey,
+        ChatControllerGetMessagesParams["lastKey"]
+      >
+    >;
+  },
+) => {
+  const { query: queryOptions } = options ?? {};
+
+  const queryKey =
+    queryOptions?.queryKey ??
+    getChatControllerGetMessagesInfiniteQueryKey(threadId, params);
+
+  const queryFn: QueryFunction<
+    Awaited<ReturnType<typeof chatControllerGetMessages>>,
+    QueryKey,
+    ChatControllerGetMessagesParams["lastKey"]
+  > = ({ signal, pageParam }) =>
+    chatControllerGetMessages(
+      threadId,
+      { ...params, lastKey: pageParam || params?.["lastKey"] },
+      signal,
+    );
+
+  return {
+    queryKey,
+    queryFn,
+    enabled: !!threadId,
+    ...queryOptions,
+  } as UseInfiniteQueryOptions<
+    Awaited<ReturnType<typeof chatControllerGetMessages>>,
+    TError,
+    TData,
+    QueryKey,
+    ChatControllerGetMessagesParams["lastKey"]
+  > & { queryKey: DataTag<QueryKey, TData, TError> };
+};
+
+export type ChatControllerGetMessagesInfiniteQueryResult = NonNullable<
+  Awaited<ReturnType<typeof chatControllerGetMessages>>
+>;
+export type ChatControllerGetMessagesInfiniteQueryError = unknown;
+
+export function useChatControllerGetMessagesInfinite<
+  TData = InfiniteData<
+    Awaited<ReturnType<typeof chatControllerGetMessages>>,
+    ChatControllerGetMessagesParams["lastKey"]
+  >,
+  TError = unknown,
+>(
+  threadId: string,
+  params: undefined | ChatControllerGetMessagesParams,
+  options: {
+    query: Partial<
+      UseInfiniteQueryOptions<
+        Awaited<ReturnType<typeof chatControllerGetMessages>>,
+        TError,
+        TData,
+        QueryKey,
+        ChatControllerGetMessagesParams["lastKey"]
+      >
+    > &
+      Pick<
+        DefinedInitialDataOptions<
+          Awaited<ReturnType<typeof chatControllerGetMessages>>,
+          TError,
+          Awaited<ReturnType<typeof chatControllerGetMessages>>,
+          QueryKey
+        >,
+        "initialData"
+      >;
+  },
+  queryClient?: QueryClient,
+): DefinedUseInfiniteQueryResult<TData, TError> & {
+  queryKey: DataTag<QueryKey, TData, TError>;
+};
+export function useChatControllerGetMessagesInfinite<
+  TData = InfiniteData<
+    Awaited<ReturnType<typeof chatControllerGetMessages>>,
+    ChatControllerGetMessagesParams["lastKey"]
+  >,
+  TError = unknown,
+>(
+  threadId: string,
+  params?: ChatControllerGetMessagesParams,
+  options?: {
+    query?: Partial<
+      UseInfiniteQueryOptions<
+        Awaited<ReturnType<typeof chatControllerGetMessages>>,
+        TError,
+        TData,
+        QueryKey,
+        ChatControllerGetMessagesParams["lastKey"]
+      >
+    > &
+      Pick<
+        UndefinedInitialDataOptions<
+          Awaited<ReturnType<typeof chatControllerGetMessages>>,
+          TError,
+          Awaited<ReturnType<typeof chatControllerGetMessages>>,
+          QueryKey
+        >,
+        "initialData"
+      >;
+  },
+  queryClient?: QueryClient,
+): UseInfiniteQueryResult<TData, TError> & {
+  queryKey: DataTag<QueryKey, TData, TError>;
+};
+export function useChatControllerGetMessagesInfinite<
+  TData = InfiniteData<
+    Awaited<ReturnType<typeof chatControllerGetMessages>>,
+    ChatControllerGetMessagesParams["lastKey"]
+  >,
+  TError = unknown,
+>(
+  threadId: string,
+  params?: ChatControllerGetMessagesParams,
+  options?: {
+    query?: Partial<
+      UseInfiniteQueryOptions<
+        Awaited<ReturnType<typeof chatControllerGetMessages>>,
+        TError,
+        TData,
+        QueryKey,
+        ChatControllerGetMessagesParams["lastKey"]
+      >
+    >;
+  },
+  queryClient?: QueryClient,
+): UseInfiniteQueryResult<TData, TError> & {
+  queryKey: DataTag<QueryKey, TData, TError>;
+};
+/**
+ * @summary Lấy danh sách tin nhắn trong một luồng chat
+ */
+
+export function useChatControllerGetMessagesInfinite<
+  TData = InfiniteData<
+    Awaited<ReturnType<typeof chatControllerGetMessages>>,
+    ChatControllerGetMessagesParams["lastKey"]
+  >,
+  TError = unknown,
+>(
+  threadId: string,
+  params?: ChatControllerGetMessagesParams,
+  options?: {
+    query?: Partial<
+      UseInfiniteQueryOptions<
+        Awaited<ReturnType<typeof chatControllerGetMessages>>,
+        TError,
+        TData,
+        QueryKey,
+        ChatControllerGetMessagesParams["lastKey"]
+      >
+    >;
+  },
+  queryClient?: QueryClient,
+): UseInfiniteQueryResult<TData, TError> & {
+  queryKey: DataTag<QueryKey, TData, TError>;
+} {
+  const queryOptions = getChatControllerGetMessagesInfiniteQueryOptions(
+    threadId,
+    params,
+    options,
+  );
+
+  const query = useInfiniteQuery(
+    queryOptions,
+    queryClient,
+  ) as UseInfiniteQueryResult<TData, TError> & {
+    queryKey: DataTag<QueryKey, TData, TError>;
+  };
+
+  query.queryKey = queryOptions.queryKey;
+
+  return query;
+}
 
 export const getChatControllerGetMessagesQueryOptions = <
   TData = Awaited<ReturnType<typeof chatControllerGetMessages>>,

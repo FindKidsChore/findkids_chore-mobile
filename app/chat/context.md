@@ -48,3 +48,23 @@ Thư mục `app/chat` chứa các màn hình và logic liên quan đến tính n
   - Thay vì dùng `Animated` mặc định của React Native (gây lỗi trong suốt/biến mất trên Android khi kết hợp với transformOrigin), đã chuyển hoàn toàn sang **`react-native-reanimated`** (với `useSharedValue`, `withTiming`).
   - Tin nhắn mới sẽ có hiệu ứng pop-up (`scale` từ 0 lên 1) sử dụng `Easing.out(Easing.ease)` giúp mượt mà mà không bị rung nảy (bounce).
   - Kỹ thuật "Visual Deception": Khi tin nhắn từ API trả về đè lên tin nhắn Optimistic, hệ thống nhận diện `preventDoubleBounce` để **chặn** không cho hiệu ứng pop-up chạy lại lần 2, đánh lừa thị giác người dùng một cách hoàn hảo.
+
+## Mốc Thời Gian (Time Dividers)
+
+- Hệ thống tự động chia mốc thời gian giữa các tin nhắn với logic:
+  - **Hôm nay:** Nếu 2 tin nhắn cách nhau hơn 5 phút (kể cả khác người gửi), hiển thị `"Giờ:Phút HÔM NAY"`. Ngược lại (dưới 5 phút), các tin nhắn sẽ nối tiếp nhau mà không hiện mốc thời gian.
+  - **Trong tuần:** Hiển thị `"Giờ:Phút, THỨ N"`.
+  - **Khác tuần, trong năm:** Hiển thị `"Giờ:Phút [NGÀY] THG [THÁNG]"`.
+  - **Khác năm:** Hiển thị `"Giờ:Phút [NGÀY] THG [THÁNG], [NĂM]"`.
+  - Nếu không phải hôm nay, khoảng thời gian ngắt quãng để hiện mốc mới là **1 giờ**.
+- Font size mốc thời gian được thiết kế nhỏ gọn, dễ nhìn (`text-[13px]`).
+
+## Xem Trước Tin Nhắn (Chat Preview Modal)
+
+- Tại danh sách liên hệ (`FamilyChatList`), người dùng có thể **nhấn giữ** (`onLongPress`) vào một `ChatListItem` để mở Modal xem nhanh 5 tin nhắn gần nhất.
+- Tích hợp `useQuery` gọi API trực tiếp thay vì mock data, hiển thị vòng xoay tải (ActivityIndicator) mượt mà trong lúc fetch data.
+
+## Xử lý Lỗi & Workarounds
+
+- **TanStack Query v5 vs Orval:** Quá trình generate API của Orval cho `useInfiniteQuery` có thể gây lỗi `TypeError: Cannot read property 'length' of undefined` do cấu trúc mảng Query Key không tương thích ở phiên bản hiện tại.
+  - **Giải pháp:** Đã hardcode thủ công mảng khoá `queryKey: ['chatControllerGetMessages', chatId]` thay vì dùng hàm `getChatControllerGetMessagesQueryKey` do Orval sinh ra tại màn hình `[id].tsx` và `ChatListItem.tsx` để vượt qua lỗi này.
