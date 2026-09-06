@@ -1,4 +1,3 @@
-import React from "react";
 import { FamilyChatList } from "../../src/components/chat/FamilyChatList";
 import { ChatListItemProps } from "../../src/components/chat/ChatListItem";
 import { ParentScreen } from "../../src/components/layout/ParentScreen";
@@ -51,14 +50,15 @@ export default function FamilyScreen() {
     members.forEach((member) => {
       // Thread ID cho chat 1-1 thường là sự kết hợp 2 ID hoặc chính ID của người kia
       // (Backend đang dùng THREAD#<userId>)
-      const thread = threads?.find((t) => t.threadId === member.id);
+      const threadId = [userId, member.id].sort().join("_");
+      const thread = threads?.find((t) => t.threadId === threadId);
 
       let roleEmoji = "🧑";
       if (member.role === "PARENT") roleEmoji = "👨‍🔧";
       if (member.role === "KID") roleEmoji = "👧";
 
       result.push({
-        id: member.id,
+        id: threadId,
         name: member.name,
         avatarUrl: member.avatarUrl || "https://i.pravatar.cc/150?img=12",
         lastMessage: thread?.lastMessage,

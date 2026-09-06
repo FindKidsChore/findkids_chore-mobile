@@ -47,14 +47,15 @@ export default function FamilyScreen() {
     // 2. Thêm các thành viên (trừ bản thân)
     const members = familyData.members.filter((m) => m.id !== userId);
     members.forEach((member) => {
-      const thread = threads?.find((t) => t.threadId === member.id);
+      const threadId = [userId, member.id].sort().join("_");
+      const thread = threads?.find((t) => t.threadId === threadId);
 
       let roleEmoji = "🧑";
       if (member.role === "PARENT") roleEmoji = "👨‍🔧";
       if (member.role === "KID") roleEmoji = "👧";
 
       result.push({
-        id: member.id,
+        id: threadId,
         name: member.name,
         avatarUrl: member.avatarUrl || "https://i.pravatar.cc/150?img=11",
         lastMessage: thread?.lastMessage,
