@@ -18,7 +18,7 @@ Thư mục `app/chat` chứa các màn hình và logic liên quan đến tính n
 - Các hook của Orval (như `useChatControllerGetThreads`) được cấu hình để dùng `customInstance` (Axios) và TanStack Query.
 - Dữ liệu trả về (VD: `ChatThreadResponseDto`) được map vào `ChatListItemProps` trên giao diện, có bổ sung các trường mặc định chưa có từ API (như `isOnline`, `roleEmoji`).
 - Việc format thời gian (`lastMessageAt`) được xử lý bởi `src/utils/date.ts` (`formatMessageDate`) để hiển thị thân thiện như "11:35" hoặc "Hôm qua".
-- **Danh sách Hội Thoại (FamilyChatList):** Mảng danh sách các luồng chat (1-1 và Group) tại màn hình Family được tính toán tự động qua `useMemo`. Mảng này luôn tự động sắp xếp ưu tiên các cuộc hội thoại có `lastMessageAt` mới nhất lên đầu tiên, các hội thoại rỗng (chưa từng chat) sẽ tự động đẩy xuống cuối.
+- **Danh sách Hội Thoại (FamilyChatList):** Mảng danh sách các luồng chat (1-1 và Group) tại màn hình Family được tính toán tự động qua `useMemo`. Mảng này luôn tự động sắp xếp ưu tiên các cuộc hội thoại có `lastMessageAt` mới nhất lên đầu tiên, các hội thoại rỗng (chưa từng chat) sẽ tự động đẩy xuống cuối. Dựa vào trường `lastMessageSenderId` trả về từ API, hệ thống tự động chèn thêm tiền tố "Bạn: " vào nội dung tin nhắn nếu người gửi cuối cùng chính là người dùng hiện tại, mang lại trải nghiệm giống Zalo/Messenger.
 
 ## Ghi Chú Đặc Biệt
 
@@ -27,6 +27,7 @@ Thư mục `app/chat` chứa các màn hình và logic liên quan đến tính n
   - Tích hợp hook `useAudioRecorderState(audioRecorder, 100)` để polling trạng thái và cường độ âm (`metering`) liên tục mỗi 100ms mà không làm lag app.
   - Xử lý vấn đề trên iOS: Bắt buộc gọi `setAudioModeAsync({ allowsRecording: true, playsInSilentMode: true })` trước khi thu âm, nếu không sẽ bị văng exception `RecordingDisabledException`.
   - Hỗ trợ tính năng **Tạm dừng (Pause/Resume)** ngay khi thu âm, kết hợp "đóng băng" sóng âm.
+  - Sửa lỗi nghe lại tin nhắn thoại Audio: Khi kết thúc (status `completed`), bắt buộc phải gọi `await player.seekTo(0)` kết hợp `await player.play()` để có thể nghe đi nghe lại nhiều lần.
 - **Hiệu ứng Sóng âm (WaveformBar):** Tự động render dải sóng âm nhún nhảy linh hoạt (`react-native-reanimated` với `SharedValue`) thông qua thuật toán chuẩn hóa biên độ từ decibel (`minDb = -50`). Mở rộng layout linh hoạt cho cả chế độ Audio (Kid) và Text (Gõ chữ).
 - **UX Thu Âm Trẻ Em:** Nhấn giữ nút micro ở chế độ KID sẽ chuyển sang màu xanh lá đặc trưng (Primary) và có haptic feedback. Khi thả ra sẽ gửi. Tự động thu gọn menu (auto-collapse) khi bắt đầu thu âm.
 - **Thao Tác Component:** Tránh lồng `TouchableOpacity` bên trong nhau nếu không cần thiết. Với nút "Play Voice" trên danh sách, đã dùng cách quản lý `isPlaying` state và bắt sự kiện `onPress` ngay tại view đó để chặn bubble event mở phòng chat.
@@ -45,7 +46,7 @@ Thư mục `app/chat` chứa các màn hình và logic liên quan đến tính n
 
 ## Trải Nghiệm Người Dùng (UX & Animations)
 
-- **Optimistic Updates:** Khi người dùng gửi tin nhắn Text hoặc Audio (gửi nhanh), hệ thống ngay lập tức tạo một tin nhắn giả (với ID `temp-...`) và đẩy vào cache của TanStack Query qua `queryClient.setQueryData`.
+- **Optimistic Updates:** Khi người dùng gửi tin nhắn Text hoặc Audio (gửi nhanh), hệ thống ngay lập tức tạo một tin nhắn giả (với ID `temp-...`) và đẩy vào cache của TanStack Query qua `queryClient.setQueryData`. Đồng thời update cả thuộc tính `lastMessageSenderId` vào query danh sách `threads` để bên ngoài danh sách hội thoại hiển thị ngay tiền tố "Bạn: " mà không đợi reload.
   - Giúp tin nhắn hiện lên màn hình ngay lập tức mà không cần chờ API phản hồi (Audio sẽ tạm hiển thị text "[Tin nhắn thoại]").
   - Có cơ chế rollback (trả lại data cũ) nếu gọi API lỗi.
 - **Giao diện & Gom cụm tin nhắn (Message Bubble & Grouping):**

@@ -65,7 +65,7 @@ Khác với giao diện của Bé (sống động, thay đổi theo thời gian)
     - Cập nhật thêm tính năng "Sử dụng AI để kiểm tra" liên kết với công tắc "Ảnh xác minh".
 - **Gia đình (`family.tsx`)**
   - Màn hình giao tiếp trung tâm (Tổ Ấm Yêu Thương) với giao diện danh sách Chat ngộ nghĩnh (Candy-style UI).
-  - Hỗ trợ xem danh sách các thành viên, tin nhắn gần nhất và lối tắt gửi tin nhắn thoại/reaction.
+  - Hỗ trợ xem danh sách các thành viên, tin nhắn gần nhất và lối tắt gửi tin nhắn thoại/reaction. Tự động hiển thị tiền tố "Bạn: " vào nội dung tin nhắn cuối cùng (dựa trên `lastMessageSenderId`) nếu phụ huynh là người gửi để tạo cảm giác quen thuộc như Zalo.
   - Sử dụng chung component `FamilyChatList` với phân hệ bé để đảm bảo tính đồng bộ về mặt UI/UX.
 - **Phần thưởng (`rewards.tsx`)**
   - Hiển thị danh sách phần thưởng dưới dạng `FlatList` bằng thẻ `RewardCard`. Đã loại bỏ hiệu ứng đổ bóng (box-shadow) của thẻ và đặt trên nền xám nhạt (`#F1F5F9`) để tạo sự đồng bộ 100% với màn hình Duyệt việc.

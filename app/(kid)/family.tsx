@@ -62,11 +62,18 @@ export default function FamilyScreen() {
     const groupThread = threads?.find(
       (t) => t.threadId === `FAMILY_${familyData.id}`,
     );
+    const isMyLastMessage = groupThread?.lastMessageSenderId === userId;
+    const displayMessage =
+      groupThread?.lastMessage || "Cả nhà mình tối nay ăn gì nhỉ?";
+    const lastMessage = isMyLastMessage
+      ? `Bạn: ${displayMessage}`
+      : displayMessage;
+
     return {
       id: `FAMILY_${familyData.id}`,
       name: "Tổ Ấm Yêu Thương",
       avatarUrl: "https://i.pravatar.cc/150?img=5",
-      lastMessage: groupThread?.lastMessage || "Cả nhà mình tối nay ăn gì nhỉ?",
+      lastMessage,
       time: groupThread?.lastMessageAt
         ? formatMessageDate(groupThread?.lastMessageAt)
         : "11:35",
@@ -112,13 +119,19 @@ export default function FamilyScreen() {
       if (member.role === "PARENT") roleEmoji = "👨‍🔧";
       if (member.role === "KID") roleEmoji = "👧";
 
+      const isMyLastMessage = thread?.lastMessageSenderId === userId;
+      const displayMessage =
+        thread?.lastMessage ||
+        `Hãy gửi lời chào đầu tiên đến ${member.name} nhé!`;
+      const lastMessage = isMyLastMessage
+        ? `Bạn: ${displayMessage}`
+        : displayMessage;
+
       result.push({
         id: threadId,
         name: member.name,
         avatarUrl: member.avatarUrl || "https://i.pravatar.cc/150?img=11",
-        lastMessage:
-          thread?.lastMessage ||
-          `Hãy gửi lời chào đầu tiên đến ${member.name} nhé!`,
+        lastMessage,
         time: thread?.lastMessageAt
           ? formatMessageDate(thread?.lastMessageAt)
           : "",

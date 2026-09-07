@@ -72,6 +72,7 @@ import {
   getChatControllerGetMessagesQueryKey,
   getChatControllerGetThreadsQueryKey,
 } from "../../src/api/chat/chat";
+import { useUploadControllerGetPresignedUrls } from "../../src/api/upload/upload";
 import { useFamilyControllerGetFamilyDetails } from "../../src/api/family-management/family-management";
 import { ActivityIndicator } from "react-native";
 import { TypingIndicator } from "../../src/components/chat/TypingIndicator";
@@ -93,7 +94,7 @@ export default function ChatRoomScreen() {
   const [isRecording, setIsRecording] = useState(false);
 
   const [typingUsers, setTypingUsers] = useState<Set<string>>(new Set());
-  const typingTimeoutRef = useRef<NodeJS.Timeout | null>(null);
+  const typingTimeoutRef = useRef<ReturnType<typeof setTimeout> | null>(null);
 
   const toggleMenu = (expanded: boolean) => {
     LayoutAnimation.configureNext({
@@ -222,6 +223,8 @@ export default function ChatRoomScreen() {
 
   const { mutate: sendMessageAPI } = useChatControllerSendMessage();
   const { mutate: markAsRead } = useChatControllerMarkAsRead();
+  const { mutateAsync: getPresignedUrls } =
+    useUploadControllerGetPresignedUrls();
 
   const messages: Message[] = useMemo(() => {
     if (!messagesResponse?.pages) return [];
@@ -398,8 +401,10 @@ export default function ChatRoomScreen() {
     }
   }, [messages[0]?.id, chatId, queryClient, markAsRead]);
 
-  const handleSend = (overrideText?: string) => {
-    const textToSend = (overrideText || message).trim();
+  const handleSend = (overrideText?: string | any) => {
+    const actualOverride =
+      typeof overrideText === "string" ? overrideText : undefined;
+    const textToSend = (actualOverride || message).trim();
     if (!textToSend) return;
 
     // Clear input ngay lập tức
@@ -456,6 +461,7 @@ export default function ChatRoomScreen() {
           return {
             ...thread,
             lastMessage: textToSend,
+            lastMessageSenderId: userId,
             lastMessageAt: optimisticMessage.createdAt,
           };
         }
@@ -537,6 +543,7 @@ export default function ChatRoomScreen() {
           return {
             ...thread,
             lastMessage: "❤️",
+            lastMessageSenderId: userId,
             lastMessageAt: optimisticMessage.createdAt,
           };
         }
@@ -570,7 +577,7 @@ export default function ChatRoomScreen() {
     );
   };
 
-  const handleSendAudio = (uri?: string) => {
+  const handleSendAudio = async (uri?: string) => {
     if (!uri) return; // Không có âm thanh
     console.log("SENDING AUDIO URI:", uri);
     Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Medium);
@@ -582,7 +589,7 @@ export default function ChatRoomScreen() {
     const optimisticMessage = {
       messageId: `temp-${Date.now()}`,
       senderId: userId,
-      content: "[Tin nhắn thoại]",
+      content: uri,
       type: "AUDIO",
       status: "SENDING",
       createdAt: new Date().toISOString(),
@@ -603,11 +610,77 @@ export default function ChatRoomScreen() {
             messages: [optimisticMessage, ...(firstPage.messages || [])],
           };
         }
-      } else {
-        newPages.push([optimisticMessage]);
       }
       return { ...oldData, pages: newPages };
     });
+
+    // --- OPTIMISTIC UPDATE THREADS LIST ---
+    const threadsQueryKey = getChatControllerGetThreadsQueryKey();
+    queryClient.setQueryData(threadsQueryKey, (oldThreads: any) => {
+      if (!oldThreads) return oldThreads;
+      return oldThreads.map((thread: any) => {
+        if (thread.threadId === chatId) {
+          return {
+            ...thread,
+            lastMessage: "[Tin nhắn thoại]",
+            lastMessageSenderId: userId,
+            lastMessageAt: optimisticMessage.createdAt,
+          };
+        }
+        return thread;
+      });
+    });
+
+    try {
+      // 1. Get Presigned URL
+      const presignedRes = await getPresignedUrls({
+        data: {
+          category: "chat_audio",
+          threadId: chatId,
+          files: [{ fileType: "audio/m4a" }],
+        },
+      });
+
+      const { uploadUrl, fileUrl } = presignedRes.data[0];
+
+      // 2. Upload file to S3
+      const response = await fetch(uri);
+      const blob = await response.blob();
+
+      await fetch(uploadUrl, {
+        method: "PUT",
+        body: blob,
+        headers: {
+          "Content-Type": "audio/m4a",
+        },
+      });
+
+      // 3. Send message via API
+      sendMessageAPI(
+        {
+          threadId: chatId,
+          data: {
+            type: "AUDIO",
+            content: fileUrl,
+          },
+        },
+        {
+          onSuccess: () => {
+            queryClient.invalidateQueries({ queryKey });
+            queryClient.invalidateQueries({
+              queryKey: getChatControllerGetThreadsQueryKey(),
+            });
+          },
+          onError: () => {
+            // Revert on error
+            queryClient.invalidateQueries({ queryKey });
+          },
+        },
+      );
+    } catch (error) {
+      console.error("Audio upload error:", error);
+      queryClient.invalidateQueries({ queryKey });
+    }
   };
 
   return (

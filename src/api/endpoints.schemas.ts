@@ -463,6 +463,9 @@ export const PresignedUrlsDtoCategory = {
   avatar: "avatar",
   chore_icon: "chore_icon",
   chore_proof: "chore_proof",
+  chat_audio: "chat_audio",
+  chat_image: "chat_image",
+  chat_video: "chat_video",
 } as const;
 
 export interface PresignedUrlsDto {
@@ -470,6 +473,8 @@ export interface PresignedUrlsDto {
   folder?: string;
   /** Upload category type */
   category?: PresignedUrlsDtoCategory;
+  /** Thread ID associated with the asset (For Chat Media) */
+  threadId?: string;
   /** Target user ID for the asset */
   targetUserId?: string;
   /** Chore ID associated with the asset */
@@ -495,6 +500,7 @@ export interface ChatThreadResponseDto {
   threadAvatar?: string;
   isGroup?: boolean;
   lastMessage?: string;
+  lastMessageSenderId?: string;
   lastMessageAt?: string;
   unreadCount?: number;
   pinnedMessageIds?: string[];
@@ -520,6 +526,8 @@ export type SendMessageDtoType =
 export const SendMessageDtoType = {
   TEXT: "TEXT",
   IMAGE: "IMAGE",
+  AUDIO: "AUDIO",
+  VIDEO: "VIDEO",
   PROMISE: "PROMISE",
   SYSTEM: "SYSTEM",
 } as const;
@@ -559,10 +567,7 @@ export type SendMessageDtoMetadataAnyOf = {
   condition: SendMessageDtoMetadataAnyOfCondition;
 };
 
-export type SendMessageDtoMetadataAnyOfFive = { [key: string]: unknown };
-
-export type SendMessageDtoMetadata =
-  SendMessageDtoMetadataAnyOf | SendMessageDtoMetadataAnyOfFive;
+export type SendMessageDtoMetadata = SendMessageDtoMetadataAnyOf | unknown;
 
 export interface SendMessageDto {
   content: string;

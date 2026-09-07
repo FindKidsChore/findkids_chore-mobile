@@ -8,6 +8,77 @@ import Animated, {
 } from "react-native-reanimated";
 import { Ionicons } from "@expo/vector-icons";
 import { Colors } from "../../constants/Colors";
+import { useAudioPlayer, useAudioPlayerStatus } from "expo-audio";
+import { Pressable } from "react-native";
+
+const AudioMessage = ({ url, isMe }: { url: string; isMe: boolean }) => {
+  // Bọc url vào trong object { uri: ... } để React Native hiểu đây có thể là Remote URL (CloudFront) hoặc Local URI (file://)
+  const player = useAudioPlayer(url ? { uri: url } : null);
+  const status = useAudioPlayerStatus(player);
+
+  const duration = Math.max(0, status?.duration || 0);
+  const currentTime = Math.max(0, status?.currentTime || 0);
+  const progress = duration > 0 ? currentTime / duration : 0;
+  const bars = [3, 5, 4, 2, 6, 4, 3, 2, 5, 3];
+
+  const togglePlay = async () => {
+    if (!player) return;
+    if (player.playing) {
+      player.pause();
+    } else {
+      // Nếu đã chạy hết (hoặc gần hết), tua lại từ đầu
+      if (duration > 0 && currentTime >= duration - 0.1) {
+        await player.seekTo(0);
+      }
+      player.play();
+    }
+  };
+
+  const formatTime = (seconds: number) => {
+    const s = Math.floor(seconds || 0);
+    const m = Math.floor(s / 60);
+    const rem = s % 60;
+    return `${m}:${rem.toString().padStart(2, "0")}`;
+  };
+
+  return (
+    <View className="flex-row items-center justify-between min-w-[140px]">
+      <Pressable onPress={togglePlay}>
+        <Ionicons
+          name={player?.playing ? "pause" : "play"}
+          size={20}
+          color={isMe ? "white" : Colors.parent.primary}
+          className={`mr-2 bg-${isMe ? "white/20" : "slate-100"} rounded-full p-2`}
+        />
+      </Pressable>
+      <View className="flex-row items-center mx-2 gap-[2px] flex-1 h-6">
+        {bars.map((h, i) => {
+          const isPassed = i / bars.length <= progress;
+          let bgColor = isPassed
+            ? isMe
+              ? "bg-white"
+              : "bg-lime-500"
+            : isMe
+              ? "bg-white/40"
+              : "bg-slate-300";
+
+          return (
+            <View
+              key={i}
+              className={`w-[3px] rounded-full ${bgColor}`}
+              style={{ height: h * 3 }}
+            />
+          );
+        })}
+      </View>
+      <Text
+        className={`font-bold text-xs ml-2 ${isMe ? "text-white" : "text-slate-800"}`}
+      >
+        {formatTime(currentTime > 0 ? currentTime : duration)}
+      </Text>
+    </View>
+  );
+};
 
 export interface Message {
   id: string;
@@ -107,26 +178,7 @@ export const MessageBubble = ({
             </Text>
           )}
           {msg.type === "audio" ? (
-            <View className="flex-row items-center justify-between min-w-[140px]">
-              <Ionicons
-                name="play"
-                size={20}
-                color={msg.isMe ? "white" : Colors.parent.primary}
-                className={`mr-2 bg-${msg.isMe ? "white/20" : "slate-100"} rounded-full p-2`}
-              />
-              <View className="flex-row items-center mx-2 gap-[2px] flex-1 h-6">
-                {[3, 5, 4, 2, 6, 4, 3, 2, 5, 3].map((h, i) => (
-                  <View
-                    key={i}
-                    className={`w-[3px] rounded-full ${msg.isMe ? "bg-white/80" : "bg-slate-300"}`}
-                    style={{ height: h * 3 }}
-                  />
-                ))}
-              </View>
-              <Text className="font-bold text-xs ml-2 text-slate-800">
-                {msg.duration || "0:04"}
-              </Text>
-            </View>
+            <AudioMessage url={msg.content} isMe={msg.isMe} />
           ) : (
             <Text className="text-[15px] text-slate-800 font-medium">
               {msg.content}
