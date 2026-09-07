@@ -13,6 +13,7 @@ import {
 } from "../../src/components/chat/MessageBubble";
 import { ChatHeader } from "../../src/components/chat/ChatHeader";
 import { ChatInputFooter } from "../../src/components/chat/ChatInputFooter";
+import { QuickReplies } from "../../src/components/chat/QuickReplies";
 import { useLocalSearchParams, useRouter } from "expo-router";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import * as Haptics from "expo-haptics";
@@ -86,7 +87,7 @@ export default function ChatRoomScreen() {
   const isGroup = params.isGroup === "true";
 
   const [message, setMessage] = useState("");
-  const [isMenuExpanded, setIsMenuExpanded] = useState(false);
+  const [isMenuExpanded, setIsMenuExpanded] = useState(true);
   const { role, userId } = useAuthStore();
   const [isAudioMode, setIsAudioMode] = useState(role === APP_ROLES.KID);
   const [isRecording, setIsRecording] = useState(false);
@@ -397,8 +398,8 @@ export default function ChatRoomScreen() {
     }
   }, [messages[0]?.id, chatId, queryClient, markAsRead]);
 
-  const handleSend = () => {
-    const textToSend = message.trim();
+  const handleSend = (overrideText?: string) => {
+    const textToSend = (overrideText || message).trim();
     if (!textToSend) return;
 
     // Clear input ngay lập tức
@@ -569,10 +570,44 @@ export default function ChatRoomScreen() {
     );
   };
 
-  const handleSendAudio = () => {
+  const handleSendAudio = (uri?: string) => {
+    if (!uri) return; // Không có âm thanh
+    console.log("SENDING AUDIO URI:", uri);
     Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Medium);
     setIsRecording(false);
-    // TODO: Implement actual audio upload
+    setIsMenuExpanded(false);
+
+    const queryKey = ["chatControllerGetMessages", chatId];
+
+    const optimisticMessage = {
+      messageId: `temp-${Date.now()}`,
+      senderId: userId,
+      content: "[Tin nhắn thoại]",
+      type: "AUDIO",
+      status: "SENDING",
+      createdAt: new Date().toISOString(),
+    };
+
+    queryClient.setQueryData(queryKey, (oldData: any) => {
+      if (!oldData || !oldData.pages)
+        return { pages: [[optimisticMessage]], pageParams: [undefined] };
+
+      const newPages = [...oldData.pages];
+      if (newPages.length > 0) {
+        const firstPage = newPages[0];
+        if (Array.isArray(firstPage)) {
+          newPages[0] = [optimisticMessage, ...firstPage];
+        } else {
+          newPages[0] = {
+            ...firstPage,
+            messages: [optimisticMessage, ...(firstPage.messages || [])],
+          };
+        }
+      } else {
+        newPages.push([optimisticMessage]);
+      }
+      return { ...oldData, pages: newPages };
+    });
   };
 
   return (
@@ -659,6 +694,8 @@ export default function ChatRoomScreen() {
           <MessageBubble msg={msg} isGroup={isGroup} />
         )}
       />
+
+      <QuickReplies onSelect={(text) => handleSend(text)} />
 
       <ChatInputFooter
         message={message}

@@ -22,7 +22,13 @@ Thư mục `app/chat` chứa các màn hình và logic liên quan đến tính n
 
 ## Ghi Chú Đặc Biệt
 
-- **UX Thu Âm Trẻ Em:** Nhấn giữ nút micro ở chế độ KID sẽ thay đổi màu sắc (đỏ) và có haptic feedback mạnh. Khi thả ra sẽ gửi.
+- **Ghi âm (expo-audio SDK 52+):**
+  - Đã chuyển đổi hoàn toàn từ thư viện cũ `expo-av` sang `expo-audio` (native API chuẩn của Expo 52+).
+  - Tích hợp hook `useAudioRecorderState(audioRecorder, 100)` để polling trạng thái và cường độ âm (`metering`) liên tục mỗi 100ms mà không làm lag app.
+  - Xử lý vấn đề trên iOS: Bắt buộc gọi `setAudioModeAsync({ allowsRecording: true, playsInSilentMode: true })` trước khi thu âm, nếu không sẽ bị văng exception `RecordingDisabledException`.
+  - Hỗ trợ tính năng **Tạm dừng (Pause/Resume)** ngay khi thu âm, kết hợp "đóng băng" sóng âm.
+- **Hiệu ứng Sóng âm (WaveformBar):** Tự động render dải sóng âm nhún nhảy linh hoạt (`react-native-reanimated` với `SharedValue`) thông qua thuật toán chuẩn hóa biên độ từ decibel (`minDb = -50`). Mở rộng layout linh hoạt cho cả chế độ Audio (Kid) và Text (Gõ chữ).
+- **UX Thu Âm Trẻ Em:** Nhấn giữ nút micro ở chế độ KID sẽ chuyển sang màu xanh lá đặc trưng (Primary) và có haptic feedback. Khi thả ra sẽ gửi. Tự động thu gọn menu (auto-collapse) khi bắt đầu thu âm.
 - **Thao Tác Component:** Tránh lồng `TouchableOpacity` bên trong nhau nếu không cần thiết. Với nút "Play Voice" trên danh sách, đã dùng cách quản lý `isPlaying` state và bắt sự kiện `onPress` ngay tại view đó để chặn bubble event mở phòng chat.
 
 ## Real-time & Socket.IO
@@ -39,8 +45,8 @@ Thư mục `app/chat` chứa các màn hình và logic liên quan đến tính n
 
 ## Trải Nghiệm Người Dùng (UX & Animations)
 
-- **Optimistic Updates:** Khi người dùng gửi tin nhắn (hoặc thả tim), hệ thống ngay lập tức tạo một tin nhắn giả (với ID `temp-...`) và đẩy vào cache của TanStack Query qua `queryClient.setQueryData`.
-  - Giúp tin nhắn hiện lên màn hình ngay lập tức mà không cần chờ API phản hồi.
+- **Optimistic Updates:** Khi người dùng gửi tin nhắn Text hoặc Audio (gửi nhanh), hệ thống ngay lập tức tạo một tin nhắn giả (với ID `temp-...`) và đẩy vào cache của TanStack Query qua `queryClient.setQueryData`.
+  - Giúp tin nhắn hiện lên màn hình ngay lập tức mà không cần chờ API phản hồi (Audio sẽ tạm hiển thị text "[Tin nhắn thoại]").
   - Có cơ chế rollback (trả lại data cũ) nếu gọi API lỗi.
 - **Giao diện & Gom cụm tin nhắn (Message Bubble & Grouping):**
   - **Thẩm mỹ (Aesthetics):** Tin nhắn của bản thân (isMe) dùng màu nền xanh lime nhạt (`bg-lime-500/50`), chữ tối màu (`text-slate-800`) và icon check màu primary, tạo cảm giác hiện đại, dễ đọc, không bị gắt. Tin nhắn đối phương giữ nền trắng viền nhạt.
