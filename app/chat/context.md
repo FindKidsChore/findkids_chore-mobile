@@ -42,10 +42,12 @@ Thư mục `app/chat` chứa các màn hình và logic liên quan đến tính n
 - **Optimistic Updates:** Khi người dùng gửi tin nhắn (hoặc thả tim), hệ thống ngay lập tức tạo một tin nhắn giả (với ID `temp-...`) và đẩy vào cache của TanStack Query qua `queryClient.setQueryData`.
   - Giúp tin nhắn hiện lên màn hình ngay lập tức mà không cần chờ API phản hồi.
   - Có cơ chế rollback (trả lại data cũ) nếu gọi API lỗi.
-- **Message Grouping (Gom cụm tin nhắn):** Các tin nhắn liên tiếp do cùng một người gửi trong vòng 60 giây được gom lại thành cụm:
+- **Giao diện & Gom cụm tin nhắn (Message Bubble & Grouping):**
+  - **Thẩm mỹ (Aesthetics):** Tin nhắn của bản thân (isMe) dùng màu nền xanh lime nhạt (`bg-lime-500/50`), chữ tối màu (`text-slate-800`) và icon check màu primary, tạo cảm giác hiện đại, dễ đọc, không bị gắt. Tin nhắn đối phương giữ nền trắng viền nhạt.
+  - **Gom cụm (Grouping):** Các tin nhắn liên tiếp do cùng một người gửi trong vòng 60 giây được gom lại thành cụm.
   - Chỉ tin nhắn cuối cùng mới có "đuôi" (tail) và hiển thị Avatar.
   - Tên người gửi chỉ hiện ở tin nhắn đầu tiên (trong group chat).
-  - Khoảng cách giữa các tin nhắn trong cùng cụm nhỏ hơn (mb-1) so với khoảng cách giữa các cụm (mb-4).
+  - Khoảng cách giữa các tin nhắn trong cùng cụm nhỏ hơn (`mb-1`) so với khoảng cách giữa các cụm (`mb-4`). Xử lý margin này được đặt ở thẻ `<View>` ngoài cùng để không làm lệch layout của phần Read Receipts bên dưới.
 - **Smooth Animations:**
   - Thay vì dùng `Animated` mặc định của React Native (gây lỗi trong suốt/biến mất trên Android khi kết hợp với transformOrigin), đã chuyển hoàn toàn sang **`react-native-reanimated`** (với `useSharedValue`, `withTiming`).
   - Tin nhắn mới sẽ có hiệu ứng pop-up (`scale` từ 0 lên 1) sử dụng `Easing.out(Easing.ease)` giúp mượt mà mà không bị rung nảy (bounce).
@@ -66,7 +68,7 @@ Thư mục `app/chat` chứa các màn hình và logic liên quan đến tính n
 - Dữ liệu `readReceipts` được backend trả về nguyên bản dưới dạng Object `{ "userId": "lastReadMessageId" }`.
 - **Logic Xác định Đã Xem:** Việc đối chiếu bằng phép nhỏ hơn (`<=`) trực tiếp với `messageId` không khả thi do UUID sinh ngẫu nhiên. Thay vào đó, FE áp dụng thuật toán tìm kiếm `index` của `lastReadMessageId` trong mảng `rawMessages`. Những tin nhắn đứng phía sau hoặc ngay tại index đó sẽ được đánh dấu là `isRead`.
 - **Giao diện Avatar Seen:**
-  - Hỗ trợ "thả" trực tiếp Avatar của những người đã xem xuống ngay góc phải dưới của tin nhắn y hệt trải nghiệm Messenger/Zalo.
+  - Hỗ trợ "thả" trực tiếp Avatar của những người đã xem xuống ngay góc phải dưới của tin nhắn y hệt trải nghiệm Messenger/Zalo. Kích thước Avatar được tinh chỉnh to rõ (`18px`).
   - Hỗ trợ Group Chat: Nếu nhiều người cùng xem 1 tin nhắn, các avatar sẽ xếp đè lên nhau thanh lịch.
   - Khắc phục lỗi bố cục bằng cách chuyển bottom-margin (`mb-1`/`mb-4`) ra thẻ `<View>` bao bọc ngoài cùng thay vì bong bóng chat, đảm bảo Avatar luôn hút sát hoàn hảo với tin nhắn (cách đúng 2px bằng `mt-0.5`).
 
