@@ -67,7 +67,9 @@ import { useSocket } from "../../src/hooks/useSocket";
 import {
   chatControllerGetMessages,
   useChatControllerSendMessage,
+  useChatControllerMarkAsRead,
   getChatControllerGetMessagesQueryKey,
+  getChatControllerGetThreadsQueryKey,
 } from "../../src/api/chat/chat";
 import { useFamilyControllerGetFamilyDetails } from "../../src/api/family-management/family-management";
 import { ActivityIndicator } from "react-native";
@@ -152,9 +154,12 @@ export default function ChatRoomScreen() {
         });
       }
 
-      // Chỉ invalidate nếu tin nhắn thuộc về thread hiện tại
+      // Invalidate messages for this thread and the threads list
       queryClient.invalidateQueries({
         queryKey: ["chatControllerGetMessages", chatId],
+      });
+      queryClient.invalidateQueries({
+        queryKey: getChatControllerGetThreadsQueryKey(),
       });
       // Optionally scroll to bottom here
     };
@@ -174,16 +179,48 @@ export default function ChatRoomScreen() {
       });
     };
 
+    const handleMessageStatusUpdate = (data: any) => {
+      console.log("===> Received message_status_update", data);
+      queryClient.setQueryData(
+        ["chatControllerGetMessages", chatId],
+        (oldData: any) => {
+          if (!oldData || !oldData.pages || oldData.pages.length === 0)
+            return oldData;
+
+          const newPages = [...oldData.pages];
+          const firstPage = newPages[0];
+
+          if (!Array.isArray(firstPage)) {
+            newPages[0] = {
+              ...firstPage,
+              readReceipts: {
+                ...(firstPage.readReceipts || {}),
+                [data.userId]: data.messageId,
+              },
+            };
+          }
+
+          return {
+            ...oldData,
+            pages: newPages,
+          };
+        },
+      );
+    };
+
     socket.on("receive_message", handleNewMessage);
     socket.on("user_typing", handleUserTyping);
+    socket.on("message_status_update", handleMessageStatusUpdate);
 
     return () => {
       socket.off("receive_message", handleNewMessage);
       socket.off("user_typing", handleUserTyping);
+      socket.off("message_status_update", handleMessageStatusUpdate);
     };
   }, [socket, chatId, queryClient]);
 
   const { mutate: sendMessageAPI } = useChatControllerSendMessage();
+  const { mutate: markAsRead } = useChatControllerMarkAsRead();
 
   const messages: Message[] = useMemo(() => {
     if (!messagesResponse?.pages) return [];
@@ -195,19 +232,47 @@ export default function ChatRoomScreen() {
 
     if (!Array.isArray(rawMessages) || rawMessages.length === 0) return [];
 
-    const parsedMessages: Message[] = rawMessages.map((msg: any) => {
+    const firstPage = messagesResponse.pages[0] as any;
+    const readReceipts =
+      !Array.isArray(firstPage) && firstPage?.readReceipts
+        ? firstPage.readReceipts
+        : {};
+
+    const readIndices = new Map<string, number>();
+    Object.entries(readReceipts).forEach(([uid, lastReadMsgId]) => {
+      if (uid !== userId) {
+        const idx = rawMessages.findIndex(
+          (m: any) => m.messageId === lastReadMsgId,
+        );
+        if (idx !== -1) readIndices.set(uid, idx);
+      }
+    });
+
+    const parsedMessages: Message[] = rawMessages.map((msg: any, i: number) => {
       const isMe = msg.senderId === userId;
       const senderInfo = memberMap[msg.senderId];
 
       let senderName = chatName;
       let avatar = isMe ? undefined : chatAvatar;
 
-      // Nếu là chat nhóm hoặc có thông tin trong Map Cache thì ưu tiên lấy từ Cache
       if (senderInfo) {
         senderName = isMe ? "Mình" : senderInfo.name;
         avatar = isMe ? undefined : senderInfo.avatarUrl || avatar;
       } else if (isMe) {
         senderName = "Mình";
+      }
+
+      let isRead = false;
+      const readByAvatars: string[] = [];
+
+      if (isMe) {
+        for (const [uid, readIdx] of readIndices.entries()) {
+          if (i >= readIdx) isRead = true;
+          if (i === readIdx) {
+            const userAvatar = memberMap[uid]?.avatarUrl;
+            if (userAvatar) readByAvatars.push(userAvatar);
+          }
+        }
       }
 
       return {
@@ -222,6 +287,8 @@ export default function ChatRoomScreen() {
         }),
         type: (msg.type?.toLowerCase() as any) || "text",
         createdAt: msg.createdAt, // Tạm giữ lại để so sánh nếu cần
+        isRead,
+        readByAvatars,
       };
     });
 
@@ -299,6 +366,37 @@ export default function ChatRoomScreen() {
     });
   }, [messagesResponse, userId, chatName]);
 
+  useEffect(() => {
+    if (messages.length > 0) {
+      const latestMessage = messages[0];
+      if (!latestMessage.isMe && !latestMessage.id.startsWith("temp-")) {
+        markAsRead(
+          {
+            threadId: chatId,
+            data: { messageId: latestMessage.id },
+          },
+          {
+            onError: (err) => console.log("Failed to mark as read", err),
+          },
+        );
+
+        // Optimistically update threads cache
+        queryClient.setQueryData(
+          getChatControllerGetThreadsQueryKey(),
+          (old: any) => {
+            if (!old) return old;
+            return old.map((thread: any) => {
+              if (thread.threadId === chatId) {
+                return { ...thread, unreadCount: 0 };
+              }
+              return thread;
+            });
+          },
+        );
+      }
+    }
+  }, [messages[0]?.id, chatId, queryClient, markAsRead]);
+
   const handleSend = () => {
     const textToSend = message.trim();
     if (!textToSend) return;
@@ -314,7 +412,7 @@ export default function ChatRoomScreen() {
     socket?.emit("typing", { threadId: chatId, isTyping: false });
 
     // --- OPTIMISTIC UPDATE ---
-    const queryKey = getChatControllerGetMessagesQueryKey(chatId);
+    const queryKey = ["chatControllerGetMessages", chatId];
     const previousData = queryClient.getQueryData(queryKey);
 
     const optimisticMessage = {
@@ -348,6 +446,22 @@ export default function ChatRoomScreen() {
     });
     // -------------------------
 
+    // --- OPTIMISTIC UPDATE THREADS LIST ---
+    const threadsQueryKey = getChatControllerGetThreadsQueryKey();
+    queryClient.setQueryData(threadsQueryKey, (oldThreads: any) => {
+      if (!oldThreads) return oldThreads;
+      return oldThreads.map((thread: any) => {
+        if (thread.threadId === chatId) {
+          return {
+            ...thread,
+            lastMessage: textToSend,
+            lastMessageAt: optimisticMessage.createdAt,
+          };
+        }
+        return thread;
+      });
+    });
+
     sendMessageAPI(
       {
         threadId: chatId,
@@ -360,6 +474,9 @@ export default function ChatRoomScreen() {
         onSuccess: () => {
           queryClient.invalidateQueries({
             queryKey,
+          });
+          queryClient.invalidateQueries({
+            queryKey: getChatControllerGetThreadsQueryKey(),
           });
         },
         onError: () => {
@@ -376,7 +493,7 @@ export default function ChatRoomScreen() {
     Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
 
     // --- OPTIMISTIC UPDATE ---
-    const queryKey = getChatControllerGetMessagesQueryKey(chatId);
+    const queryKey = ["chatControllerGetMessages", chatId];
     const previousData = queryClient.getQueryData(queryKey);
 
     const optimisticMessage = {
@@ -410,6 +527,22 @@ export default function ChatRoomScreen() {
     });
     // -------------------------
 
+    // --- OPTIMISTIC UPDATE THREADS LIST ---
+    const threadsQueryKey = getChatControllerGetThreadsQueryKey();
+    queryClient.setQueryData(threadsQueryKey, (oldThreads: any) => {
+      if (!oldThreads) return oldThreads;
+      return oldThreads.map((thread: any) => {
+        if (thread.threadId === chatId) {
+          return {
+            ...thread,
+            lastMessage: "❤️",
+            lastMessageAt: optimisticMessage.createdAt,
+          };
+        }
+        return thread;
+      });
+    });
+
     sendMessageAPI(
       {
         threadId: chatId,
@@ -422,6 +555,9 @@ export default function ChatRoomScreen() {
         onSuccess: () => {
           queryClient.invalidateQueries({
             queryKey,
+          });
+          queryClient.invalidateQueries({
+            queryKey: getChatControllerGetThreadsQueryKey(),
           });
         },
         onError: () => {

@@ -23,6 +23,8 @@ export interface Message {
   isLastInGroup?: boolean;
   createdAt?: string;
   timeDivider?: string;
+  isRead?: boolean;
+  readByAvatars?: string[];
 }
 
 export const MessageBubble = ({
@@ -53,7 +55,7 @@ export const MessageBubble = ({
   const isLast = msg.isLastInGroup !== false;
 
   return (
-    <View>
+    <View className={isLast ? "mb-4" : "mb-1"}>
       {msg.timeDivider && (
         <View className="items-center mt-6 mb-4">
           <Text className="text-[13px] font-medium text-slate-400">
@@ -66,7 +68,7 @@ export const MessageBubble = ({
           animatedStyle,
           { transformOrigin: msg.isMe ? "bottom right" : "bottom left" },
         ]}
-        className={`flex-row ${msg.isMe ? "justify-end" : "justify-start"} items-end px-2 ${isLast ? "mb-4" : "mb-1"}`}
+        className={`flex-row ${msg.isMe ? "justify-end" : "justify-start"} items-end px-2`}
       >
         {!msg.isMe &&
           (isLast ? (
@@ -84,7 +86,7 @@ export const MessageBubble = ({
         <View
           className={`max-w-[75%] px-4 py-3 rounded-3xl ${
             msg.isMe
-              ? `bg-lime-500 ${isLast ? "rounded-br-sm" : ""}`
+              ? `bg-lime-500/50 ${isLast ? "rounded-br-sm" : ""}`
               : `bg-white border border-slate-100 ${isLast ? "rounded-bl-sm" : ""}`
           }`}
           style={
@@ -121,26 +123,40 @@ export const MessageBubble = ({
                   />
                 ))}
               </View>
-              <Text
-                className={`font-bold text-xs ml-2 ${msg.isMe ? "text-white" : "text-slate-800"}`}
-              >
+              <Text className="font-bold text-xs ml-2 text-slate-800">
                 {msg.duration || "0:04"}
               </Text>
             </View>
           ) : (
-            <Text
-              className={`text-[15px] ${msg.isMe ? "text-white font-medium" : "text-slate-800"}`}
-            >
+            <Text className="text-[15px] text-slate-800 font-medium">
               {msg.content}
             </Text>
           )}
-          <Text
-            className={`text-[10px] mt-1 text-right ${msg.isMe ? "text-white/70" : "text-slate-400"}`}
-          >
-            {msg.timestamp}
-          </Text>
+          <View className="flex-row items-center justify-end mt-1 gap-1">
+            <Text className="text-[10px] text-slate-600">{msg.timestamp}</Text>
+            {msg.isMe && (
+              <Ionicons
+                name={msg.isRead ? "checkmark-done" : "checkmark"}
+                size={14}
+                color={Colors.parent.primary}
+              />
+            )}
+          </View>
         </View>
       </Animated.View>
+
+      {/* Hiển thị Avatar Seen (Read Receipts) - thả xuống dòng tin nhắn */}
+      {msg.isMe && msg.readByAvatars && msg.readByAvatars.length > 0 && (
+        <View className="flex-row justify-end px-2 mt-0.5 gap-[2px]">
+          {msg.readByAvatars.map((url, i) => (
+            <Image
+              key={i}
+              source={{ uri: url }}
+              className="w-[18px] h-[18px] rounded-full bg-slate-200 border border-white"
+            />
+          ))}
+        </View>
+      )}
     </View>
   );
 };

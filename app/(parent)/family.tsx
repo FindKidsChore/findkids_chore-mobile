@@ -6,7 +6,10 @@ import { useChatControllerGetThreads } from "../../src/api/chat/chat";
 import { useFamilyControllerGetFamilyDetails } from "../../src/api/family-management/family-management";
 import { formatMessageDate } from "../../src/utils/date";
 import { useAuthStore } from "../../src/store/useAuthStore";
-import { useMemo } from "react";
+import { useMemo, useEffect, useState } from "react";
+import { useSocket } from "../../src/hooks/useSocket";
+import { useQueryClient } from "@tanstack/react-query";
+import { getChatControllerGetThreadsQueryKey } from "../../src/api/chat/chat";
 
 export default function FamilyScreen() {
   const { userId, name: currentUserName } = useAuthStore();
@@ -16,7 +19,40 @@ export default function FamilyScreen() {
     data: threads,
     isLoading: isThreadsLoading,
     isError,
+    refetch: refetchThreads,
+    isRefetching: isRefetchingThreads,
   } = useChatControllerGetThreads();
+
+  const queryClient = useQueryClient();
+  const { socket } = useSocket();
+
+  const [isRefreshing, setIsRefreshing] = useState(false);
+
+  const onRefresh = async () => {
+    setIsRefreshing(true);
+    await Promise.all([
+      queryClient.invalidateQueries({
+        queryKey: ["familyControllerGetFamilyDetails"],
+      }),
+      refetchThreads(),
+    ]);
+    setIsRefreshing(false);
+  };
+
+  useEffect(() => {
+    if (!socket) return;
+
+    const handleNewMessage = () => {
+      queryClient.invalidateQueries({
+        queryKey: getChatControllerGetThreadsQueryKey(),
+      });
+    };
+
+    socket.on("receive_message", handleNewMessage);
+    return () => {
+      socket.off("receive_message", handleNewMessage);
+    };
+  }, [socket, queryClient]);
 
   const isLoading = isFamilyLoading || isThreadsLoading;
 
@@ -29,8 +65,10 @@ export default function FamilyScreen() {
       id: `FAMILY_${familyData.id}`,
       name: "Tổ Ấm Yêu Thương",
       avatarUrl: "https://i.pravatar.cc/150?img=5",
-      lastMessage: groupThread?.lastMessage,
-      time: formatMessageDate(groupThread?.lastMessageAt),
+      lastMessage: groupThread?.lastMessage || "Cả nhà mình tối nay ăn gì nhỉ?",
+      time: groupThread?.lastMessageAt
+        ? formatMessageDate(groupThread?.lastMessageAt)
+        : "11:35",
       type: "text",
       unreadCount: groupThread?.unreadCount || 0,
       isOnline: true,
@@ -47,12 +85,30 @@ export default function FamilyScreen() {
     const members = familyData.members.filter(
       (m) => m.id !== userId && m.name !== currentUserName,
     );
-    members.forEach((member) => {
-      // Thread ID cho chat 1-1 thường là sự kết hợp 2 ID hoặc chính ID của người kia
-      // (Backend đang dùng THREAD#<userId>)
+    // Gắn thông tin thread để sắp xếp
+    const mappedMembers = members.map((member) => {
       const threadId = [userId, member.id].sort().join("_");
       const thread = threads?.find((t) => t.threadId === threadId);
+      return {
+        member,
+        threadId,
+        thread,
+        lastMessageAt: thread?.lastMessageAt || "",
+      };
+    });
 
+    // Sắp xếp: có tin nhắn (mới nhất lên trên), chưa có tin nhắn (xuống dưới)
+    mappedMembers.sort((a, b) => {
+      if (!a.lastMessageAt && !b.lastMessageAt) return 0;
+      if (!a.lastMessageAt) return 1;
+      if (!b.lastMessageAt) return -1;
+      return (
+        new Date(b.lastMessageAt).getTime() -
+        new Date(a.lastMessageAt).getTime()
+      );
+    });
+
+    mappedMembers.forEach(({ member, threadId, thread }) => {
       let roleEmoji = "🧑";
       if (member.role === "PARENT") roleEmoji = "👨‍🔧";
       if (member.role === "KID") roleEmoji = "👧";
@@ -61,8 +117,12 @@ export default function FamilyScreen() {
         id: threadId,
         name: member.name,
         avatarUrl: member.avatarUrl || "https://i.pravatar.cc/150?img=12",
-        lastMessage: thread?.lastMessage,
-        time: formatMessageDate(thread?.lastMessageAt),
+        lastMessage:
+          thread?.lastMessage ||
+          `Hãy gửi lời chào đầu tiên đến ${member.name} nhé!`,
+        time: thread?.lastMessageAt
+          ? formatMessageDate(thread?.lastMessageAt)
+          : "",
         type: "text",
         unreadCount: thread?.unreadCount || 0,
         isOnline: member.status === "ONLINE", // Cần field thật nếu có
@@ -90,6 +150,8 @@ export default function FamilyScreen() {
           <FamilyChatList
             conversations={conversations}
             groupConversation={groupConversation}
+            refreshing={isRefreshing}
+            onRefresh={onRefresh}
           />
         )}
       </View>

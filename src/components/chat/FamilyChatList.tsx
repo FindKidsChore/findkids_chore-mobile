@@ -11,6 +11,7 @@ import {
   UIManager,
   Animated,
   Alert,
+  RefreshControl,
 } from "react-native";
 import { Ionicons } from "@expo/vector-icons";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
@@ -35,11 +36,15 @@ if (
 export interface FamilyChatListProps {
   conversations: ChatListItemProps[];
   groupConversation?: ChatListItemProps;
+  refreshing?: boolean;
+  onRefresh?: () => void;
 }
 
 export function FamilyChatList({
   conversations,
   groupConversation,
+  refreshing = false,
+  onRefresh,
 }: FamilyChatListProps) {
   const insets = useSafeAreaInsets();
   const router = useRouter();
@@ -151,6 +156,16 @@ export function FamilyChatList({
         onScroll={handleScroll}
         scrollEventThrottle={16}
         contentContainerStyle={{ paddingBottom: insets.bottom + 120 }}
+        refreshControl={
+          onRefresh ? (
+            <RefreshControl
+              refreshing={refreshing}
+              onRefresh={onRefresh}
+              tintColor="#84cc16"
+              colors={["#84cc16"]}
+            />
+          ) : undefined
+        }
       >
         {/* Top Banner */}
         <View

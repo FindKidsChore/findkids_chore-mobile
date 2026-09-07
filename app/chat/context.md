@@ -18,6 +18,7 @@ Thư mục `app/chat` chứa các màn hình và logic liên quan đến tính n
 - Các hook của Orval (như `useChatControllerGetThreads`) được cấu hình để dùng `customInstance` (Axios) và TanStack Query.
 - Dữ liệu trả về (VD: `ChatThreadResponseDto`) được map vào `ChatListItemProps` trên giao diện, có bổ sung các trường mặc định chưa có từ API (như `isOnline`, `roleEmoji`).
 - Việc format thời gian (`lastMessageAt`) được xử lý bởi `src/utils/date.ts` (`formatMessageDate`) để hiển thị thân thiện như "11:35" hoặc "Hôm qua".
+- **Danh sách Hội Thoại (FamilyChatList):** Mảng danh sách các luồng chat (1-1 và Group) tại màn hình Family được tính toán tự động qua `useMemo`. Mảng này luôn tự động sắp xếp ưu tiên các cuộc hội thoại có `lastMessageAt` mới nhất lên đầu tiên, các hội thoại rỗng (chưa từng chat) sẽ tự động đẩy xuống cuối.
 
 ## Ghi Chú Đặc Biệt
 
@@ -26,7 +27,8 @@ Thư mục `app/chat` chứa các màn hình và logic liên quan đến tính n
 
 ## Real-time & Socket.IO
 
-- **Socket Events:** Sử dụng hook `useSocket` để lắng nghe các sự kiện `receive_message` và `user_typing`.
+- **Socket Events:** Sử dụng hook `useSocket` để lắng nghe các sự kiện `receive_message`, `user_typing`, và `message_status_update`.
+  - **Singleton Pattern:** Hook `useSocket` đã được cấu hình chặt chẽ theo Singleton Pattern. Ứng dụng chỉ duy trì 1 kết nối duy nhất ở mọi màn hình, chống tình trạng component re-render làm sinh ra hàng chục kết nối ảo ngầm (gây spam gọi lại API API Invalidate).
 - **Typing Indicator (Đang nhập):**
   - Trạng thái typing được lưu bằng `Set<string>` để hỗ trợ nhiều người cùng gõ trong Group Chat.
   - Sử dụng debounce (3s) để tự động tắt typing nếu người dùng ngừng gõ, và **hủy ngay lập tức** (clearTimeout + emit false) khi tin nhắn được gửi đi hoặc khi nhận được tin nhắn mới từ đối phương.
@@ -59,6 +61,15 @@ Thư mục `app/chat` chứa các màn hình và logic liên quan đến tính n
   - Nếu không phải hôm nay, khoảng thời gian ngắt quãng để hiện mốc mới là **1 giờ**.
 - Font size mốc thời gian được thiết kế nhỏ gọn, dễ nhìn (`text-[13px]`).
 
+## Trạng thái Đã xem & Avatar (Read Receipts)
+
+- Dữ liệu `readReceipts` được backend trả về nguyên bản dưới dạng Object `{ "userId": "lastReadMessageId" }`.
+- **Logic Xác định Đã Xem:** Việc đối chiếu bằng phép nhỏ hơn (`<=`) trực tiếp với `messageId` không khả thi do UUID sinh ngẫu nhiên. Thay vào đó, FE áp dụng thuật toán tìm kiếm `index` của `lastReadMessageId` trong mảng `rawMessages`. Những tin nhắn đứng phía sau hoặc ngay tại index đó sẽ được đánh dấu là `isRead`.
+- **Giao diện Avatar Seen:**
+  - Hỗ trợ "thả" trực tiếp Avatar của những người đã xem xuống ngay góc phải dưới của tin nhắn y hệt trải nghiệm Messenger/Zalo.
+  - Hỗ trợ Group Chat: Nếu nhiều người cùng xem 1 tin nhắn, các avatar sẽ xếp đè lên nhau thanh lịch.
+  - Khắc phục lỗi bố cục bằng cách chuyển bottom-margin (`mb-1`/`mb-4`) ra thẻ `<View>` bao bọc ngoài cùng thay vì bong bóng chat, đảm bảo Avatar luôn hút sát hoàn hảo với tin nhắn (cách đúng 2px bằng `mt-0.5`).
+
 ## Xem Trước Tin Nhắn (Chat Preview Modal)
 
 - Tại danh sách liên hệ (`FamilyChatList`), người dùng có thể **nhấn giữ** (`onLongPress`) vào một `ChatListItem` để mở Modal xem nhanh 5 tin nhắn gần nhất.
@@ -67,4 +78,5 @@ Thư mục `app/chat` chứa các màn hình và logic liên quan đến tính n
 ## Xử lý Lỗi & Workarounds
 
 - **TanStack Query v5 vs Orval:** Quá trình generate API của Orval cho `useInfiniteQuery` có thể gây lỗi `TypeError: Cannot read property 'length' of undefined` do cấu trúc mảng Query Key không tương thích ở phiên bản hiện tại.
-  - **Giải pháp:** Đã hardcode thủ công mảng khoá `queryKey: ['chatControllerGetMessages', chatId]` thay vì dùng hàm `getChatControllerGetMessagesQueryKey` do Orval sinh ra tại màn hình `[id].tsx` và `ChatListItem.tsx` để vượt qua lỗi này.
+  - **Giải pháp:** Đã hardcode thủ công mảng khoá `queryKey: ['chatControllerGetMessages', chatId]` để vượt qua lỗi này.
+  - **⚠️ CẢNH BÁO QUAN TRỌNG VỀ QUERY KEY:** Toàn bộ các luồng thao tác như **Invalidate Cache** (`socket.on('receive_message')`) hay **Optimistic Update** (`onMutate`) tại `app/chat/[id].tsx` BẮT BUỘC phải dùng chung đúng cái mảng cứng `['chatControllerGetMessages', chatId]`. Tuyệt đối không gọi ngược lại hàm `getChatControllerGetMessagesQueryKey` của Orval vì nó sẽ trả về mảng lệch pha, khiến UI không cập nhật tin nhắn mới mặc dù gọi API đã thành công.
