@@ -1,33 +1,81 @@
-import { useState } from "react";
+import { useEffect, useState, useRef, useMemo } from "react";
 import {
   View,
   Text,
   FlatList,
-  TextInput,
   KeyboardAvoidingView,
   Platform,
-  TouchableOpacity,
-  Image,
   LayoutAnimation,
-  Pressable,
 } from "react-native";
+import {
+  MessageBubble,
+  Message,
+} from "../../src/components/chat/MessageBubble";
+import { ChatHeader } from "../../src/components/chat/ChatHeader";
+import { ChatInputFooter } from "../../src/components/chat/ChatInputFooter";
+import { QuickReplies } from "../../src/components/chat/QuickReplies";
 import { useLocalSearchParams, useRouter } from "expo-router";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
-import { Ionicons } from "@expo/vector-icons";
 import * as Haptics from "expo-haptics";
-import { Colors } from "../../src/constants/Colors";
+import LottieView from "lottie-react-native";
+import { useQueryClient, useInfiniteQuery } from "@tanstack/react-query";
 import { useAuthStore, APP_ROLES } from "../../src/store/useAuthStore";
 
-interface Message {
-  id: string;
-  sender: string;
-  content: string;
-  isMe: boolean;
-  avatar?: string;
-  timestamp: string;
-  type?: "text" | "audio";
-  duration?: string;
-}
+const formatTimeDivider = (dateString: string) => {
+  const date = new Date(dateString);
+  const time = date.toLocaleTimeString([], {
+    hour: "2-digit",
+    minute: "2-digit",
+  });
+
+  const now = new Date();
+
+  const isToday =
+    date.getDate() === now.getDate() &&
+    date.getMonth() === now.getMonth() &&
+    date.getFullYear() === now.getFullYear();
+
+  if (isToday) {
+    return `${time} HÔM NAY`;
+  }
+
+  const isCurrentYear = date.getFullYear() === now.getFullYear();
+
+  const dayOfWeek = date.getDay();
+  const dayStr = dayOfWeek === 0 ? "CN" : `THỨ ${dayOfWeek + 1}`;
+
+  const currentDay = now.getDay() || 7;
+  const monday = new Date(now);
+  monday.setHours(0, 0, 0, 0);
+  monday.setDate(now.getDate() - currentDay + 1);
+
+  const nextMonday = new Date(monday);
+  nextMonday.setDate(monday.getDate() + 7);
+
+  const isThisWeek = date >= monday && date < nextMonday;
+
+  if (isThisWeek) {
+    return `${time}, ${dayStr}`;
+  }
+
+  if (isCurrentYear) {
+    return `${time} ${date.getDate()} THG ${date.getMonth() + 1}`;
+  }
+
+  return `${time} ${date.getDate()} THG ${date.getMonth() + 1}, ${date.getFullYear()}`;
+};
+import { useSocket } from "../../src/hooks/useSocket";
+import {
+  chatControllerGetMessages,
+  useChatControllerSendMessage,
+  useChatControllerMarkAsRead,
+  getChatControllerGetMessagesQueryKey,
+  getChatControllerGetThreadsQueryKey,
+} from "../../src/api/chat/chat";
+import { useUploadControllerGetPresignedUrls } from "../../src/api/upload/upload";
+import { useFamilyControllerGetFamilyDetails } from "../../src/api/family-management/family-management";
+import { ActivityIndicator } from "react-native";
+import { TypingIndicator } from "../../src/components/chat/TypingIndicator";
 
 export default function ChatRoomScreen() {
   const router = useRouter();
@@ -40,10 +88,13 @@ export default function ChatRoomScreen() {
   const isGroup = params.isGroup === "true";
 
   const [message, setMessage] = useState("");
-  const [isMenuExpanded, setIsMenuExpanded] = useState(false);
-  const { role } = useAuthStore();
+  const [isMenuExpanded, setIsMenuExpanded] = useState(true);
+  const { role, userId } = useAuthStore();
   const [isAudioMode, setIsAudioMode] = useState(role === APP_ROLES.KID);
   const [isRecording, setIsRecording] = useState(false);
+
+  const [typingUsers, setTypingUsers] = useState<Set<string>>(new Set());
+  const typingTimeoutRef = useRef<ReturnType<typeof setTimeout> | null>(null);
 
   const toggleMenu = (expanded: boolean) => {
     LayoutAnimation.configureNext({
@@ -55,186 +106,598 @@ export default function ChatRoomScreen() {
     setIsMenuExpanded(expanded);
   };
 
-  // Dummy messages
-  const [messages, setMessages] = useState<Message[]>([
-    {
-      id: "1",
-      sender: "Ba Quang",
-      content: "Cuối tuần này nhà mình đi công viên nhé?",
-      isMe: false,
-      timestamp: "10:00",
-    },
-    {
-      id: "2",
-      sender: "Mình",
-      content: "Dạ, con thích đi xem thú ạ!",
-      isMe: true,
-      timestamp: "10:05",
-    },
-    {
-      id: "3",
-      sender: "Mẹ Hiền",
-      content:
-        "Tối nay cả nhà mình ăn lẩu ấm nhé cả nhà yêu ơi, mẹ mua nhiều đồ ngon lắm!",
-      isMe: false,
-      avatar: "https://i.pravatar.cc/150?img=5",
-      timestamp: "11:42",
-    },
-  ]);
+  const queryClient = useQueryClient();
+  const {
+    data: messagesResponse,
+    isLoading,
+    fetchNextPage,
+    hasNextPage,
+    isFetchingNextPage,
+  } = useInfiniteQuery({
+    queryKey: ["chatControllerGetMessages", chatId],
+    queryFn: ({ pageParam, signal }) =>
+      chatControllerGetMessages(
+        chatId,
+        { limit: 20, lastKey: (pageParam as string) || undefined },
+        signal,
+      ),
+    getNextPageParam: (lastPage: any) => lastPage?.lastKey || null,
+    initialPageParam: "",
+    enabled: !!chatId,
+  });
 
-  const handleSend = () => {
-    if (!message.trim()) return;
-    Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
-    const newMsg: Message = {
-      id: Date.now().toString(),
-      sender: "Mình",
-      content: message.trim(),
-      isMe: true,
-      timestamp: new Date().toLocaleTimeString([], {
-        hour: "2-digit",
-        minute: "2-digit",
-      }),
+  const { socket } = useSocket();
+
+  // Local map cache cho thông tin user
+  const { data: familyData } = useFamilyControllerGetFamilyDetails();
+  const memberMap = useMemo(() => {
+    const map: Record<string, { name: string; avatarUrl?: string }> = {};
+    if (familyData?.members) {
+      familyData.members.forEach((m) => {
+        map[m.id] = { name: m.name, avatarUrl: m.avatarUrl };
+      });
+    }
+    return map;
+  }, [familyData]);
+
+  const isInitialLoad = useRef(true);
+  const seenMessageIds = useRef<Set<string>>(new Set());
+
+  // Lắng nghe sự kiện tin nhắn mới từ WebSocket
+  useEffect(() => {
+    if (!socket) return;
+
+    const handleNewMessage = (newMessage: any) => {
+      if (newMessage && newMessage.senderId) {
+        setTypingUsers((prev) => {
+          const next = new Set(prev);
+          next.delete(newMessage.senderId);
+          return next;
+        });
+      }
+
+      // Invalidate messages for this thread and the threads list
+      queryClient.invalidateQueries({
+        queryKey: ["chatControllerGetMessages", chatId],
+      });
+      queryClient.invalidateQueries({
+        queryKey: getChatControllerGetThreadsQueryKey(),
+      });
+      // Optionally scroll to bottom here
     };
 
-    // Defer state update to allow touch animation to finish
-    setTimeout(() => {
-      setMessages((prev) => [...prev, newMsg]);
-      setMessage("");
-    }, 100);
+    const handleUserTyping = ({
+      userId: typingUserId,
+      isTyping,
+    }: {
+      userId: string;
+      isTyping: boolean;
+    }) => {
+      setTypingUsers((prev) => {
+        const next = new Set(prev);
+        if (isTyping) next.add(typingUserId);
+        else next.delete(typingUserId);
+        return next;
+      });
+    };
+
+    const handleMessageStatusUpdate = (data: any) => {
+      console.log("===> Received message_status_update", data);
+      queryClient.setQueryData(
+        ["chatControllerGetMessages", chatId],
+        (oldData: any) => {
+          if (!oldData || !oldData.pages || oldData.pages.length === 0)
+            return oldData;
+
+          const newPages = [...oldData.pages];
+          const firstPage = newPages[0];
+
+          if (!Array.isArray(firstPage)) {
+            newPages[0] = {
+              ...firstPage,
+              readReceipts: {
+                ...(firstPage.readReceipts || {}),
+                [data.userId]: data.messageId,
+              },
+            };
+          }
+
+          return {
+            ...oldData,
+            pages: newPages,
+          };
+        },
+      );
+    };
+
+    socket.on("receive_message", handleNewMessage);
+    socket.on("user_typing", handleUserTyping);
+    socket.on("message_status_update", handleMessageStatusUpdate);
+
+    return () => {
+      socket.off("receive_message", handleNewMessage);
+      socket.off("user_typing", handleUserTyping);
+      socket.off("message_status_update", handleMessageStatusUpdate);
+    };
+  }, [socket, chatId, queryClient]);
+
+  const { mutate: sendMessageAPI } = useChatControllerSendMessage();
+  const { mutate: markAsRead } = useChatControllerMarkAsRead();
+  const { mutateAsync: getPresignedUrls } =
+    useUploadControllerGetPresignedUrls();
+
+  const messages: Message[] = useMemo(() => {
+    if (!messagesResponse?.pages) return [];
+
+    // Safely extract and flatten messages from all pages
+    const rawMessages = messagesResponse.pages.flatMap((page: any) => {
+      return Array.isArray(page) ? page : page.messages || [];
+    });
+
+    if (!Array.isArray(rawMessages) || rawMessages.length === 0) return [];
+
+    const firstPage = messagesResponse.pages[0] as any;
+    const readReceipts =
+      !Array.isArray(firstPage) && firstPage?.readReceipts
+        ? firstPage.readReceipts
+        : {};
+
+    const readIndices = new Map<string, number>();
+    Object.entries(readReceipts).forEach(([uid, lastReadMsgId]) => {
+      if (uid !== userId) {
+        const idx = rawMessages.findIndex(
+          (m: any) => m.messageId === lastReadMsgId,
+        );
+        if (idx !== -1) readIndices.set(uid, idx);
+      }
+    });
+
+    const parsedMessages: Message[] = rawMessages.map((msg: any, i: number) => {
+      const isMe = msg.senderId === userId;
+      const senderInfo = memberMap[msg.senderId];
+
+      let senderName = chatName;
+      let avatar = isMe ? undefined : chatAvatar;
+
+      if (senderInfo) {
+        senderName = isMe ? "Mình" : senderInfo.name;
+        avatar = isMe ? undefined : senderInfo.avatarUrl || avatar;
+      } else if (isMe) {
+        senderName = "Mình";
+      }
+
+      let isRead = false;
+      const readByAvatars: string[] = [];
+
+      if (isMe) {
+        for (const [uid, readIdx] of readIndices.entries()) {
+          if (i >= readIdx) isRead = true;
+          if (i === readIdx) {
+            const userAvatar = memberMap[uid]?.avatarUrl;
+            if (userAvatar) readByAvatars.push(userAvatar);
+          }
+        }
+      }
+
+      return {
+        id: msg.messageId,
+        sender: senderName,
+        avatar: avatar,
+        content: msg.content,
+        isMe,
+        timestamp: new Date(msg.createdAt).toLocaleTimeString([], {
+          hour: "2-digit",
+          minute: "2-digit",
+        }),
+        type: (msg.type?.toLowerCase() as any) || "text",
+        createdAt: msg.createdAt, // Tạm giữ lại để so sánh nếu cần
+        isRead,
+        readByAvatars,
+      };
+    });
+
+    for (let i = 0; i < parsedMessages.length; i++) {
+      const currentMsg = parsedMessages[i];
+      const nextMsg = parsedMessages[i + 1]; // older message (visually ABOVE)
+      const prevMsg = parsedMessages[i - 1]; // newer message (visually BELOW)
+
+      const isSameSenderAsOlder =
+        nextMsg &&
+        nextMsg.isMe === currentMsg.isMe &&
+        nextMsg.sender === currentMsg.sender;
+      const isCloseToOlder =
+        nextMsg &&
+        new Date(currentMsg.createdAt as string).getTime() -
+          new Date(nextMsg.createdAt as string).getTime() <
+          60000;
+
+      const isSameSenderAsNewer =
+        prevMsg &&
+        prevMsg.isMe === currentMsg.isMe &&
+        prevMsg.sender === currentMsg.sender;
+      const isCloseToNewer =
+        prevMsg &&
+        new Date(prevMsg.createdAt as string).getTime() -
+          new Date(currentMsg.createdAt as string).getTime() <
+          60000;
+
+      currentMsg.isFirstInGroup = !(isSameSenderAsOlder && isCloseToOlder);
+      currentMsg.isLastInGroup = !(isSameSenderAsNewer && isCloseToNewer);
+
+      const timeDiff = nextMsg
+        ? new Date(currentMsg.createdAt as string).getTime() -
+          new Date(nextMsg.createdAt as string).getTime()
+        : Infinity;
+
+      const msgDate = new Date(currentMsg.createdAt as string);
+      const now = new Date();
+      const isToday =
+        msgDate.getDate() === now.getDate() &&
+        msgDate.getMonth() === now.getMonth() &&
+        msgDate.getFullYear() === now.getFullYear();
+
+      const threshold = isToday ? 5 * 60 * 1000 : 60 * 60 * 1000;
+
+      if (timeDiff > threshold) {
+        currentMsg.timeDivider = formatTimeDivider(
+          currentMsg.createdAt as string,
+        );
+      }
+    }
+
+    if (isInitialLoad.current) {
+      parsedMessages.forEach((p: any) => seenMessageIds.current.add(p.id));
+      isInitialLoad.current = false;
+      return parsedMessages.map((p: any) => ({ ...p, isNew: false }));
+    }
+
+    // Các lần load sau: nếu id chưa từng thấy VÀ tin nhắn nằm ở trên cùng (mới nhất), thì đánh dấu isNew = true
+    // Để tránh tin nhắn cũ load thêm lúc cuộn trang cũng bị animate
+    return parsedMessages.map((p: any, index: number) => {
+      const isUnseen = !seenMessageIds.current.has(p.id);
+
+      // Ngăn chặn hiệu ứng nảy 2 lần: Bản thân tin nhắn giả (temp-) đã nhảy rồi,
+      // nên khi nhận lại tin nhắn thật từ API (của chính mình gửi) thì tắt hiệu ứng đi để qua mắt người dùng.
+      const preventDoubleBounce = p.isMe && !p.id.startsWith("temp-");
+
+      // Chỉ animate tối đa 5 tin nhắn mới nhất trong mảng để tránh giật lag nếu fetch nhiều
+      const isNew = isUnseen && index < 5 && !preventDoubleBounce;
+
+      if (isUnseen) {
+        seenMessageIds.current.add(p.id);
+      }
+      return { ...p, isNew };
+    });
+  }, [messagesResponse, userId, chatName]);
+
+  useEffect(() => {
+    if (messages.length > 0) {
+      const latestMessage = messages[0];
+      if (!latestMessage.isMe && !latestMessage.id.startsWith("temp-")) {
+        markAsRead(
+          {
+            threadId: chatId,
+            data: { messageId: latestMessage.id },
+          },
+          {
+            onError: (err) => console.log("Failed to mark as read", err),
+          },
+        );
+
+        // Optimistically update threads cache
+        queryClient.setQueryData(
+          getChatControllerGetThreadsQueryKey(),
+          (old: any) => {
+            if (!old) return old;
+            return old.map((thread: any) => {
+              if (thread.threadId === chatId) {
+                return { ...thread, unreadCount: 0 };
+              }
+              return thread;
+            });
+          },
+        );
+      }
+    }
+  }, [messages[0]?.id, chatId, queryClient, markAsRead]);
+
+  const handleSend = (overrideText?: string | any) => {
+    const actualOverride =
+      typeof overrideText === "string" ? overrideText : undefined;
+    const textToSend = (actualOverride || message).trim();
+    if (!textToSend) return;
+
+    // Clear input ngay lập tức
+    setMessage("");
+    Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
+
+    // Ngay lập tức hủy trạng thái typing khi gửi tin
+    if (typingTimeoutRef.current) {
+      clearTimeout(typingTimeoutRef.current);
+    }
+    socket?.emit("typing", { threadId: chatId, isTyping: false });
+
+    // --- OPTIMISTIC UPDATE ---
+    const queryKey = ["chatControllerGetMessages", chatId];
+    const previousData = queryClient.getQueryData(queryKey);
+
+    const optimisticMessage = {
+      messageId: `temp-${Date.now()}`,
+      senderId: userId,
+      content: textToSend,
+      type: "TEXT",
+      status: "SENDING",
+      createdAt: new Date().toISOString(),
+    };
+
+    queryClient.setQueryData(queryKey, (oldData: any) => {
+      if (!oldData || !oldData.pages)
+        return { pages: [[optimisticMessage]], pageParams: [undefined] };
+
+      const newPages = [...oldData.pages];
+      if (newPages.length > 0) {
+        const firstPage = newPages[0];
+        if (Array.isArray(firstPage)) {
+          newPages[0] = [optimisticMessage, ...firstPage];
+        } else {
+          newPages[0] = {
+            ...firstPage,
+            messages: [optimisticMessage, ...(firstPage.messages || [])],
+          };
+        }
+      } else {
+        newPages.push([optimisticMessage]);
+      }
+      return { ...oldData, pages: newPages };
+    });
+    // -------------------------
+
+    // --- OPTIMISTIC UPDATE THREADS LIST ---
+    const threadsQueryKey = getChatControllerGetThreadsQueryKey();
+    queryClient.setQueryData(threadsQueryKey, (oldThreads: any) => {
+      if (!oldThreads) return oldThreads;
+      return oldThreads.map((thread: any) => {
+        if (thread.threadId === chatId) {
+          return {
+            ...thread,
+            lastMessage: textToSend,
+            lastMessageSenderId: userId,
+            lastMessageAt: optimisticMessage.createdAt,
+          };
+        }
+        return thread;
+      });
+    });
+
+    sendMessageAPI(
+      {
+        threadId: chatId,
+        data: {
+          type: "TEXT",
+          content: textToSend,
+        },
+      },
+      {
+        onSuccess: () => {
+          queryClient.invalidateQueries({
+            queryKey,
+          });
+          queryClient.invalidateQueries({
+            queryKey: getChatControllerGetThreadsQueryKey(),
+          });
+        },
+        onError: () => {
+          // Rollback nếu lỗi
+          if (previousData) {
+            queryClient.setQueryData(queryKey, previousData);
+          }
+        },
+      },
+    );
   };
 
   const handleSendHeart = () => {
     Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
-    const newMsg: Message = {
-      id: Date.now().toString(),
-      sender: "Mình",
+
+    // --- OPTIMISTIC UPDATE ---
+    const queryKey = ["chatControllerGetMessages", chatId];
+    const previousData = queryClient.getQueryData(queryKey);
+
+    const optimisticMessage = {
+      messageId: `temp-${Date.now()}`,
+      senderId: userId,
       content: "❤️",
-      isMe: true,
-      timestamp: new Date().toLocaleTimeString([], {
-        hour: "2-digit",
-        minute: "2-digit",
-      }),
+      type: "TEXT",
+      status: "SENDING",
+      createdAt: new Date().toISOString(),
     };
 
-    // Defer state update to allow touch animation to finish
-    setTimeout(() => {
-      setMessages((prev) => [...prev, newMsg]);
-    }, 100);
+    queryClient.setQueryData(queryKey, (oldData: any) => {
+      if (!oldData || !oldData.pages)
+        return { pages: [[optimisticMessage]], pageParams: [undefined] };
+
+      const newPages = [...oldData.pages];
+      if (newPages.length > 0) {
+        const firstPage = newPages[0];
+        if (Array.isArray(firstPage)) {
+          newPages[0] = [optimisticMessage, ...firstPage];
+        } else {
+          newPages[0] = {
+            ...firstPage,
+            messages: [optimisticMessage, ...(firstPage.messages || [])],
+          };
+        }
+      } else {
+        newPages.push([optimisticMessage]);
+      }
+      return { ...oldData, pages: newPages };
+    });
+    // -------------------------
+
+    // --- OPTIMISTIC UPDATE THREADS LIST ---
+    const threadsQueryKey = getChatControllerGetThreadsQueryKey();
+    queryClient.setQueryData(threadsQueryKey, (oldThreads: any) => {
+      if (!oldThreads) return oldThreads;
+      return oldThreads.map((thread: any) => {
+        if (thread.threadId === chatId) {
+          return {
+            ...thread,
+            lastMessage: "❤️",
+            lastMessageSenderId: userId,
+            lastMessageAt: optimisticMessage.createdAt,
+          };
+        }
+        return thread;
+      });
+    });
+
+    sendMessageAPI(
+      {
+        threadId: chatId,
+        data: {
+          type: "TEXT",
+          content: "❤️",
+        },
+      },
+      {
+        onSuccess: () => {
+          queryClient.invalidateQueries({
+            queryKey,
+          });
+          queryClient.invalidateQueries({
+            queryKey: getChatControllerGetThreadsQueryKey(),
+          });
+        },
+        onError: () => {
+          if (previousData) {
+            queryClient.setQueryData(queryKey, previousData);
+          }
+        },
+      },
+    );
   };
 
-  const handleSendAudio = () => {
+  const handleSendAudio = async (uri?: string) => {
+    if (!uri) return; // Không có âm thanh
+    console.log("SENDING AUDIO URI:", uri);
     Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Medium);
     setIsRecording(false);
+    setIsMenuExpanded(false);
 
-    const newMsg: Message = {
-      id: Date.now().toString(),
-      sender: "Mình",
-      content: "",
-      isMe: true,
-      timestamp: new Date().toLocaleTimeString([], {
-        hour: "2-digit",
-        minute: "2-digit",
-      }),
-      type: "audio",
-      duration: "0:04",
+    const queryKey = ["chatControllerGetMessages", chatId];
+
+    const optimisticMessage = {
+      messageId: `temp-${Date.now()}`,
+      senderId: userId,
+      content: uri,
+      type: "AUDIO",
+      status: "SENDING",
+      createdAt: new Date().toISOString(),
     };
 
-    setTimeout(() => {
-      setMessages((prev) => [...prev, newMsg]);
-    }, 100);
+    queryClient.setQueryData(queryKey, (oldData: any) => {
+      if (!oldData || !oldData.pages)
+        return { pages: [[optimisticMessage]], pageParams: [undefined] };
+
+      const newPages = [...oldData.pages];
+      if (newPages.length > 0) {
+        const firstPage = newPages[0];
+        if (Array.isArray(firstPage)) {
+          newPages[0] = [optimisticMessage, ...firstPage];
+        } else {
+          newPages[0] = {
+            ...firstPage,
+            messages: [optimisticMessage, ...(firstPage.messages || [])],
+          };
+        }
+      }
+      return { ...oldData, pages: newPages };
+    });
+
+    // --- OPTIMISTIC UPDATE THREADS LIST ---
+    const threadsQueryKey = getChatControllerGetThreadsQueryKey();
+    queryClient.setQueryData(threadsQueryKey, (oldThreads: any) => {
+      if (!oldThreads) return oldThreads;
+      return oldThreads.map((thread: any) => {
+        if (thread.threadId === chatId) {
+          return {
+            ...thread,
+            lastMessage: "[Tin nhắn thoại]",
+            lastMessageSenderId: userId,
+            lastMessageAt: optimisticMessage.createdAt,
+          };
+        }
+        return thread;
+      });
+    });
+
+    try {
+      // 1. Get Presigned URL
+      const presignedRes = await getPresignedUrls({
+        data: {
+          category: "chat_audio",
+          threadId: chatId,
+          files: [{ fileType: "audio/m4a" }],
+        },
+      });
+
+      const { uploadUrl, fileUrl } = presignedRes.data[0];
+
+      // 2. Upload file to S3
+      const response = await fetch(uri);
+      const blob = await response.blob();
+
+      await fetch(uploadUrl, {
+        method: "PUT",
+        body: blob,
+        headers: {
+          "Content-Type": "audio/m4a",
+        },
+      });
+
+      // 3. Send message via API
+      sendMessageAPI(
+        {
+          threadId: chatId,
+          data: {
+            type: "AUDIO",
+            content: fileUrl,
+          },
+        },
+        {
+          onSuccess: () => {
+            queryClient.invalidateQueries({ queryKey });
+            queryClient.invalidateQueries({
+              queryKey: getChatControllerGetThreadsQueryKey(),
+            });
+          },
+          onError: () => {
+            // Revert on error
+            queryClient.invalidateQueries({ queryKey });
+          },
+        },
+      );
+    } catch (error) {
+      console.error("Audio upload error:", error);
+      queryClient.invalidateQueries({ queryKey });
+    }
   };
-
-  const renderHeader = () => (
-    <View
-      className="flex-row items-center justify-between bg-white px-4 py-3 z-10 border-b border-slate-100"
-      style={{
-        paddingTop: insets.top > 0 ? insets.top + 10 : 20,
-        shadowColor: "#000",
-        shadowOffset: { width: 0, height: 1 },
-        shadowOpacity: 0.05,
-        shadowRadius: 2,
-        elevation: 2,
-      }}
-    >
-      <View className="flex-row items-center flex-1">
-        <TouchableOpacity onPress={() => router.back()} className="mr-3">
-          <Ionicons name="chevron-back" size={28} color="#334155" />
-        </TouchableOpacity>
-
-        {isGroup ? (
-          // Group Avatar
-          <View className="flex-row items-center flex-1">
-            <View className="flex-row mr-3">
-              {[
-                "https://i.pravatar.cc/100?img=11",
-                "https://i.pravatar.cc/100?img=5",
-                "https://i.pravatar.cc/100?img=68",
-              ].map((img, i) => (
-                <Image
-                  key={i}
-                  source={{ uri: img }}
-                  className="w-10 h-10 rounded-full border-2 border-white bg-slate-200"
-                  style={{ marginLeft: i === 0 ? 0 : -15 }}
-                />
-              ))}
-            </View>
-            <View className="flex-1">
-              <Text
-                className="text-lg font-bold text-slate-800"
-                numberOfLines={1}
-              >
-                {chatName}
-              </Text>
-              <Text className="text-xs text-slate-500 font-medium">
-                5 thành viên đang quây quần
-              </Text>
-            </View>
-          </View>
-        ) : (
-          // Individual Avatar
-          <View className="flex-row items-center flex-1">
-            <View className="relative mr-3">
-              <Image
-                source={{ uri: chatAvatar || "https://i.pravatar.cc/150" }}
-                className="w-10 h-10 rounded-full bg-slate-200"
-              />
-              <View className="absolute bottom-0 right-0 w-3 h-3 bg-lime-500 rounded-full border-2 border-white" />
-            </View>
-            <View className="flex-1">
-              <Text
-                className="text-lg font-bold text-slate-800"
-                numberOfLines={1}
-              >
-                {chatName}
-              </Text>
-              <Text className="text-xs text-lime-600 font-medium">
-                Đang hoạt động
-              </Text>
-            </View>
-          </View>
-        )}
-      </View>
-
-      <View className="flex-row items-center gap-4">
-        <TouchableOpacity>
-          <Ionicons name="call-outline" size={24} color="#65A30D" />
-        </TouchableOpacity>
-        <TouchableOpacity>
-          <Ionicons name="videocam-outline" size={26} color="#65A30D" />
-        </TouchableOpacity>
-      </View>
-    </View>
-  );
 
   return (
     <KeyboardAvoidingView
       className="flex-1 bg-slate-50"
-      behavior={Platform.OS === "ios" ? "padding" : undefined}
+      behavior={Platform.OS === "ios" ? "padding" : "padding"}
+      keyboardVerticalOffset={0}
     >
-      {renderHeader()}
+      <ChatHeader
+        chatName={chatName}
+        chatAvatar={chatAvatar}
+        isGroup={isGroup}
+        insets={insets}
+      />
 
       <FlatList
-        data={[...messages].reverse()}
+        data={messages}
         inverted
         showsVerticalScrollIndicator={false}
         keyExtractor={(item) => item.id}
@@ -243,313 +706,95 @@ export default function ChatRoomScreen() {
           flexGrow: 1,
           justifyContent: "flex-start",
         }}
-        renderItem={({ item: msg }) => (
-          <View
-            className={`flex-row ${msg.isMe ? "justify-end" : "justify-start"} items-end w-full mb-3`}
-          >
-            {!msg.isMe && (
-              <Image
-                source={{
-                  uri:
-                    msg.avatar ||
-                    "https://i.pravatar.cc/100?img=" + parseInt(msg.id) * 3,
+        ListHeaderComponent={
+          typingUsers.size > 0 ? (
+            <TypingIndicator
+              isGroup={isGroup}
+              typingUsers={Array.from(typingUsers).map((id) => ({
+                id,
+                name: memberMap[id]?.name || "Ai đó",
+                avatarUrl: memberMap[id]?.avatarUrl,
+              }))}
+            />
+          ) : null
+        }
+        ListEmptyComponent={
+          !isLoading ? (
+            <View className="flex-1 items-center justify-center pt-20">
+              <LottieView
+                source={require("../../assets/lottie/hand-wave.json")}
+                autoPlay
+                loop
+                style={{
+                  width: 200,
+                  height: 200,
+                  transform: [{ rotate: "-45deg" }],
                 }}
-                className="w-8 h-8 rounded-full mr-2 mb-1 bg-slate-200"
               />
-            )}
-            <View
-              className={`max-w-[75%] px-4 py-3 rounded-3xl ${
-                msg.isMe
-                  ? "bg-lime-500 rounded-br-sm"
-                  : "bg-white rounded-bl-sm border border-slate-100"
-              }`}
-              style={
-                !msg.isMe
-                  ? {
-                      shadowColor: "#000",
-                      shadowOffset: { width: 0, height: 1 },
-                      shadowOpacity: 0.05,
-                      shadowRadius: 2,
-                      elevation: 1,
-                    }
-                  : {}
-              }
-            >
-              {!msg.isMe && isGroup && (
-                <Text className="text-[12px] font-bold text-slate-400 mb-1">
-                  {msg.sender}
-                </Text>
-              )}
-              {msg.type === "audio" ? (
-                <View className="flex-row items-center justify-between min-w-[140px]">
-                  <Ionicons
-                    name="play"
-                    size={20}
-                    color={msg.isMe ? "white" : Colors.parent.primary}
-                    className={`mr-2 bg-${msg.isMe ? "white/20" : "slate-100"} rounded-full p-2`}
-                  />
-                  <View className="flex-row items-center mx-2 gap-[2px] flex-1 h-6">
-                    {[3, 5, 4, 2, 6, 4, 3, 2, 5, 3].map((h, i) => (
-                      <View
-                        key={i}
-                        className={`w-[3px] rounded-full ${msg.isMe ? "bg-white/80" : "bg-slate-300"}`}
-                        style={{ height: h * 3 }}
-                      />
-                    ))}
-                  </View>
-                  <Text
-                    className={`font-bold text-xs ml-2 ${msg.isMe ? "text-white" : "text-slate-800"}`}
-                  >
-                    {msg.duration || "0:04"}
-                  </Text>
-                </View>
-              ) : (
-                <Text
-                  className={`text-[15px] ${msg.isMe ? "text-white font-medium" : "text-slate-800"}`}
-                >
-                  {msg.content}
-                </Text>
-              )}
-              <Text
-                className={`text-[10px] mt-1 text-right ${msg.isMe ? "text-white/70" : "text-slate-400"}`}
-              >
-                {msg.timestamp}
+              <Text className="text-gray-500 mt-4 font-medium text-center">
+                Chưa có tin nhắn nào
+              </Text>
+              <Text className="text-gray-400 mt-1 text-sm text-center">
+                Hãy vẫy tay chào nhé!
               </Text>
             </View>
-          </View>
+          ) : (
+            <View
+              className="flex-1 items-center justify-center pt-20"
+              style={{ transform: [{ scaleY: -1 }] }}
+            >
+              <ActivityIndicator size="large" color="#84cc16" />
+            </View>
+          )
+        }
+        onEndReached={() => {
+          if (hasNextPage && !isFetchingNextPage) {
+            fetchNextPage();
+          }
+        }}
+        onEndReachedThreshold={0.5}
+        ListFooterComponent={
+          isFetchingNextPage ? (
+            <View
+              className="py-4 items-center justify-center"
+              style={{ transform: [{ scaleY: -1 }] }}
+            >
+              <ActivityIndicator size="small" color="#84cc16" />
+            </View>
+          ) : null
+        }
+        renderItem={({ item: msg }) => (
+          <MessageBubble msg={msg} isGroup={isGroup} />
         )}
       />
 
-      <View
-        className={`flex-row items-end bg-white border-t border-slate-100 ${isAudioMode ? "py-3 px-2" : "px-3 py-2"}`}
-        style={{ paddingBottom: insets.bottom > 0 ? insets.bottom + 10 : 20 }}
-      >
-        {isAudioMode ? (
-          /* ================================== */
-          /* AUDIO MODE FOOTER (KID-FRIENDLY)   */
-          /* ================================== */
-          <View className="flex-row items-center justify-between w-full gap-2">
-            {/* Camera */}
-            <Pressable
-              onPress={() =>
-                Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light)
-              }
-              className="items-center justify-center bg-[#FFF7ED] border-[3px] border-[#F97316] rounded-full w-[70px] h-[70px]"
-              style={({ pressed }) => ({ opacity: pressed ? 0.7 : 1 })}
-            >
-              <Ionicons name="camera" size={30} color="#F97316" />
-            </Pressable>
+      <QuickReplies onSelect={(text) => handleSend(text)} />
 
-            {/* Mic / Hold to Talk */}
-            <Pressable
-              onPressIn={() => {
-                Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Heavy);
-                setIsRecording(true);
-              }}
-              onPressOut={handleSendAudio}
-              className={`flex-1 border-[4px] rounded-full h-[75px] flex-row items-center justify-center ${
-                isRecording
-                  ? "bg-red-500 border-red-100"
-                  : "bg-[#84CC16] border-[#ECFDF5]"
-              }`}
-              style={({ pressed }) => ({
-                opacity: pressed ? 0.9 : 1,
-                shadowColor: "#000",
-                shadowOffset: { width: 0, height: 2 },
-                shadowOpacity: 0.1,
-                shadowRadius: 4,
-                elevation: 2,
-              })}
-            >
-              <View className="flex-row items-center justify-center w-full px-2">
-                <Ionicons
-                  name={isRecording ? "radio-button-on" : "mic"}
-                  size={32}
-                  color={isRecording ? "white" : "#D9F99D"}
-                  className="mr-2"
-                />
-                <View className="items-start ml-2">
-                  <Text className="text-white font-black text-[17px]">
-                    {isRecording ? "ĐANG THU ÂM..." : "BẤM GIỮ ĐỂ NÓI"}
-                  </Text>
-                  {/* <Text className="text-white/90 font-medium text-[11px]">
-                    {isRecording ? "Thả ngón tay để gửi" : `🎤 Nói chuyện với ${chatName.split(' ')[0]}`}
-                  </Text> */}
-                </View>
-              </View>
-            </Pressable>
+      <ChatInputFooter
+        message={message}
+        setMessage={setMessage}
+        isAudioMode={isAudioMode}
+        setIsAudioMode={setIsAudioMode}
+        isRecording={isRecording}
+        setIsRecording={setIsRecording}
+        isMenuExpanded={isMenuExpanded}
+        toggleMenu={toggleMenu}
+        handleSend={handleSend}
+        handleSendHeart={handleSendHeart}
+        handleSendAudio={handleSendAudio}
+        insets={insets}
+        onTyping={() => {
+          socket?.emit("typing", { threadId: chatId, isTyping: true });
 
-            {/* Switch to Text */}
-            <Pressable
-              onPress={() => {
-                Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
-                LayoutAnimation.configureNext(
-                  LayoutAnimation.Presets.easeInEaseOut,
-                );
-                setIsAudioMode(false);
-              }}
-              className="items-center justify-center bg-[#F0FDF4] border-[3px] border-[#84CC16] rounded-full w-[70px] h-[70px]"
-              style={({ pressed }) => ({ opacity: pressed ? 0.7 : 1 })}
-            >
-              <Ionicons name="keypad" size={28} color="#84CC16" />
-            </Pressable>
-          </View>
-        ) : (
-          /* ================================== */
-          /* TEXT MODE FOOTER                   */
-          /* ================================== */
-          <>
-            {/* Left Menu */}
-            {isMenuExpanded ? (
-              <View className="flex-row items-center mr-3 mb-2 gap-3">
-                <Pressable
-                  onPress={() =>
-                    Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light)
-                  }
-                  style={({ pressed }) => ({ opacity: pressed ? 0.5 : 1 })}
-                >
-                  <View
-                    className="w-6 h-6 rounded-full items-center justify-center"
-                    style={{ backgroundColor: Colors.parent.primary }}
-                  >
-                    <Ionicons name="add" size={18} color="white" />
-                  </View>
-                </Pressable>
-                <Pressable
-                  onPress={() =>
-                    Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light)
-                  }
-                  style={({ pressed }) => ({ opacity: pressed ? 0.5 : 1 })}
-                >
-                  <Ionicons
-                    name="camera"
-                    size={26}
-                    color={Colors.parent.primary}
-                  />
-                </Pressable>
-                <Pressable
-                  onPress={() =>
-                    Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light)
-                  }
-                  style={({ pressed }) => ({ opacity: pressed ? 0.5 : 1 })}
-                >
-                  <Ionicons
-                    name="image"
-                    size={24}
-                    color={Colors.parent.primary}
-                  />
-                </Pressable>
-                <Pressable
-                  onPress={() => {
-                    Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
-                    LayoutAnimation.configureNext(
-                      LayoutAnimation.Presets.easeInEaseOut,
-                    );
-                    setIsAudioMode(true);
-                  }}
-                  style={({ pressed }) => ({ opacity: pressed ? 0.5 : 1 })}
-                >
-                  <Ionicons
-                    name="mic"
-                    size={24}
-                    color={Colors.parent.primary}
-                  />
-                </Pressable>
-              </View>
-            ) : (
-              <View className="flex-row items-center mr-3 mb-2 gap-3">
-                <Pressable
-                  onPress={() => {
-                    Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
-                    toggleMenu(true);
-                  }}
-                  style={({ pressed }) => ({ opacity: pressed ? 0.5 : 1 })}
-                >
-                  <Ionicons
-                    name="chevron-forward"
-                    size={28}
-                    color={Colors.parent.primary}
-                  />
-                </Pressable>
-                <Pressable
-                  onPress={() => {
-                    Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
-                    LayoutAnimation.configureNext(
-                      LayoutAnimation.Presets.easeInEaseOut,
-                    );
-                    setIsAudioMode(true);
-                  }}
-                  style={({ pressed }) => ({ opacity: pressed ? 0.5 : 1 })}
-                >
-                  <Ionicons
-                    name="mic"
-                    size={24}
-                    color={Colors.parent.primary}
-                  />
-                </Pressable>
-              </View>
-            )}
+          if (typingTimeoutRef.current) {
+            clearTimeout(typingTimeoutRef.current);
+          }
 
-            {/* Input Bar */}
-            <View className="flex-1 flex-row items-center bg-slate-100 rounded-3xl px-4 py-2 mr-3 min-h-[40px] max-h-[120px]">
-              <TextInput
-                className="flex-1 text-[16px] text-slate-800 p-0 m-0 leading-5"
-                placeholder="Nhắn tin..."
-                placeholderTextColor="#94A3B8"
-                multiline
-                value={message}
-                onChangeText={(text) => {
-                  setMessage(text);
-                  if (isMenuExpanded) {
-                    toggleMenu(false);
-                  }
-                }}
-                onFocus={() => {
-                  if (isMenuExpanded) {
-                    toggleMenu(false);
-                  }
-                }}
-              />
-              <Pressable
-                onPress={() =>
-                  Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light)
-                }
-                className="ml-2"
-                style={({ pressed }) => ({ opacity: pressed ? 0.5 : 1 })}
-              >
-                <Ionicons
-                  name="happy"
-                  size={24}
-                  color={Colors.parent.primary}
-                />
-              </Pressable>
-            </View>
-
-            {/* Right Action */}
-            <View className="mb-2 justify-center items-center">
-              {message.trim().length > 0 ? (
-                <Pressable
-                  onPress={handleSend}
-                  style={({ pressed }) => ({ opacity: pressed ? 0.5 : 1 })}
-                >
-                  <Ionicons
-                    name="send"
-                    size={24}
-                    color={Colors.parent.primary}
-                  />
-                </Pressable>
-              ) : (
-                <Pressable
-                  onPress={handleSendHeart}
-                  style={({ pressed }) => ({ opacity: pressed ? 0.5 : 1 })}
-                >
-                  <Text style={{ fontSize: 26, lineHeight: 28 }}>❤️</Text>
-                </Pressable>
-              )}
-            </View>
-          </>
-        )}
-      </View>
+          typingTimeoutRef.current = setTimeout(() => {
+            socket?.emit("typing", { threadId: chatId, isTyping: false });
+          }, 2000);
+        }}
+      />
     </KeyboardAvoidingView>
   );
 }

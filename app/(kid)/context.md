@@ -45,7 +45,7 @@ Tài liệu này ghi lại các quyết định thiết kế và tính năng c�
   - Hỗ trợ Mặc/Tháo vật phẩm ảo bằng `useShopControllerEquipItem`.
 - **Giao diện Gia đình (family.tsx):**
   - Màn hình giao tiếp trung tâm (Tổ Ấm Yêu Thương) được thiết kế bằng NativeWind v4 với giao diện danh sách Chat ngộ nghĩnh (Candy-style UI).
-  - Khối danh sách "Người thân của con" hiển thị danh sách các thành viên, tin nhắn gần nhất và các nút gửi tin nhắn nhanh.
+  - Khối danh sách "Người thân của con" hiển thị danh sách các thành viên, tin nhắn gần nhất và các nút gửi tin nhắn nhanh. Tự động hiển thị tiền tố "Bạn: " vào nội dung tin nhắn cuối cùng (dựa trên `lastMessageSenderId`) nếu bé là người gửi để tạo cảm giác quen thuộc như Zalo.
   - Sử dụng chung component `FamilyChatList` với phân hệ phụ huynh để đảm bảo tính đồng bộ về mặt UI/UX.
 
 ## 3. Những lưu ý kỹ thuật (Gotchas)

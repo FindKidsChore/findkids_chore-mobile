@@ -1,4 +1,4 @@
-import React, { useState, useEffect, useRef } from "react";
+import { useState, useEffect, useRef } from "react";
 import {
   View,
   Text,
@@ -11,6 +11,7 @@ import {
   UIManager,
   Animated,
   Alert,
+  RefreshControl,
 } from "react-native";
 import { Ionicons } from "@expo/vector-icons";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
@@ -34,9 +35,17 @@ if (
 
 export interface FamilyChatListProps {
   conversations: ChatListItemProps[];
+  groupConversation?: ChatListItemProps;
+  refreshing?: boolean;
+  onRefresh?: () => void;
 }
 
-export function FamilyChatList({ conversations }: FamilyChatListProps) {
+export function FamilyChatList({
+  conversations,
+  groupConversation,
+  refreshing = false,
+  onRefresh,
+}: FamilyChatListProps) {
   const insets = useSafeAreaInsets();
   const router = useRouter();
   const [isExpanded, setIsExpanded] = useState(true);
@@ -147,6 +156,16 @@ export function FamilyChatList({ conversations }: FamilyChatListProps) {
         onScroll={handleScroll}
         scrollEventThrottle={16}
         contentContainerStyle={{ paddingBottom: insets.bottom + 120 }}
+        refreshControl={
+          onRefresh ? (
+            <RefreshControl
+              refreshing={refreshing}
+              onRefresh={onRefresh}
+              tintColor="#84cc16"
+              colors={["#84cc16"]}
+            />
+          ) : undefined
+        }
       >
         {/* Top Banner */}
         <View
@@ -188,7 +207,9 @@ export function FamilyChatList({ conversations }: FamilyChatListProps) {
             {/* Overlapping Avatars & Latest Message */}
             <TouchableOpacity
               onPress={() =>
-                router.push("/chat/group?name=Tổ Ấm Yêu Thương&isGroup=true")
+                router.push(
+                  `/chat/${groupConversation?.id || "group"}?name=Tổ Ấm Yêu Thương&isGroup=true`,
+                )
               }
               onLongPress={() => setIsPreviewVisible(true)}
               delayLongPress={300}
@@ -225,7 +246,7 @@ export function FamilyChatList({ conversations }: FamilyChatListProps) {
                   </View>
                   <View className="flex-1 items-end">
                     <Text className="text-sm text-slate-500 font-medium bg-white/50 px-2 py-1 rounded-full">
-                      11:42
+                      {groupConversation?.time || ""}
                     </Text>
                   </View>
                 </View>
@@ -234,13 +255,13 @@ export function FamilyChatList({ conversations }: FamilyChatListProps) {
                   <Text className="text-xl mr-2">🌸</Text>
                   <View className="flex-1">
                     <Text className="text-base font-bold text-slate-700">
-                      Mẹ Hiền
+                      Tổ Ấm Yêu Thương
                     </Text>
                     <Text
                       className="text-base text-slate-600"
                       numberOfLines={1}
                     >
-                      Tối nay cả nhà mình ăn lẩu ấm nhé cả nhà yêu ơi
+                      {groupConversation?.lastMessage || "Chưa có tin nhắn nào"}
                     </Text>
                   </View>
                 </View>
@@ -296,17 +317,18 @@ export function FamilyChatList({ conversations }: FamilyChatListProps) {
 
         {/* Chat List */}
         <View className="px-4">
-          {conversations.map((item) => (
-            <ChatListItem
-              key={item.id}
-              {...item}
-              onPress={() =>
-                router.push(
-                  `/chat/${item.id}?name=${encodeURIComponent(item.name)}&avatar=${encodeURIComponent(item.avatarUrl || "")}&isGroup=false`,
-                )
-              }
-            />
-          ))}
+          {conversations.length > 0 &&
+            conversations.map((item) => (
+              <ChatListItem
+                key={item.id}
+                {...item}
+                onPress={() =>
+                  router.push(
+                    `/chat/${item.id}?name=${encodeURIComponent(item.name)}&avatar=${encodeURIComponent(item.avatarUrl || "")}&isGroup=${item.id.startsWith("FAMILY_")}`,
+                  )
+                }
+              />
+            ))}
         </View>
       </ScrollView>
 

@@ -1,65 +1,85 @@
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useState } from "react";
 import { io, Socket } from "socket.io-client";
 import { useAuthStore } from "../store/useAuthStore";
 import { getApiUrl } from "../configs/envConfig";
 
 const BASE_URL = getApiUrl();
+let globalSocket: Socket | null = null;
+let currentToken: string | null = null;
 
 export const useSocket = () => {
   const { token, role, userId } = useAuthStore();
-  const socketRef = useRef<Socket | null>(null);
-  const [isConnected, setIsConnected] = useState(false);
+  const [isConnected, setIsConnected] = useState(
+    globalSocket?.connected || false,
+  );
 
   useEffect(() => {
-    // Only connect if there's a token
-    if (!token) {
-      if (socketRef.current) {
-        socketRef.current.disconnect();
+    // Khởi tạo Singleton Socket nếu có token nhưng chưa có kết nối, hoặc token bị thay đổi
+    if (token && (!globalSocket || currentToken !== token)) {
+      if (globalSocket) {
+        globalSocket.disconnect();
       }
-      return;
+
+      currentToken = token;
+      globalSocket = io(BASE_URL, {
+        auth: {
+          token: token,
+        },
+        extraHeaders: {
+          Authorization: `Bearer ${token}`,
+        },
+        transports: ["polling", "websocket"],
+        autoConnect: true,
+        reconnection: true,
+        reconnectionAttempts: 5,
+        reconnectionDelay: 1000,
+      });
     }
 
-    const socket = io(BASE_URL, {
-      auth: {
-        token: token,
-      },
-      extraHeaders: {
-        Authorization: `Bearer ${token}`,
-      },
-      transports: ["polling", "websocket"],
-      autoConnect: true,
-      reconnection: true,
-      reconnectionAttempts: 5,
-      reconnectionDelay: 1000,
-    });
+    // Nếu mất token (đăng xuất) thì ngắt kết nối và dọn dẹp
+    if (!token && globalSocket) {
+      globalSocket.disconnect();
+      globalSocket = null;
+      currentToken = null;
+    }
 
-    socket.on("connect", () => {
+    const socket = globalSocket;
+    if (!socket) return;
+
+    const onConnect = () => {
       setIsConnected(true);
       console.log("Socket connected:", socket.id);
-    });
+    };
 
-    socket.on("disconnect", () => {
+    const onDisconnect = () => {
       setIsConnected(false);
       console.log("Socket disconnected");
-    });
+    };
 
-    socket.on("connect_error", (error) => {
+    const onConnectError = (error: any) => {
       console.log("Socket reconnecting...", error.message);
       setIsConnected(false);
-    });
+    };
 
-    socketRef.current = socket;
+    // Đồng bộ state ngay lập tức nếu socket đã connect từ trước
+    setIsConnected(socket.connected);
 
+    socket.on("connect", onConnect);
+    socket.on("disconnect", onDisconnect);
+    socket.on("connect_error", onConnectError);
+
+    // Cleanup: Chỉ gỡ bỏ listener của component hiện tại, KHÔNG ngắt kết nối global socket
     return () => {
-      socket.disconnect();
-      setIsConnected(false);
+      socket.off("connect", onConnect);
+      socket.off("disconnect", onDisconnect);
+      socket.off("connect_error", onConnectError);
     };
   }, [token]);
 
   // Expose emit utility
   const emitLocation = (latitude: number, longitude: number) => {
-    if (socketRef.current?.connected) {
-      socketRef.current.emit("update_location", {
+    if (globalSocket?.connected) {
+      globalSocket.emit("update_location", {
         latitude,
         longitude,
         role: role,
@@ -70,7 +90,7 @@ export const useSocket = () => {
   };
 
   return {
-    socket: socketRef.current,
+    socket: globalSocket,
     isConnected,
     emitLocation,
   };

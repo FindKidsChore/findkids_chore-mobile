@@ -1,4 +1,4 @@
-import React, { useState } from "react";
+import { useState } from "react";
 import { View, Text, Image } from "react-native";
 import { Ionicons } from "@expo/vector-icons";
 import { HapticTouchableOpacity as TouchableOpacity } from "../ui/HapticTouchableOpacity";
@@ -88,7 +88,10 @@ export function ChatListItem({
         </View>
 
         {type === "text" ? (
-          <Text className="text-base text-slate-500" numberOfLines={1}>
+          <Text
+            className={`text-base ${unreadCount > 0 ? "text-slate-800 font-bold" : "text-slate-500"}`}
+            numberOfLines={1}
+          >
             {lastMessage}
           </Text>
         ) : (

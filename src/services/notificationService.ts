@@ -1,20 +1,35 @@
 import * as Notifications from "expo-notifications";
 import { Platform } from "react-native";
+import Constants, { ExecutionEnvironment } from "expo-constants";
 
-Notifications.setNotificationHandler({
-  handleNotification: async () => ({
-    shouldShowAlert: true,
-    shouldPlaySound: true,
-    shouldSetBadge: true,
-    shouldShowBanner: true,
-    shouldShowList: true,
-  }),
-});
+const isExpoGo =
+  Constants.executionEnvironment === ExecutionEnvironment.StoreClient;
+
+try {
+  Notifications.setNotificationHandler({
+    handleNotification: async () => ({
+      shouldShowAlert: true,
+      shouldPlaySound: true,
+      shouldSetBadge: true,
+      shouldShowBanner: true,
+      shouldShowList: true,
+    }),
+  });
+} catch (e) {
+  console.log("Notification handler not supported in this environment", e);
+}
 
 /**
   Yêu cầu quyền thông báo từ hệ điều hành (iOS / Android)
  */
 export async function registerForPushNotificationsAsync() {
+  if (isExpoGo && Platform.OS === "android") {
+    console.warn(
+      "Push notifications are not supported in Expo Go Android (SDK 53). Skipping registration.",
+    );
+    return false;
+  }
+
   try {
     const { status: existingStatus } =
       await Notifications.getPermissionsAsync();
@@ -42,7 +57,7 @@ export async function registerForPushNotificationsAsync() {
         importance: Notifications.AndroidImportance.MAX,
         vibrationPattern: [0, 250, 250, 250],
         lightColor: "#8CC63F",
-        sound: "default",
+        sound: undefined,
       });
     }
 
@@ -68,7 +83,7 @@ export async function sendLocalSystemNotification(
         title,
         body,
         data,
-        sound: "default",
+        sound: true,
         priority: Notifications.AndroidNotificationPriority.MAX,
       },
       trigger: null, // Phát ngay lập tức
@@ -120,7 +135,7 @@ export async function scheduleChoreAlarmNotification(task: any) {
           title: "⏳ Sắp đến giờ làm việc!",
           body: `Chỉ còn ${reminderMinutes} phút nữa là đến giờ làm nhiệm vụ "${task.title}" rồi bé ơi! Chuẩn bị nhé!`,
           data: { taskId: task.id, type: "CHORE_WARNING" },
-          sound: "default",
+          sound: true,
         },
         trigger: {
           type: Notifications.SchedulableTriggerInputTypes.DATE,
@@ -136,7 +151,7 @@ export async function scheduleChoreAlarmNotification(task: any) {
         title: "⏰ Đến giờ làm việc rồi bé ơi!",
         body: `Nhiệm vụ "${task.title}" đang chờ bé hoàn thành để nhận +${points} ⭐ đấy! Mở app ngay nào!`,
         data: { taskId: task.id, type: "CHORE_REMINDER" },
-        sound: "default",
+        sound: true,
       },
       trigger: {
         type: Notifications.SchedulableTriggerInputTypes.DATE,

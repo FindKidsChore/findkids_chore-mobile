@@ -463,6 +463,9 @@ export const PresignedUrlsDtoCategory = {
   avatar: "avatar",
   chore_icon: "chore_icon",
   chore_proof: "chore_proof",
+  chat_audio: "chat_audio",
+  chat_image: "chat_image",
+  chat_video: "chat_video",
 } as const;
 
 export interface PresignedUrlsDto {
@@ -470,6 +473,8 @@ export interface PresignedUrlsDto {
   folder?: string;
   /** Upload category type */
   category?: PresignedUrlsDtoCategory;
+  /** Thread ID associated with the asset (For Chat Media) */
+  threadId?: string;
   /** Target user ID for the asset */
   targetUserId?: string;
   /** Chore ID associated with the asset */
@@ -487,6 +492,97 @@ export interface PresignedUrlResponseItemDto {
 
 export interface PresignedUrlsResponseDto {
   data: PresignedUrlResponseItemDto[];
+}
+
+export interface ChatThreadResponseDto {
+  threadId: string;
+  threadName?: string;
+  threadAvatar?: string;
+  isGroup?: boolean;
+  lastMessage?: string;
+  lastMessageSenderId?: string;
+  lastMessageAt?: string;
+  unreadCount?: number;
+  pinnedMessageIds?: string[];
+}
+
+export type ChatMessageResponseDtoMetadata = { [key: string]: unknown };
+
+export interface ChatMessageResponseDto {
+  messageId: string;
+  senderId: string;
+  content: string;
+  type: string;
+  status: string;
+  createdAt: string;
+  metadata?: ChatMessageResponseDtoMetadata;
+  replyToMessageId?: string;
+}
+
+export type SendMessageDtoType =
+  (typeof SendMessageDtoType)[keyof typeof SendMessageDtoType];
+
+// eslint-disable-next-line @typescript-eslint/no-redeclare
+export const SendMessageDtoType = {
+  TEXT: "TEXT",
+  IMAGE: "IMAGE",
+  AUDIO: "AUDIO",
+  VIDEO: "VIDEO",
+  PROMISE: "PROMISE",
+  SYSTEM: "SYSTEM",
+} as const;
+
+export type SendMessageDtoMetadataAnyOfStatus =
+  (typeof SendMessageDtoMetadataAnyOfStatus)[keyof typeof SendMessageDtoMetadataAnyOfStatus];
+
+// eslint-disable-next-line @typescript-eslint/no-redeclare
+export const SendMessageDtoMetadataAnyOfStatus = {
+  ACTIVE: "ACTIVE",
+  ACHIEVED: "ACHIEVED",
+  FAILED: "FAILED",
+} as const;
+
+export type SendMessageDtoMetadataAnyOfConditionType =
+  (typeof SendMessageDtoMetadataAnyOfConditionType)[keyof typeof SendMessageDtoMetadataAnyOfConditionType];
+
+// eslint-disable-next-line @typescript-eslint/no-redeclare
+export const SendMessageDtoMetadataAnyOfConditionType = {
+  STAR_TARGET: "STAR_TARGET",
+  SPECIFIC_CHORE: "SPECIFIC_CHORE",
+  CHORE_COUNT: "CHORE_COUNT",
+  MANUAL: "MANUAL",
+} as const;
+
+export type SendMessageDtoMetadataAnyOfCondition = {
+  type: SendMessageDtoMetadataAnyOfConditionType;
+  targetValue?: number;
+  choreId?: string;
+  currentProgress?: number;
+};
+
+export type SendMessageDtoMetadataAnyOf = {
+  status?: SendMessageDtoMetadataAnyOfStatus;
+  deadline?: string;
+  reward?: string;
+  condition: SendMessageDtoMetadataAnyOfCondition;
+};
+
+export type SendMessageDtoMetadata = SendMessageDtoMetadataAnyOf | unknown;
+
+export interface SendMessageDto {
+  content: string;
+  type?: SendMessageDtoType;
+  metadata?: SendMessageDtoMetadata;
+  replyToMessageId?: string;
+}
+
+export interface MarkAsReadDto {
+  messageId: string;
+}
+
+export interface InternalSystemMessageDto {
+  familyId: string;
+  content: string;
 }
 
 export type ChoreControllerGetFamilyChoresParams = {
@@ -526,4 +622,23 @@ export type LedgerControllerGetHistoryParams = {
    * @exclusiveMinimum
    */
   limit?: number;
+  type?: string;
+};
+
+export type ChatControllerGetMessagesParams = {
+  /**
+   * Số lượng tin nhắn trả về (mặc định 20)
+   */
+  limit?: number;
+  /**
+   * Khóa phân trang (ID tin nhắn cuối cùng của trang trước)
+   */
+  lastKey?: string;
+};
+
+export type CallControllerGetTokenParams = {
+  /**
+   * Tên phòng (ví dụ: thread:FAMILY#123)
+   */
+  roomName: string;
 };

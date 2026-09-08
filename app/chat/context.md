@@ -1,0 +1,91 @@
+# Bối Cảnh (Context) - Phân hệ Chat
+
+Thư mục `app/chat` chứa các màn hình và logic liên quan đến tính năng Trò chuyện gia đình (Family Chat) bao gồm giao diện phòng chat, danh sách chat, ghi âm và nhắn tin.
+
+## Cấu trúc
+
+- `[id].tsx`: Màn hình phòng chat chính. Tự động thay đổi giao diện (UI) dựa trên Role (Kid hoặc Parent) lấy từ `useAuthStore`. Đã được refactor gọn gàng, chỉ chứa logic cốt lõi (Query, Socket, FlatList).
+- Các thành phần UI được tách biệt tại `src/components/chat/`:
+  - `ChatHeader`: Quản lý thanh tiêu đề, nút Back, và hiển thị Avatar/Tên (có hỗ trợ nhóm/cá nhân).
+  - `ChatInputFooter`: Khung nhập liệu chat, quản lý chuyển đổi giữa nhập Text và Audio, tích hợp bàn phím và LayoutAnimation.
+  - `MessageBubble`: Quản lý hiển thị bong bóng chat, hỗ trợ bo góc theo cụm (Grouping) và hiệu ứng xuất hiện (Pop-up).
+  - `ChatListItem`: Hiển thị một phòng chat trong danh sách, có hỗ trợ phát audio ngay tại chỗ (in-place playback) và các huy hiệu chức năng.
+  - `FamilyChatList`: Khung chứa toàn bộ danh sách liên hệ.
+
+## Tích Hợp API (API Integration)
+
+- Mọi API Call liên quan đến Chat (lấy danh sách `threads`, gửi `messages`) được tự động sinh bằng Orval thông qua lệnh `npm run generate:api`.
+- Các hook của Orval (như `useChatControllerGetThreads`) được cấu hình để dùng `customInstance` (Axios) và TanStack Query.
+- Dữ liệu trả về (VD: `ChatThreadResponseDto`) được map vào `ChatListItemProps` trên giao diện, có bổ sung các trường mặc định chưa có từ API (như `isOnline`, `roleEmoji`).
+- Việc format thời gian (`lastMessageAt`) được xử lý bởi `src/utils/date.ts` (`formatMessageDate`) để hiển thị thân thiện như "11:35" hoặc "Hôm qua".
+- **Danh sách Hội Thoại (FamilyChatList):** Mảng danh sách các luồng chat (1-1 và Group) tại màn hình Family được tính toán tự động qua `useMemo`. Mảng này luôn tự động sắp xếp ưu tiên các cuộc hội thoại có `lastMessageAt` mới nhất lên đầu tiên, các hội thoại rỗng (chưa từng chat) sẽ tự động đẩy xuống cuối. Dựa vào trường `lastMessageSenderId` trả về từ API, hệ thống tự động chèn thêm tiền tố "Bạn: " vào nội dung tin nhắn nếu người gửi cuối cùng chính là người dùng hiện tại, mang lại trải nghiệm giống Zalo/Messenger.
+
+## Ghi Chú Đặc Biệt
+
+- **Ghi âm (expo-audio SDK 52+):**
+  - Đã chuyển đổi hoàn toàn từ thư viện cũ `expo-av` sang `expo-audio` (native API chuẩn của Expo 52+).
+  - Tích hợp hook `useAudioRecorderState(audioRecorder, 100)` để polling trạng thái và cường độ âm (`metering`) liên tục mỗi 100ms mà không làm lag app.
+  - Xử lý vấn đề trên iOS: Bắt buộc gọi `setAudioModeAsync({ allowsRecording: true, playsInSilentMode: true })` trước khi thu âm, nếu không sẽ bị văng exception `RecordingDisabledException`.
+  - Hỗ trợ tính năng **Tạm dừng (Pause/Resume)** ngay khi thu âm, kết hợp "đóng băng" sóng âm.
+  - Sửa lỗi nghe lại tin nhắn thoại Audio: Khi kết thúc (status `completed`), bắt buộc phải gọi `await player.seekTo(0)` kết hợp `await player.play()` để có thể nghe đi nghe lại nhiều lần.
+- **Hiệu ứng Sóng âm (WaveformBar):** Tự động render dải sóng âm nhún nhảy linh hoạt (`react-native-reanimated` với `SharedValue`) thông qua thuật toán chuẩn hóa biên độ từ decibel (`minDb = -50`). Mở rộng layout linh hoạt cho cả chế độ Audio (Kid) và Text (Gõ chữ).
+- **UX Thu Âm Trẻ Em:** Nhấn giữ nút micro ở chế độ KID sẽ chuyển sang màu xanh lá đặc trưng (Primary) và có haptic feedback. Khi thả ra sẽ gửi. Tự động thu gọn menu (auto-collapse) khi bắt đầu thu âm.
+- **Thao Tác Component:** Tránh lồng `TouchableOpacity` bên trong nhau nếu không cần thiết. Với nút "Play Voice" trên danh sách, đã dùng cách quản lý `isPlaying` state và bắt sự kiện `onPress` ngay tại view đó để chặn bubble event mở phòng chat.
+
+## Real-time & Socket.IO
+
+- **Socket Events:** Sử dụng hook `useSocket` để lắng nghe các sự kiện `receive_message`, `user_typing`, và `message_status_update`.
+  - **Singleton Pattern:** Hook `useSocket` đã được cấu hình chặt chẽ theo Singleton Pattern. Ứng dụng chỉ duy trì 1 kết nối duy nhất ở mọi màn hình, chống tình trạng component re-render làm sinh ra hàng chục kết nối ảo ngầm (gây spam gọi lại API API Invalidate).
+- **Typing Indicator (Đang nhập):**
+  - Trạng thái typing được lưu bằng `Set<string>` để hỗ trợ nhiều người cùng gõ trong Group Chat.
+  - Sử dụng debounce (3s) để tự động tắt typing nếu người dùng ngừng gõ, và **hủy ngay lập tức** (clearTimeout + emit false) khi tin nhắn được gửi đi hoặc khi nhận được tin nhắn mới từ đối phương.
+  - Tích hợp package `react-native-typing-animation` cho hiệu ứng 3 dấu chấm (hiển thị Avatar trong Group Chat).
+- **Đồng bộ Dữ liệu (State Sync):**
+  - Khi nhận sự kiện `receive_message`, app gọi `queryClient.invalidateQueries` để fetch lại danh sách tin nhắn từ Backend.
+  - **Lưu ý quan trọng về Thứ tự (Sorting):** Component `FlatList` sử dụng thuộc tính `inverted={true}` nên mảng dữ liệu (data) bắt buộc phải theo thứ tự **mới nhất đến cũ nhất**. Backend (DynamoDB) phải đảm bảo trả về tin nhắn đã được sắp xếp `.descending()` để hiển thị chính xác ở vị trí cuối (bottom) màn hình. Không được dùng `.reverse()` ở frontend vì sẽ làm đảo ngược sai quy luật của inverted list.
+
+## Trải Nghiệm Người Dùng (UX & Animations)
+
+- **Optimistic Updates:** Khi người dùng gửi tin nhắn Text hoặc Audio (gửi nhanh), hệ thống ngay lập tức tạo một tin nhắn giả (với ID `temp-...`) và đẩy vào cache của TanStack Query qua `queryClient.setQueryData`. Đồng thời update cả thuộc tính `lastMessageSenderId` vào query danh sách `threads` để bên ngoài danh sách hội thoại hiển thị ngay tiền tố "Bạn: " mà không đợi reload.
+  - Giúp tin nhắn hiện lên màn hình ngay lập tức mà không cần chờ API phản hồi (Audio sẽ tạm hiển thị text "[Tin nhắn thoại]").
+  - Có cơ chế rollback (trả lại data cũ) nếu gọi API lỗi.
+- **Giao diện & Gom cụm tin nhắn (Message Bubble & Grouping):**
+  - **Thẩm mỹ (Aesthetics):** Tin nhắn của bản thân (isMe) dùng màu nền xanh lime nhạt (`bg-lime-500/50`), chữ tối màu (`text-slate-800`) và icon check màu primary, tạo cảm giác hiện đại, dễ đọc, không bị gắt. Tin nhắn đối phương giữ nền trắng viền nhạt.
+  - **Gom cụm (Grouping):** Các tin nhắn liên tiếp do cùng một người gửi trong vòng 60 giây được gom lại thành cụm.
+  - Chỉ tin nhắn cuối cùng mới có "đuôi" (tail) và hiển thị Avatar.
+  - Tên người gửi chỉ hiện ở tin nhắn đầu tiên (trong group chat).
+  - Khoảng cách giữa các tin nhắn trong cùng cụm nhỏ hơn (`mb-1`) so với khoảng cách giữa các cụm (`mb-4`). Xử lý margin này được đặt ở thẻ `<View>` ngoài cùng để không làm lệch layout của phần Read Receipts bên dưới.
+- **Smooth Animations:**
+  - Thay vì dùng `Animated` mặc định của React Native (gây lỗi trong suốt/biến mất trên Android khi kết hợp với transformOrigin), đã chuyển hoàn toàn sang **`react-native-reanimated`** (với `useSharedValue`, `withTiming`).
+  - Tin nhắn mới sẽ có hiệu ứng pop-up (`scale` từ 0 lên 1) sử dụng `Easing.out(Easing.ease)` giúp mượt mà mà không bị rung nảy (bounce).
+  - Kỹ thuật "Visual Deception": Khi tin nhắn từ API trả về đè lên tin nhắn Optimistic, hệ thống nhận diện `preventDoubleBounce` để **chặn** không cho hiệu ứng pop-up chạy lại lần 2, đánh lừa thị giác người dùng một cách hoàn hảo.
+
+## Mốc Thời Gian (Time Dividers)
+
+- Hệ thống tự động chia mốc thời gian giữa các tin nhắn với logic:
+  - **Hôm nay:** Nếu 2 tin nhắn cách nhau hơn 5 phút (kể cả khác người gửi), hiển thị `"Giờ:Phút HÔM NAY"`. Ngược lại (dưới 5 phút), các tin nhắn sẽ nối tiếp nhau mà không hiện mốc thời gian.
+  - **Trong tuần:** Hiển thị `"Giờ:Phút, THỨ N"`.
+  - **Khác tuần, trong năm:** Hiển thị `"Giờ:Phút [NGÀY] THG [THÁNG]"`.
+  - **Khác năm:** Hiển thị `"Giờ:Phút [NGÀY] THG [THÁNG], [NĂM]"`.
+  - Nếu không phải hôm nay, khoảng thời gian ngắt quãng để hiện mốc mới là **1 giờ**.
+- Font size mốc thời gian được thiết kế nhỏ gọn, dễ nhìn (`text-[13px]`).
+
+## Trạng thái Đã xem & Avatar (Read Receipts)
+
+- Dữ liệu `readReceipts` được backend trả về nguyên bản dưới dạng Object `{ "userId": "lastReadMessageId" }`.
+- **Logic Xác định Đã Xem:** Việc đối chiếu bằng phép nhỏ hơn (`<=`) trực tiếp với `messageId` không khả thi do UUID sinh ngẫu nhiên. Thay vào đó, FE áp dụng thuật toán tìm kiếm `index` của `lastReadMessageId` trong mảng `rawMessages`. Những tin nhắn đứng phía sau hoặc ngay tại index đó sẽ được đánh dấu là `isRead`.
+- **Giao diện Avatar Seen:**
+  - Hỗ trợ "thả" trực tiếp Avatar của những người đã xem xuống ngay góc phải dưới của tin nhắn y hệt trải nghiệm Messenger/Zalo. Kích thước Avatar được tinh chỉnh to rõ (`18px`).
+  - Hỗ trợ Group Chat: Nếu nhiều người cùng xem 1 tin nhắn, các avatar sẽ xếp đè lên nhau thanh lịch.
+  - Khắc phục lỗi bố cục bằng cách chuyển bottom-margin (`mb-1`/`mb-4`) ra thẻ `<View>` bao bọc ngoài cùng thay vì bong bóng chat, đảm bảo Avatar luôn hút sát hoàn hảo với tin nhắn (cách đúng 2px bằng `mt-0.5`).
+
+## Xem Trước Tin Nhắn (Chat Preview Modal)
+
+- Tại danh sách liên hệ (`FamilyChatList`), người dùng có thể **nhấn giữ** (`onLongPress`) vào một `ChatListItem` để mở Modal xem nhanh 5 tin nhắn gần nhất.
+- Tích hợp `useQuery` gọi API trực tiếp thay vì mock data, hiển thị vòng xoay tải (ActivityIndicator) mượt mà trong lúc fetch data.
+
+## Xử lý Lỗi & Workarounds
+
+- **TanStack Query v5 vs Orval:** Quá trình generate API của Orval cho `useInfiniteQuery` có thể gây lỗi `TypeError: Cannot read property 'length' of undefined` do cấu trúc mảng Query Key không tương thích ở phiên bản hiện tại.
+  - **Giải pháp:** Đã hardcode thủ công mảng khoá `queryKey: ['chatControllerGetMessages', chatId]` để vượt qua lỗi này.
+  - **⚠️ CẢNH BÁO QUAN TRỌNG VỀ QUERY KEY:** Toàn bộ các luồng thao tác như **Invalidate Cache** (`socket.on('receive_message')`) hay **Optimistic Update** (`onMutate`) tại `app/chat/[id].tsx` BẮT BUỘC phải dùng chung đúng cái mảng cứng `['chatControllerGetMessages', chatId]`. Tuyệt đối không gọi ngược lại hàm `getChatControllerGetMessagesQueryKey` của Orval vì nó sẽ trả về mảng lệch pha, khiến UI không cập nhật tin nhắn mới mặc dù gọi API đã thành công.
