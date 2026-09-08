@@ -43,3 +43,5 @@ coverage/
 .agents/cache/
 .agents/logs/
 contex.md
+
+plans/

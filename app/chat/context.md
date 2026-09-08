@@ -49,11 +49,19 @@ Thư mục `app/chat` chứa các màn hình và logic liên quan đến tính n
 - **Optimistic Updates:** Khi người dùng gửi tin nhắn Text hoặc Audio (gửi nhanh), hệ thống ngay lập tức tạo một tin nhắn giả (với ID `temp-...`) và đẩy vào cache của TanStack Query qua `queryClient.setQueryData`. Đồng thời update cả thuộc tính `lastMessageSenderId` vào query danh sách `threads` để bên ngoài danh sách hội thoại hiển thị ngay tiền tố "Bạn: " mà không đợi reload.
   - Giúp tin nhắn hiện lên màn hình ngay lập tức mà không cần chờ API phản hồi (Audio sẽ tạm hiển thị text "[Tin nhắn thoại]").
   - Có cơ chế rollback (trả lại data cũ) nếu gọi API lỗi.
+- **Gửi Media Đa Luồng (Ảnh & Video):**
+  - Hỗ trợ chọn nhiều ảnh/video cùng lúc qua `expo-image-picker`. Các tệp được tạo tin nhắn ảo đồng loạt theo đúng thứ tự chọn.
+  - Sử dụng kích thước gốc (`width`, `height`) để cấp phát sẵn khung hiển thị (placeholder) trong `MessageBubble`, chống giật/nhảy giao diện (layout shift).
+  - Khi đang tải (Background Upload), ảnh sẽ bị làm mờ (sử dụng `blurRadius` của `expo-image`), video sẽ bị phủ lớp đen mờ. Đảm bảo trạng thái tải lên thân thiện và trực quan. Việc gửi diễn ra đồng thời bằng `Promise.allSettled`.
 - **Giao diện & Gom cụm tin nhắn (Message Bubble & Grouping):**
   - **Thẩm mỹ (Aesthetics):** Tin nhắn của bản thân (isMe) dùng màu nền xanh lime nhạt (`bg-lime-500/50`), chữ tối màu (`text-slate-800`) và icon check màu primary, tạo cảm giác hiện đại, dễ đọc, không bị gắt. Tin nhắn đối phương giữ nền trắng viền nhạt.
   - **Gom cụm (Grouping):** Các tin nhắn liên tiếp do cùng một người gửi trong vòng 60 giây được gom lại thành cụm.
   - Chỉ tin nhắn cuối cùng mới có "đuôi" (tail) và hiển thị Avatar.
   - Tên người gửi chỉ hiện ở tin nhắn đầu tiên (trong group chat).
+  - Cụm media (nhiều ảnh/video gửi cùng lúc) được ghép liền mạch nhờ cơ chế gom cụm này, không bị rời rạc.
+  - **Lưới hiển thị Media nhóm (MediaGroupMessage):**
+    - Quy chuẩn hiển thị nhóm ảnh/video: 2 media (chia đôi 50/50), 3 media (1 ảnh lớn trên + 2 ảnh dưới 50/50), từ 4 media trở lên (lưới 2x2 cân xứng với ô thứ 4 hiển thị overlay `+N`).
+    - **Fix lỗi hình ảnh không tràn hết bóng chat:** Trong React Native Flexbox (Yoga), nếu truyền `flex` là các số lẻ nhỏ hơn 1 (ví dụ tỉ lệ aspect ratio `0.45`), tổng `flexGrow < 1` sẽ khiến engine không phân bổ 100% chiều ngang hàng, chừa lại khoảng trống bên phải làm lộ nền bóng chat. Khắc phục triệt để bằng cách luôn đặt `flex: 1` cho các item trên từng hàng cùng với `width: "100%"` và `height: "100%"`, giúp media luôn phủ kín 100% khung bóng chat (`containerWidth = 260`), đường chia giữa các ô luôn thẳng hàng và ngay ngắn.
   - Khoảng cách giữa các tin nhắn trong cùng cụm nhỏ hơn (`mb-1`) so với khoảng cách giữa các cụm (`mb-4`). Xử lý margin này được đặt ở thẻ `<View>` ngoài cùng để không làm lệch layout của phần Read Receipts bên dưới.
 - **Smooth Animations:**
   - Thay vì dùng `Animated` mặc định của React Native (gây lỗi trong suốt/biến mất trên Android khi kết hợp với transformOrigin), đã chuyển hoàn toàn sang **`react-native-reanimated`** (với `useSharedValue`, `withTiming`).

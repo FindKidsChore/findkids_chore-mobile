@@ -6,9 +6,11 @@ import {
   LayoutAnimation,
   Keyboard,
   Platform,
+  Alert,
 } from "react-native";
 import { Ionicons } from "@expo/vector-icons";
 import * as Haptics from "expo-haptics";
+import * as ImagePicker from "expo-image-picker";
 import { EdgeInsets } from "react-native-safe-area-context";
 import { Colors } from "../../constants/Colors";
 import { useState, useEffect } from "react";
@@ -25,6 +27,8 @@ import Animated, {
   withSpring,
   SharedValue,
 } from "react-native-reanimated";
+
+const MAX_VIDEO_DURATION_MS = 60 * 1000; // Giới hạn video tối đa 1 phút cho toàn bộ App
 
 // Component vẽ 1 thanh sóng âm động
 const WaveformBar = ({
@@ -73,6 +77,14 @@ interface ChatInputFooterProps {
   handleSend: () => void;
   handleSendHeart: () => void;
   handleSendAudio: (uri?: string) => void;
+  handleSendMedia?: (
+    mediaAssets: {
+      uri: string;
+      type: "image" | "video";
+      width: number;
+      height: number;
+    }[],
+  ) => void;
   insets: EdgeInsets;
   onTyping: () => void;
 }
@@ -89,6 +101,7 @@ export const ChatInputFooter = ({
   handleSend,
   handleSendHeart,
   handleSendAudio,
+  handleSendMedia,
   insets,
   onTyping,
 }: ChatInputFooterProps) => {
@@ -96,6 +109,93 @@ export const ChatInputFooter = ({
   const [paddingBottom, setPaddingBottom] = useState(
     insets.bottom > 0 ? insets.bottom : 20,
   );
+
+  const handlePickImage = async () => {
+    const permissionResult =
+      await ImagePicker.requestMediaLibraryPermissionsAsync();
+    if (!permissionResult.granted) {
+      Alert.alert(
+        "Quyền truy cập",
+        "Vui lòng cấp quyền truy cập thư viện ảnh để gửi ảnh/video.",
+      );
+      return;
+    }
+
+    const result = await ImagePicker.launchImageLibraryAsync({
+      mediaTypes: ImagePicker.MediaTypeOptions.All,
+      allowsMultipleSelection: true,
+      quality: 0.5,
+      orderedSelection: true,
+    });
+
+    if (!result.canceled && result.assets && result.assets.length > 0) {
+      // Kiểm tra xem có video nào vượt quá 1 phút không
+      const hasOversizedVideo = result.assets.some(
+        (asset) =>
+          asset.type === "video" &&
+          asset.duration &&
+          asset.duration > MAX_VIDEO_DURATION_MS,
+      );
+
+      if (hasOversizedVideo) {
+        Alert.alert(
+          "Video quá dài",
+          "Video có độ dài tối đa 1 phút. Vui lòng thử lại!",
+        );
+        return;
+      }
+
+      const mediaAssets = result.assets.map((asset) => ({
+        uri: asset.uri,
+        type: (asset.type === "video" ? "video" : "image") as "video" | "image",
+        width: asset.width,
+        height: asset.height,
+      }));
+      handleSendMedia?.(mediaAssets);
+    }
+  };
+
+  const handleTakePhoto = async () => {
+    const permissionResult = await ImagePicker.requestCameraPermissionsAsync();
+    if (!permissionResult.granted) {
+      Alert.alert("Quyền truy cập", "Vui lòng cấp quyền truy cập máy ảnh.");
+      return;
+    }
+
+    const result = await ImagePicker.launchCameraAsync({
+      mediaTypes: ImagePicker.MediaTypeOptions.All,
+      quality: 0.5,
+      videoMaxDuration: 60, // Tự động dừng quay khi đạt 1 phút
+      videoExportPreset: ImagePicker.VideoExportPreset.H264_1280x720, // Nén video quay về 720p để chống phình dung lượng
+    });
+
+    if (!result.canceled && result.assets && result.assets.length > 0) {
+      const asset = result.assets[0];
+
+      // Đề phòng trường hợp lỗi hệ điều hành không tự dừng, kiểm tra lại (du di 1 giây)
+      if (
+        asset.type === "video" &&
+        asset.duration &&
+        asset.duration > MAX_VIDEO_DURATION_MS + 1000
+      ) {
+        Alert.alert(
+          "Video quá dài",
+          "Video vượt quá 1 phút. Vui lòng thử lại!",
+        );
+        return;
+      }
+
+      handleSendMedia?.([
+        {
+          uri: asset.uri,
+          type: (asset.type === "video" ? "video" : "image") as
+            "video" | "image",
+          width: asset.width,
+          height: asset.height,
+        },
+      ]);
+    }
+  };
 
   // === AUDIO RECORDING LOGIC ===
   const meteringValue = useSharedValue(0);
@@ -310,18 +410,20 @@ export const ChatInputFooter = ({
                   </View>
                 </Pressable>
                 <Pressable
-                  onPress={() =>
-                    Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light)
-                  }
+                  onPress={() => {
+                    Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
+                    handleTakePhoto();
+                  }}
                   className="items-center justify-center bg-[#FFF7ED] border-[3px] border-[#F97316] rounded-full w-[50px] h-[50px]"
                   style={({ pressed }) => ({ opacity: pressed ? 0.7 : 1 })}
                 >
                   <Ionicons name="camera" size={24} color="#F97316" />
                 </Pressable>
                 <Pressable
-                  onPress={() =>
-                    Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light)
-                  }
+                  onPress={() => {
+                    Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
+                    handlePickImage();
+                  }}
                   className="items-center justify-center bg-blue-50 border-[3px] border-blue-400 rounded-full w-[50px] h-[50px]"
                   style={({ pressed }) => ({ opacity: pressed ? 0.7 : 1 })}
                 >
@@ -505,9 +607,10 @@ export const ChatInputFooter = ({
                   </View>
                 </Pressable>
                 <Pressable
-                  onPress={() =>
-                    Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light)
-                  }
+                  onPress={() => {
+                    Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
+                    handleTakePhoto();
+                  }}
                   style={({ pressed }) => ({ opacity: pressed ? 0.5 : 1 })}
                 >
                   <Ionicons
@@ -517,9 +620,10 @@ export const ChatInputFooter = ({
                   />
                 </Pressable>
                 <Pressable
-                  onPress={() =>
-                    Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light)
-                  }
+                  onPress={() => {
+                    Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
+                    handlePickImage();
+                  }}
                   style={({ pressed }) => ({ opacity: pressed ? 0.5 : 1 })}
                 >
                   <Ionicons

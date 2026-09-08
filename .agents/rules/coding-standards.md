@@ -34,3 +34,11 @@
 - Sử dụng Navigation chuẩn của Expo Router.
 - Xử lý Animation thông qua `React Native Reanimated`. Luôn dùng `useSharedValue` và `useAnimatedStyle` để đảm bảo animation chạy mượt mà trên UI Thread 60fps.
 - Luôn kiểm tra giao diện trên cả iOS (SafeArea, KeyboardAvoidingView) và Android.
+
+## 6. Quy Trình Chẩn Đoán Lỗi Giao Diện Trực Quan (Visual Bug Diagnosis Protocol)
+
+Khi người dùng phản ánh hoặc gửi ảnh chụp màn hình báo lỗi layout (lệch lề, hở viền, không tràn khung/bóng chat, bị cắt xén, chồng chéo):
+
+- **Tuyệt đối không đoán mò:** Không được chỉ đọc lướt code rồi phỏng đoán nguyên nhân mà không có căn cứ xác thực.
+- **Inspect trực quan bằng pixel:** Ngay khi nhận ảnh chụp, AI phải chủ động phân tích ảnh (cắt crop vùng lỗi, đo đạc kích thước tọa độ pixel, inspect mã màu RGB của các dải màu hở/thừa) để tìm ra chính xác phần tử nào đang bị lệch bao nhiêu pixel và màu nền hở ra thuộc về component nào.
+- **Soi từ ranh giới tổng thể (Boundary First):** Luôn xem xét ranh giới giữa container cha và các component con trước để phát hiện lỗi margin/padding/flex trước khi soi vào chi tiết nội dung hiển thị bên trong từng item.

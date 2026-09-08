@@ -33,9 +33,18 @@ export const pickImageFromLibrary = async (): Promise<string | null> => {
 };
 
 export interface UploadContextOptions {
-  category?: "avatar" | "chore_icon" | "chore_proof" | "reward_icon";
+  category?:
+    | "avatar"
+    | "chore_icon"
+    | "chore_proof"
+    | "reward_icon"
+    | "chat_image"
+    | "chat_video"
+    | "chat_media"
+    | string;
   targetUserId?: string;
   choreId?: string;
+  threadId?: string;
 }
 
 /**
@@ -54,6 +63,7 @@ export const getPresignedUrlsApi = async (
     category: options?.category,
     targetUserId: options?.targetUserId,
     choreId: options?.choreId,
+    threadId: options?.threadId,
   });
   return response.data.data;
 };
@@ -91,7 +101,9 @@ export const uploadAvatarDirectly = async (
   options?: UploadContextOptions,
 ): Promise<string> => {
   const ext = imageUri.split(".").pop()?.toLowerCase() || "jpg";
-  const cleanExt = ["jpg", "jpeg", "png", "webp", "gif"].includes(ext)
+  const cleanExt = ["jpg", "jpeg", "png", "webp", "gif", "mp4", "mov"].includes(
+    ext,
+  )
     ? ext
     : "jpg";
 
@@ -101,6 +113,8 @@ export const uploadAvatarDirectly = async (
     png: "image/png",
     webp: "image/webp",
     gif: "image/gif",
+    mp4: "video/mp4",
+    mov: "video/quicktime",
   };
   const fileType = extToMime[cleanExt] || "image/jpeg";
 
@@ -119,12 +133,12 @@ export const uploadAvatarDirectly = async (
 };
 
 /**
- * Helper kiểm tra và tự động Upload ảnh tái sử dụng toàn app:
- * - Nếu là đường dẫn ảnh cục bộ trên máy (file://, ph://, content://), tự động xin Presigned URL và tải lên AWS S3.
+ * Helper kiểm tra và tự động Upload media tái sử dụng toàn app:
+ * - Nếu là đường dẫn ảnh/video cục bộ trên máy (file://, ph://, content://), tự động xin Presigned URL và tải lên AWS S3.
  * - Nếu đã là đường dẫn remote (http/https) hoặc null/undefined, giữ nguyên.
- * @param urlOrLocalUri Đường dẫn ảnh (cục bộ hoặc remote)
+ * @param urlOrLocalUri Đường dẫn ảnh/video (cục bộ hoặc remote)
  * @param folder Thư mục lưu trên S3 (mặc định: 'avatars')
- * @param options Tham số ngữ cảnh (category, targetUserId, choreId)
+ * @param options Tham số ngữ cảnh (category, targetUserId, choreId, threadId)
  */
 export const ensureUploadedUrl = async (
   urlOrLocalUri?: string | null,
