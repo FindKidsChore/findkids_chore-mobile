@@ -48,6 +48,12 @@
           "cameraPermission": "Ứng dụng FindKids Chore cần quyền sử dụng camera của bạn."
         }
       ],
+      [
+        "expo-audio",
+        {
+          "microphonePermission": "Ứng dụng FindKids Chore cần quyền truy cập micrô để thu âm lời nhắn giọng nói."
+        }
+      ],
       "@react-native-community/datetimepicker",
       "expo-image",
       "expo-status-bar"

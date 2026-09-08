@@ -1,3 +1,7 @@
+---
+trigger: manual
+---
+
 # UI/UX SKILL: DANH SÁCH VIỆC NHÀ (CHORE LIST)
 
 ## 1. Nền tảng (Platform)
