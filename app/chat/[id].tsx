@@ -82,6 +82,8 @@ import { ensureUploadedUrl } from "../../src/api/upload";
 import { useFamilyControllerGetFamilyDetails } from "../../src/api/family-management/family-management";
 import { ActivityIndicator } from "react-native";
 import { TypingIndicator } from "../../src/components/chat/TypingIndicator";
+import { callControllerGetToken } from "../../src/api/chat-call-webrtc/chat-call-webrtc";
+import { useCallStore } from "../../src/store/useCallStore";
 
 export default function ChatRoomScreen() {
   const router = useRouter();
@@ -110,6 +112,36 @@ export default function ChatRoomScreen() {
       delete: { type: "easeInEaseOut", property: "opacity" },
     });
     setIsMenuExpanded(expanded);
+  };
+
+  const { setOutgoingCall } = useCallStore();
+
+  const handleCall = async (type: "AUDIO" | "VIDEO") => {
+    try {
+      Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Medium);
+      setOutgoingCall(chatId, type);
+
+      // Notify the other user via Socket
+      if (socket) {
+        socket.emit("call_initiate", {
+          threadId: chatId,
+          roomId: chatId,
+          callerName: memberMap[userId]?.name || "Người dùng",
+          callType: type,
+        });
+      }
+
+      // Lấy Token LiveKit từ BE
+      const res = await callControllerGetToken({ roomName: chatId });
+      const { token, wsUrl } = res as any; // Type có thể là unknown do Swagger thiếu type
+
+      router.push(
+        `/call?url=${encodeURIComponent(wsUrl)}&token=${encodeURIComponent(token)}`,
+      );
+    } catch (error) {
+      console.error("Lỗi khi lấy token LiveKit:", error);
+      // fallback hay toast
+    }
   };
 
   const queryClient = useQueryClient();
@@ -921,6 +953,7 @@ export default function ChatRoomScreen() {
         chatAvatar={chatAvatar}
         isGroup={isGroup}
         insets={insets}
+        onCall={handleCall}
       />
 
       <FlatList

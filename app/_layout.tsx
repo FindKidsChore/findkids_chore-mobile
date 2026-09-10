@@ -111,6 +111,7 @@ function RootLayoutNav() {
 
 import { StarAnimationProvider } from "../src/providers/StarAnimationProvider";
 import { GestureHandlerRootView } from "react-native-gesture-handler";
+import { IncomingCallBanner } from "../src/components/call/IncomingCallBanner";
 
 export default function RootLayout() {
   return (
@@ -118,6 +119,7 @@ export default function RootLayout() {
       <AppProvider>
         <StarAnimationProvider>
           <StatusBar style="dark" />
+          <IncomingCallBanner />
           <RootLayoutNav />
         </StarAnimationProvider>
       </AppProvider>

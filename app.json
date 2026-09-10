@@ -57,7 +57,8 @@
       "@react-native-community/datetimepicker",
       "expo-image",
       "expo-status-bar",
-      "expo-video"
+      "expo-video",
+      "@livekit/react-native"
     ],
     "extra": {
       "router": {},

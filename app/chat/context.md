@@ -97,3 +97,17 @@ Thư mục `app/chat` chứa các màn hình và logic liên quan đến tính n
 - **TanStack Query v5 vs Orval:** Quá trình generate API của Orval cho `useInfiniteQuery` có thể gây lỗi `TypeError: Cannot read property 'length' of undefined` do cấu trúc mảng Query Key không tương thích ở phiên bản hiện tại.
   - **Giải pháp:** Đã hardcode thủ công mảng khoá `queryKey: ['chatControllerGetMessages', chatId]` để vượt qua lỗi này.
   - **⚠️ CẢNH BÁO QUAN TRỌNG VỀ QUERY KEY:** Toàn bộ các luồng thao tác như **Invalidate Cache** (`socket.on('receive_message')`) hay **Optimistic Update** (`onMutate`) tại `app/chat/[id].tsx` BẮT BUỘC phải dùng chung đúng cái mảng cứng `['chatControllerGetMessages', chatId]`. Tuyệt đối không gọi ngược lại hàm `getChatControllerGetMessagesQueryKey` của Orval vì nó sẽ trả về mảng lệch pha, khiến UI không cập nhật tin nhắn mới mặc dù gọi API đã thành công.
+
+## Cuộc gọi Thoại & Video (LiveKit)
+
+- **Kiến trúc:** Chuyển đổi từ WebRTC thuần P2P sang sử dụng **LiveKit Server/Cloud** để cải thiện độ ổn định mạng, vượt tường lửa (TURN/STUN) tự động. Sử dụng package `@livekit/react-native`.
+- **Cơ chế hoạt động:**
+  - Nút Gọi được đặt trong `ChatHeader`.
+  - Khi ấn Gọi: Gọi API `GET /chat/call/token` từ BE để lấy LiveKit Token và WebSocket URL của LiveKit server. Đồng thời emit sự kiện `call_initiate` qua Socket.IO nội bộ để "báo chuông" cho đối phương.
+  - **IncomingCallBanner:** Được đặt ở cấp độ Root (`app/_layout.tsx`) luôn lắng nghe `call_incoming` từ Socket.IO. Khi có chuông sẽ thả thẻ banner xuống (sử dụng Reanimated) kèm rung Haptic. Nếu bấm "Nghe", gọi API lấy Token và tham gia cùng một Room (chính là threadId).
+  - **State Management:** Dùng `src/store/useCallStore.ts` (Zustand) để quản lý cờ `isIncoming`, `isCalling`, `callType`, và đóng/mở banner.
+  - **Giao diện cuộc gọi (`app/call.tsx`):**
+    - Sử dụng Component `<LiveKitRoom>` để bọc.
+    - Component `<CallView>` lấy danh sách track (Camera, Mic) thông qua hooks `useTracks` từ LiveKit.
+    - Hiển thị Remote Camera (người kia) tràn viền, Local Camera (bản thân) góc trên phải (PiP).
+    - Các nút điều khiển Mute/Unmute Mic, Camera dùng `<TrackToggle>` và nút cúp máy `<DisconnectButton>` có sẵn của LiveKit.

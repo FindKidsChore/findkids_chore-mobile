@@ -8,6 +8,7 @@ interface ChatHeaderProps {
   chatAvatar?: string;
   isGroup: boolean;
   insets: EdgeInsets;
+  onCall?: (type: "AUDIO" | "VIDEO") => void;
 }
 
 export const ChatHeader = ({
@@ -90,10 +91,10 @@ export const ChatHeader = ({
       </View>
 
       <View className="flex-row items-center gap-4">
-        <TouchableOpacity>
+        <TouchableOpacity onPress={() => onCall?.("AUDIO")}>
           <Ionicons name="call-outline" size={24} color="#65A30D" />
         </TouchableOpacity>
-        <TouchableOpacity>
+        <TouchableOpacity onPress={() => onCall?.("VIDEO")}>
           <Ionicons name="videocam-outline" size={26} color="#65A30D" />
         </TouchableOpacity>
       </View>
