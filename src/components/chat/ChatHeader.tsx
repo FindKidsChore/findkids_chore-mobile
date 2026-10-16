@@ -16,6 +16,7 @@ export const ChatHeader = ({
   chatAvatar,
   isGroup,
   insets,
+  onCall,
 }: ChatHeaderProps) => {
   const router = useRouter();
 

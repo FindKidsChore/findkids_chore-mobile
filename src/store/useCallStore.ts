@@ -1,88 +1,85 @@
 import { create } from "zustand";
 
-export type CallType = "AUDIO" | "VIDEO" | null;
+export type CallType = "AUDIO" | "VIDEO";
+export type CallStatus =
+  | "IDLE"
+  | "OUTGOING_RINGING"
+  | "INCOMING_RINGING"
+  | "CONNECTING"
+  | "CONNECTED"
+  | "REJECTED"
+  | "BUSY"
+  | "MISSED"
+  | "FAILED"
+  | "ENDED";
+
+export interface CallSession {
+  callId: string;
+  threadId: string;
+  roomName: string;
+  callerId: string;
+  callerName: string;
+  callerAvatarUrl?: string;
+  callType: CallType;
+}
+
+interface LiveKitCredentials {
+  token: string;
+  wsUrl: string;
+}
 
 interface CallState {
-  isIncoming: boolean;
-  isCalling: boolean;
-  roomId: string | null;
-  callerId: string | null;
-  callerName: string | null;
-  callType: CallType;
-
-  // Actions
-  setIncomingCall: (
-    roomId: string,
-    callerId: string,
-    callerName: string,
-    callType: CallType,
+  status: CallStatus;
+  session: CallSession | null;
+  credentials: LiveKitCredentials | null;
+  errorMessage: string | null;
+  connectedAt: number | null;
+  setIncomingCall: (session: CallSession) => void;
+  setOutgoingCall: (session: CallSession) => void;
+  setConnecting: () => void;
+  setCredentials: (credentials: LiveKitCredentials) => void;
+  setConnected: () => void;
+  setTerminalStatus: (
+    status: Extract<
+      CallStatus,
+      "REJECTED" | "BUSY" | "MISSED" | "FAILED" | "ENDED"
+    >,
+    errorMessage?: string,
   ) => void;
-  setOutgoingCall: (roomId: string, callType: CallType) => void;
-  acceptCall: () => void;
-  rejectCall: () => void;
-  endCall: () => void;
   resetCallState: () => void;
 }
 
+const INITIAL_STATE = {
+  status: "IDLE" as const,
+  session: null,
+  credentials: null,
+  errorMessage: null,
+  connectedAt: null,
+};
+
 export const useCallStore = create<CallState>((set) => ({
-  isIncoming: false,
-  isCalling: false,
-  roomId: null,
-  callerId: null,
-  callerName: null,
-  callType: null,
-
-  setIncomingCall: (roomId, callerId, callerName, callType) =>
+  ...INITIAL_STATE,
+  setIncomingCall: (session) =>
     set({
-      isIncoming: true,
-      roomId,
-      callerId,
-      callerName,
-      callType,
-      isCalling: false,
+      status: "INCOMING_RINGING",
+      session,
+      credentials: null,
+      errorMessage: null,
+      connectedAt: null,
     }),
-
-  setOutgoingCall: (roomId, callType) =>
+  setOutgoingCall: (session) =>
     set({
-      isCalling: true,
-      roomId,
-      callType,
-      isIncoming: false,
+      status: "OUTGOING_RINGING",
+      session,
+      credentials: null,
+      errorMessage: null,
+      connectedAt: null,
     }),
-
-  acceptCall: () =>
-    set({
-      isIncoming: false,
-      isCalling: true,
-    }),
-
-  rejectCall: () =>
-    set({
-      isIncoming: false,
-      isCalling: false,
-      roomId: null,
-      callerId: null,
-      callerName: null,
-      callType: null,
-    }),
-
-  endCall: () =>
-    set({
-      isIncoming: false,
-      isCalling: false,
-      roomId: null,
-      callerId: null,
-      callerName: null,
-      callType: null,
-    }),
-
-  resetCallState: () =>
-    set({
-      isIncoming: false,
-      isCalling: false,
-      roomId: null,
-      callerId: null,
-      callerName: null,
-      callType: null,
-    }),
+  setConnecting: () => set({ status: "CONNECTING", errorMessage: null }),
+  setCredentials: (credentials) => set({ credentials }),
+  setConnected: () =>
+    set({ status: "CONNECTED", connectedAt: Date.now(), errorMessage: null }),
+  setTerminalStatus: (status, errorMessage) =>
+    set({ status, errorMessage: errorMessage || null }),
+  resetCallState: () => set(INITIAL_STATE),
 }));

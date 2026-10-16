@@ -6,6 +6,7 @@ import {
   KeyboardAvoidingView,
   Platform,
   LayoutAnimation,
+  Alert,
 } from "react-native";
 import {
   MessageBubble,
@@ -84,6 +85,11 @@ import { ActivityIndicator } from "react-native";
 import { TypingIndicator } from "../../src/components/chat/TypingIndicator";
 import { callControllerGetToken } from "../../src/api/chat-call-webrtc/chat-call-webrtc";
 import { useCallStore } from "../../src/store/useCallStore";
+import {
+  createCallId,
+  requestCallPermissions,
+  type LiveKitTokenResponse,
+} from "../../src/services/callService";
 
 export default function ChatRoomScreen() {
   const router = useRouter();
@@ -97,7 +103,7 @@ export default function ChatRoomScreen() {
 
   const [message, setMessage] = useState("");
   const [isMenuExpanded, setIsMenuExpanded] = useState(true);
-  const { role, userId } = useAuthStore();
+  const { role, userId, name } = useAuthStore();
   const [isAudioMode, setIsAudioMode] = useState(role === APP_ROLES.KID);
   const [isRecording, setIsRecording] = useState(false);
 
@@ -114,33 +120,61 @@ export default function ChatRoomScreen() {
     setIsMenuExpanded(expanded);
   };
 
-  const { setOutgoingCall } = useCallStore();
+  const setOutgoingCall = useCallStore((state) => state.setOutgoingCall);
+  const setCallCredentials = useCallStore((state) => state.setCredentials);
+  const setTerminalStatus = useCallStore((state) => state.setTerminalStatus);
 
   const handleCall = async (type: "AUDIO" | "VIDEO") => {
     try {
       Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Medium);
-      setOutgoingCall(chatId, type);
-
-      // Notify the other user via Socket
-      if (socket) {
-        socket.emit("call_initiate", {
-          threadId: chatId,
-          roomId: chatId,
-          callerName: memberMap[userId]?.name || "Người dùng",
-          callType: type,
-        });
+      if (!socket?.connected || !userId) {
+        Alert.alert(
+          "Chưa thể gọi",
+          "Kết nối thời gian thực đang gián đoạn. Vui lòng thử lại sau.",
+        );
+        return;
       }
 
-      // Lấy Token LiveKit từ BE
-      const res = await callControllerGetToken({ roomName: chatId });
-      const { token, wsUrl } = res as any; // Type có thể là unknown do Swagger thiếu type
+      const hasPermissions = await requestCallPermissions(type);
+      if (!hasPermissions) {
+        Alert.alert(
+          "Cần quyền thiết bị",
+          "Hãy cho phép sử dụng micrô và camera để bắt đầu cuộc gọi.",
+        );
+        return;
+      }
 
-      router.push(
-        `/call?url=${encodeURIComponent(wsUrl)}&token=${encodeURIComponent(token)}`,
-      );
+      // Lấy token trước khi phát chuông để tránh tạo cuộc gọi ma khi API lỗi.
+      const response = (await callControllerGetToken({
+        roomName: chatId,
+      })) as unknown as LiveKitTokenResponse;
+      const callId = createCallId(userId);
+      const session = {
+        callId,
+        threadId: chatId,
+        roomName: chatId,
+        callerId: userId,
+        callerName: name || "Người thân",
+        callType: type,
+      };
+      setOutgoingCall(session);
+      setCallCredentials({ token: response.token, wsUrl: response.wsUrl });
+      socket.emit("call_initiate", session);
+
+      router.push({
+        pathname: "/call",
+        params: { callId },
+      });
     } catch (error) {
       console.error("Lỗi khi lấy token LiveKit:", error);
-      // fallback hay toast
+      setTerminalStatus(
+        "FAILED",
+        "Không thể bắt đầu cuộc gọi. Vui lòng thử lại.",
+      );
+      Alert.alert(
+        "Không thể gọi",
+        "Kết nối cuộc gọi thất bại. Vui lòng thử lại.",
+      );
     }
   };
 

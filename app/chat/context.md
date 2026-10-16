@@ -110,4 +110,15 @@ Thư mục `app/chat` chứa các màn hình và logic liên quan đến tính n
     - Sử dụng Component `<LiveKitRoom>` để bọc.
     - Component `<CallView>` lấy danh sách track (Camera, Mic) thông qua hooks `useTracks` từ LiveKit.
     - Hiển thị Remote Camera (người kia) tràn viền, Local Camera (bản thân) góc trên phải (PiP).
-    - Các nút điều khiển Mute/Unmute Mic, Camera dùng `<TrackToggle>` và nút cúp máy `<DisconnectButton>` có sẵn của LiveKit.
+    - **Custom UI Controls:** Do LiveKit trên React Native chưa hỗ trợ sẵn các UI Component như web (`TrackToggle`, `DisconnectButton`), toàn bộ nút điều khiển (Tắt/Bật Mic, Camera, Cúp máy) được custom thủ công bằng các hook `useLocalParticipant` (chứa hàm `setMicrophoneEnabled`, `setCameraEnabled`) và `useRoomContext` (để gọi `room.disconnect()`).
+  - **Lưu ý định danh cuộc gọi:** Để xác định người gọi là ai khi gửi sự kiện `call_initiate` qua Socket, thay vì dùng `memberMap` nội bộ (gây lỗi null), hệ thống truy xuất trực tiếp `name` từ `useAuthStore()` để đảm bảo dữ liệu luôn khả dụng.
+  - **Optional Chaining trong Props Callback:** Các nút chức năng mở rộng (như nút gọi trong `ChatHeader`) truyền hàm callback dưới dạng tuỳ chọn (`onCall?: (type) => void`). Do đó, luồng bắt buộc sử dụng Optional Chaining (`onCall?.("AUDIO")`) để tránh sập app (crash) trong trường hợp prop này bị `undefined`.
+
+### Hoàn thiện Call Lifecycle & Native Media (Mới nhất)
+
+- `registerGlobals()` được gọi đúng một lần ở Root Layout; `AudioSession` được start/stop theo vòng đời màn hình gọi.
+- Mobile xin quyền microphone/camera trước khi xin token và phát chuông, ngăn cuộc gọi ma khi thiết bị không đủ quyền.
+- `useCallStore` dùng state machine rõ ràng (`OUTGOING_RINGING`, `INCOMING_RINGING`, `CONNECTING`, `CONNECTED`, các terminal states) thay cho các boolean rời rạc.
+- LiveKit token chỉ lưu tạm trong Zustand, không truyền qua URL/navigation history.
+- Socket signaling hỗ trợ đầy đủ initiate, accept, reject, cancel, end, busy, error và timeout 30 giây.
+- Màn hình gọi tự publish microphone; video call publish thêm camera, có remote video, local PiP và cleanup khi rời phòng.

@@ -1,155 +1,222 @@
 import React, { useEffect } from "react";
-import {
-  View,
-  Text,
-  TouchableOpacity,
-  StyleSheet,
-  Dimensions,
-} from "react-native";
+import { Alert, Text, TouchableOpacity, View } from "react-native";
 import Animated, {
-  useSharedValue,
   useAnimatedStyle,
+  useSharedValue,
   withSpring,
   withTiming,
-  runOnJS,
 } from "react-native-reanimated";
 import { Ionicons } from "@expo/vector-icons";
-import { useCallStore } from "../../store/useCallStore";
 import { useRouter } from "expo-router";
 import * as Haptics from "expo-haptics";
-import { useSocket } from "../../hooks/useSocket";
+
 import { callControllerGetToken } from "../../api/chat-call-webrtc/chat-call-webrtc";
+import { useSocket } from "../../hooks/useSocket";
+import {
+  requestCallPermissions,
+  type LiveKitTokenResponse,
+} from "../../services/callService";
+import { useCallStore, type CallSession } from "../../store/useCallStore";
 
-const { width } = Dimensions.get("window");
+const INCOMING_TIMEOUT_MS = 30_000;
 
-export function IncomingCallBanner() {
-  const {
-    isIncoming,
-    callerName,
-    callType,
-    roomId,
-    acceptCall,
-    rejectCall,
-    setIncomingCall,
-  } = useCallStore();
+export const IncomingCallBanner = () => {
+  const status = useCallStore((state) => state.status);
+  const session = useCallStore((state) => state.session);
+  const setIncomingCall = useCallStore((state) => state.setIncomingCall);
+  const setConnecting = useCallStore((state) => state.setConnecting);
+  const setCredentials = useCallStore((state) => state.setCredentials);
+  const setConnected = useCallStore((state) => state.setConnected);
+  const setTerminalStatus = useCallStore((state) => state.setTerminalStatus);
+  const resetCallState = useCallStore((state) => state.resetCallState);
   const router = useRouter();
   const { socket } = useSocket();
-
-  const translateY = useSharedValue(-150);
+  const translateY = useSharedValue(-180);
 
   useEffect(() => {
     if (!socket) return;
 
-    const onCallIncoming = (data: {
-      callerId: string;
-      callerName: string;
-      roomId: string;
-      callType: any;
-    }) => {
-      setIncomingCall(
-        data.roomId,
-        data.callerId,
-        data.callerName,
-        data.callType,
-      );
+    const matchesCurrentCall = (callId?: string) =>
+      Boolean(callId && callId === useCallStore.getState().session?.callId);
+    const onCallIncoming = (incomingSession: CallSession) => {
+      if (useCallStore.getState().status !== "IDLE") return;
+      setIncomingCall(incomingSession);
+    };
+    const onCallAccepted = (payload: { callId: string }) => {
+      if (!matchesCurrentCall(payload.callId)) return;
+      const currentStatus = useCallStore.getState().status;
+      if (
+        currentStatus === "OUTGOING_RINGING" ||
+        currentStatus === "CONNECTING"
+      ) {
+        setConnected();
+      } else {
+        // Một thiết bị khác của cùng tài khoản đã nhận cuộc gọi.
+        resetCallState();
+      }
+    };
+    const onCallRejected = (payload: { callId: string; isFinal: boolean }) => {
+      if (matchesCurrentCall(payload.callId) && payload.isFinal) {
+        setTerminalStatus("REJECTED", "Người thân đã từ chối cuộc gọi.");
+      }
+    };
+    const onCallBusy = (payload: { callId: string }) => {
+      if (matchesCurrentCall(payload.callId)) {
+        setTerminalStatus("BUSY", "Người thân đang trong một cuộc gọi khác.");
+      }
+    };
+    const onCallEnded = (payload: { callId: string }) => {
+      if (!matchesCurrentCall(payload.callId)) return;
+      const wasOnlyRinging =
+        useCallStore.getState().status === "INCOMING_RINGING";
+      setTerminalStatus("ENDED");
+      if (wasOnlyRinging) setTimeout(resetCallState, 1_200);
+    };
+    const onCallCancelled = (payload: { callId: string }) => {
+      if (!matchesCurrentCall(payload.callId)) return;
+      const wasOnlyRinging =
+        useCallStore.getState().status === "INCOMING_RINGING";
+      setTerminalStatus("MISSED", "Cuộc gọi đã bị hủy.");
+      if (wasOnlyRinging) setTimeout(resetCallState, 1_200);
+    };
+    const onCallError = (payload: { callId: string; message?: string }) => {
+      if (matchesCurrentCall(payload.callId)) {
+        setTerminalStatus(
+          "FAILED",
+          payload.message || "Không thể bắt đầu cuộc gọi.",
+        );
+      }
     };
 
     socket.on("call_incoming", onCallIncoming);
+    socket.on("call_accepted", onCallAccepted);
+    socket.on("call_rejected", onCallRejected);
+    socket.on("call_busy", onCallBusy);
+    socket.on("call_ended", onCallEnded);
+    socket.on("call_cancelled", onCallCancelled);
+    socket.on("call_error", onCallError);
     return () => {
       socket.off("call_incoming", onCallIncoming);
+      socket.off("call_accepted", onCallAccepted);
+      socket.off("call_rejected", onCallRejected);
+      socket.off("call_busy", onCallBusy);
+      socket.off("call_ended", onCallEnded);
+      socket.off("call_cancelled", onCallCancelled);
+      socket.off("call_error", onCallError);
     };
-  }, [socket]);
+  }, [
+    resetCallState,
+    socket,
+    setConnected,
+    setIncomingCall,
+    setTerminalStatus,
+  ]);
 
   useEffect(() => {
+    const isIncoming = status === "INCOMING_RINGING";
+    translateY.value = isIncoming
+      ? withSpring(50, { damping: 15, stiffness: 90 })
+      : withTiming(-180);
     if (isIncoming) {
-      translateY.value = withSpring(50, { damping: 15, stiffness: 90 });
       Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success);
-    } else {
-      translateY.value = withTiming(-150);
     }
-  }, [isIncoming]);
+  }, [status, translateY]);
 
-  const animatedStyle = useAnimatedStyle(() => {
-    return {
-      transform: [{ translateY: translateY.value }],
-    };
-  });
+  useEffect(() => {
+    if (status !== "INCOMING_RINGING" || !session || !socket) return;
+    const timeout = setTimeout(() => {
+      socket.emit("call_reject", { callId: session.callId });
+      setTerminalStatus("MISSED", "Bạn đã bỏ lỡ cuộc gọi.");
+      setTimeout(resetCallState, 1_200);
+    }, INCOMING_TIMEOUT_MS);
+    return () => clearTimeout(timeout);
+  }, [resetCallState, session, setTerminalStatus, socket, status]);
 
-  const executeCall = async (roomIdToCall: string) => {
-    try {
-      const res = await callControllerGetToken({ roomName: roomIdToCall });
-      const { token, wsUrl } = res as any;
-      router.push(
-        `/call?url=${encodeURIComponent(wsUrl)}&token=${encodeURIComponent(token)}`,
-      );
-    } catch (error) {
-      console.error("Lỗi khi tham gia phòng:", error);
-    }
-  };
+  const animatedStyle = useAnimatedStyle(() => ({
+    transform: [{ translateY: translateY.value }],
+  }));
 
   const handleAccept = async () => {
-    acceptCall();
-    // Khi chấp nhận, đóng banner và mở màn hình Call
-    translateY.value = withTiming(-150, {}, () => {
-      if (roomId) {
-        runOnJS(executeCall)(roomId);
+    if (!session || !socket) return;
+    try {
+      const hasPermissions = await requestCallPermissions(session.callType);
+      if (!hasPermissions) {
+        Alert.alert(
+          "Cần quyền thiết bị",
+          "Hãy cho phép sử dụng micrô và camera để nhận cuộc gọi.",
+        );
+        return;
       }
-    });
+      setConnecting();
+      const response = (await callControllerGetToken({
+        roomName: session.roomName,
+      })) as unknown as LiveKitTokenResponse;
+      setCredentials({ token: response.token, wsUrl: response.wsUrl });
+      socket.emit("call_accept", { callId: session.callId });
+      router.push({
+        pathname: "/call",
+        params: { callId: session.callId },
+      });
+    } catch (error) {
+      console.error("Lỗi khi tham gia phòng gọi:", error);
+      socket.emit("call_reject", { callId: session.callId });
+      setTerminalStatus(
+        "FAILED",
+        "Không thể kết nối cuộc gọi. Vui lòng thử lại.",
+      );
+      setTimeout(resetCallState, 1_200);
+    }
   };
 
   const handleReject = () => {
-    rejectCall();
-    // Phát event socket từ chối ở đây nếu cần
+    if (session && socket)
+      socket.emit("call_reject", { callId: session.callId });
+    resetCallState();
   };
 
-  if (!isIncoming) return null;
+  if (status !== "INCOMING_RINGING" || !session) return null;
 
   return (
     <Animated.View
-      style={[styles.container, animatedStyle]}
-      className="absolute top-0 w-full z-50 px-4"
+      style={animatedStyle}
+      className="absolute top-0 z-50 w-full px-4"
     >
-      <View className="bg-slate-800 rounded-3xl p-5 shadow-lg shadow-black/50 border border-slate-700 flex-row items-center justify-between">
-        <View className="flex-row items-center flex-1">
-          <View className="w-12 h-12 bg-slate-700 rounded-full items-center justify-center mr-3">
+      <View className="flex-row items-center justify-between rounded-3xl border border-slate-700 bg-slate-900 p-5 shadow-lg shadow-black/50">
+        <View className="mr-3 flex-1 flex-row items-center">
+          <View className="mr-3 h-12 w-12 items-center justify-center rounded-full bg-slate-700">
             <Ionicons
-              name={callType === "VIDEO" ? "videocam" : "call"}
+              name={session.callType === "VIDEO" ? "videocam" : "call"}
               size={24}
-              color="#38BDF8"
+              color="#A3E635"
             />
           </View>
           <View className="flex-1">
-            <Text className="text-white text-base font-bold" numberOfLines={1}>
-              {callerName || "Người thân"}
+            <Text className="text-base font-bold text-white" numberOfLines={1}>
+              {session.callerName}
             </Text>
-            <Text className="text-slate-400 text-sm">
-              Đang gọi {callType === "VIDEO" ? "Video" : "Thoại"}...
+            <Text className="text-sm text-slate-300">
+              Cuộc gọi {session.callType === "VIDEO" ? "video" : "thoại"} đến
             </Text>
           </View>
         </View>
 
         <View className="flex-row gap-3">
           <TouchableOpacity
+            accessibilityLabel="Từ chối cuộc gọi"
             onPress={handleReject}
-            className="w-12 h-12 bg-rose-500 rounded-full items-center justify-center shadow-md shadow-rose-500/30"
+            className="h-12 w-12 items-center justify-center rounded-full bg-rose-500"
           >
-            <Ionicons name="close" size={24} color="white" />
+            <Ionicons name="close" size={26} color="white" />
           </TouchableOpacity>
           <TouchableOpacity
+            accessibilityLabel="Nhận cuộc gọi"
             onPress={handleAccept}
-            className="w-12 h-12 bg-emerald-500 rounded-full items-center justify-center shadow-md shadow-emerald-500/30"
+            className="h-12 w-12 items-center justify-center rounded-full bg-lime-500"
           >
-            <Ionicons name="call" size={24} color="white" />
+            <Ionicons name="call" size={24} color="#1E293B" />
           </TouchableOpacity>
         </View>
       </View>
     </Animated.View>
   );
-}
-
-const styles = StyleSheet.create({
-  container: {
-    // left: 0,
-    // right: 0,
-  },
-});
+};
