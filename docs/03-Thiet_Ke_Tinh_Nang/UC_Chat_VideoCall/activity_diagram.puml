@@ -1,0 +1,44 @@
+@startuml UC_Chat_VideoCall_FE_Activity
+title Sơ đồ Hoạt động FE - Gọi thoại/video gia đình
+header Frontend Mobile - UC_Chat_VideoCall
+skinparam style strictuml
+
+start
+:Người dùng chọn gọi Audio hoặc Video;
+if (Socket đang kết nối?) then (Có)
+  :Xin quyền microphone/camera;
+  if (Quyền được cấp?) then (Có)
+    :Gọi API lấy LiveKit token;
+    if (Token hợp lệ?) then (Có)
+      :Lưu session và credentials vào Zustand;
+      :Emit call_initiate;
+      :Điều hướng tới CallScreen;
+    else (Không)
+      :Chuyển trạng thái FAILED;
+      :Hiển thị thông báo lỗi;
+      stop
+    endif
+  else (Không)
+    :Hướng dẫn người dùng cấp quyền;
+    :Reset call state;
+    stop
+  endif
+else (Không)
+  :Thông báo kết nối realtime gián đoạn;
+  stop
+endif
+
+if (Có người nhận trong 30 giây?) then (Có)
+  :Chuyển CONNECTED;
+  :Publish/subscribe media qua LiveKit;
+  repeat
+    :Gửi heartbeat mỗi 25 giây;
+    :Render remote/local track;
+  repeat while (Cuộc gọi còn hoạt động?) is (Có)
+  :Emit call_end và disconnect;
+else (Không)
+  :Emit call_cancel với reason MISSED;
+endif
+:Đóng AudioSession và reset Zustand;
+stop
+@enduml

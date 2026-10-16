@@ -39,3 +39,13 @@
 - [x] Hiển thị trạng thái reconnect trong phòng gọi.
 - [ ] Chuẩn bị cấu hình native call/Picture-in-Picture khả thi với Expo.
 - [x] Cập nhật context, chạy typecheck/lint và kiểm tra diff.
+
+## Tài liệu trình bày Chat & LiveKit Call
+
+- [x] Đối chiếu báo cáo chuyên sâu phía Backend và code FE hiện tại.
+- [x] Viết báo cáo công nghệ, kiến trúc, vấn đề và giải pháp phía Mobile.
+- [x] Bổ sung state/sequence diagram, bản đồ file và checklist test thiết bị.
+- [x] Bổ sung kịch bản demo, câu hỏi hội đồng và giới hạn production.
+- [x] Chạy formatter, kiểm tra liên kết và tổng kết thay đổi.
+- [x] Chuẩn hóa cấu trúc theo Backend: `03-Thiet_Ke_Tinh_Nang` và `04-Bao_Cao_Chuyen_Sau`.
+- [x] Bổ sung activity, sequence, class diagram và tài liệu cơ chế Mobile call lifecycle.
