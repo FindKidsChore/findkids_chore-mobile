@@ -122,3 +122,20 @@ Thư mục `app/chat` chứa các màn hình và logic liên quan đến tính n
 - LiveKit token chỉ lưu tạm trong Zustand, không truyền qua URL/navigation history.
 - Socket signaling hỗ trợ đầy đủ initiate, accept, reject, cancel, end, busy, error và timeout 30 giây.
 - Màn hình gọi tự publish microphone; video call publish thêm camera, có remote video, local PiP và cleanup khi rời phòng.
+
+### Tối ưu UI/UX cuộc gọi
+
+- Bổ sung trạng thái `PREPARING` để khóa thao tác trong lúc xin quyền và lấy LiveKit token, tránh double tap tạo nhiều phiên gọi.
+- Phiên gọi đi lưu riêng `displayName`/`displayAvatarUrl` của người đối diện; màn hình không còn hiển thị nhầm tên người gọi.
+- `CallScreen` được tách thành `CallRoom`, `CallStage`, `CallControls`, `CallStatus`, `ParticipantAvatar` và các hook timer/signaling; mỗi component giữ một trách nhiệm và dưới 200 dòng.
+- Call surface sử dụng dark theme, gradient/scrim, status bar sáng, avatar pulse khi đổ chuông và đồng hồ thời lượng sau khi kết nối.
+- Điều khiển hỗ trợ mic, camera, đổi camera trước/sau, trạng thái disabled, touch target tối thiểu 48px, accessibility label/state và haptic feedback.
+- Incoming banner tính vị trí bằng safe-area inset, hiển thị avatar thật và khóa nút kèm spinner trong lúc nhận cuộc gọi.
+- `ChatHeader` hỗ trợ light/dark mode, bỏ avatar/số thành viên/trạng thái online giả và chuẩn hóa vùng chạm cho các nút gọi.
+- Chưa thêm nút loa ngoài vì dependency LiveKit/Expo hiện tại không cung cấp API audio-route đa nền tảng đủ ổn định; tránh tạo điều khiển chỉ thay đổi hình thức mà không đổi đầu ra âm thanh thật.
+
+### Audit Call Lifecycle
+
+- `CallRoom` giữ status/socket mới nhất bằng refs và phát `call_cancel` hoặc `call_end` trong cleanup khi người dùng thoát bằng back gesture, hardware back hoặc navigation thay vì nút cúp máy.
+- Cờ `didSignalEndRef` ngăn emit kết thúc hai lần khi người dùng đã bấm nút đỏ; terminal state từ phía đối phương cũng không phát ngược một sự kiện kết thúc dư thừa.
+- Các thao tác mic/camera/camera flip chạy qua `useMediaDeviceAction`, khóa control trong lúc SDK xử lý và chuyển lỗi native thành cảnh báo thân thiện thay vì unhandled Promise rejection.

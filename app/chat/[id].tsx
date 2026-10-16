@@ -120,11 +120,27 @@ export default function ChatRoomScreen() {
     setIsMenuExpanded(expanded);
   };
 
+  const callStatus = useCallStore((state) => state.status);
+  const setPreparingCall = useCallStore((state) => state.setPreparingCall);
   const setOutgoingCall = useCallStore((state) => state.setOutgoingCall);
   const setCallCredentials = useCallStore((state) => state.setCredentials);
   const setTerminalStatus = useCallStore((state) => state.setTerminalStatus);
+  const resetCallState = useCallStore((state) => state.resetCallState);
 
   const handleCall = async (type: "AUDIO" | "VIDEO") => {
+    if (useCallStore.getState().status !== "IDLE") return;
+    const callId = createCallId(userId || "anonymous");
+    const session = {
+      callId,
+      threadId: chatId,
+      roomName: chatId,
+      callerId: userId || "",
+      callerName: name || "Người thân",
+      displayName: chatName,
+      displayAvatarUrl: chatAvatar,
+      callType: type,
+    };
+    setPreparingCall(session);
     try {
       Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Medium);
       if (!socket?.connected || !userId) {
@@ -132,6 +148,7 @@ export default function ChatRoomScreen() {
           "Chưa thể gọi",
           "Kết nối thời gian thực đang gián đoạn. Vui lòng thử lại sau.",
         );
+        resetCallState();
         return;
       }
 
@@ -139,8 +156,11 @@ export default function ChatRoomScreen() {
       if (!hasPermissions) {
         Alert.alert(
           "Cần quyền thiết bị",
-          "Hãy cho phép sử dụng micrô và camera để bắt đầu cuộc gọi.",
+          type === "VIDEO"
+            ? "Hãy cho phép sử dụng micrô và camera để bắt đầu cuộc gọi."
+            : "Hãy cho phép sử dụng micrô để bắt đầu cuộc gọi.",
         );
+        resetCallState();
         return;
       }
 
@@ -148,15 +168,6 @@ export default function ChatRoomScreen() {
       const response = (await callControllerGetToken({
         roomName: chatId,
       })) as unknown as LiveKitTokenResponse;
-      const callId = createCallId(userId);
-      const session = {
-        callId,
-        threadId: chatId,
-        roomName: chatId,
-        callerId: userId,
-        callerName: name || "Người thân",
-        callType: type,
-      };
       setOutgoingCall(session);
       setCallCredentials({ token: response.token, wsUrl: response.wsUrl });
       socket.emit("call_initiate", session);
@@ -175,6 +186,7 @@ export default function ChatRoomScreen() {
         "Không thể gọi",
         "Kết nối cuộc gọi thất bại. Vui lòng thử lại.",
       );
+      setTimeout(resetCallState, 1_200);
     }
   };
 
@@ -988,6 +1000,7 @@ export default function ChatRoomScreen() {
         isGroup={isGroup}
         insets={insets}
         onCall={handleCall}
+        isCallDisabled={callStatus !== "IDLE"}
       />
 
       <FlatList

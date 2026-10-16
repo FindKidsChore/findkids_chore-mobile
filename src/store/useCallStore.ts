@@ -3,6 +3,7 @@ import { create } from "zustand";
 export type CallType = "AUDIO" | "VIDEO";
 export type CallStatus =
   | "IDLE"
+  | "PREPARING"
   | "OUTGOING_RINGING"
   | "INCOMING_RINGING"
   | "CONNECTING"
@@ -20,6 +21,8 @@ export interface CallSession {
   callerId: string;
   callerName: string;
   callerAvatarUrl?: string;
+  displayName?: string;
+  displayAvatarUrl?: string;
   callType: CallType;
 }
 
@@ -34,6 +37,7 @@ interface CallState {
   credentials: LiveKitCredentials | null;
   errorMessage: string | null;
   connectedAt: number | null;
+  setPreparingCall: (session: CallSession) => void;
   setIncomingCall: (session: CallSession) => void;
   setOutgoingCall: (session: CallSession) => void;
   setConnecting: () => void;
@@ -59,6 +63,14 @@ const INITIAL_STATE = {
 
 export const useCallStore = create<CallState>((set) => ({
   ...INITIAL_STATE,
+  setPreparingCall: (session) =>
+    set({
+      status: "PREPARING",
+      session,
+      credentials: null,
+      errorMessage: null,
+      connectedAt: null,
+    }),
   setIncomingCall: (session) =>
     set({
       status: "INCOMING_RINGING",

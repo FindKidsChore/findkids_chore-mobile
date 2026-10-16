@@ -7,3 +7,25 @@
 - [x] Chạy TypeScript, lint và test phù hợp.
 - [ ] Kiểm thử cuộc gọi audio/video trên hai thiết bị thật.
 - [x] Tổng kết thay đổi; không commit/push khi chưa được yêu cầu.
+
+## Tối ưu UI/UX cuộc gọi
+
+- [x] Rà soát UX và chốt kế hoạch tối ưu.
+- [x] Xác nhận tiếp tục trên nhánh `feature/webrtc-livekit-call`.
+- [x] Sửa dữ liệu người đối diện và chống thao tác gọi/nhận lặp.
+- [x] Tách màn hình gọi thành component và hook nhỏ hơn 200 dòng.
+- [x] Hoàn thiện dark surface, safe area, timer, camera flip và animation.
+- [x] Bổ sung accessibility, touch target và haptic feedback.
+- [x] Cập nhật context kỹ thuật.
+- [x] Chạy TypeScript, lint và kiểm tra diff.
+- [x] Tổng kết; không commit/push khi chưa được yêu cầu.
+
+## Audit hoàn thiện tính năng
+
+- [x] Rà soát lại lifecycle FE–BE và các race condition.
+- [x] Đồng bộ kết thúc cuộc gọi khi back gesture hoặc unmount.
+- [x] Chặn thao tác thiết bị lặp và xử lý lỗi mic/camera thân thiện.
+- [x] Bảo đảm atomic lock khi khởi tạo/nhận cuộc gọi trên Redis.
+- [x] Bổ sung test signaling cạnh tranh.
+- [x] Chạy lại toàn bộ typecheck, lint, build và test mục tiêu.
+- [x] Cập nhật context/tài liệu sau audit.
