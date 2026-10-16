@@ -29,3 +29,13 @@
 - [x] Bổ sung test signaling cạnh tranh.
 - [x] Chạy lại toàn bộ typecheck, lint, build và test mục tiêu.
 - [x] Cập nhật context/tài liệu sau audit.
+
+## Call Production Readiness
+
+- [x] Tạo nhánh `feature/call-production-readiness`.
+- [x] Khôi phục call session và heartbeat khi app/socket reconnect.
+- [x] Đăng ký push token và xử lý deep link incoming call.
+- [x] Thêm call history và missed-call UI.
+- [x] Hiển thị trạng thái reconnect trong phòng gọi.
+- [ ] Chuẩn bị cấu hình native call/Picture-in-Picture khả thi với Expo.
+- [x] Cập nhật context, chạy typecheck/lint và kiểm tra diff.

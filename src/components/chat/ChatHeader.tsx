@@ -16,6 +16,7 @@ interface ChatHeaderProps {
   insets: EdgeInsets;
   onCall?: (type: "AUDIO" | "VIDEO") => void;
   isCallDisabled?: boolean;
+  onOpenCallHistory?: () => void;
 }
 
 export const ChatHeader = ({
@@ -25,6 +26,7 @@ export const ChatHeader = ({
   insets,
   onCall,
   isCallDisabled,
+  onOpenCallHistory,
 }: ChatHeaderProps) => {
   const router = useRouter();
   const isDark = useColorScheme() === "dark";
@@ -115,6 +117,14 @@ export const ChatHeader = ({
       </View>
 
       <View className="flex-row items-center gap-1">
+        <TouchableOpacity
+          accessibilityRole="button"
+          accessibilityLabel="Mở lịch sử cuộc gọi"
+          onPress={onOpenCallHistory}
+          className="h-12 w-12 items-center justify-center"
+        >
+          <Ionicons name="time-outline" size={24} color={foregroundColor} />
+        </TouchableOpacity>
         <TouchableOpacity
           accessibilityRole="button"
           accessibilityLabel="Bắt đầu cuộc gọi thoại"

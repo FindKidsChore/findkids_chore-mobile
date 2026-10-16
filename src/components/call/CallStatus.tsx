@@ -6,6 +6,7 @@ interface CallStatusProps {
   status: CallStatusType;
   duration: string;
   errorMessage: string | null;
+  isReconnecting?: boolean;
 }
 
 const TERMINAL_STATUSES: CallStatusType[] = [
@@ -20,10 +21,12 @@ export const CallStatus = ({
   status,
   duration,
   errorMessage,
+  isReconnecting,
 }: CallStatusProps) => {
   const isTerminal = TERMINAL_STATUSES.includes(status);
-  const label =
-    status === "PREPARING"
+  const label = isReconnecting
+    ? "Mạng yếu, đang kết nối lại…"
+    : status === "PREPARING"
       ? "Đang chuẩn bị…"
       : status === "OUTGOING_RINGING"
         ? "Đang đổ chuông…"
@@ -39,9 +42,9 @@ export const CallStatus = ({
       accessibilityLiveRegion="polite"
       className="mt-3 flex-row items-center gap-2 rounded-full bg-slate-950/45 px-4 py-2"
     >
-      {!isTerminal && status !== "CONNECTED" && (
+      {(!isTerminal && status !== "CONNECTED") || isReconnecting ? (
         <ActivityIndicator size="small" color="#D9F99D" />
-      )}
+      ) : null}
       <Text className="text-base font-medium text-slate-200">{label}</Text>
     </View>
   );

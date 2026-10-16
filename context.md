@@ -287,3 +287,10 @@
   - **[ĐÃ HOÀN THÀNH] Prisma Schema**: Cập nhật Model `ShopItem` với đầy đủ các trường `targetKidId` và thiết lập relation với bảng `User`, đảm bảo truy vấn nhanh và chính xác phần thưởng của từng bé.
   - **[ĐÃ HOÀN THÀNH] API Đổi thưởng (Redeem)**: Xây dựng luồng API `POST /api/v1/shop/:itemId/buy` cho phép trẻ em dùng số sao tích lũy để đổi phần thưởng. Hệ thống sử dụng Transaction an toàn của Prisma để trừ sao, đưa vật phẩm vào túi đồ (Inventory) và ghi log lịch sử. Đã bổ sung cơ chế gửi thông báo Realtime (Socket + Push Notification) đến Phụ huynh khi bé mua phần thưởng.
   - **[ĐÃ HOÀN THÀNH] Quản lý trạng thái thưởng**: Xây dựng API `PUT /api/v1/shop/inventory/:id/deliver` để phụ huynh duyệt/xác nhận (trao quà) sau khi trẻ em đổi phần thưởng, hệ thống tự động báo ngược lại cho bé biết đã nhận được quà.
+
+## Call production readiness (2026-10-17)
+
+- `CallRoom` gửi heartbeat mỗi 25 giây khi đã kết nối; backend giữ phiên bằng TTL 90 giây. UI hiển thị trạng thái đang kết nối lại khi LiveKit chuyển sang `reconnecting`.
+- Thiết bị đăng ký native push token tại `POST /notifications/device-token`. Notification `INCOMING_CALL` được khôi phục qua `GET /chat/call/session/:callId` trước khi hiện incoming-call banner, kể cả khi mở app từ notification.
+- Màn hình `/call-history` đọc lịch sử bền vững từ `GET /chat/call/history` và có thể lọc theo `threadId` từ header phòng chat.
+- Expo Go chỉ phù hợp kiểm tra luồng trong app. Incoming-call UI cấp hệ điều hành, CallKit/ConnectionService và Picture-in-Picture cần development build/native configuration riêng.

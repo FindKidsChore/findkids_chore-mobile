@@ -1,6 +1,8 @@
 import * as Notifications from "expo-notifications";
 import { Platform } from "react-native";
 import Constants, { ExecutionEnvironment } from "expo-constants";
+import { customInstance } from "../api/axios";
+import { useAuthStore } from "../store/useAuthStore";
 
 const isExpoGo =
   Constants.executionEnvironment === ExecutionEnvironment.StoreClient;
@@ -58,6 +60,24 @@ export async function registerForPushNotificationsAsync() {
         vibrationPattern: [0, 250, 250, 250],
         lightColor: "#8CC63F",
         sound: undefined,
+      });
+      await Notifications.setNotificationChannelAsync("incoming-calls", {
+        name: "Cuộc gọi đến",
+        importance: Notifications.AndroidImportance.MAX,
+        vibrationPattern: [0, 500, 250, 500],
+        lightColor: "#A3E635",
+        sound: "default",
+        lockscreenVisibility:
+          Notifications.AndroidNotificationVisibility.PUBLIC,
+      });
+    }
+
+    if (useAuthStore.getState().token) {
+      const deviceToken = await Notifications.getDevicePushTokenAsync();
+      await customInstance<{ registered: boolean }>({
+        url: "/notifications/device-token",
+        method: "POST",
+        data: { token: deviceToken.data },
       });
     }
 

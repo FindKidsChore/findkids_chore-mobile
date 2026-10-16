@@ -3,6 +3,7 @@ import { SafeAreaView } from "react-native-safe-area-context";
 import {
   VideoTrack,
   useLocalParticipant,
+  useConnectionState,
   useRoomContext,
   useTracks,
 } from "@livekit/react-native";
@@ -39,6 +40,7 @@ export const CallRoom = ({ callId }: CallRoomProps) => {
   const duration = useCallTimer(connectedAt);
   const tracks = useTracks([Track.Source.Camera, Track.Source.Microphone]);
   const { localParticipant } = useLocalParticipant();
+  const connectionState = useConnectionState();
 
   useEffect(() => {
     latestStatusRef.current = status;
@@ -64,7 +66,7 @@ export const CallRoom = ({ callId }: CallRoomProps) => {
   useEffect(() => {
     if (status !== "OUTGOING_RINGING") return;
     const timeout = setTimeout(() => {
-      socket?.emit("call_cancel", { callId });
+      socket?.emit("call_cancel", { callId, reason: "MISSED" });
       setTerminalStatus("MISSED", "Không có người trả lời.");
     }, OUTGOING_TIMEOUT_MS);
     return () => clearTimeout(timeout);
@@ -75,6 +77,14 @@ export const CallRoom = ({ callId }: CallRoomProps) => {
     const timeout = setTimeout(() => room.disconnect(), 1_200);
     return () => clearTimeout(timeout);
   }, [room, status]);
+
+  useEffect(() => {
+    if (status !== "CONNECTED" || !socket) return;
+    const sendHeartbeat = () => socket.emit("call_heartbeat", { callId });
+    sendHeartbeat();
+    const interval = setInterval(sendHeartbeat, 25_000);
+    return () => clearInterval(interval);
+  }, [callId, socket, status]);
 
   const remoteVideoTrack = tracks.find(
     (item) =>
@@ -118,6 +128,7 @@ export const CallRoom = ({ callId }: CallRoomProps) => {
         status={status}
         duration={duration}
         errorMessage={errorMessage}
+        isReconnecting={connectionState === "reconnecting"}
         remoteVideo={
           remoteVideoTrack && isVideoCall ? (
             <VideoTrack

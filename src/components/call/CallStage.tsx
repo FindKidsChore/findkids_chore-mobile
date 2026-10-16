@@ -12,6 +12,7 @@ interface CallStageProps {
   status: CallStatusType;
   duration: string;
   errorMessage: string | null;
+  isReconnecting?: boolean;
   remoteVideo?: ReactNode;
   localVideo?: ReactNode;
   controls: ReactNode;
@@ -23,6 +24,7 @@ export const CallStage = ({
   status,
   duration,
   errorMessage,
+  isReconnecting,
   remoteVideo,
   localVideo,
   controls,
@@ -46,6 +48,7 @@ export const CallStage = ({
             status={status}
             duration={duration}
             errorMessage={errorMessage}
+            isReconnecting={isReconnecting}
           />
         </LinearGradient>
       )}
@@ -63,6 +66,7 @@ export const CallStage = ({
               status={status}
               duration={duration}
               errorMessage={errorMessage}
+              isReconnecting={isReconnecting}
             />
           </View>
         </>

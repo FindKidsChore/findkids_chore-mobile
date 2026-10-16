@@ -1001,6 +1001,12 @@ export default function ChatRoomScreen() {
         insets={insets}
         onCall={handleCall}
         isCallDisabled={callStatus !== "IDLE"}
+        onOpenCallHistory={() =>
+          router.push({
+            pathname: "/call-history",
+            params: { threadId: chatId, name: chatName },
+          })
+        }
       />
 
       <FlatList
