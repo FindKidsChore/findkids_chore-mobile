@@ -50,15 +50,6 @@ export default function KidTabLayout() {
           ),
         }}
       />
-      <Tabs.Screen
-        name="profile"
-        options={{
-          title: "Hồ sơ",
-          tabBarIcon: ({ color }) => (
-            <Ionicons name="person" size={28} color={color} />
-          ),
-        }}
-      />
     </Tabs>
   );
 }

@@ -2,11 +2,11 @@
 
 Tài liệu này ghi lại các quyết định thiết kế và tính năng cốt lõi cho phần giao diện của Bé (thư mục `(kid)`).
 
-Xác nhận đăng xuất ở `profile.tsx` dùng `ConfirmBottomSheet` chung với luồng đổi thưởng: Hủy/Đồng ý nằm ngang, nút Đồng ý dùng màu xanh chủ đạo; chỉ gọi API đăng xuất sau khi xác nhận.
+Đã xóa màn/tab Hồ sơ của Bé cùng UI Kho đồ và level. Cụm avatar/tên trên header Nhiệm vụ và Cửa hàng mở bottom sheet tài khoản chỉ có avatar, tên và nút Đăng xuất màu đỏ. Nút này chuyển sang bước xác nhận Hủy/Đồng ý trong cùng sheet trước khi gọi API đăng xuất.
 
 ## 1. Cấu trúc hiện tại
 
-- **Điều hướng (Tabs):** Giữ nguyên 4 tabs cơ bản: Nhiệm vụ (`chores`), Cửa hàng/Phần thưởng (`store`), Gia đình (`family`), và Hồ sơ (`profile`).
+- **Điều hướng (Tabs):** Chỉ còn ba tab: Nhiệm vụ (`chores`), Cửa hàng/Phần thưởng (`store`), Gia đình (`family`). Route `profile` đã xóa hẳn.
 - **Màn hình Nhiệm vụ của Bé (`chores.tsx`):**
   - **Dynamic Theme (Đổi màu theo thời gian thực):** Sử dụng hàm `new Date().getHours()` để tự động đổi màu sắc giao diện theo thời gian thiết bị (Local Time), tự động tương thích với mọi múi giờ trên thế giới.
     - Sáng (06:00 - 11:59): Gradient xanh trong trẻo, Đồ hoạ: ☀️ 😎.
@@ -41,11 +41,6 @@ Xác nhận đăng xuất ở `profile.tsx` dùng `ConfirmBottomSheet` chung v�
   - Tích hợp các Modal trạng thái giao dịch (`RewardSuccessModal`, `RewardErrorModal`) bo tròn, hiển thị thông điệp khích lệ thay vì Alert cục mịch của hệ thống.
   - Bổ sung chức năng chi tiết phần thưởng (`KidRewardDetailModal`) với hiệu ứng Lottie khi bé chạm vào thẻ.
   - **Real-time Socket:** Cắm các sự kiện (`reward_created`, `reward_redeemed`...) để tự động làm mới danh sách khi Phụ huynh thực hiện thao tác thêm/sửa/xoá/trao phần thưởng, giúp trải nghiệm liền mạch không độ trễ.
-- **Hồ sơ của Bé (profile.tsx):**
-  - Hiển thị Avatar (với Component `AvatarBadge`), tiến trình cấp độ.
-  - Hiển thị "Kho đồ của bạn" (Inventory) dạng Grid bằng cách fetch từ `useShopControllerGetInventory`.
-  - **Lọc thông minh (Deduplication/Filtering):** Kho đồ được xử lý lọc chỉ hiển thị các phần thưởng là vật phẩm ảo (Avatar - `type !== 'REAL_REWARD'`). Quà thực tế sau khi đổi sẽ bay thẳng vào tab "Chờ duyệt" của bố mẹ để tránh gây nhiễu cho bé.
-  - Hỗ trợ Mặc/Tháo vật phẩm ảo bằng `useShopControllerEquipItem`.
 - **Giao diện Gia đình (family.tsx):**
   - Màn hình giao tiếp trung tâm (Tổ Ấm Yêu Thương) được thiết kế bằng NativeWind v4 với giao diện danh sách Chat ngộ nghĩnh (Candy-style UI).
   - Khối danh sách "Người thân của con" hiển thị danh sách các thành viên, tin nhắn gần nhất và các nút gửi tin nhắn nhanh. Tự động hiển thị tiền tố "Bạn: " vào nội dung tin nhắn cuối cùng (dựa trên `lastMessageSenderId`) nếu bé là người gửi để tạo cảm giác quen thuộc như Zalo.
@@ -57,7 +52,7 @@ Xác nhận đăng xuất ở `profile.tsx` dùng `ConfirmBottomSheet` chung v�
 - **Tích hợp API và TypeScript:** Phân hệ của Bé gọi rất nhiều API liên quan đến Nhiệm vụ và Cửa hàng. Các đối tượng trả về từ Orval (như `ChoreDtoKid`) có thể không xác định rõ kiểu (ví dụ `{ [key: string]: unknown }`). Phải hết sức cẩn thận ép kiểu (Type Assertion) khi render các prop tĩnh vào Component để tránh lỗi TypeScript `Type '{}' is not assignable to type...`.
 - **Lỗi Cấu trúc Dữ liệu API (Data Path):** Khi truy cập vào các response data từ custom hook của Orval (ví dụ: `familyData`), cần kiểm tra kỹ API scheme hoặc file interface để đảm bảo đường dẫn đúng. Điển hình là lỗi truy cập `familyData?.data.members` thay vì `familyData?.members` khi sử dụng `FamilyDetailsResponseDto`.
 - **Xử lý Vùng an toàn (SafeArea) trên Android & iOS (Defensive Programming):**
-  - Giống với phân hệ Phụ huynh, việc xử lý UI trên Android yêu cầu sự cẩn trọng cao độ. Đối với các Header tùy biến như ở tab `store.tsx` và `profile.tsx`, không được tin tưởng hoàn toàn vào `insets.top` vì có thể trả về `0` hoặc không đủ bù đắp cho camera notch.
+  - Giống với phân hệ Phụ huynh, việc xử lý UI trên Android yêu cầu sự cẩn trọng cao độ. Đối với các Header tùy biến như ở tab `store.tsx` và `chores.tsx`, không được tin tưởng hoàn toàn vào `insets.top` vì có thể trả về `0` hoặc không đủ bù đắp cho camera notch.
   - **Luôn dùng công thức Fallback:** `const statusBarHeight = Platform.OS === 'android' ? (StatusBar.currentHeight || 24) : 0;` kết hợp với khoảng đệm tối thiểu an toàn (`safeTop + 28` cho Android) để Header không bị dí sát lên mép màn hình.
 
 - **Hiệu ứng Cộng Sao & Thông Báo (Real-time Sync):** Khi nhận sự kiện socket báo nhiệm vụ được duyệt (`handleChoreReviewed`), bắt buộc phải sử dụng hàm bất đồng bộ (`async/await`) để gọi `await refetchMe()` (cập nhật số lượng sao mới nhất từ Server) TRƯỚC KHI hiển thị push notification hoặc In-app banner. Việc này đảm bảo tính Data Consistency: giao diện (số sao) cập nhật liền mạch ngay trước khi thông báo "Được duyệt" nổ ra, tránh việc bé thấy thông báo nhưng số sao chưa nhảy.

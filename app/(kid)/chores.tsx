@@ -22,7 +22,7 @@ import { CustomRefreshControl } from "../../src/components/ui/CustomRefreshContr
 import * as ImagePicker from "expo-image-picker";
 import { useQueryClient } from "@tanstack/react-query";
 import { getChoreControllerGetKidChoresQueryKey } from "../../src/api/chores-management/chores-management";
-import { ProfileHeader } from "../../src/components/profile/ProfileHeader";
+import { KidProfileHeader } from "../../src/components/profile/KidProfileHeader";
 import { ensureUploadedUrl } from "../../src/api/upload";
 import { Colors } from "../../src/constants/Colors";
 import { ProofReviewModal } from "../../src/components/chores/ProofReviewModal";
@@ -460,7 +460,7 @@ export default function ChoresScreen() {
     <View style={styles.container}>
       {/* Header Profile + Title + Tabs wrapped with bottom border */}
       <View className="bg-[#F8FAFC] border-b border-[#E2E8F0] pb-1">
-        <ProfileHeader
+        <KidProfileHeader
           kidId={userObj?.id}
           name={kidName}
           points={kidPoints}

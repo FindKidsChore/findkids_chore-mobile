@@ -184,6 +184,10 @@ export function ProfileHeader({
         style={styles.profileBtn}
         onPress={onPressProfile}
         disabled={!onPressProfile}
+        accessibilityRole={onPressProfile ? "button" : undefined}
+        accessibilityLabel={
+          onPressProfile ? `Mở tài khoản của ${name}` : undefined
+        }
       >
         <Image
           source={{

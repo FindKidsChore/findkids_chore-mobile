@@ -23,7 +23,7 @@ import { RewardErrorModal } from "../../src/components/rewards/RewardErrorModal"
 import { ConfirmBottomSheet } from "../../src/components/ui/ConfirmBottomSheet";
 import { useAuthStore } from "../../src/store/useAuthStore";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
-import { ProfileHeader } from "../../src/components/profile/ProfileHeader";
+import { KidProfileHeader } from "../../src/components/profile/KidProfileHeader";
 import { useAuthControllerGetMe } from "../../src/api/authentication/authentication";
 import { useFocusEffect } from "expo-router";
 import { isRewardLimitReached } from "../../src/utils/rewardLimits";
@@ -244,7 +244,7 @@ export default function StoreScreen() {
     <View style={styles.container}>
       {/* Header Profile + Title wrapped with bottom border */}
       <View className="bg-[#F8FAFC] border-b border-[#E2E8F0] pb-1">
-        <ProfileHeader
+        <KidProfileHeader
           kidId={userObj?.id}
           name={kidName}
           points={kidPoints}
