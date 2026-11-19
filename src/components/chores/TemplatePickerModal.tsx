@@ -70,7 +70,7 @@ export function TemplatePickerModal({
                 />
               </View>
               <Text style={styles.templateName}>{template.name}</Text>
-              {template.isAiReviewable && (
+              {template.aiChoreType && (
                 <View style={styles.aiBadge}>
                   <Ionicons name="sparkles" size={12} color="#8B5CF6" />
                   <Text style={styles.aiBadgeText}>AI</Text>

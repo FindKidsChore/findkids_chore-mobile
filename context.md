@@ -7,6 +7,13 @@
 - Ứng dụng quản lý việc nhà và trả thưởng thông minh dành cho gia đình.
 - Hỗ trợ 2 luồng người dùng chính: Phụ huynh (Parent) và Trẻ em (Kid).
 
+## AI duyệt ảnh nhiệm vụ (bản tích hợp hiện tại)
+
+- `CreateTaskModal` và `EditTaskModal` cho phụ huynh chọn `aiChoreType` từ bảy mã hỗ trợ; mẫu nhiệm vụ tương ứng điền sẵn mã. Đây là mã nghiệp vụ cố định, không suy ra từ tên nhiệm vụ người dùng có thể sửa. `aiReview` chỉ được gửi là `true` khi vừa bật ảnh minh chứng, vừa bật AI và có mã hỗ trợ.
+- Sau khi bé nộp ảnh, Backend/FastAPI quyết định: kết quả đủ tin cậy được `APPROVED` với `reviewSource = AI`; mọi kết quả không rõ hoặc lỗi AI chuyển `WAITING_APPROVAL` cho phụ huynh, không tự từ chối. Mobile không tự tính confidence hay cộng sao.
+- `CompactTaskCard` chỉ hiển thị nhãn **“AI đã duyệt”** khi `status === APPROVED` và `reviewSource === AI`; cả màn Parent `approval.tsx` và Kid `chores.tsx` truyền metadata này từ API.
+- Contract Chore được xuất từ Swagger Backend sang `docs/api-specs/chores.openapi.json` và sinh bằng `npm run generate:api:chores`/`orval.chores.config.js` vào `src/api/chores-management/`. Không sửa file Orval sinh tự động. Tích hợp ảnh thật và môi trường có database/CDN vẫn cần kiểm thử thiết bị.
+
 ## 2. Công nghệ cốt lõi (Tech Stack)
 
 - **Framework**: Expo / React Native

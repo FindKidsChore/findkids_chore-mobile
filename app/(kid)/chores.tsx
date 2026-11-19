@@ -569,6 +569,7 @@ export default function ChoresScreen() {
                     isOverdue={isOverdue}
                     imageUrl={task.imageUrl}
                     status={task.status}
+                    reviewSource={task.reviewSource}
                     isCompleted={isCompleted}
                     requireProof={!!task.requireProof}
                     isVoiceOverEnabled={!!userObj?.isVoiceOver}

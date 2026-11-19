@@ -62,6 +62,7 @@ Tài liệu này ghi lại các quyết định thiết kế và tính năng c�
 ## 4. Tình trạng (TODOs)
 
 - Đã tích hợp API lấy danh sách nhiệm vụ và nộp ảnh báo cáo thành công.
+- Khi bé nộp ảnh cho nhiệm vụ có AI, Backend có thể tự duyệt nếu mô hình xác nhận đủ tin cậy; nếu không, nhiệm vụ ở `WAITING_APPROVAL` để phụ huynh xét. `chores.tsx` chuyển `reviewSource` tới `CompactTaskCard`, chỉ hiện “AI đã duyệt” khi trạng thái thật là `APPROVED` và nguồn duyệt là `AI`. Màn bé không tự quyết định kết quả AI hoặc cộng sao.
 - Đã cài đặt Lottie animation cho trạng thái trống và hoàn thành nhiệm vụ.
 - Tối ưu trải nghiệm danh sách nhiệm vụ của Bé (Phân tách Trạng thái Trực quan): Các việc đã làm xong không bị ẩn đi mà vẫn giữ lại trong danh sách để bé theo dõi tiến độ. UI được tối ưu rõ ràng:
   - Khi nhiệm vụ ở trạng thái **chờ duyệt** (`SUBMITTED`/`WAITING_APPROVAL`): Nền thẻ và nút check chuyển sang màu Vàng/Cam (Secondary - `rgba(245, 158, 11, 0.15)`) kèm `opacity: 0.8`.

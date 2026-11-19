@@ -123,5 +123,5 @@ Khác với giao diện của Bé (sống động, thay đổi theo thời gian)
 
 ## 4. Tình trạng (TODOs)
 
-- Hoàn thiện luồng duyệt ảnh tự động bằng AI (AI Scoring) để hiển thị nhãn dán "AI đã duyệt" trên `TaskCard` cho phụ huynh.
+- Đã nối luồng AI duyệt ảnh ở mức code: form tạo/sửa chọn `aiChoreType` ổn định, bật AI chỉ khi cần ảnh và loại việc được hỗ trợ; `approval.tsx` truyền `reviewSource` vào `CompactTaskCard`. Nhãn “AI đã duyệt” chỉ hiện cho `APPROVED` + `reviewSource === AI`, không dựa riêng vào `aiReview`. Cần kiểm thử với ảnh/CDN/database thật trước khi coi là hoàn tất triển khai.
 - Tích hợp biểu đồ thống kê (Analytics) cho phụ huynh theo dõi tiến độ của bé.

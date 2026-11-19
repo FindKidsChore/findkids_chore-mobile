@@ -1,9 +1,10 @@
+import type { AiChoreType } from "../api/chores-management/schemas";
 export interface ChoreTemplate {
   id: string;
   name: string;
   points: number;
   iconUrl: string;
-  isAiReviewable?: boolean;
+  aiChoreType?: AiChoreType;
 }
 
 export const CHORE_TEMPLATES: ChoreTemplate[] = [
@@ -16,16 +17,16 @@ export const CHORE_TEMPLATES: ChoreTemplate[] = [
   {
     id: "2",
     name: "Dọn giường",
+    aiChoreType: "MAKE_BED",
     points: 1,
     iconUrl: "https://img.icons8.com/color/96/000000/bed.png",
-    isAiReviewable: true,
   },
   {
     id: "3",
     name: "Dọn dẹp phòng",
+    aiChoreType: "CLEAN_ROOM",
     points: 2,
     iconUrl: "https://img.icons8.com/color/96/000000/broom.png",
-    isAiReviewable: true,
   },
   {
     id: "4",
@@ -42,9 +43,9 @@ export const CHORE_TEMPLATES: ChoreTemplate[] = [
   {
     id: "6",
     name: "Gấp quần áo",
+    aiChoreType: "FOLD_CLOTHES",
     points: 1,
     iconUrl: "https://img.icons8.com/color/96/000000/t-shirt.png",
-    isAiReviewable: true,
   },
   {
     id: "7",
@@ -55,9 +56,9 @@ export const CHORE_TEMPLATES: ChoreTemplate[] = [
   {
     id: "8",
     name: "Dọn bàn",
+    aiChoreType: "CLEAN_DESK",
     points: 1,
     iconUrl: "https://img.icons8.com/color/96/000000/desk.png",
-    isAiReviewable: true,
   },
   {
     id: "9",
@@ -68,9 +69,9 @@ export const CHORE_TEMPLATES: ChoreTemplate[] = [
   {
     id: "10",
     name: "Cho thú cưng ăn",
+    aiChoreType: "FEED_PET",
     points: 1,
     iconUrl: "https://img.icons8.com/color/96/000000/dog.png",
-    isAiReviewable: true,
   },
   {
     id: "11",
@@ -81,9 +82,9 @@ export const CHORE_TEMPLATES: ChoreTemplate[] = [
   {
     id: "12",
     name: "Rửa chén bát",
+    aiChoreType: "WASH_DISHES",
     points: 2,
     iconUrl: "https://img.icons8.com/color/96/000000/washing-dishes.png",
-    isAiReviewable: true,
   },
   {
     id: "13",
@@ -104,7 +105,6 @@ export const CHORE_TEMPLATES: ChoreTemplate[] = [
     name: "Sắp xếp đồ chơi",
     points: 1,
     iconUrl: "https://img.icons8.com/color/96/000000/toy-car.png",
-    isAiReviewable: true,
   },
   {
     id: "16",
@@ -117,7 +117,6 @@ export const CHORE_TEMPLATES: ChoreTemplate[] = [
     name: "Dọn cơm",
     points: 1,
     iconUrl: "https://img.icons8.com/color/96/000000/dining-room.png",
-    isAiReviewable: true,
   },
   {
     id: "18",
@@ -134,9 +133,9 @@ export const CHORE_TEMPLATES: ChoreTemplate[] = [
   {
     id: "20",
     name: "Giữ bàn học sạch sẽ",
+    aiChoreType: "CLEAN_DESK",
     points: 1,
     iconUrl: "https://img.icons8.com/color/96/000000/desk.png",
-    isAiReviewable: true,
   },
   {
     id: "21",
@@ -165,8 +164,8 @@ export const CHORE_TEMPLATES: ChoreTemplate[] = [
   {
     id: "25",
     name: "Đổ rác",
+    aiChoreType: "TAKE_OUT_TRASH",
     points: 1,
     iconUrl: "https://img.icons8.com/color/96/000000/trash.png",
-    isAiReviewable: true,
   },
 ];

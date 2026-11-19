@@ -1,3 +1,4 @@
+import type { ReviewSource } from "../../api/chores-management/schemas";
 import { useState, useRef, useEffect, useCallback } from "react";
 import {
   View,
@@ -26,6 +27,7 @@ export interface CompactTaskCardProps {
   imageUrl?: string;
   selectable?: boolean;
   status?: string;
+  reviewSource?: ReviewSource | null;
   isCompleted?: boolean;
   requireProof?: boolean;
   isVoiceOverEnabled?: boolean;
@@ -42,6 +44,7 @@ export function CompactTaskCard({
   imageUrl,
   selectable = false,
   status,
+  reviewSource,
   isCompleted = false,
   requireProof = false,
   isVoiceOverEnabled = false,
@@ -227,6 +230,16 @@ export function CompactTaskCard({
             <View style={styles.statusBadgeApproved}>
               <Ionicons name="checkmark-circle" size={12} color="#15803D" />
               <Text style={styles.statusBadgeTextApproved}>Đã nhận thưởng</Text>
+            </View>
+          )}
+          {status === "APPROVED" && reviewSource === "AI" && (
+            <View
+              style={styles.statusBadgeApproved}
+              accessible
+              accessibilityLabel="AI đã duyệt"
+            >
+              <Ionicons name="sparkles" size={12} color="#15803D" />
+              <Text style={styles.statusBadgeTextApproved}>AI đã duyệt</Text>
             </View>
           )}
           <Text style={styles.title} numberOfLines={1}>

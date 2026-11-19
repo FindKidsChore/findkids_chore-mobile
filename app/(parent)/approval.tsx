@@ -557,6 +557,7 @@ export default function ApprovalScreen() {
                     isOverdue={isOverdue}
                     imageUrl={task.imageUrl}
                     status={task.status}
+                    reviewSource={task.reviewSource}
                     isCompleted={task.status === "APPROVED"}
                     requireProof={!!task.requireProof}
                     isVoiceOverEnabled={!!(currentKid as any)?.isVoiceOver}

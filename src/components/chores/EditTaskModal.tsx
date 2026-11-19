@@ -36,7 +36,8 @@ import { useFamilyControllerGetFamilyDetails } from "../../api/family-management
 import { APP_ROLES } from "../../store/useAuthStore";
 import { KidSelector } from "./KidSelector";
 import { ensureUploadedUrl } from "../../api/upload";
-import { CHORE_TEMPLATES } from "../../constants/ChoreTemplate";
+import type { AiChoreType } from "../../api/chores-management/schemas";
+import { AiChoreTypeSelector } from "./AiChoreTypeSelector";
 
 export interface EditTaskModalProps {
   visible: boolean;
@@ -76,6 +77,7 @@ export function EditTaskModal({
 
   const [requirePhoto, setRequirePhoto] = useState(false);
   const [requireAI, setRequireAI] = useState(false);
+  const [aiChoreType, setAiChoreType] = useState<AiChoreType | null>(null);
 
   // Modal Visibility States
   const [isIconPickerVisible, setIsIconPickerVisible] = useState(false);
@@ -155,7 +157,8 @@ export function EditTaskModal({
       }
 
       setRequirePhoto(!!(task.requireProof ?? task.requireImageProof));
-      setRequireAI(!!task.aiReview);
+      setRequireAI(!!task.aiReview && !!task.aiChoreType);
+      setAiChoreType(task.aiChoreType ?? null);
 
       if (task.assignedToId || task.kidId) {
         setSelectedKidId(task.assignedToId || task.kidId);
@@ -167,11 +170,7 @@ export function EditTaskModal({
     }
   }, [visible, task]);
 
-  const isCurrentTaskAiReviewable = CHORE_TEMPLATES.some(
-    (t) =>
-      t.name.trim().toLowerCase() === taskName.trim().toLowerCase() &&
-      t.isAiReviewable,
-  );
+  const isCurrentTaskAiReviewable = aiChoreType !== null;
 
   React.useEffect(() => {
     if (!isCurrentTaskAiReviewable && requireAI) {
@@ -228,6 +227,7 @@ export function EditTaskModal({
     selectedKidId !== initialKidIdVal ||
     requirePhoto !== initialRequirePhoto ||
     requireAI !== initialRequireAI ||
+    aiChoreType !== (task?.aiChoreType ?? null) ||
     isTimeEnabled !== initialIsTimeEnabled ||
     startDate !== initialStartDate ||
     timeOfDay !== initialTimeOfDay ||
@@ -316,7 +316,8 @@ export function EditTaskModal({
             timeOfDay: timeOfDayEnum,
             alarmTime: alarmTimeStr,
             requireProof: requirePhoto,
-            aiReview: requireAI,
+            aiReview: requirePhoto && requireAI && !!aiChoreType,
+            aiChoreType,
             description: notes.trim() || undefined,
             imageUrl: cdnIconUrl || undefined,
             repeatSchedule: mappedDays,
@@ -614,6 +615,15 @@ export function EditTaskModal({
                 />
               </View>
             </View>
+            {requirePhoto && (
+              <AiChoreTypeSelector
+                value={aiChoreType}
+                onChange={(value) => {
+                  setAiChoreType(value);
+                  if (!value) setRequireAI(false);
+                }}
+              />
+            )}
             {requirePhoto && isCurrentTaskAiReviewable && (
               <>
                 <View style={styles.divider} />

@@ -35,7 +35,8 @@ import { CalendarModal } from "../ui/CalendarModal";
 import DateTimePicker from "@react-native-community/datetimepicker";
 import { ensureUploadedUrl } from "../../api/upload";
 import { format } from "date-fns";
-import { CHORE_TEMPLATES } from "../../constants/ChoreTemplate";
+import type { AiChoreType } from "../../api/chores-management/schemas";
+import { AiChoreTypeSelector } from "./AiChoreTypeSelector";
 
 export interface CreateTaskModalProps {
   visible: boolean;
@@ -56,6 +57,7 @@ export function CreateTaskModal({
   const [hasTime, setHasTime] = useState(false);
   const [requirePhoto, setRequirePhoto] = useState(false);
   const [requireAI, setRequireAI] = useState(false);
+  const [aiChoreType, setAiChoreType] = useState<AiChoreType | null>(null);
   const [isIconPickerVisible, setIsIconPickerVisible] = useState(false);
   const [isTemplatePickerVisible, setIsTemplatePickerVisible] = useState(false);
   const [selectedIconUrl, setSelectedIconUrl] = useState<string | null>(null);
@@ -92,11 +94,7 @@ export function CreateTaskModal({
     }
   }, [visible]);
 
-  const isCurrentTaskAiReviewable = CHORE_TEMPLATES.some(
-    (t) =>
-      t.name.trim().toLowerCase() === taskName.trim().toLowerCase() &&
-      t.isAiReviewable,
-  );
+  const isCurrentTaskAiReviewable = aiChoreType !== null;
 
   React.useEffect(() => {
     if (!isCurrentTaskAiReviewable && requireAI) {
@@ -106,6 +104,7 @@ export function CreateTaskModal({
 
   const resetForm = () => {
     setTaskName("");
+    setAiChoreType(null);
     setNotes("");
     setPoints(1);
     setHasTime(false);
@@ -170,6 +169,7 @@ export function CreateTaskModal({
     selectedIconUrl !== null ||
     requirePhoto !== false ||
     requireAI !== false ||
+    aiChoreType !== null ||
     hasTime !== false ||
     timeOfDay !== "Bất cứ lúc nào" ||
     repeatType !== "Mỗi ngày" ||
@@ -264,7 +264,8 @@ export function CreateTaskModal({
             timeOfDay: timeOfDayEnum,
             alarmTime: alarmTimeStr,
             requireProof: requirePhoto,
-            aiReview: requireAI,
+            aiReview: requirePhoto && requireAI && !!aiChoreType,
+            aiChoreType,
             description: notes.trim() || undefined,
             imageUrl: finalIconUrl || undefined,
             repeatSchedule: mappedDays,
@@ -626,6 +627,15 @@ export function CreateTaskModal({
                   />
                 </View>
               </View>
+              {requirePhoto && (
+                <AiChoreTypeSelector
+                  value={aiChoreType}
+                  onChange={(value) => {
+                    setAiChoreType(value);
+                    if (!value) setRequireAI(false);
+                  }}
+                />
+              )}
               {requirePhoto && isCurrentTaskAiReviewable && (
                 <>
                   <View style={styles.divider} />
@@ -697,6 +707,7 @@ export function CreateTaskModal({
         onClose={() => setIsTemplatePickerVisible(false)}
         onSelectTemplate={(template) => {
           setTaskName(template.name);
+          setAiChoreType(template.aiChoreType ?? null);
           setPoints(template.points);
           setSelectedIconUrl(template.iconUrl);
           setIsTemplatePickerVisible(false);
