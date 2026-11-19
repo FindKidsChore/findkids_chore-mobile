@@ -2,6 +2,8 @@
 
 Tài liệu này ghi lại các quyết định thiết kế và tính năng cốt lõi cho phần giao diện của Bé (thư mục `(kid)`).
 
+Xác nhận đăng xuất ở `profile.tsx` dùng `ConfirmBottomSheet` chung với luồng đổi thưởng: Hủy/Đồng ý nằm ngang, nút Đồng ý dùng màu xanh chủ đạo; chỉ gọi API đăng xuất sau khi xác nhận.
+
 ## 1. Cấu trúc hiện tại
 
 - **Điều hướng (Tabs):** Giữ nguyên 4 tabs cơ bản: Nhiệm vụ (`chores`), Cửa hàng/Phần thưởng (`store`), Gia đình (`family`), và Hồ sơ (`profile`).
@@ -32,6 +34,7 @@ Tài liệu này ghi lại các quyết định thiết kế và tính năng c�
 ## 2. Các Màn hình Chức năng
 
 - **Cửa hàng Đổi thưởng (store.tsx):**
+  - Xác nhận đổi thưởng dùng `ConfirmBottomSheet` chung với Parent; hai nút Hủy/Đồng ý nằm ngang, chỉ gọi API sau khi đồng ý. Modal thành công/lỗi vẫn hiển thị kết quả như trước.
   - Xây dựng giao diện "Candy-style UI" cho phép trẻ em mua quà bằng số sao tích lũy.
   - Sử dụng Component `RewardCard` (thiết kế theo dạng List dọc) để hiển thị vật phẩm, tối ưu không gian hiển thị tên quà và số sao với nút Đổi thưởng nhỏ gọn màu cam. Hỗ trợ hiển thị icon Loa phát âm bằng `isVoiceOver` của bé.
   - Gọi API `useShopControllerGetShopItems` (truyền tham số `{ kidId: userId }`) và `useShopControllerBuyItem` để lấy đúng phần thưởng được giao cho bé và xử lý giao dịch.

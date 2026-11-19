@@ -1,0 +1,120 @@
+import { Modal, Pressable, StyleSheet, Text, View } from "react-native";
+import { useSafeAreaInsets } from "react-native-safe-area-context";
+import { Colors } from "../../constants/Colors";
+import { Typography } from "../../constants/Typography";
+
+interface ConfirmBottomSheetProps {
+  visible: boolean;
+  title: string;
+  message: string;
+  onCancel: () => void;
+  onConfirm: () => void;
+  confirmLabel?: string;
+  cancelLabel?: string;
+  busy?: boolean;
+}
+
+export function ConfirmBottomSheet({
+  visible,
+  title,
+  message,
+  onCancel,
+  onConfirm,
+  confirmLabel = "Đồng ý",
+  cancelLabel = "Hủy",
+  busy = false,
+}: ConfirmBottomSheetProps) {
+  const insets = useSafeAreaInsets();
+
+  return (
+    <Modal
+      visible={visible}
+      transparent
+      animationType="slide"
+      onRequestClose={onCancel}
+      statusBarTranslucent
+    >
+      <View style={styles.overlay}>
+        <Pressable
+          style={StyleSheet.absoluteFill}
+          onPress={onCancel}
+          accessibilityLabel="Đóng hộp thoại xác nhận"
+          accessibilityRole="button"
+          disabled={busy}
+        />
+        <View
+          style={[
+            styles.sheet,
+            { paddingBottom: Math.max(insets.bottom + 16, 32) },
+          ]}
+          accessibilityViewIsModal
+        >
+          <Text style={styles.title}>{title}</Text>
+          <Text style={styles.message}>{message}</Text>
+          <View style={styles.actions}>
+            <Pressable
+              style={[styles.button, styles.cancelButton]}
+              onPress={onCancel}
+              disabled={busy}
+              accessibilityRole="button"
+            >
+              <Text style={styles.cancelText}>{cancelLabel}</Text>
+            </Pressable>
+            <Pressable
+              style={[styles.button, styles.confirmButton]}
+              onPress={onConfirm}
+              disabled={busy}
+              accessibilityRole="button"
+            >
+              <Text style={styles.confirmText}>{confirmLabel}</Text>
+            </Pressable>
+          </View>
+        </View>
+      </View>
+    </Modal>
+  );
+}
+
+const styles = StyleSheet.create({
+  overlay: {
+    flex: 1,
+    justifyContent: "flex-end",
+    backgroundColor: "rgba(15, 23, 42, 0.45)",
+  },
+  sheet: {
+    backgroundColor: Colors.parent.background,
+    borderTopLeftRadius: 24,
+    borderTopRightRadius: 24,
+    paddingTop: 28,
+    paddingHorizontal: 24,
+  },
+  title: {
+    ...Typography.h2,
+    color: Colors.parent.text,
+    textAlign: "center",
+    marginBottom: 12,
+  },
+  message: {
+    ...Typography.bodyMedium,
+    color: Colors.parent.textMuted,
+    textAlign: "center",
+    lineHeight: 23,
+    marginBottom: 28,
+  },
+  actions: { flexDirection: "row", gap: 12 },
+  button: {
+    flex: 1,
+    minHeight: 48,
+    borderRadius: 14,
+    justifyContent: "center",
+    alignItems: "center",
+  },
+  cancelButton: { backgroundColor: Colors.parent.border },
+  confirmButton: { backgroundColor: Colors.parent.primary },
+  cancelText: {
+    ...Typography.bodyLarge,
+    color: Colors.parent.text,
+    fontWeight: "600",
+  },
+  confirmText: { ...Typography.bodyLarge, color: "#FFFFFF", fontWeight: "700" },
+});

@@ -3,7 +3,6 @@ import {
   View,
   Text,
   StyleSheet,
-  Alert,
   ActivityIndicator,
   RefreshControl,
   ScrollView,
@@ -21,6 +20,7 @@ import { AddRewardModal } from "../../src/components/rewards/AddRewardModal";
 import { KidRewardDetailModal } from "../../src/components/rewards/KidRewardDetailModal";
 import { RewardSuccessModal } from "../../src/components/rewards/RewardSuccessModal";
 import { RewardErrorModal } from "../../src/components/rewards/RewardErrorModal";
+import { ConfirmBottomSheet } from "../../src/components/ui/ConfirmBottomSheet";
 import { useAuthStore } from "../../src/store/useAuthStore";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { ProfileHeader } from "../../src/components/profile/ProfileHeader";
@@ -55,6 +55,13 @@ export default function StoreScreen() {
   }>({ name: "", points: 0 });
   const [errorModalVisible, setErrorModalVisible] = React.useState(false);
   const [errorMessage, setErrorMessage] = React.useState("");
+  const [rewardToConfirm, setRewardToConfirm] = React.useState<{
+    id: string;
+    name: string;
+    price: number;
+    iconUrl: string | null;
+  } | null>(null);
+  const purchaseInFlightRef = React.useRef(false);
 
   const {
     data: rawItems = [],
@@ -143,44 +150,43 @@ export default function StoreScreen() {
     price: number,
     iconUrl: string | null = null,
   ) => {
-    Alert.alert(
-      "Xác nhận",
-      `Bạn có muốn dùng ${price} sao để đổi "${itemName}" không?`,
-      [
-        { text: "Hủy", style: "cancel" },
-        {
-          text: "Đồng ý",
-          onPress: () => {
-            setPurchasingId(itemId);
-            buyItem(
-              { itemId },
-              {
-                onSuccess: () => {
-                  setPurchasingId(null);
-                  setSuccessRewardData({
-                    name: itemName,
-                    points: price,
-                    iconUrl,
-                  });
-                  setSuccessModalVisible(true);
-                  refetch();
-                  refetchInventory();
-                },
-                onError: (error: any) => {
-                  setPurchasingId(null);
-                  setErrorMessage(
-                    error?.response?.data?.message ===
-                      "BAD_REQUEST_REWARD_LIMIT_REACHED"
-                      ? "Bạn đã đổi phần thưởng này rồi, hãy chờ đến đợt tiếp theo nhé!"
-                      : "Không thể đổi thưởng. Bạn chưa có đủ sao, hãy làm thêm nhiệm vụ nhé!",
-                  );
-                  setErrorModalVisible(true);
-                },
-              },
-            );
-          },
+    if (purchaseInFlightRef.current) return;
+    setRewardToConfirm({ id: itemId, name: itemName, price, iconUrl });
+  };
+
+  const confirmBuy = () => {
+    if (!rewardToConfirm || purchaseInFlightRef.current) return;
+    purchaseInFlightRef.current = true;
+    const reward = rewardToConfirm;
+    setRewardToConfirm(null);
+    setPurchasingId(reward.id);
+    buyItem(
+      { itemId: reward.id },
+      {
+        onSuccess: () => {
+          purchaseInFlightRef.current = false;
+          setPurchasingId(null);
+          setSuccessRewardData({
+            name: reward.name,
+            points: reward.price,
+            iconUrl: reward.iconUrl,
+          });
+          setSuccessModalVisible(true);
+          refetch();
+          refetchInventory();
         },
-      ],
+        onError: (error: any) => {
+          purchaseInFlightRef.current = false;
+          setPurchasingId(null);
+          setErrorMessage(
+            error?.response?.data?.message ===
+              "BAD_REQUEST_REWARD_LIMIT_REACHED"
+              ? "Bạn đã đổi phần thưởng này rồi, hãy chờ đến đợt tiếp theo nhé!"
+              : "Không thể đổi thưởng. Bạn chưa có đủ sao, hãy làm thêm nhiệm vụ nhé!",
+          );
+          setErrorModalVisible(true);
+        },
+      },
     );
   };
 
@@ -351,6 +357,18 @@ export default function StoreScreen() {
         name={successRewardData.name}
         points={successRewardData.points}
         iconUrl={successRewardData.iconUrl}
+      />
+
+      <ConfirmBottomSheet
+        visible={rewardToConfirm !== null}
+        title="Xác nhận đổi thưởng"
+        message={
+          rewardToConfirm
+            ? `Bạn có muốn dùng ${rewardToConfirm.price} sao để đổi "${rewardToConfirm.name}" không?`
+            : ""
+        }
+        onCancel={() => setRewardToConfirm(null)}
+        onConfirm={confirmBuy}
       />
 
       <RewardErrorModal

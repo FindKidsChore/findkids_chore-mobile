@@ -1,19 +1,22 @@
 import { HapticTouchableOpacity as TouchableOpacity } from "../../src/components/ui/HapticTouchableOpacity";
-import { View, Text, StyleSheet, Alert, Image } from "react-native";
+import { View, Text, StyleSheet, Image } from "react-native";
 import { Ionicons } from "@expo/vector-icons";
 import { ParentScreen } from "../../src/components/layout/ParentScreen";
 import { useAuthStore } from "../../src/store/useAuthStore";
 import { useLogout } from "../../src/hooks/useAuthQueries";
 import { LoadingOverlay } from "../../src/components/ui/LoadingOverlay";
+import { ConfirmBottomSheet } from "../../src/components/ui/ConfirmBottomSheet";
 
 import { useFocusEffect, useRouter } from "expo-router";
-import { useCallback, useRef } from "react";
+import { useCallback, useRef, useState } from "react";
 import LottieView from "lottie-react-native";
 
 export default function SettingsScreen() {
   const { logout, name, avatarUrl } = useAuthStore();
   const { mutate: logoutApi, isPending: isLoggingOut } = useLogout();
   const router = useRouter();
+  const [logoutConfirmVisible, setLogoutConfirmVisible] = useState(false);
+  const logoutStartedRef = useRef(false);
 
   const userName = name || "User";
 
@@ -35,21 +38,20 @@ export default function SettingsScreen() {
   };
 
   const handleLogout = () => {
-    Alert.alert("Đăng xuất", "Bạn có chắc chắn muốn đăng xuất không?", [
-      { text: "Hủy", style: "cancel" },
-      {
-        text: "Đăng xuất",
-        style: "destructive",
-        onPress: () => {
-          logoutApi(undefined, {
-            onSettled: () => {
-              logout();
-              router.replace("/(auth)/sign-in");
-            },
-          });
-        },
+    if (!isLoggingOut && !logoutStartedRef.current)
+      setLogoutConfirmVisible(true);
+  };
+
+  const confirmLogout = () => {
+    if (logoutStartedRef.current) return;
+    logoutStartedRef.current = true;
+    setLogoutConfirmVisible(false);
+    logoutApi(undefined, {
+      onSettled: () => {
+        logout();
+        router.replace("/(auth)/sign-in");
       },
-    ]);
+    });
   };
 
   const SettingItem = ({
@@ -196,6 +198,13 @@ export default function SettingsScreen() {
         />
       </View>
 
+      <ConfirmBottomSheet
+        visible={logoutConfirmVisible}
+        title="Đăng xuất"
+        message="Bạn có chắc chắn muốn đăng xuất không?"
+        onCancel={() => setLogoutConfirmVisible(false)}
+        onConfirm={confirmLogout}
+      />
       <LoadingOverlay visible={isLoggingOut} message="Đang đăng xuất..." />
     </ParentScreen>
   );

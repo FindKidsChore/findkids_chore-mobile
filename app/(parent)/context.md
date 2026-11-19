@@ -2,6 +2,8 @@
 
 Tài liệu này ghi lại các quyết định thiết kế, UI/UX và cấu trúc Component cho phân hệ Phụ huynh `app/(parent)`.
 
+Xác nhận đăng xuất ở `settings.tsx` dùng `ConfirmBottomSheet` chung với luồng đổi thưởng: Hủy/Đồng ý nằm ngang, nút Đồng ý dùng màu xanh chủ đạo; chỉ gọi API đăng xuất sau khi xác nhận.
+
 ## 1. Thiết kế UI/UX & Cấu trúc Component
 
 Khác với giao diện của Bé (sống động, thay đổi theo thời gian), giao diện của Phụ huynh được thiết kế theo hướng **chuyên nghiệp, sạch sẽ và quyền lực**.
@@ -70,7 +72,7 @@ Khác với giao diện của Bé (sống động, thay đổi theo thời gian)
 - **Phần thưởng (`rewards.tsx`)**
   - Hiển thị danh sách phần thưởng dưới dạng `FlatList` bằng thẻ `RewardCard`. Đã loại bỏ hiệu ứng đổ bóng (box-shadow) của thẻ và đặt trên nền xám nhạt (`#F1F5F9`) để tạo sự đồng bộ 100% với màn hình Duyệt việc.
   - **Kéo để làm mới (Pull-to-refresh)**: Tích hợp `RefreshControl` với màu chủ đạo (`Colors.parent.primary`) cho cả danh sách phần thưởng lẫn trạng thái trống (Empty State), giúp phụ huynh chủ động tải lại dữ liệu điểm số và phần thưởng nhanh chóng.
-  - **Phụ huynh chủ động đổi thưởng**: Bổ sung nút "Đổi thưởng" ngay trên từng thẻ phần thưởng. Phụ huynh có thể bấm đổi cho bé thông qua API `buyItem` có hỗ trợ tham số `kidId`, kèm theo hộp thoại xác nhận số sao để tránh chạm nhầm. Các phần thưởng từ hệ thống (`familyId === null`) tạm thời được lọc đi để hiển thị giao diện tinh gọn hơn.
+  - **Phụ huynh chủ động đổi thưởng**: Bổ sung nút "Đổi thưởng" ngay trên từng thẻ phần thưởng. Phụ huynh có thể bấm đổi cho bé thông qua API `buyItem` có hỗ trợ tham số `kidId`, kèm theo `ConfirmBottomSheet` dùng chung với Kid (hai nút Hủy/Đồng ý nằm ngang) để xác nhận số sao, tránh chạm nhầm. Lưu `kidId` tại lúc mở xác nhận để không đổi nhầm khi đổi hồ sơ bé. Các phần thưởng từ hệ thống (`familyId === null`) tạm thời được lọc đi để hiển thị giao diện tinh gọn hơn.
   - **Scroll Animation cho nút Thêm phần thưởng**: Nút "Thêm phần thưởng" được ghim dưới đáy màn hình với hiệu ứng thu/phóng thông minh (sử dụng `LayoutAnimation.Presets.spring` tùy chỉnh độ nảy và tốc độ 450ms). Khi danh sách dài, nút thu gọn lại vừa vặn nội dung (như một nút pill) để không che khuất thẻ. Khi người dùng cuộn đến cuối danh sách (hoặc khi danh sách trống), nút tự động bung rộng (`width: 100%`) tạo lời gọi hành động (CTA) rõ ràng.
   - Tích hợp component `ProfileSwitcherModal` cho phép phụ huynh dễ dàng chuyển đổi nhanh giữa các bé để xem/quản lý phần thưởng của từng bé. Mọi dữ liệu (danh sách phần thưởng) sẽ được load lại ứng với `kidId` của bé đang chọn.
   - Giao diện "Trống" (Empty State) với thông điệp động viên.

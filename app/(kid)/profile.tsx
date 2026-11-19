@@ -24,12 +24,16 @@ import { Ionicons } from "@expo/vector-icons";
 import { useLogout } from "../../src/hooks/useAuthQueries";
 import { useRouter } from "expo-router";
 import { LoadingOverlay } from "../../src/components/ui/LoadingOverlay";
+import { ConfirmBottomSheet } from "../../src/components/ui/ConfirmBottomSheet";
+import { useRef, useState } from "react";
 
 export default function ProfileScreen() {
   const { name, avatarUrl, logout, token } = useAuthStore();
   const { mutate: logoutApi, isPending: isLoggingOut } = useLogout();
   const router = useRouter();
   const insets = useSafeAreaInsets();
+  const [logoutConfirmVisible, setLogoutConfirmVisible] = useState(false);
+  const logoutStartedRef = useRef(false);
 
   const {
     data: rawInventory = [],
@@ -180,24 +184,28 @@ export default function ProfileScreen() {
           title="Đăng xuất"
           variant="danger"
           onPress={() => {
-            Alert.alert("Đăng xuất", "Bạn có chắc chắn muốn đăng xuất không?", [
-              { text: "Hủy", style: "cancel" },
-              {
-                text: "Đăng xuất",
-                style: "destructive",
-                onPress: () => {
-                  logoutApi(undefined, {
-                    onSettled: () => {
-                      logout();
-                      router.replace("/(auth)/sign-in");
-                    },
-                  });
-                },
-              },
-            ]);
+            if (!isLoggingOut && !logoutStartedRef.current)
+              setLogoutConfirmVisible(true);
           }}
         />
       </View>
+      <ConfirmBottomSheet
+        visible={logoutConfirmVisible}
+        title="Đăng xuất"
+        message="Bạn có chắc chắn muốn đăng xuất không?"
+        onCancel={() => setLogoutConfirmVisible(false)}
+        onConfirm={() => {
+          if (logoutStartedRef.current) return;
+          logoutStartedRef.current = true;
+          setLogoutConfirmVisible(false);
+          logoutApi(undefined, {
+            onSettled: () => {
+              logout();
+              router.replace("/(auth)/sign-in");
+            },
+          });
+        }}
+      />
       <LoadingOverlay visible={isLoggingOut} message="Đang đăng xuất..." />
     </View>
   );
