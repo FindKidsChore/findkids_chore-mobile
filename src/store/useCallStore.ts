@@ -1,6 +1,7 @@
 import { create } from "zustand";
 
 export type CallType = "AUDIO" | "VIDEO";
+export type CallMode = "DIRECT" | "GROUP";
 export type CallStatus =
   | "IDLE"
   | "PREPARING"
@@ -24,6 +25,7 @@ export interface CallSession {
   displayName?: string;
   displayAvatarUrl?: string;
   callType: CallType;
+  callMode: CallMode;
 }
 
 interface LiveKitCredentials {

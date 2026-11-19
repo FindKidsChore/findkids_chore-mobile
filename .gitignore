@@ -44,4 +44,6 @@ coverage/
 .agents/logs/
 contex.md
 
-plans/
+/plans/
+
+google-services.json

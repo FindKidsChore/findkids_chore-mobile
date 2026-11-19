@@ -11,6 +11,7 @@ import { Track } from "livekit-client";
 
 import { CallControls } from "./CallControls";
 import { CallStage } from "./CallStage";
+import { GroupCallGrid } from "./GroupCallGrid";
 import { useCallTimer } from "../../hooks/use-call-timer";
 import { useMediaDeviceAction } from "../../hooks/use-media-device-action";
 import { useSocket } from "../../hooks/useSocket";
@@ -56,7 +57,11 @@ export const CallRoom = ({ callId }: CallRoomProps) => {
       if (didSignalEndRef.current || TERMINAL_STATUSES.includes(latestStatus))
         return;
       socketRef.current?.emit(
-        latestStatus === "OUTGOING_RINGING" ? "call_cancel" : "call_end",
+        latestStatus === "OUTGOING_RINGING"
+          ? "call_cancel"
+          : useCallStore.getState().session?.callMode === "GROUP"
+            ? "call_leave"
+            : "call_end",
         { callId },
       );
     },
@@ -97,14 +102,20 @@ export const CallRoom = ({ callId }: CallRoomProps) => {
       item.participant.identity === room.localParticipant.identity,
   );
   const isVideoCall = session?.callType === "VIDEO";
+  const isGroupCall = session?.callMode === "GROUP";
   const isTerminal = TERMINAL_STATUSES.includes(status);
 
   const handleDisconnect = () => {
     if (didSignalEndRef.current) return;
     didSignalEndRef.current = true;
-    socket?.emit(status === "OUTGOING_RINGING" ? "call_cancel" : "call_end", {
-      callId,
-    });
+    socket?.emit(
+      status === "OUTGOING_RINGING"
+        ? "call_cancel"
+        : session?.callMode === "GROUP"
+          ? "call_leave"
+          : "call_end",
+      { callId },
+    );
     setTerminalStatus("ENDED");
     room.disconnect();
   };
@@ -130,7 +141,9 @@ export const CallRoom = ({ callId }: CallRoomProps) => {
         errorMessage={errorMessage}
         isReconnecting={connectionState === "reconnecting"}
         remoteVideo={
-          remoteVideoTrack && isVideoCall ? (
+          isGroupCall ? (
+            <GroupCallGrid isVideoCall={isVideoCall} />
+          ) : remoteVideoTrack && isVideoCall ? (
             <VideoTrack
               trackRef={remoteVideoTrack}
               style={{
@@ -144,7 +157,7 @@ export const CallRoom = ({ callId }: CallRoomProps) => {
           ) : undefined
         }
         localVideo={
-          localVideoTrack && isVideoCall ? (
+          !isGroupCall && localVideoTrack && isVideoCall ? (
             <VideoTrack
               trackRef={localVideoTrack}
               style={{

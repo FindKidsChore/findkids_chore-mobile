@@ -5,7 +5,10 @@ import {
   getCallSession,
   toIncomingCallSession,
 } from "../services/callSessionService";
-import { registerForPushNotificationsAsync } from "../services/notificationService";
+import {
+  registerDevicePushToken,
+  registerForPushNotificationsAsync,
+} from "../services/notificationService";
 import { useAuthStore } from "../store/useAuthStore";
 import { useCallStore } from "../store/useCallStore";
 
@@ -15,6 +18,13 @@ export const useCallNotifications = () => {
   useEffect(() => {
     if (!token) return;
     void registerForPushNotificationsAsync();
+    const tokenSubscription = Notifications.addPushTokenListener(
+      (deviceToken) => {
+        void registerDevicePushToken(deviceToken.data).catch((error) =>
+          console.warn("Không thể cập nhật push token mới:", error),
+        );
+      },
+    );
 
     const restoreIncomingCall = async (
       response: Notifications.NotificationResponse | null,
@@ -25,7 +35,10 @@ export const useCallNotifications = () => {
       if (useCallStore.getState().status !== "IDLE") return;
       try {
         const session = await getCallSession(data.callId);
-        if (session.status === "RINGING") {
+        if (
+          session.status === "RINGING" ||
+          (session.status === "CONNECTED" && session.callMode === "GROUP")
+        ) {
           useCallStore
             .getState()
             .setIncomingCall(toIncomingCallSession(session));
@@ -42,6 +55,9 @@ export const useCallNotifications = () => {
       Notifications.addNotificationResponseReceivedListener(
         restoreIncomingCall,
       );
-    return () => subscription.remove();
+    return () => {
+      subscription.remove();
+      tokenSubscription.remove();
+    };
   }, [token]);
 };

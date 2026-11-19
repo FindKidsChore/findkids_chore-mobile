@@ -7,6 +7,16 @@ import { useAuthStore } from "../store/useAuthStore";
 const isExpoGo =
   Constants.executionEnvironment === ExecutionEnvironment.StoreClient;
 
+export const registerDevicePushToken = async (token: string) => {
+  if (!useAuthStore.getState().token || !token.trim()) return false;
+  await customInstance<{ registered: boolean }>({
+    url: "/notifications/device-token",
+    method: "POST",
+    data: { token },
+  });
+  return true;
+};
+
 try {
   Notifications.setNotificationHandler({
     handleNotification: async () => ({
@@ -74,11 +84,7 @@ export async function registerForPushNotificationsAsync() {
 
     if (useAuthStore.getState().token) {
       const deviceToken = await Notifications.getDevicePushTokenAsync();
-      await customInstance<{ registered: boolean }>({
-        url: "/notifications/device-token",
-        method: "POST",
-        data: { token: deviceToken.data },
-      });
+      await registerDevicePushToken(deviceToken.data);
     }
 
     return true;

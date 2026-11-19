@@ -139,6 +139,7 @@ export default function ChatRoomScreen() {
       displayName: chatName,
       displayAvatarUrl: chatAvatar,
       callType: type,
+      callMode: isGroup ? ("GROUP" as const) : ("DIRECT" as const),
     };
     setPreparingCall(session);
     try {

@@ -45,3 +45,7 @@ Push notification chỉ mang `callId` và metadata để đánh thức ứng d�
 - Không kẹt trạng thái bận sau crash.
 - Không phát end/cancel trùng lặp.
 - Có thể mở rộng UI mà không trộn logic media với presentation.
+
+## 8. Direct call và group conference
+
+Session có `callMode` để tách hai quy tắc khác nhau. `DIRECT` chỉ cho một thiết bị/người nhận thắng accept lock. `GROUP` cho phép nhiều thành viên gia đình tham gia cùng LiveKit room; `GroupCallGrid` lấy participant và camera track trực tiếp từ SDK để dựng lưới responsive. Khi một thành viên rời group, FE phát `call_leave` thay vì `call_end`, vì vậy các thành viên còn lại không bị ngắt cuộc gọi.

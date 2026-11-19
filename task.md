@@ -49,3 +49,14 @@
 - [x] Chạy formatter, kiểm tra liên kết và tổng kết thay đổi.
 - [x] Chuẩn hóa cấu trúc theo Backend: `03-Thiet_Ke_Tinh_Nang` và `04-Bao_Cao_Chuyen_Sau`.
 - [x] Bổ sung activity, sequence, class diagram và tài liệu cơ chế Mobile call lifecycle.
+
+## Group Call & Android Push Readiness
+
+- [x] Phân biệt `DIRECT` và `GROUP` trong call session.
+- [x] Hiển thị participant grid cho conference audio/video.
+- [x] Cho phép thành viên group vào/rời độc lập mà không kết thúc phòng.
+- [x] Khôi phục lời mời khi conference vẫn đang diễn ra.
+- [x] Cấu hình Expo Notifications plugin và xử lý native token rotation.
+- [ ] Liên kết `google-services.json` và tạo Android development build.
+- [ ] Tích hợp full-screen incoming call/ConnectionService sau khi FCM build hoạt động.
+- [ ] Kiểm thử conference và push trên thiết bị thật.

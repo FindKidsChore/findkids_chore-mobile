@@ -23,11 +23,26 @@ export const useCallSignaling = () => {
     const onCallIncoming = (session: CallSession) => {
       if (useCallStore.getState().status === "IDLE") setIncomingCall(session);
     };
-    const onCallAccepted = ({ callId }: { callId: string }) => {
+    const onCallAccepted = ({
+      callId,
+      acceptedBy,
+      callMode,
+    }: {
+      callId: string;
+      acceptedBy: string;
+      callMode?: "DIRECT" | "GROUP";
+    }) => {
       if (!matchesCurrentCall(callId)) return;
       const status = useCallStore.getState().status;
       if (status === "OUTGOING_RINGING" || status === "CONNECTING") {
         setConnected();
+      } else if (
+        callMode === "GROUP" &&
+        status === "INCOMING_RINGING" &&
+        acceptedBy !== useCallStore.getState().session?.callerId
+      ) {
+        // Thành viên khác vào conference không làm đóng chuông của người đang được mời.
+        return;
       } else {
         // Thiết bị khác của cùng tài khoản đã nhận nên thiết bị này phải đóng banner.
         resetCallState();

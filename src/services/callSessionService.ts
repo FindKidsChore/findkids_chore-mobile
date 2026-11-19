@@ -1,5 +1,5 @@
 import { customInstance } from "../api/axios";
-import type { CallSession, CallType } from "../store/useCallStore";
+import type { CallMode, CallSession, CallType } from "../store/useCallStore";
 
 interface ServerCallSession {
   callId: string;
@@ -9,6 +9,7 @@ interface ServerCallSession {
   callerName: string;
   callerAvatarUrl?: string;
   callType: CallType;
+  callMode: CallMode;
   status: "RINGING" | "CONNECTED";
 }
 
@@ -28,4 +29,5 @@ export const toIncomingCallSession = (
   callerName: session.callerName,
   callerAvatarUrl: session.callerAvatarUrl,
   callType: session.callType,
+  callMode: session.callMode,
 });
