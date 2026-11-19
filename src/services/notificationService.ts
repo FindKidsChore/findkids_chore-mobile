@@ -76,7 +76,6 @@ export async function registerForPushNotificationsAsync() {
         importance: Notifications.AndroidImportance.MAX,
         vibrationPattern: [0, 500, 250, 500],
         lightColor: "#A3E635",
-        sound: "default",
         lockscreenVisibility:
           Notifications.AndroidNotificationVisibility.PUBLIC,
       });
