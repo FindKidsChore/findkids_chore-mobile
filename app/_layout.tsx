@@ -3,7 +3,7 @@ import { Stack, useRouter, useSegments } from "expo-router";
 import { AppProvider } from "../src/providers/AppProvider";
 import { APP_ROLES, useAuthStore } from "../src/store/useAuthStore";
 import { StatusBar } from "expo-status-bar";
-import { LogBox } from "react-native";
+import { LogBox, View } from "react-native";
 import "../global.css";
 
 LogBox.ignoreLogs(["SafeAreaView has been deprecated"]);
@@ -112,6 +112,7 @@ function RootLayoutNav() {
 import { StarAnimationProvider } from "../src/providers/StarAnimationProvider";
 import { GestureHandlerRootView } from "react-native-gesture-handler";
 import { IncomingCallBanner } from "../src/components/call/IncomingCallBanner";
+import { CallOverlay } from "../src/components/call/CallOverlay";
 import { useCallNotifications } from "../src/hooks/use-call-notifications";
 
 export default function RootLayout() {
@@ -121,8 +122,11 @@ export default function RootLayout() {
       <AppProvider>
         <StarAnimationProvider>
           <StatusBar style="dark" />
-          <IncomingCallBanner />
-          <RootLayoutNav />
+          <View style={{ flex: 1 }}>
+            <RootLayoutNav />
+            <IncomingCallBanner />
+            <CallOverlay />
+          </View>
         </StarAnimationProvider>
       </AppProvider>
     </GestureHandlerRootView>

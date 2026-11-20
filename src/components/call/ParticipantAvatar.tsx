@@ -43,7 +43,7 @@ export const ParticipantAvatar = ({
     <View className="items-center">
       <Animated.View
         style={animatedStyle}
-        className="h-36 w-36 items-center justify-center overflow-hidden rounded-full border border-lime-200/30 bg-lime-300/15 shadow-lg shadow-lime-300/20"
+        className="h-48 w-48 items-center justify-center overflow-hidden rounded-full border border-white/20 bg-white/10"
       >
         {avatarUrl ? (
           <Image
@@ -53,10 +53,10 @@ export const ParticipantAvatar = ({
             resizeMode="cover"
           />
         ) : (
-          <Ionicons name="person" size={76} color="#D9F99D" />
+          <Ionicons name="person" size={82} color="#E5E7EB" />
         )}
       </Animated.View>
-      <Text className="mt-7 max-w-72 text-center text-3xl font-bold text-slate-50">
+      <Text className="mt-8 max-w-72 text-center text-3xl font-semibold text-white">
         {name}
       </Text>
     </View>

@@ -1,4 +1,4 @@
-import React, { useEffect, useState } from "react";
+import React, { useEffect, useRef, useState } from "react";
 import {
   ActivityIndicator,
   Alert,
@@ -25,8 +25,7 @@ import {
   type LiveKitTokenResponse,
 } from "../../services/callService";
 import { useCallStore } from "../../store/useCallStore";
-
-const INCOMING_TIMEOUT_MS = 30_000;
+import { INCOMING_RING_TIMEOUT_MS } from "../../constants/call";
 
 export const IncomingCallBanner = () => {
   const [isAccepting, setIsAccepting] = useState(false);
@@ -40,6 +39,10 @@ export const IncomingCallBanner = () => {
   const router = useRouter();
   const insets = useSafeAreaInsets();
   const translateY = useSharedValue(-220);
+  const incomingDeadlineRef = useRef<{
+    callId: string;
+    deadline: number;
+  } | null>(null);
 
   useEffect(() => {
     const isIncoming = status === "INCOMING_RINGING";
@@ -51,12 +54,25 @@ export const IncomingCallBanner = () => {
   }, [insets.top, status, translateY]);
 
   useEffect(() => {
-    if (status !== "INCOMING_RINGING" || !session || !socket) return;
-    const timeout = setTimeout(() => {
-      socket.emit("call_reject", { callId: session.callId });
-      setTerminalStatus("MISSED", "Bạn đã bỏ lỡ cuộc gọi.");
-      setTimeout(resetCallState, 1_200);
-    }, INCOMING_TIMEOUT_MS);
+    if (status !== "INCOMING_RINGING" || !session) {
+      incomingDeadlineRef.current = null;
+      return;
+    }
+    if (!socket) return;
+    if (incomingDeadlineRef.current?.callId !== session.callId) {
+      incomingDeadlineRef.current = {
+        callId: session.callId,
+        deadline: Date.now() + INCOMING_RING_TIMEOUT_MS,
+      };
+    }
+    const timeout = setTimeout(
+      () => {
+        socket.emit("call_reject", { callId: session.callId });
+        setTerminalStatus("MISSED", "Bạn đã bỏ lỡ cuộc gọi.");
+        setTimeout(resetCallState, 1_200);
+      },
+      Math.max(0, incomingDeadlineRef.current.deadline - Date.now()),
+    );
     return () => clearTimeout(timeout);
   }, [resetCallState, session, setTerminalStatus, socket, status]);
 

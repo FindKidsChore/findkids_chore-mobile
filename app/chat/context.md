@@ -120,7 +120,7 @@ Thư mục `app/chat` chứa các màn hình và logic liên quan đến tính n
 - Mobile xin quyền microphone/camera trước khi xin token và phát chuông, ngăn cuộc gọi ma khi thiết bị không đủ quyền.
 - `useCallStore` dùng state machine rõ ràng (`OUTGOING_RINGING`, `INCOMING_RINGING`, `CONNECTING`, `CONNECTED`, các terminal states) thay cho các boolean rời rạc.
 - LiveKit token chỉ lưu tạm trong Zustand, không truyền qua URL/navigation history.
-- Socket signaling hỗ trợ đầy đủ initiate, accept, reject, cancel, end, busy, error và timeout 30 giây.
+- Socket signaling hỗ trợ đầy đủ initiate, accept, reject, cancel, end, busy, error. Người gọi tự hủy và đánh dấu `MISSED` sau 60 giây chưa được nhận; máy nhận có thêm 5 giây dự phòng để tín hiệu hủy tới trước khi tự dọn banner.
 - Màn hình gọi tự publish microphone; video call publish thêm camera, có remote video, local PiP và cleanup khi rời phòng.
 
 ### Tối ưu UI/UX cuộc gọi
@@ -137,5 +137,9 @@ Thư mục `app/chat` chứa các màn hình và logic liên quan đến tính n
 ### Audit Call Lifecycle
 
 - `CallRoom` giữ status/socket mới nhất bằng refs và phát `call_cancel` hoặc `call_end` trong cleanup khi người dùng thoát bằng back gesture, hardware back hoặc navigation thay vì nút cúp máy.
+- Giao diện gọi thoại dùng avatar/trạng thái ở giữa trên nền ảnh làm mờ và ba nút lớn Loa, Tắt tiếng, Kết thúc ở cạnh dưới. Nút Loa chọn đầu ra âm thanh qua `AudioSession`; cuộc gọi video vẫn giữ các điều khiển camera riêng. `CallOverlay` giữ `LiveKitRoom` ở Root Layout; nút thu nhỏ quay về app và để lại bubble nổi. Kéo bubble bằng vùng avatar/tên trong vùng màn hình an toàn; hai nút mở rộng/kết thúc là `Pressable` độc lập ngoài gesture kéo để chạm ngắn không bị nuốt. Các lớp nền và thanh điều khiển dùng định vị React Native trực tiếp để tránh lệch trên Android.
+- `useOutgoingRingback` được mount trong `CallRoom`, chỉ phát WAV đóng gói khi màn gọi thật đã hiển thị trạng thái `OUTGOING_RINGING`; màn fallback "Đang chuẩn bị cuộc gọi" không phát âm. Chuông vẫn phát khi cuộc gọi ở bubble nổi và player được giải phóng khi đối phương nghe máy, từ chối, hết thời gian, người gọi hủy hoặc component unmount. Không chỉnh global audio mode để tránh ghi đè audio route của LiveKit.
+- Nút kết thúc luôn yêu cầu `room.disconnect()` và đóng overlay ngay, không chờ riêng `RoomEvent.Disconnected` (event có thể không đến khi đang kết nối). Cả kết thúc do timeout/đối phương cũng đi qua đường dọn phòng này; callback đóng overlay có chặn gọi lặp. `AudioSession` được stop khi unmount, kể cả nếu start vừa hoàn tất muộn.
+- `livekit-client@2.22.3` được ghim phiên bản và vá qua `patch-package` sau cài đặt: xử lý `AbortSignal.reason` rỗng và môi trường React Native thiếu global `Event` trong luồng hủy kết nối. Xóa bản vá khi nâng lên phiên bản SDK đã sửa upstream.
 - Cờ `didSignalEndRef` ngăn emit kết thúc hai lần khi người dùng đã bấm nút đỏ; terminal state từ phía đối phương cũng không phát ngược một sự kiện kết thúc dư thừa.
 - Các thao tác mic/camera/camera flip chạy qua `useMediaDeviceAction`, khóa control trong lúc SDK xử lý và chuyển lỗi native thành cảnh báo thân thiện thay vì unhandled Promise rejection.

@@ -1,6 +1,7 @@
 import type { ReactNode } from "react";
-import { View } from "react-native";
+import { Image, Pressable, StyleSheet, View } from "react-native";
 import { LinearGradient } from "expo-linear-gradient";
+import { Ionicons } from "@expo/vector-icons";
 
 import { ParticipantAvatar } from "./ParticipantAvatar";
 import { CallStatus } from "./CallStatus";
@@ -16,6 +17,7 @@ interface CallStageProps {
   remoteVideo?: ReactNode;
   localVideo?: ReactNode;
   controls: ReactNode;
+  onMinimize: () => void;
 }
 
 export const CallStage = ({
@@ -28,17 +30,37 @@ export const CallStage = ({
   remoteVideo,
   localVideo,
   controls,
+  onMinimize,
 }: CallStageProps) => {
   const isRinging = status === "OUTGOING_RINGING" || status === "CONNECTING";
 
   return (
-    <View className="flex-1 overflow-hidden bg-[#101827]">
+    <View style={{ flex: 1, overflow: "hidden", backgroundColor: "#101827" }}>
       {remoteVideo || (
-        <LinearGradient
-          colors={["#172033", "#101827", "#18251F"]}
-          locations={[0, 0.58, 1]}
-          className="flex-1 items-center justify-center px-8"
+        <View
+          style={{
+            flex: 1,
+            alignItems: "center",
+            justifyContent: "center",
+            paddingHorizontal: 32,
+          }}
         >
+          {avatarUrl && (
+            <Image
+              source={{ uri: avatarUrl }}
+              blurRadius={42}
+              resizeMode="cover"
+              style={[
+                StyleSheet.absoluteFill,
+                { width: "100%", height: "100%", opacity: 0.5 },
+              ]}
+            />
+          )}
+          <LinearGradient
+            colors={["rgba(36,32,29,0.82)", "rgba(34,31,37,0.74)", "#171d2b"]}
+            locations={[0, 0.45, 1]}
+            style={StyleSheet.absoluteFill}
+          />
           <ParticipantAvatar
             name={displayName}
             avatarUrl={avatarUrl}
@@ -50,7 +72,7 @@ export const CallStage = ({
             errorMessage={errorMessage}
             isReconnecting={isReconnecting}
           />
-        </LinearGradient>
+        </View>
       )}
 
       {remoteVideo && (
@@ -59,7 +81,7 @@ export const CallStage = ({
             pointerEvents="none"
             colors={["rgba(15,23,42,0.55)", "transparent", "rgba(2,6,23,0.82)"]}
             locations={[0, 0.5, 1]}
-            className="absolute inset-0"
+            style={StyleSheet.absoluteFill}
           />
           <View className="absolute left-5 top-4">
             <CallStatus
@@ -73,7 +95,35 @@ export const CallStage = ({
       )}
 
       {localVideo}
-      <View className="absolute bottom-7 left-0 right-0 items-center px-4">
+      <Pressable
+        accessibilityRole="button"
+        accessibilityLabel="Thu nhỏ cuộc gọi"
+        onPress={onMinimize}
+        style={{
+          position: "absolute",
+          top: 18,
+          left: 20,
+          zIndex: 10,
+          width: 56,
+          height: 56,
+          borderRadius: 28,
+          backgroundColor: "#5B5B5D",
+          alignItems: "center",
+          justifyContent: "center",
+        }}
+      >
+        <Ionicons name="contract" size={25} color="#FFFFFF" />
+      </Pressable>
+      <View
+        style={{
+          position: "absolute",
+          bottom: 32,
+          left: 0,
+          right: 0,
+          alignItems: "center",
+          paddingHorizontal: 16,
+        }}
+      >
         {controls}
       </View>
     </View>
