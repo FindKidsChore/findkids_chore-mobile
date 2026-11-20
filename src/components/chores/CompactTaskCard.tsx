@@ -226,10 +226,10 @@ export function CompactTaskCard({
                 <Text style={styles.statusBadgeTextWaiting}>Chờ duyệt</Text>
               </View>
             )}
-          {status === "APPROVED" && !isDone && (
+          {status === "APPROVED" && (
             <View style={styles.statusBadgeApproved}>
               <Ionicons name="checkmark-circle" size={12} color="#15803D" />
-              <Text style={styles.statusBadgeTextApproved}>Đã nhận thưởng</Text>
+              <Text style={styles.statusBadgeTextApproved}>Hoàn thành</Text>
             </View>
           )}
           {status === "APPROVED" && reviewSource === "AI" && (

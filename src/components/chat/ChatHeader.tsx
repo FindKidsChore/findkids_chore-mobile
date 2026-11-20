@@ -135,16 +135,6 @@ export const ChatHeader = ({
         >
           <Ionicons name="call-outline" size={24} color={accentColor} />
         </TouchableOpacity>
-        <TouchableOpacity
-          accessibilityRole="button"
-          accessibilityLabel="Bắt đầu cuộc gọi video"
-          accessibilityState={{ disabled: isCallDisabled }}
-          disabled={isCallDisabled}
-          onPress={() => onCall?.("VIDEO")}
-          className="h-12 w-12 items-center justify-center"
-        >
-          <Ionicons name="videocam-outline" size={26} color={accentColor} />
-        </TouchableOpacity>
       </View>
     </View>
   );

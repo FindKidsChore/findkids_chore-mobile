@@ -7,6 +7,8 @@ export interface ChoreTemplate {
   aiChoreType?: AiChoreType;
 }
 
+// Chỉ gắn aiChoreType cho mẫu có nhãn ảnh tương ứng trong fastapi-ai.
+// Các việc không thể xác nhận đáng tin cậy qua một ảnh vẫn để phụ huynh duyệt.
 export const CHORE_TEMPLATES: ChoreTemplate[] = [
   {
     id: "1",
@@ -55,7 +57,7 @@ export const CHORE_TEMPLATES: ChoreTemplate[] = [
   },
   {
     id: "8",
-    name: "Dọn bàn",
+    name: "Dọn bàn học",
     aiChoreType: "CLEAN_DESK",
     points: 1,
     iconUrl: "https://img.icons8.com/color/96/000000/desk.png",

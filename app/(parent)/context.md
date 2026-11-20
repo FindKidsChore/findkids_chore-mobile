@@ -64,7 +64,7 @@ Khác với giao diện của Bé (sống động, thay đổi theo thời gian)
     - Mở rộng chức năng "Lặp lại" với tuỳ chọn chọn ngày cụ thể trong tuần. Đã bóc tách thành component dùng chung `DateRepeatSection.tsx` cho cả `CreateTaskModal.tsx` và `EditTaskModal.tsx`.
     - Bóc tách component chọn bé giao việc `KidSelector.tsx` dùng chung cho cả `CreateTaskModal.tsx` và `EditTaskModal.tsx`.
     - Thêm hộp thoại xác nhận hủy bỏ (ActionSheet trên iOS / Alert trên Android) khi người dùng đang nhập dở dữ liệu.
-    - Cập nhật thêm tính năng "Sử dụng AI để kiểm tra" liên kết với công tắc "Ảnh xác minh".
+    - Công tắc "Sử dụng AI kiểm tra" chỉ hiện khi bật "Ảnh xác minh" và nhiệm vụ có loại AI từ mẫu gắn nhãn AI. Form không còn cho chọn loại AI thủ công; sửa tên nhiệm vụ sau khi chọn mẫu sẽ bỏ liên kết AI để tránh dùng sai loại ảnh. Form sửa giữ loại AI đã lưu nhưng không cho đổi loại bằng tay.
 - **Gia đình (`family.tsx`)**
   - Màn hình giao tiếp trung tâm (Tổ Ấm Yêu Thương) với giao diện danh sách Chat ngộ nghĩnh (Candy-style UI).
   - Hỗ trợ xem danh sách các thành viên, tin nhắn gần nhất và lối tắt gửi tin nhắn thoại/reaction. Tự động hiển thị tiền tố "Bạn: " vào nội dung tin nhắn cuối cùng (dựa trên `lastMessageSenderId`) nếu phụ huynh là người gửi để tạo cảm giác quen thuộc như Zalo.
@@ -125,5 +125,5 @@ Khác với giao diện của Bé (sống động, thay đổi theo thời gian)
 
 ## 4. Tình trạng (TODOs)
 
-- Đã nối luồng AI duyệt ảnh ở mức code: form tạo/sửa chọn `aiChoreType` ổn định, bật AI chỉ khi cần ảnh và loại việc được hỗ trợ; `approval.tsx` truyền `reviewSource` vào `CompactTaskCard`. Nhãn “AI đã duyệt” chỉ hiện cho `APPROVED` + `reviewSource === AI`, không dựa riêng vào `aiReview`. Cần kiểm thử với ảnh/CDN/database thật trước khi coi là hoàn tất triển khai.
+- Đã nối luồng AI duyệt ảnh: form tạo tự lấy `aiChoreType` từ mẫu có nhãn AI, form sửa giữ loại AI đã lưu và không cho chọn loại thủ công; chỉ bật AI khi cần ảnh và loại việc được hỗ trợ. `approval.tsx` truyền `reviewSource` vào `CompactTaskCard`; nhãn “AI đã duyệt” chỉ hiện cho `APPROVED` + `reviewSource === AI`, không dựa riêng vào `aiReview`. Cần kiểm thử thêm trên thiết bị và bộ ảnh thật trước khi coi là hoàn tất triển khai.
 - Tích hợp biểu đồ thống kê (Analytics) cho phụ huynh theo dõi tiến độ của bé.

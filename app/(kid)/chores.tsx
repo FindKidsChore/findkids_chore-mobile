@@ -40,6 +40,8 @@ import {
 } from "../../src/services/notificationService";
 import { useSocket } from "../../src/hooks/useSocket";
 import { Typography } from "../../src/constants/Typography";
+import { ConfirmBottomSheet } from "../../src/components/ui/ConfirmBottomSheet";
+import type { ChoreDto } from "../../src/api/chores-management/schemas";
 
 export default function ChoresScreen() {
   const insets = useSafeAreaInsets();
@@ -72,6 +74,9 @@ export default function ChoresScreen() {
   const [selectedChore, setSelectedChore] = useState<any>(null);
   const [proofUri, setProofUri] = useState<string | null>(null);
   const [isReviewModalVisible, setIsReviewModalVisible] = useState(false);
+  const [isProofPromptVisible, setIsProofPromptVisible] = useState(false);
+  const [isAiFallbackNoticeVisible, setIsAiFallbackNoticeVisible] =
+    useState(false);
   const [isSubmittingProof, setIsSubmittingProof] = useState(false);
   const [showSuccess, setShowSuccess] = useState(false);
 
@@ -280,23 +285,8 @@ export default function ChoresScreen() {
     if (isProofRequired) {
       setDetailModalVisible(false);
       setSelectedChore(task);
-      Alert.alert(
-        "Yêu cầu minh chứng 📸",
-        "Nhiệm vụ này cần chụp ảnh minh chứng gửi cho Bố/Mẹ duyệt. Con có muốn mở camera chụp ngay không?",
-        [
-          { text: "Để sau", style: "cancel" },
-          {
-            text: "Chụp ảnh ngay 📷",
-            onPress: async () => {
-              const uri = await handleLaunchCamera();
-              if (uri) {
-                setProofUri(uri);
-                setIsReviewModalVisible(true);
-              }
-            },
-          },
-        ],
-      );
+      // Tránh mở hai React Native Modal cùng lúc khi đóng chi tiết nhiệm vụ.
+      setTimeout(() => setIsProofPromptVisible(true), 350);
     } else {
       try {
         setIsSubmittingProof(true);
@@ -319,6 +309,20 @@ export default function ChoresScreen() {
     }
   };
 
+  const handleConfirmProof = () => {
+    setIsProofPromptVisible(false);
+    // Đợi sheet đóng trước khi mở camera native.
+    setTimeout(async () => {
+      const uri = await handleLaunchCamera();
+      if (uri) {
+        setProofUri(uri);
+        setIsReviewModalVisible(true);
+      } else {
+        setSelectedChore(null);
+      }
+    }, 350);
+  };
+
   const handleRetakeProof = async () => {
     const uri = await handleLaunchCamera();
     if (uri) {
@@ -335,19 +339,36 @@ export default function ChoresScreen() {
         targetUserId: userId || selectedChore.kidId,
         choreId: selectedChore.id,
       });
-      await submitChore({
+      const submittedChore = await submitChore({
         id: selectedChore.id,
         data: { proofImageUrl: cdnProofUrl },
       });
+      const kidChoresKey = getChoreControllerGetKidChoresQueryKey(userId || "");
+      queryClient.setQueryData<ChoreDto[]>(kidChoresKey, (current) =>
+        current?.map((chore) =>
+          chore.id === submittedChore.id
+            ? { ...chore, ...submittedChore }
+            : chore,
+        ),
+      );
+      const needsParentReview =
+        !!selectedChore.aiReview &&
+        !!selectedChore.aiChoreType &&
+        submittedChore.status === "WAITING_APPROVAL";
       setIsReviewModalVisible(false);
       setSelectedChore(null);
       setProofUri(null);
-      setShowSuccess(true);
+      if (needsParentReview) {
+        // Đóng modal xem ảnh trước khi mở thông báo kết quả.
+        setTimeout(() => setIsAiFallbackNoticeVisible(true), 350);
+      } else {
+        setShowSuccess(true);
+        setTimeout(() => setShowSuccess(false), 3000);
+      }
       queryClient.invalidateQueries({
-        queryKey: getChoreControllerGetKidChoresQueryKey(userId || ""),
+        queryKey: kidChoresKey,
       });
       refetchMe();
-      setTimeout(() => setShowSuccess(false), 3000);
     } catch (error) {
       Alert.alert("Lỗi", "Không thể nộp minh chứng. Vui lòng thử lại!");
     } finally {
@@ -623,6 +644,20 @@ export default function ChoresScreen() {
         isProcessing={isSubmittingProof}
       />
 
+      {/* Proof confirmation */}
+      <ConfirmBottomSheet
+        visible={isProofPromptVisible}
+        title="Yêu cầu minh chứng 📸"
+        message="Nhiệm vụ này cần chụp ảnh minh chứng gửi cho Bố/Mẹ duyệt. Con có muốn mở camera chụp ngay không?"
+        cancelLabel="Để sau"
+        confirmLabel="Chụp ảnh ngay"
+        onCancel={() => {
+          setIsProofPromptVisible(false);
+          setSelectedChore(null);
+        }}
+        onConfirm={handleConfirmProof}
+      />
+
       {/* Proof Review Modal */}
       <ProofReviewModal
         visible={isReviewModalVisible}
@@ -630,6 +665,11 @@ export default function ChoresScreen() {
         starsReward={selectedChore?.starsReward || selectedChore?.reward || 0}
         proofUri={proofUri}
         isSubmitting={isSubmittingProof}
+        isAiReview={
+          !!selectedChore?.requireProof &&
+          !!selectedChore?.aiReview &&
+          !!selectedChore?.aiChoreType
+        }
         onRetake={handleRetakeProof}
         onSubmit={handleSubmitProof}
         onClose={() => {
@@ -637,6 +677,16 @@ export default function ChoresScreen() {
           setProofUri(null);
           setSelectedChore(null);
         }}
+      />
+
+      <ConfirmBottomSheet
+        visible={isAiFallbackNoticeVisible}
+        title="Cần phụ huynh kiểm tra"
+        message="Minh chứng được chuyển cho phụ huynh kiểm tra!"
+        confirmLabel="Đóng"
+        confirmOnly
+        onCancel={() => setIsAiFallbackNoticeVisible(false)}
+        onConfirm={() => setIsAiFallbackNoticeVisible(false)}
       />
 
       {/* Success Celebration Overlay */}

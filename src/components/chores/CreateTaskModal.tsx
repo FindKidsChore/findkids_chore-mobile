@@ -36,7 +36,6 @@ import DateTimePicker from "@react-native-community/datetimepicker";
 import { ensureUploadedUrl } from "../../api/upload";
 import { format } from "date-fns";
 import type { AiChoreType } from "../../api/chores-management/schemas";
-import { AiChoreTypeSelector } from "./AiChoreTypeSelector";
 
 export interface CreateTaskModalProps {
   visible: boolean;
@@ -390,7 +389,11 @@ export function CreateTaskModal({
                   placeholder="Tên nhiệm vụ"
                   placeholderTextColor={Colors.parent.textMuted}
                   value={taskName}
-                  onChangeText={setTaskName}
+                  onChangeText={(name) => {
+                    setTaskName(name);
+                    setAiChoreType(null);
+                    setRequireAI(false);
+                  }}
                   numberOfLines={1}
                   multiline={false}
                 />
@@ -627,15 +630,6 @@ export function CreateTaskModal({
                   />
                 </View>
               </View>
-              {requirePhoto && (
-                <AiChoreTypeSelector
-                  value={aiChoreType}
-                  onChange={(value) => {
-                    setAiChoreType(value);
-                    if (!value) setRequireAI(false);
-                  }}
-                />
-              )}
               {requirePhoto && isCurrentTaskAiReviewable && (
                 <>
                   <View style={styles.divider} />
@@ -708,6 +702,7 @@ export function CreateTaskModal({
         onSelectTemplate={(template) => {
           setTaskName(template.name);
           setAiChoreType(template.aiChoreType ?? null);
+          setRequireAI(false);
           setPoints(template.points);
           setSelectedIconUrl(template.iconUrl);
           setIsTemplatePickerVisible(false);

@@ -13,7 +13,7 @@ Tài liệu này ghi lại các quyết định thiết kế và tính năng c�
     - Chiều (12:00 - 17:59): Gradient hoàng hôn cam vàng, Đồ hoạ: 🌇 ☁️.
     - Tối/Đêm (18:00 - 05:59): Gradient đêm tĩnh mịch (Tím thẫm), Đồ hoạ: 🌙 😴. Màu chữ được "đảo pha" thành trắng để dễ đọc.
   - **Placeholder Đồ hoạ:** Sử dụng **Lottie Animations** (`lottie-react-native`) để mang lại trải nghiệm vector động bắt mắt thay cho trạng thái trống.
-  - **Quản lý công việc (Submit Chore):** Khi chạm vào một nhiệm vụ đang `pending`, một Modal hiện lên cho phép bé chụp ảnh thành quả bằng `expo-image-picker` và nộp lên Backend. Nếu gửi thành công sẽ có hiệu ứng Lottie chúc mừng.
+  - **Quản lý công việc (Submit Chore):** Khi hoàn thành nhiệm vụ yêu cầu ảnh, bé xác nhận “Yêu cầu minh chứng” qua `ConfirmBottomSheet` trước khi mở camera bằng `expo-image-picker`; sau đó xem lại ảnh và nộp lên Backend. Nếu gửi thành công sẽ có hiệu ứng Lottie chúc mừng.
   - **Nhắc nhở Nhiệm vụ khi đến giờ (Dual-Layer Alarm Reminders):**
     - **Tầng 1 (Client - Offline First):** Khi danh sách nhiệm vụ được tải hoặc cập nhật, ứng dụng tự động gọi `syncDailyChoreAlarms(chores)` trong `notificationService.ts` để hủy lịch báo cũ và hẹn giờ nội bộ (`Notifications.scheduleNotificationAsync`) cho tất cả các việc ở trạng thái `PENDING` có cài `alarmTime` (HH:mm) trong ngày. Bảo đảm đúng giờ điện thoại vẫn reo chuông ngay cả khi offline hoặc app ở chế độ nền.
     - **Push Notifications (Báo thức Tương lai & Báo trước):** Sử dụng `expo-notifications` kết hợp `scheduleChoreAlarmNotification` (tại Tầng 1: Client) để lập lịch báo thức.
@@ -61,6 +61,8 @@ Tài liệu này ghi lại các quyết định thiết kế và tính năng c�
 
 - Đã tích hợp API lấy danh sách nhiệm vụ và nộp ảnh báo cáo thành công.
 - Khi bé nộp ảnh cho nhiệm vụ có AI, Backend có thể tự duyệt nếu mô hình xác nhận đủ tin cậy; nếu không, nhiệm vụ ở `WAITING_APPROVAL` để phụ huynh xét. `chores.tsx` chuyển `reviewSource` tới `CompactTaskCard`, chỉ hiện “AI đã duyệt” khi trạng thái thật là `APPROVED` và nguồn duyệt là `AI`. Màn bé không tự quyết định kết quả AI hoặc cộng sao.
+- Với nhiệm vụ yêu cầu ảnh và bật AI, nút nộp minh chứng hiển thị “Đánh giá”. Sau khi API trả `WAITING_APPROVAL`, màn Bé mở bottom sheet một nút “Đóng” màu xanh để báo ảnh đã chuyển cho phụ huynh; chỉ dùng kết quả API, không tự suy đoán chất lượng ảnh.
+- Khi API trả `APPROVED` sau khi AI duyệt, màn Bé cập nhật cache nhiệm vụ ngay để thẻ chuyển sang trạng thái “Hoàn thành” cùng nhãn “AI đã duyệt”, rồi tải lại dữ liệu từ server. Không tự gán `APPROVED` nếu API chưa xác nhận.
 - Đã cài đặt Lottie animation cho trạng thái trống và hoàn thành nhiệm vụ.
 - Tối ưu trải nghiệm danh sách nhiệm vụ của Bé (Phân tách Trạng thái Trực quan): Các việc đã làm xong không bị ẩn đi mà vẫn giữ lại trong danh sách để bé theo dõi tiến độ. UI được tối ưu rõ ràng:
   - Khi nhiệm vụ ở trạng thái **chờ duyệt** (`SUBMITTED`/`WAITING_APPROVAL`): Nền thẻ và nút check chuyển sang màu Vàng/Cam (Secondary - `rgba(245, 158, 11, 0.15)`) kèm `opacity: 0.8`.

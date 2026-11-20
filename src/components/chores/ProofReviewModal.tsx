@@ -19,6 +19,7 @@ interface ProofReviewModalProps {
   starsReward: number;
   proofUri: string | null;
   isSubmitting: boolean;
+  isAiReview?: boolean;
   onRetake: () => void;
   onSubmit: () => void;
   onClose: () => void;
@@ -30,6 +31,7 @@ export const ProofReviewModal: React.FC<ProofReviewModalProps> = ({
   starsReward,
   proofUri,
   isSubmitting,
+  isAiReview = false,
   onRetake,
   onSubmit,
   onClose,
@@ -117,7 +119,9 @@ export const ProofReviewModal: React.FC<ProofReviewModalProps> = ({
               ) : (
                 <>
                   <Ionicons name="send" size={18} color="#FFF" />
-                  <Text style={styles.submitBtnText}>Gửi cho phụ huynh</Text>
+                  <Text style={styles.submitBtnText}>
+                    {isAiReview ? "Đánh giá" : "Gửi cho phụ huynh"}
+                  </Text>
                 </>
               )}
             </TouchableOpacity>

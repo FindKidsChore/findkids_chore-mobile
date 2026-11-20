@@ -102,7 +102,7 @@ Thư mục `app/chat` chứa các màn hình và logic liên quan đến tính n
 
 - **Kiến trúc:** Chuyển đổi từ WebRTC thuần P2P sang sử dụng **LiveKit Server/Cloud** để cải thiện độ ổn định mạng, vượt tường lửa (TURN/STUN) tự động. Sử dụng package `@livekit/react-native`.
 - **Cơ chế hoạt động:**
-  - Nút Gọi được đặt trong `ChatHeader`.
+  - `ChatHeader` chỉ hiển thị nút gọi thoại và lịch sử cuộc gọi; nút gọi video đã được gỡ khỏi giao diện trò chuyện gia đình.
   - Khi ấn Gọi: Gọi API `GET /chat/call/token` từ BE để lấy LiveKit Token và WebSocket URL của LiveKit server. Đồng thời emit sự kiện `call_initiate` qua Socket.IO nội bộ để "báo chuông" cho đối phương.
   - **IncomingCallBanner:** Được đặt ở cấp độ Root (`app/_layout.tsx`) luôn lắng nghe `call_incoming` từ Socket.IO. Khi có chuông sẽ thả thẻ banner xuống (sử dụng Reanimated) kèm rung Haptic. Nếu bấm "Nghe", gọi API lấy Token và tham gia cùng một Room (chính là threadId).
   - **State Management:** Dùng `src/store/useCallStore.ts` (Zustand) để quản lý cờ `isIncoming`, `isCalling`, `callType`, và đóng/mở banner.

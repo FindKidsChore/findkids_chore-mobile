@@ -12,6 +12,7 @@ interface ConfirmBottomSheetProps {
   confirmLabel?: string;
   cancelLabel?: string;
   busy?: boolean;
+  confirmOnly?: boolean;
 }
 
 export function ConfirmBottomSheet({
@@ -23,6 +24,7 @@ export function ConfirmBottomSheet({
   confirmLabel = "Đồng ý",
   cancelLabel = "Hủy",
   busy = false,
+  confirmOnly = false,
 }: ConfirmBottomSheetProps) {
   const insets = useSafeAreaInsets();
 
@@ -52,14 +54,16 @@ export function ConfirmBottomSheet({
           <Text style={styles.title}>{title}</Text>
           <Text style={styles.message}>{message}</Text>
           <View style={styles.actions}>
-            <Pressable
-              style={[styles.button, styles.cancelButton]}
-              onPress={onCancel}
-              disabled={busy}
-              accessibilityRole="button"
-            >
-              <Text style={styles.cancelText}>{cancelLabel}</Text>
-            </Pressable>
+            {!confirmOnly && (
+              <Pressable
+                style={[styles.button, styles.cancelButton]}
+                onPress={onCancel}
+                disabled={busy}
+                accessibilityRole="button"
+              >
+                <Text style={styles.cancelText}>{cancelLabel}</Text>
+              </Pressable>
+            )}
             <Pressable
               style={[styles.button, styles.confirmButton]}
               onPress={onConfirm}

@@ -37,7 +37,6 @@ import { APP_ROLES } from "../../store/useAuthStore";
 import { KidSelector } from "./KidSelector";
 import { ensureUploadedUrl } from "../../api/upload";
 import type { AiChoreType } from "../../api/chores-management/schemas";
-import { AiChoreTypeSelector } from "./AiChoreTypeSelector";
 
 export interface EditTaskModalProps {
   visible: boolean;
@@ -472,7 +471,11 @@ export function EditTaskModal({
                 placeholder="Tên nhiệm vụ"
                 placeholderTextColor={Colors.parent.textMuted}
                 value={taskName}
-                onChangeText={setTaskName}
+                onChangeText={(name) => {
+                  setTaskName(name);
+                  setAiChoreType(null);
+                  setRequireAI(false);
+                }}
                 numberOfLines={1}
                 multiline={false}
               />
@@ -615,15 +618,6 @@ export function EditTaskModal({
                 />
               </View>
             </View>
-            {requirePhoto && (
-              <AiChoreTypeSelector
-                value={aiChoreType}
-                onChange={(value) => {
-                  setAiChoreType(value);
-                  if (!value) setRequireAI(false);
-                }}
-              />
-            )}
             {requirePhoto && isCurrentTaskAiReviewable && (
               <>
                 <View style={styles.divider} />
