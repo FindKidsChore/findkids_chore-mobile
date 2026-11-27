@@ -105,7 +105,7 @@ export interface Message {
   isMe: boolean;
   avatar?: string;
   timestamp: string;
-  type?: "text" | "audio" | "image" | "video" | "media_group";
+  type?: "text" | "audio" | "image" | "video" | "media_group" | "call";
   duration?: string;
   isNew?: boolean;
   isFirstInGroup?: boolean;
@@ -639,7 +639,25 @@ export const MessageBubble = ({
               {msg.sender}
             </Text>
           )}
-          {msg.type === "audio" ? (
+          {msg.type === "call" ? (
+            <View>
+              <Text className="text-[15px] text-slate-800 font-medium">
+                {msg.content}
+              </Text>
+              {msg.duration && (
+                <View className="flex-row items-center gap-2 mt-1">
+                  <Ionicons
+                    name="call-outline"
+                    size={16}
+                    color={Colors.parent.primary}
+                  />
+                  <Text className="text-[13px] text-slate-500">
+                    {msg.duration}
+                  </Text>
+                </View>
+              )}
+            </View>
+          ) : msg.type === "audio" ? (
             <AudioMessage url={msg.content} isMe={msg.isMe} />
           ) : msg.type === "image" ? (
             <ImageMessage
@@ -666,7 +684,7 @@ export const MessageBubble = ({
           )}
           <View className="flex-row items-center justify-end mt-1 gap-1">
             <Text className="text-[10px] text-slate-600">{msg.timestamp}</Text>
-            {msg.isMe && (
+            {msg.isMe && msg.type !== "call" && (
               <Ionicons
                 name={msg.isRead ? "checkmark-done" : "checkmark"}
                 size={14}

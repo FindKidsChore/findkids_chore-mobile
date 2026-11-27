@@ -19,7 +19,10 @@ interface ProofReviewModalProps {
   starsReward: number;
   proofUri: string | null;
   isSubmitting: boolean;
+  progressLabel?: string;
   isAiReview?: boolean;
+  problem?: string;
+  onParentReview?: () => void;
   onRetake: () => void;
   onSubmit: () => void;
   onClose: () => void;
@@ -32,6 +35,9 @@ export const ProofReviewModal: React.FC<ProofReviewModalProps> = ({
   proofUri,
   isSubmitting,
   isAiReview = false,
+  problem,
+  onParentReview,
+  progressLabel,
   onRetake,
   onSubmit,
   onClose,
@@ -44,7 +50,7 @@ export const ProofReviewModal: React.FC<ProofReviewModalProps> = ({
       visible={visible}
       transparent
       animationType="slide"
-      onRequestClose={onClose}
+      onRequestClose={isSubmitting ? undefined : onClose}
     >
       <View style={styles.overlay}>
         <View
@@ -92,7 +98,9 @@ export const ProofReviewModal: React.FC<ProofReviewModalProps> = ({
 
           {/* Helper hint */}
           <Text style={styles.hintText}>
-            Bé kiểm tra ảnh chụp đã rõ ràng chưa nhé!
+            {isSubmitting
+              ? progressLabel
+              : problem || "Bé kiểm tra ảnh chụp đã rõ ràng chưa nhé!"}
           </Text>
 
           {/* Actions */}
@@ -120,12 +128,26 @@ export const ProofReviewModal: React.FC<ProofReviewModalProps> = ({
                 <>
                   <Ionicons name="send" size={18} color="#FFF" />
                   <Text style={styles.submitBtnText}>
-                    {isAiReview ? "Đánh giá" : "Gửi cho phụ huynh"}
+                    {problem
+                      ? "Thử lại"
+                      : isAiReview
+                        ? "Đánh giá"
+                        : "Gửi cho phụ huynh"}
                   </Text>
                 </>
               )}
             </TouchableOpacity>
           </View>
+          {!!problem && onParentReview && (
+            <TouchableOpacity
+              accessibilityRole="button"
+              style={styles.retakeBtn}
+              disabled={isSubmitting}
+              onPress={onParentReview}
+            >
+              <Text style={styles.retakeBtnText}>Gửi phụ huynh duyệt</Text>
+            </TouchableOpacity>
+          )}
         </View>
       </View>
     </Modal>

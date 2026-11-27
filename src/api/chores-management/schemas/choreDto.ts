@@ -9,6 +9,12 @@ import type { ChoreDtoReviewSource } from "./choreDtoReviewSource";
 import type { ChoreDtoKid } from "./choreDtoKid";
 
 export interface ChoreDto {
+  aiAssessmentAvailable?: boolean;
+  aiAttemptCount?: number;
+  /** @nullable */
+  aiFeedback?: string | null;
+  /** @nullable */
+  aiRoute?: string | null;
   /** @nullable */
   aiChoreType?: ChoreDtoAiChoreType;
   /** @nullable */

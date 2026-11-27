@@ -6,5 +6,7 @@
  */
 
 export interface SubmitChoreDto {
+  submissionId?: string;
+  requestParentReview?: boolean;
   proofImageUrl?: string;
 }

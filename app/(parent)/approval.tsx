@@ -1,3 +1,9 @@
+import { choreSections } from "../../src/utils/chore-sections";
+import {
+  choreWindow,
+  instanceIds,
+  useChoreToday,
+} from "../../src/hooks/use-chore-day";
 import { HapticTouchableOpacity as TouchableOpacity } from "../../src/components/ui/HapticTouchableOpacity";
 import React, { useState } from "react";
 import {
@@ -5,7 +11,7 @@ import {
   Text,
   StyleSheet,
   ActivityIndicator,
-  ScrollView,
+  SectionList,
   Alert,
   BackHandler,
 } from "react-native";
@@ -48,18 +54,23 @@ import { useSafeAreaInsets } from "react-native-safe-area-context";
 
 export default function ApprovalScreen() {
   const insets = useSafeAreaInsets();
+  const today = useChoreToday();
+  const [selectedDate, setSelectedDate] = useState(new Date());
   const queryClient = useQueryClient();
   const {
     data: chores,
+    isError: choreLoadError,
     isLoading,
     refetch,
-  } = useChoreControllerGetFamilyChores();
+  } = useChoreControllerGetFamilyChores(choreWindow(selectedDate));
+  const { data: todayChores } = useChoreControllerGetFamilyChores(
+    choreWindow(today),
+  );
   const { data: family, refetch: refetchFamily } =
     useFamilyControllerGetFamilyDetails();
   const reviewMutation = useChoreControllerReviewChore();
   const deleteMutation = useChoreControllerDeleteChore();
 
-  const [selectedDate, setSelectedDate] = useState(new Date());
   const [modalVisible, setModalVisible] = useState(false);
   const [activeTab, setActiveTab] = useState<"PENDING" | "APPROVAL" | "ALL">(
     "ALL",
@@ -79,8 +90,19 @@ export default function ApprovalScreen() {
 
   useFocusEffect(
     React.useCallback(() => {
-      refetch();
-      refetchFamily();
+      for (const key of [
+        getChoreControllerGetFamilyChoresQueryKey(choreWindow(selectedDate)),
+        getChoreControllerGetFamilyChoresQueryKey(choreWindow(today)),
+        getFamilyControllerGetFamilyDetailsQueryKey(),
+      ]) {
+        const state = queryClient.getQueryState(key);
+        if (
+          state &&
+          state.fetchStatus === "idle" &&
+          Date.now() - state.dataUpdatedAt > 15000
+        )
+          void queryClient.invalidateQueries({ queryKey: key, exact: true });
+      }
 
       const onBackPress = () => {
         return true; // Vô hiệu hóa nút Back phần cứng Android để không bị thoát về Onboarding
@@ -90,23 +112,32 @@ export default function ApprovalScreen() {
         onBackPress,
       );
       return () => subscription.remove();
-    }, [refetch, refetchFamily]),
+    }, [queryClient, selectedDate, today]),
   );
 
-  React.useEffect(() => {
-    if (!socket) return;
-
-    const refreshFamilyChores = () => {
-      refetch();
-      refetchFamily();
-      queryClient.invalidateQueries({
+  const refreshTimer = React.useRef<ReturnType<typeof setTimeout> | null>(null);
+  const refreshFamilyChores = React.useCallback(() => {
+    if (refreshTimer.current) clearTimeout(refreshTimer.current);
+    refreshTimer.current = setTimeout(() => {
+      void queryClient.invalidateQueries({
         queryKey: getChoreControllerGetFamilyChoresQueryKey(),
       });
-      queryClient.invalidateQueries({
+      void queryClient.invalidateQueries({
         queryKey: getFamilyControllerGetFamilyDetailsQueryKey(),
       });
-    };
+      refreshTimer.current = null;
+    }, 100);
+  }, [queryClient]);
 
+  React.useEffect(
+    () => () => {
+      if (refreshTimer.current) clearTimeout(refreshTimer.current);
+    },
+    [],
+  );
+  React.useEffect(() => {
+    if (!socket) return;
+    socket.on("connect", refreshFamilyChores);
     socket.on("chore_created", refreshFamilyChores);
     socket.on("chore_reviewed", refreshFamilyChores);
     socket.on("chore_accepted", refreshFamilyChores);
@@ -115,6 +146,7 @@ export default function ApprovalScreen() {
     socket.on("chore_deleted", refreshFamilyChores);
 
     return () => {
+      socket.off("connect", refreshFamilyChores);
       socket.off("chore_created", refreshFamilyChores);
       socket.off("chore_reviewed", refreshFamilyChores);
       socket.off("chore_accepted", refreshFamilyChores);
@@ -122,7 +154,7 @@ export default function ApprovalScreen() {
       socket.off("chore_updated", refreshFamilyChores);
       socket.off("chore_deleted", refreshFamilyChores);
     };
-  }, [socket, refetch, refetchFamily, queryClient]);
+  }, [socket, refreshFamilyChores]);
 
   const mockChildren = [
     { id: "1", name: "Bé Bo", points: 0, tasksCount: 2, avatarEmoji: "👦🏻" },
@@ -161,11 +193,7 @@ export default function ApprovalScreen() {
               { id, data: { status: "APPROVED" } }, // Assuming 'APPROVED' is the status in ReviewChoreDtoStatus
               {
                 onSuccess: () => {
-                  refetch();
-                  refetchFamily();
-                  queryClient.invalidateQueries({
-                    queryKey: getFamilyControllerGetFamilyDetailsQueryKey(),
-                  });
+                  refreshFamilyChores();
                 },
               },
             );
@@ -182,11 +210,7 @@ export default function ApprovalScreen() {
       { id: chore.id, data: { status: "APPROVED" } },
       {
         onSuccess: () => {
-          refetch();
-          refetchFamily();
-          queryClient.invalidateQueries({
-            queryKey: getFamilyControllerGetFamilyDetailsQueryKey(),
-          });
+          refreshFamilyChores();
           setDetailModalVisible(false);
         },
       },
@@ -206,11 +230,7 @@ export default function ApprovalScreen() {
       },
       {
         onSuccess: () => {
-          refetch();
-          refetchFamily();
-          queryClient.invalidateQueries({
-            queryKey: getFamilyControllerGetFamilyDetailsQueryKey(),
-          });
+          refreshFamilyChores();
           setDetailModalVisible(false);
           Alert.alert(
             "Đã yêu cầu làm lại",
@@ -286,36 +306,43 @@ export default function ApprovalScreen() {
   };
 
   // Lọc nhiệm vụ theo bé hiện tại được chọn và theo ngày được chọn trên Lịch (Mô hình Template & Instance)
-  const safeChores = rawChores
-    .filter((c: any) => {
-      const isKidMatch = currentKid?.id
-        ? !c.kidId || c.kidId === currentKid.id
-        : true;
-      if (!isKidMatch) return false;
+  const selectedInstances = React.useMemo(
+    () => instanceIds(chores || [], selectedDate),
+    [chores, selectedDate],
+  );
+  const todayInstances = React.useMemo(
+    () => instanceIds(todayChores || [], today),
+    [todayChores, today],
+  );
+  const safeChores = React.useMemo(
+    () =>
+      rawChores
+        .filter((c: any) => {
+          const isKidMatch = currentKid?.id
+            ? !c.kidId || c.kidId === currentKid.id
+            : true;
+          if (!isKidMatch) return false;
 
-      // Nếu đây là bản ghi Instance (thực tế từ DB)
-      if (c.baseChoreId) {
-        return isSameDay(new Date(c.dueDate), selectedDate);
-      }
+          // Nếu đây là bản ghi Instance (thực tế từ DB)
+          if (c.baseChoreId) {
+            return isSameDay(new Date(c.dueDate), selectedDate);
+          }
 
-      // Nếu đây là bản ghi Template lặp lại
-      if (Array.isArray(c.repeatSchedule) && c.repeatSchedule.length > 0) {
-        // Nếu đã có bản ghi Instance của Template này cho ngày selectedDate, ưu tiên hiển thị bản ghi Instance
-        const hasInstanceToday = rawChores.some(
-          (inst: any) =>
-            inst.baseChoreId === c.id &&
-            inst.dueDate &&
-            isSameDay(new Date(inst.dueDate), selectedDate),
-        );
-        if (hasInstanceToday) return false;
+          // Nếu đây là bản ghi Template lặp lại
+          if (Array.isArray(c.repeatSchedule) && c.repeatSchedule.length > 0) {
+            // Nếu đã có bản ghi Instance của Template này cho ngày selectedDate, ưu tiên hiển thị bản ghi Instance
+            const hasInstanceToday = selectedInstances.has(c.id);
+            if (hasInstanceToday) return false;
 
-        return checkIsDateMatch(c, selectedDate);
-      }
+            return checkIsDateMatch(c, selectedDate);
+          }
 
-      // Nhiệm vụ 1 lần thông thường
-      return checkIsDateMatch(c, selectedDate);
-    })
-    .map((c: any) => getEffectiveChore(c, selectedDate));
+          // Nhiệm vụ 1 lần thông thường
+          return checkIsDateMatch(c, selectedDate);
+        })
+        .map((c: any) => getEffectiveChore(c, selectedDate)),
+    [chores, currentKid?.id, selectedDate, selectedInstances],
+  );
 
   // Ma trận ưu tiên thứ tự từ trên xuống dưới cho Phụ huynh:
   // 1. REJECTED (Bị từ chối/yêu cầu làm lại) -> HÀNG ĐẦU (#1)
@@ -352,40 +379,20 @@ export default function ApprovalScreen() {
   if (activeTab === "ALL") displayTasks = visibleAllChores;
 
   // Tính số nhiệm vụ hạn hôm nay cho từng bé trong ProfileSwitcherModal
+  const countByKid = React.useMemo(() => {
+    const counts = new Map<string, number>();
+    for (const c of todayChores || []) {
+      if (c.status === "APPROVED") continue;
+      const visible = c.baseChoreId
+        ? isSameDay(new Date(c.dueDate), today)
+        : !(c.repeatSchedule?.length && todayInstances.has(c.id)) &&
+          checkIsDateMatch(c, today);
+      if (visible) counts.set(c.kidId, (counts.get(c.kidId) ?? 0) + 1);
+    }
+    return counts;
+  }, [todayChores, today, todayInstances]);
   const childrenListData = kids.map((k: any) => {
-    const today = new Date();
-    // 1. Lấy tất cả các task của bé k
-    const kidChores = rawChores.filter((c: any) => c.kidId === k.id);
-
-    // 2. Lọc task theo ngày hôm nay (giống hệt logic của safeChores để tránh trùng lặp Template/Instance)
-    const kidSafeChores = kidChores.filter((c: any) => {
-      // Nếu đây là bản ghi Instance (thực tế từ DB)
-      if (c.baseChoreId) {
-        return isSameDay(new Date(c.dueDate), today);
-      }
-
-      // Nếu đây là bản ghi Template lặp lại
-      if (Array.isArray(c.repeatSchedule) && c.repeatSchedule.length > 0) {
-        // Nếu đã có bản ghi Instance của Template này cho ngày hôm nay, ưu tiên hiển thị bản ghi Instance
-        const hasInstanceToday = kidChores.some(
-          (inst: any) =>
-            inst.baseChoreId === c.id &&
-            inst.dueDate &&
-            isSameDay(new Date(inst.dueDate), today),
-        );
-        if (hasInstanceToday) return false;
-
-        return checkIsDateMatch(c, today);
-      }
-
-      // Nhiệm vụ 1 lần thông thường
-      return checkIsDateMatch(c, today);
-    });
-
-    const count = kidSafeChores.filter(
-      (c: any) => c.status !== "APPROVED",
-    ).length;
-
+    const count = countByKid.get(k.id) ?? 0;
     return {
       id: k.id,
       name: k.name || "Bé",
@@ -400,6 +407,67 @@ export default function ApprovalScreen() {
     { key: "PENDING", title: "Nhiệm vụ", count: activeTasks.length },
     { key: "APPROVAL", title: "Cần duyệt", count: approvalTasks.length },
   ];
+
+  const checkIsOverdue = (
+    dueDateStr: string | undefined,
+    alarmTime: string | undefined,
+  ) => {
+    if (!dueDateStr) return false;
+    const dueDate = new Date(dueDateStr);
+    const today = new Date();
+    if (isBefore(startOfDay(dueDate), startOfDay(today))) return true;
+    if (isSameDay(dueDate, today)) {
+      if (!alarmTime) return false;
+      const [alarmHour, alarmMinute] = alarmTime.split(":").map(Number);
+      const currentHour = today.getHours();
+      const currentMinute = today.getMinutes();
+      if (currentHour > alarmHour) return true;
+      if (currentHour === alarmHour && currentMinute > alarmMinute) return true;
+      return false;
+    }
+    return false;
+  };
+
+  const renderTaskItem = (task: any) => {
+    const taskTime = task.alarmTime ? task.alarmTime : undefined;
+    const needsApproval =
+      task.status === "WAITING_APPROVAL" || task.status === "SUBMITTED";
+    const isOverdue = checkIsOverdue(task.dueDate, task.alarmTime);
+
+    const isPending = task.status === "PENDING";
+    const canEdit = isPending;
+
+    return (
+      <CompactTaskCard
+        key={task.id}
+        title={task.title}
+        points={task.reward || task.starsReward || 0}
+        time={taskTime}
+        isOverdue={isOverdue}
+        imageUrl={task.imageUrl}
+        status={task.status}
+        reviewSource={task.reviewSource}
+        isCompleted={task.status === "APPROVED"}
+        requireProof={!!task.requireProof}
+        isVoiceOverEnabled={!!(currentKid as any)?.isVoiceOver}
+        selectable={needsApproval && activeTab === "APPROVAL"}
+        onSelect={
+          needsApproval
+            ? (onConfirm) => handleQuickApprove(task.id, onConfirm)
+            : undefined
+        }
+        onPress={() => {
+          if (needsApproval || !canEdit) {
+            setDetailChore(task);
+            setDetailModalVisible(true);
+          } else {
+            setSelectedTaskForEdit(task);
+            setIsEditModalVisible(true);
+          }
+        }}
+      />
+    );
+  };
 
   return (
     <ParentScreen noScroll={true}>
@@ -464,151 +532,51 @@ export default function ApprovalScreen() {
         />
       </View>
 
-      <ScrollView
+      <SectionList
         showsVerticalScrollIndicator={false}
         className="flex-1 -mx-4 px-4 pt-4 bg-[#F1F5F9]"
         contentContainerStyle={{ paddingBottom: 100 }}
         refreshControl={
           <CustomRefreshControl refreshing={refreshing} onRefresh={onRefresh} />
         }
-      >
-        {isLoading ? (
-          <ActivityIndicator
-            size="large"
-            color={Colors.parent.primary}
-            style={{ marginTop: 40 }}
-          />
-        ) : displayTasks.length === 0 ? (
-          <View style={styles.emptyStateContainer}>
-            <LottieView
-              source={require("../../assets/lottie/empty_state.json")}
-              autoPlay
-              loop
-              style={{ width: 240, height: 240 }}
-            />
-            <Text style={styles.emptyText}>Hiện chưa có nhiệm vụ nào!</Text>
-          </View>
-        ) : (
-          <View style={styles.list}>
-            {(() => {
-              const morningTasks: any[] = [];
-              const afternoonTasks: any[] = [];
-              const eveningTasks: any[] = [];
-              const anytimeTasks: any[] = [];
-
-              displayTasks.forEach((task: any) => {
-                const tod = task.timeOfDay || "ANYTIME";
-                if (tod === "MORNING") {
-                  morningTasks.push(task);
-                } else if (tod === "AFTERNOON") {
-                  afternoonTasks.push(task);
-                } else if (tod === "EVENING") {
-                  eveningTasks.push(task);
-                } else if (task.alarmTime) {
-                  const hour = parseInt(task.alarmTime.split(":")[0], 10);
-                  if (hour < 12) morningTasks.push(task);
-                  else if (hour < 18) afternoonTasks.push(task);
-                  else eveningTasks.push(task);
-                } else {
-                  anytimeTasks.push(task);
-                }
-              });
-
-              const checkIsOverdue = (
-                dueDateStr: string | undefined,
-                alarmTime: string | undefined,
-              ) => {
-                if (!dueDateStr) return false;
-                const dueDate = new Date(dueDateStr);
-                const today = new Date();
-                if (isBefore(startOfDay(dueDate), startOfDay(today)))
-                  return true;
-                if (isSameDay(dueDate, today)) {
-                  if (!alarmTime) return false;
-                  const [alarmHour, alarmMinute] = alarmTime
-                    .split(":")
-                    .map(Number);
-                  const currentHour = today.getHours();
-                  const currentMinute = today.getMinutes();
-                  if (currentHour > alarmHour) return true;
-                  if (currentHour === alarmHour && currentMinute > alarmMinute)
-                    return true;
-                  return false;
-                }
-                return false;
-              };
-
-              const renderTaskItem = (task: any) => {
-                const taskTime = task.alarmTime ? task.alarmTime : undefined;
-                const needsApproval =
-                  task.status === "WAITING_APPROVAL" ||
-                  task.status === "SUBMITTED";
-                const isOverdue = checkIsOverdue(task.dueDate, task.alarmTime);
-
-                const isPending = task.status === "PENDING";
-                const canEdit = isPending;
-
-                return (
-                  <CompactTaskCard
-                    key={task.id}
-                    title={task.title}
-                    points={task.reward || task.starsReward || 0}
-                    time={taskTime}
-                    isOverdue={isOverdue}
-                    imageUrl={task.imageUrl}
-                    status={task.status}
-                    reviewSource={task.reviewSource}
-                    isCompleted={task.status === "APPROVED"}
-                    requireProof={!!task.requireProof}
-                    isVoiceOverEnabled={!!(currentKid as any)?.isVoiceOver}
-                    selectable={needsApproval && activeTab === "APPROVAL"}
-                    onSelect={
-                      needsApproval
-                        ? (onConfirm) => handleQuickApprove(task.id, onConfirm)
-                        : undefined
-                    }
-                    onPress={() => {
-                      if (needsApproval || !canEdit) {
-                        setDetailChore(task);
-                        setDetailModalVisible(true);
-                      } else {
-                        setSelectedTaskForEdit(task);
-                        setIsEditModalVisible(true);
-                      }
-                    }}
-                  />
-                );
-              };
-
-              const renderSection = (
-                title: string,
-                icon: any,
-                tasks: any[],
-              ) => {
-                if (tasks.length === 0) return null;
-                return (
-                  <View style={styles.sectionContainer} key={title}>
-                    <View style={styles.sectionHeader}>
-                      <Text style={styles.sectionTitle}>{title}</Text>
-                      <Feather name={icon} size={14} color="#94A3B8" />
-                    </View>
-                    {tasks.map(renderTaskItem)}
-                  </View>
-                );
-              };
-
-              return (
-                <>
-                  {renderSection("BUỔI SÁNG", "sun", morningTasks)}
-                  {renderSection("BUỔI CHIỀU", "sun", afternoonTasks)}
-                  {renderSection("BUỔI TỐI", "moon", eveningTasks)}
-                  {renderSection("BẤT CỨ LÚC NÀO", "refresh-ccw", anytimeTasks)}
-                </>
-              );
-            })()}
+        sections={choreSections(displayTasks)}
+        keyExtractor={(item: any) => item.id}
+        stickySectionHeadersEnabled={false}
+        renderItem={({ item }) => renderTaskItem(item)}
+        renderSectionHeader={({ section }) => (
+          <View style={styles.sectionHeader}>
+            <Text style={styles.sectionTitle}>{section.title}</Text>
+            <Feather name={section.icon} size={14} color="#94A3B8" />
           </View>
         )}
-      </ScrollView>
+        ListEmptyComponent={
+          isLoading ? (
+            <ActivityIndicator
+              size="large"
+              color={Colors.parent.primary}
+              style={{ marginTop: 40 }}
+            />
+          ) : choreLoadError ? (
+            <Text
+              accessibilityRole="button"
+              onPress={onRefresh}
+              style={styles.emptyText}
+            >
+              Không tải được nhiệm vụ. Nhấn để thử lại.
+            </Text>
+          ) : (
+            <View style={styles.emptyStateContainer}>
+              <LottieView
+                source={require("../../assets/lottie/empty_state.json")}
+                autoPlay
+                loop
+                style={{ width: 240, height: 240 }}
+              />
+              <Text style={styles.emptyText}>Hiện chưa có nhiệm vụ nào!</Text>
+            </View>
+          )
+        }
+      />
 
       {/* FAB - Thêm nhiệm vụ */}
       <TouchableOpacity
@@ -624,7 +592,7 @@ export default function ApprovalScreen() {
         initialKidId={currentKid?.id}
         onClose={() => {
           setModalVisible(false);
-          refetch(); // Refresh list after adding
+          refreshFamilyChores(); // Refresh list after adding
         }}
       />
 
@@ -635,7 +603,7 @@ export default function ApprovalScreen() {
         onClose={() => {
           setIsEditModalVisible(false);
           setSelectedTaskForEdit(null);
-          refetch(); // Refresh list after editing/deleting
+          refreshFamilyChores(); // Refresh list after editing/deleting
         }}
       />
 

@@ -1,5 +1,7 @@
 # Bối cảnh & UI/UX - Phân hệ Bé (Kid)
 
+AI Vision v2: khả năng đánh giá do Core trả theo loại việc. Mỗi ảnh mới có một submissionId; thử lại do lỗi kỹ thuật giữ ảnh và ID. Hai lượt chưa đạt đầu hiển thị lời khuyên và nút chụp lại; lượt ba chưa đạt hiển thị đã chuyển phụ huynh. Chỉ hiển thị ăn mừng cho ảnh ở trạng thái APPROVED. Không tự tăng lượt hoặc cộng sao. Kiểm tra camera và giao nhận push trên hai thiết bị thật khi bật thử.
+
 Tài liệu này ghi lại các quyết định thiết kế và tính năng cốt lõi cho phần giao diện của Bé (thư mục `(kid)`).
 
 Đã xóa màn/tab Hồ sơ của Bé cùng UI Kho đồ và level. Cụm avatar/tên trên header Nhiệm vụ và Cửa hàng mở bottom sheet tài khoản chỉ có avatar, tên và nút Đăng xuất màu đỏ. Nút này chuyển sang bước xác nhận Hủy/Đồng ý trong cùng sheet trước khi gọi API đăng xuất.
@@ -16,7 +18,7 @@ Tài liệu này ghi lại các quyết định thiết kế và tính năng c�
   - **Quản lý công việc (Submit Chore):** Khi hoàn thành nhiệm vụ yêu cầu ảnh, bé xác nhận “Yêu cầu minh chứng” qua `ConfirmBottomSheet` trước khi mở camera bằng `expo-image-picker`; sau đó xem lại ảnh và nộp lên Backend. Nếu gửi thành công sẽ có hiệu ứng Lottie chúc mừng.
   - **Nhắc nhở Nhiệm vụ khi đến giờ (Dual-Layer Alarm Reminders):**
     - **Tầng 1 (Client - Offline First):** Khi danh sách nhiệm vụ được tải hoặc cập nhật, ứng dụng tự động gọi `syncDailyChoreAlarms(chores)` trong `notificationService.ts` để hủy lịch báo cũ và hẹn giờ nội bộ (`Notifications.scheduleNotificationAsync`) cho tất cả các việc ở trạng thái `PENDING` có cài `alarmTime` (HH:mm) trong ngày. Bảo đảm đúng giờ điện thoại vẫn reo chuông ngay cả khi offline hoặc app ở chế độ nền.
-    - **Push Notifications (Báo thức Tương lai & Báo trước):** Sử dụng `expo-notifications` kết hợp `scheduleChoreAlarmNotification` (tại Tầng 1: Client) để lập lịch báo thức.
+    - **Push Notifications (Báo thức Tương lai & Báo trước):** Sử dụng `expo-notifications` kết hợp `syncDailyChoreAlarms` (tại Tầng 1: Client) để lập lịch báo thức.
   - Hệ thống hỗ trợ **Thông báo báo trước (Warning Notification)**. Mặc định sẽ báo trước 10 phút (có thể cấu hình động qua trường `reminderOffset` của DTO).
   - Hệ thống cũng báo chính xác vào giờ đặt alarm.
   - **Tầng 2 (Server - Realtime Socket & Push):** Lắng nghe sự kiện socket `'chore_alarm'` để tự động làm mới danh sách và hiển thị thông báo ngay trên app nếu bé đang mở ứng dụng.

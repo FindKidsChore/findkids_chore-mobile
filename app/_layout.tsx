@@ -1,3 +1,4 @@
+import { isAxiosError } from "axios";
 import { useEffect } from "react";
 import { Stack, useRouter, useSegments } from "expo-router";
 import { AppProvider } from "../src/providers/AppProvider";
@@ -28,7 +29,7 @@ function RootLayoutNav() {
   const router = useRouter();
 
   // Load user info on app startup if token exists
-  const { data: userProfile, isError } = useAuthControllerGetMe({
+  const { data: userProfile, error } = useAuthControllerGetMe({
     query: {
       enabled: !!token,
       retry: false, // Do not retry if unauthorized
@@ -50,10 +51,10 @@ function RootLayoutNav() {
   }, [userProfile]);
 
   useEffect(() => {
-    if (isError) {
+    if (isAxiosError(error) && error.response?.status === 401) {
       logout(); // Invalid or expired token
     }
-  }, [isError]);
+  }, [error]);
 
   useEffect(() => {
     // Basic Middleware for Role-based Navigation

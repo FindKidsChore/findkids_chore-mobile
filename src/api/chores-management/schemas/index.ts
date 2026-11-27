@@ -7,6 +7,7 @@
 
 export * from "./aiChoreType";
 export * from "./choreControllerGetFamilyChoresParams";
+export * from "./choreControllerGetKidChoresParams";
 export * from "./choreDto";
 export * from "./choreDtoAiChoreType";
 export * from "./choreDtoKid";

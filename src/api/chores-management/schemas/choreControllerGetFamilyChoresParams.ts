@@ -10,4 +10,12 @@ export type ChoreControllerGetFamilyChoresParams = {
    * Filter by date (YYYY-MM-DD)
    */
   date?: string;
+  /**
+   * UTC instant bounding the local calendar day; supply both bounds (maximum 25 hours).
+   */
+  dateFrom?: string;
+  /**
+   * UTC instant bounding the local calendar day; supply both bounds (maximum 25 hours).
+   */
+  dateTo?: string;
 };

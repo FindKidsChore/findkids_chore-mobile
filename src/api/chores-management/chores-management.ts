@@ -22,6 +22,7 @@ import type {
 
 import type {
   ChoreControllerGetFamilyChoresParams,
+  ChoreControllerGetKidChoresParams,
   ChoreDto,
   ChoreTemplateDto,
   CreateChoreDto,
@@ -435,17 +436,22 @@ export function useChoreControllerGetFamilyChores<
  */
 export const choreControllerGetKidChores = (
   kidId: string,
+  params?: ChoreControllerGetKidChoresParams,
   signal?: AbortSignal,
 ) => {
   return customInstance<ChoreDto[]>({
     url: `/api/v1/chores/kid/${kidId}`,
     method: "GET",
+    params,
     signal,
   });
 };
 
-export const getChoreControllerGetKidChoresQueryKey = (kidId?: string) => {
-  return [`/api/v1/chores/kid/${kidId}`] as const;
+export const getChoreControllerGetKidChoresQueryKey = (
+  kidId?: string,
+  params?: ChoreControllerGetKidChoresParams,
+) => {
+  return [`/api/v1/chores/kid/${kidId}`, ...(params ? [params] : [])] as const;
 };
 
 export const getChoreControllerGetKidChoresQueryOptions = <
@@ -453,6 +459,7 @@ export const getChoreControllerGetKidChoresQueryOptions = <
   TError = void,
 >(
   kidId: string,
+  params?: ChoreControllerGetKidChoresParams,
   options?: {
     query?: Partial<
       UseQueryOptions<
@@ -466,11 +473,12 @@ export const getChoreControllerGetKidChoresQueryOptions = <
   const { query: queryOptions } = options ?? {};
 
   const queryKey =
-    queryOptions?.queryKey ?? getChoreControllerGetKidChoresQueryKey(kidId);
+    queryOptions?.queryKey ??
+    getChoreControllerGetKidChoresQueryKey(kidId, params);
 
   const queryFn: QueryFunction<
     Awaited<ReturnType<typeof choreControllerGetKidChores>>
-  > = ({ signal }) => choreControllerGetKidChores(kidId, signal);
+  > = ({ signal }) => choreControllerGetKidChores(kidId, params, signal);
 
   return {
     queryKey,
@@ -494,6 +502,7 @@ export function useChoreControllerGetKidChores<
   TError = void,
 >(
   kidId: string,
+  params: undefined | ChoreControllerGetKidChoresParams,
   options: {
     query: Partial<
       UseQueryOptions<
@@ -520,6 +529,7 @@ export function useChoreControllerGetKidChores<
   TError = void,
 >(
   kidId: string,
+  params?: ChoreControllerGetKidChoresParams,
   options?: {
     query?: Partial<
       UseQueryOptions<
@@ -546,6 +556,7 @@ export function useChoreControllerGetKidChores<
   TError = void,
 >(
   kidId: string,
+  params?: ChoreControllerGetKidChoresParams,
   options?: {
     query?: Partial<
       UseQueryOptions<
@@ -568,6 +579,7 @@ export function useChoreControllerGetKidChores<
   TError = void,
 >(
   kidId: string,
+  params?: ChoreControllerGetKidChoresParams,
   options?: {
     query?: Partial<
       UseQueryOptions<
@@ -583,6 +595,7 @@ export function useChoreControllerGetKidChores<
 } {
   const queryOptions = getChoreControllerGetKidChoresQueryOptions(
     kidId,
+    params,
     options,
   );
 

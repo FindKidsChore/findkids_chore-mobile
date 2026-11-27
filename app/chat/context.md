@@ -14,6 +14,8 @@ Thư mục `app/chat` chứa các màn hình và logic liên quan đến tính n
 
 ## Tích Hợp API (API Integration)
 
+- **Bong bóng lịch sử cuộc gọi:** phòng chat ghép các bản ghi kết thúc từ `GET /chat/call/history` theo `threadId` vào timeline, dùng `callId` làm định danh để không lặp khi tải lại. Cuộc gọi đi/đến đã kết nối hiển thị thời lượng ở dòng riêng (giờ/phút/giây); giờ bên dưới bong bóng chỉ hiển thị giờ:phút như tin nhắn thường. Cuộc gọi hủy, nhỡ/từ chối được gắn nhãn tương ứng. Lịch sử được tải lại khi quay về màn chat; sự kiện đang reo/đang kết nối không hiện thành tin hoàn tất. API hiện giới hạn 100 cuộc gọi gần nhất của người dùng nên bong bóng cũ hơn chưa được phân trang.
+
 - Mọi API Call liên quan đến Chat (lấy danh sách `threads`, gửi `messages`) được tự động sinh bằng Orval thông qua lệnh `npm run generate:api`.
 - Các hook của Orval (như `useChatControllerGetThreads`) được cấu hình để dùng `customInstance` (Axios) và TanStack Query.
 - Dữ liệu trả về (VD: `ChatThreadResponseDto`) được map vào `ChatListItemProps` trên giao diện, có bổ sung các trường mặc định chưa có từ API (như `isOnline`, `roleEmoji`).
@@ -143,3 +145,7 @@ Thư mục `app/chat` chứa các màn hình và logic liên quan đến tính n
 - `livekit-client@2.22.3` được ghim phiên bản và vá qua `patch-package` sau cài đặt: xử lý `AbortSignal.reason` rỗng và môi trường React Native thiếu global `Event` trong luồng hủy kết nối. Xóa bản vá khi nâng lên phiên bản SDK đã sửa upstream.
 - Cờ `didSignalEndRef` ngăn emit kết thúc hai lần khi người dùng đã bấm nút đỏ; terminal state từ phía đối phương cũng không phát ngược một sự kiện kết thúc dư thừa.
 - Các thao tác mic/camera/camera flip chạy qua `useMediaDeviceAction`, khóa control trong lúc SDK xử lý và chuyển lỗi native thành cảnh báo thân thiện thay vì unhandled Promise rejection.
+
+### Đồng bộ tin nhắn theo thread
+
+Backend phải được cập nhật trước Mobile: room gia đình là `thread:FAMILY_<id>`; sự kiện tin nhắn, typing và read receipt mang `threadId`. Màn chat chỉ nhận đúng thread, ghép theo `messageId` vào các trang cache và đối chiếu lại lịch sử khi reconnect. Xác nhận từ REST xóa đúng tin tạm của lượt gửi, không rollback toàn bộ trang chứa tin khác.

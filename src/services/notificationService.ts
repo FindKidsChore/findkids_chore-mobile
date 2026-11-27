@@ -1,3 +1,4 @@
+import { alarmChanges } from "../utils/chore-alarms";
 import * as Notifications from "expo-notifications";
 import { Platform } from "react-native";
 import Constants, { ExecutionEnvironment } from "expo-constants";
@@ -125,100 +126,46 @@ export async function sendLocalSystemNotification(
 /**
   Lập lịch thông báo báo thức nội bộ cho một việc nhà có đặt thời gian (HH:mm)
  */
-export async function scheduleChoreAlarmNotification(task: any) {
-  try {
-    if (!task || task.status !== "PENDING" || !task.alarmTime) {
-      return null;
-    }
-
-    const [hourStr, minuteStr] = String(task.alarmTime).split(":");
-    const hour = parseInt(hourStr, 10);
-    const minute = parseInt(minuteStr, 10);
-    if (isNaN(hour) || isNaN(minute)) {
-      return null;
-    }
-
-    const now = new Date();
-    const targetDate = new Date();
-    targetDate.setHours(hour, minute, 0, 0);
-
-    // Nếu giờ báo thức của hôm nay đã trôi qua thì bỏ qua
-    if (targetDate <= now) {
-      return null;
-    }
-
-    const points = task.reward || task.starsReward || 0;
-    const reminderMinutes = task.reminderOffset || 10;
-    let warningNotifId = null;
-
-    const warningDate = new Date(targetDate);
-    warningDate.setMinutes(warningDate.getMinutes() - reminderMinutes);
-
-    if (warningDate > now) {
-      warningNotifId = await Notifications.scheduleNotificationAsync({
-        content: {
-          title: "⏳ Sắp đến giờ làm việc!",
-          body: `Chỉ còn ${reminderMinutes} phút nữa là đến giờ làm nhiệm vụ "${task.title}" rồi bé ơi! Chuẩn bị nhé!`,
-          data: { taskId: task.id, type: "CHORE_WARNING" },
-          sound: true,
-        },
-        trigger: {
-          type: Notifications.SchedulableTriggerInputTypes.DATE,
-          date: warningDate,
-        },
-      });
-      console.log(
-        `✅ [scheduleChoreAlarmNotification] Scheduled ${reminderMinutes}m warning for "${task.title}" (ID: ${warningNotifId})`,
-      );
-    }
-    const notifId = await Notifications.scheduleNotificationAsync({
+async function reconcileAlarms(tasks: any[]) {
+  const scheduled = await Notifications.getAllScheduledNotificationsAsync();
+  const { cancel, desired } = alarmChanges(tasks, scheduled, new Date());
+  for (const id of cancel)
+    await Notifications.cancelScheduledNotificationAsync(id);
+  for (const alarm of desired.values()) {
+    if (+alarm.at <= Date.now()) continue;
+    await Notifications.scheduleNotificationAsync({
+      identifier: alarm.id,
       content: {
-        title: "⏰ Đến giờ làm việc rồi bé ơi!",
-        body: `Nhiệm vụ "${task.title}" đang chờ bé hoàn thành để nhận +${points} ⭐ đấy! Mở app ngay nào!`,
-        data: { taskId: task.id, type: "CHORE_REMINDER" },
+        title: alarm.title,
+        body: alarm.body,
         sound: true,
+        data: { taskId: alarm.taskId, type: alarm.type, at: +alarm.at },
       },
       trigger: {
         type: Notifications.SchedulableTriggerInputTypes.DATE,
-        date: targetDate,
+        date: alarm.at,
       },
     });
-
-    console.log(
-      `✅ [scheduleChoreAlarmNotification] Scheduled reminder for "${task.title}" at ${task.alarmTime} (ID: ${notifId})`,
-    );
-    return notifId;
-  } catch (error) {
-    console.error("❌ Lỗi lập lịch báo thức việc nhà:", error);
-    return null;
   }
 }
 
-/**
-  Đồng bộ và đặt lại toàn bộ lịch nhắc nhở trong ngày cho danh sách việc nhà của bé
- */
+let pending: any[] | undefined;
+let running = false;
 export async function syncDailyChoreAlarms(tasks: any[]) {
+  pending = tasks;
+  if (running) return;
+  running = true;
   try {
-    // Hủy các lịch nhắc nhở cũ trước khi đặt lại danh sách mới
-    await Notifications.cancelAllScheduledNotificationsAsync();
-    console.log("🔄 [syncDailyChoreAlarms] Cancelled old scheduled alarms.");
-
-    if (!Array.isArray(tasks) || tasks.length === 0) {
-      return;
-    }
-
-    let scheduledCount = 0;
-    for (const task of tasks) {
-      const notifId = await scheduleChoreAlarmNotification(task);
-      if (notifId) {
-        scheduledCount++;
+    while (pending) {
+      const next = pending;
+      pending = undefined;
+      try {
+        await reconcileAlarms(next);
+      } catch {
+        console.warn("Không thể đồng bộ báo thức nhiệm vụ");
       }
     }
-
-    console.log(
-      `✅ [syncDailyChoreAlarms] Synchronized ${scheduledCount} chore alarm(s) for today.`,
-    );
-  } catch (error) {
-    console.error("❌ Lỗi đồng bộ lịch báo thức việc nhà:", error);
+  } finally {
+    running = false;
   }
 }

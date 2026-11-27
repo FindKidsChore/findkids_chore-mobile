@@ -1,4 +1,5 @@
 import { AXIOS_INSTANCE } from "./axios";
+import axios from "axios";
 import * as ImagePicker from "expo-image-picker";
 import { Alert } from "react-native";
 
@@ -55,17 +56,38 @@ export const getPresignedUrlsApi = async (
   folder: string = "avatars",
   options?: UploadContextOptions,
 ): Promise<PresignedUrlResponseItem[]> => {
-  const response = await AXIOS_INSTANCE.post<{
-    data: PresignedUrlResponseItem[];
-  }>("/api/v1/upload/presigned-urls", {
-    folder,
-    files,
-    category: options?.category,
-    targetUserId: options?.targetUserId,
-    choreId: options?.choreId,
-    threadId: options?.threadId,
-  });
-  return response.data.data;
+  const isProof = options?.category === "chore_proof";
+  const started = Date.now();
+  if (__DEV__ && isProof) console.info("[proof] presign:start");
+  try {
+    const response = await AXIOS_INSTANCE.post<{
+      data: PresignedUrlResponseItem[];
+    }>("/api/v1/upload/presigned-urls", {
+      folder,
+      files,
+      category: options?.category,
+      targetUserId: options?.targetUserId,
+      choreId: options?.choreId,
+      threadId: options?.threadId,
+    });
+    if (__DEV__ && isProof) {
+      console.info("[proof] presign:ok", {
+        status: response.status,
+        count: response.data.data?.length ?? 0,
+        elapsedMs: Date.now() - started,
+      });
+    }
+    return response.data.data;
+  } catch (error) {
+    if (__DEV__ && isProof) {
+      console.error("[proof] presign:failed", {
+        status: axios.isAxiosError(error) ? error.response?.status : undefined,
+        code: axios.isAxiosError(error) ? error.code : undefined,
+        elapsedMs: Date.now() - started,
+      });
+    }
+    throw error;
+  }
 };
 
 /**
@@ -75,20 +97,55 @@ export const uploadFileDirectlyToS3 = async (
   uploadUrl: string,
   imageUri: string,
   fileType: string,
+  logProof = false,
 ): Promise<void> => {
-  const response = await fetch(imageUri);
-  const blob = await response.blob();
+  const started = Date.now();
+  let stage = "read_file";
+  try {
+    if (__DEV__ && logProof) console.info("[proof] file:read_start");
+    const response = await fetch(imageUri);
+    const blob = await response.blob();
+    if (__DEV__ && logProof) {
+      console.info("[proof] file:read_ok", { bytes: blob.size });
+    }
 
-  const uploadResponse = await fetch(uploadUrl, {
-    method: "PUT",
-    body: blob,
-    headers: {
-      "Content-Type": fileType,
-    },
-  });
-
-  if (!uploadResponse.ok) {
-    throw new Error(`Failed to upload to S3. Status: ${uploadResponse.status}`);
+    stage = "s3_put";
+    if (__DEV__ && logProof) console.info("[proof] s3_put:start");
+    const controller = new AbortController();
+    const timeout = setTimeout(() => controller.abort(), 120000);
+    let uploadResponse: Response;
+    try {
+      uploadResponse = await fetch(uploadUrl, {
+        signal: controller.signal,
+        method: "PUT",
+        body: blob,
+        headers: {
+          "Content-Type": fileType,
+        },
+      });
+    } finally {
+      clearTimeout(timeout);
+    }
+    if (__DEV__ && logProof) {
+      console.info("[proof] s3_put:response", {
+        status: uploadResponse.status,
+        elapsedMs: Date.now() - started,
+      });
+    }
+    if (!uploadResponse.ok) {
+      throw new Error(
+        `Failed to upload to S3. Status: ${uploadResponse.status}`,
+      );
+    }
+  } catch (error) {
+    if (__DEV__ && logProof) {
+      console.error("[proof] upload:failed", {
+        stage,
+        errorName: error instanceof Error ? error.name : "UnknownError",
+        elapsedMs: Date.now() - started,
+      });
+    }
+    throw error;
   }
 };
 
@@ -124,9 +181,20 @@ export const uploadAvatarDirectly = async (
     folder,
     options,
   );
+  if (!presignedItem?.uploadUrl || !presignedItem.fileUrl) {
+    if (__DEV__ && options?.category === "chore_proof") {
+      console.error("[proof] presign:invalid_response");
+    }
+    throw new Error("Invalid presigned upload response");
+  }
 
   // 2. Upload trực tiếp từ Mobile -> AWS S3 qua HTTP PUT
-  await uploadFileDirectlyToS3(presignedItem.uploadUrl, imageUri, fileType);
+  await uploadFileDirectlyToS3(
+    presignedItem.uploadUrl,
+    imageUri,
+    fileType,
+    options?.category === "chore_proof",
+  );
 
   // 3. Trả về CloudFront CDN URL
   return presignedItem.fileUrl;

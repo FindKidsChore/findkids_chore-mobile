@@ -1,4 +1,6 @@
 import React from "react";
+import { useQueryClient } from "@tanstack/react-query";
+import { getAuthControllerGetMeQueryKey } from "../../src/api/authentication/authentication";
 import {
   View,
   Text,
@@ -12,6 +14,8 @@ import { Colors } from "../../src/constants/Colors";
 import { RewardCard } from "../../src/components/rewards/RewardCard";
 import { Ionicons } from "@expo/vector-icons";
 import {
+  getShopControllerGetInventoryQueryKey,
+  getShopControllerGetShopItemsQueryKey,
   useShopControllerGetShopItems,
   useShopControllerBuyItem,
   useShopControllerGetInventory,
@@ -30,6 +34,7 @@ import { isRewardLimitReached } from "../../src/utils/rewardLimits";
 import { useSocket } from "../../src/hooks/useSocket";
 
 export default function StoreScreen() {
+  const queryClient = useQueryClient();
   const insets = useSafeAreaInsets();
   const {
     token,
@@ -118,16 +123,24 @@ export default function StoreScreen() {
     );
   }, [refetchMe, refetch, refetchInventory]);
 
-  React.useEffect(() => {
-    refetchMe();
-  }, []);
-
   useFocusEffect(
     React.useCallback(() => {
-      refetchMe();
-      refetch();
-      refetchInventory();
-    }, [refetchMe, refetch, refetchInventory]),
+      if (!userId) return;
+      const params = { kidId: userId };
+      for (const key of [
+        getAuthControllerGetMeQueryKey(),
+        getShopControllerGetShopItemsQueryKey(params),
+        getShopControllerGetInventoryQueryKey(params),
+      ]) {
+        const state = queryClient.getQueryState(key);
+        if (
+          state &&
+          state.fetchStatus === "idle" &&
+          Date.now() - state.dataUpdatedAt > 15000
+        )
+          void queryClient.invalidateQueries({ queryKey: key, exact: true });
+      }
+    }, [userId, queryClient]),
   );
 
   const items = rawItems.filter((item) => {
