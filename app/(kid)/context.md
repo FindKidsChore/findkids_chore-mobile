@@ -1,6 +1,6 @@
 # Bối cảnh & UI/UX - Phân hệ Bé (Kid)
 
-AI Vision v2: khả năng đánh giá do Core trả theo loại việc. Mỗi ảnh mới có một submissionId; thử lại do lỗi kỹ thuật giữ ảnh và ID. Hai lượt chưa đạt đầu hiển thị lời khuyên và nút chụp lại; lượt ba chưa đạt hiển thị đã chuyển phụ huynh. Chỉ hiển thị ăn mừng cho ảnh ở trạng thái APPROVED. Không tự tăng lượt hoặc cộng sao. Kiểm tra camera và giao nhận push trên hai thiết bị thật khi bật thử.
+AI Vision v2: khả năng đánh giá do Core trả theo loại việc. Mỗi ảnh mới có một submissionId; thử lại do lỗi kỹ thuật giữ ảnh và ID. Modal xem ảnh hiển thị lượt đánh giá hiện tại 1/3–3/3 khi Core bật AI cho loại việc đó. Hai lượt chưa đạt đầu hiển thị lời khuyên và nút chụp lại; lượt ba chưa đạt hiển thị đã chuyển phụ huynh. Lỗi kỹ thuật/kết quả chưa chắc chắn không tiêu lượt và vẫn cho thử lại hoặc chủ động gửi phụ huynh. Chỉ hiển thị ăn mừng cho ảnh ở trạng thái APPROVED. Không tự tăng lượt hoặc cộng sao. Kiểm tra camera và giao nhận push trên hai thiết bị thật khi bật thử.
 
 Tài liệu này ghi lại các quyết định thiết kế và tính năng cốt lõi cho phần giao diện của Bé (thư mục `(kid)`).
 
@@ -60,6 +60,8 @@ Tài liệu này ghi lại các quyết định thiết kế và tính năng c�
 - **Hiệu ứng Cộng Sao & Thông Báo (Real-time Sync):** Khi nhận sự kiện socket báo nhiệm vụ được duyệt (`handleChoreReviewed`), bắt buộc phải sử dụng hàm bất đồng bộ (`async/await`) để gọi `await refetchMe()` (cập nhật số lượng sao mới nhất từ Server) TRƯỚC KHI hiển thị push notification hoặc In-app banner. Việc này đảm bảo tính Data Consistency: giao diện (số sao) cập nhật liền mạch ngay trước khi thông báo "Được duyệt" nổ ra, tránh việc bé thấy thông báo nhưng số sao chưa nhảy.
 
 ## 4. Tình trạng (TODOs)
+
+- Phạm vi AI hai tầng thử nghiệm với YOLOv8n + Gemini: `MAKE_BED`, `CLEAN_DESK`, `WASH_DISHES`. Bốn mẫu `CLEAN_ROOM`, `FEED_PET`, `FOLD_CLOTHES`, `TAKE_OUT_TRASH` vẫn giữ nhưng phụ huynh duyệt. Backend trả `aiAssessmentAvailable=false` cho bốn mã này, kể cả việc AI đã tạo trước đó; không xóa lịch sử.
 
 - Đã tích hợp API lấy danh sách nhiệm vụ và nộp ảnh báo cáo thành công.
 - Khi bé nộp ảnh cho nhiệm vụ có AI, Backend có thể tự duyệt nếu mô hình xác nhận đủ tin cậy; nếu không, nhiệm vụ ở `WAITING_APPROVAL` để phụ huynh xét. `chores.tsx` chuyển `reviewSource` tới `CompactTaskCard`, chỉ hiện “AI đã duyệt” khi trạng thái thật là `APPROVED` và nguồn duyệt là `AI`. Màn bé không tự quyết định kết quả AI hoặc cộng sao.

@@ -96,6 +96,9 @@ export default function ChoresScreen() {
   const [isProofPromptVisible, setIsProofPromptVisible] = useState(false);
   const [isAiFallbackNoticeVisible, setIsAiFallbackNoticeVisible] =
     useState(false);
+  const [parentNoticeMessage, setParentNoticeMessage] = useState(
+    "Minh chứng được chuyển cho phụ huynh kiểm tra!",
+  );
   const [proofStage, setProofStage] = useState("");
   const [retryAdvice, setRetryAdvice] = useState("");
   const [aiProblem, setAiProblem] = useState("");
@@ -469,6 +472,12 @@ export default function ChoresScreen() {
       setSelectedChore(null);
       setProofUri(null);
       if (outcome.kind === "parent") {
+        setParentNoticeMessage(
+          submittedChore.aiAttemptCount === 3 &&
+            submittedChore.aiRoute === "VLM"
+            ? "AI đã góp ý 3 lần nhưng ảnh vẫn chưa đạt. Minh chứng đã được gửi cho phụ huynh duyệt."
+            : "Minh chứng được chuyển cho phụ huynh kiểm tra!",
+        );
         // Đóng modal xem ảnh trước khi mở thông báo kết quả.
         setTimeout(() => setIsAiFallbackNoticeVisible(true), 350);
       } else if (submittedChore.status === "APPROVED") {
@@ -759,6 +768,7 @@ export default function ChoresScreen() {
           !!(selectedChore?.aiAssessmentAvailable ?? selectedChore?.aiReview) &&
           !!selectedChore?.aiChoreType
         }
+        aiAttemptCount={selectedChore?.aiAttemptCount ?? 0}
         onRetake={handleRetakeProof}
         problem={aiProblem}
         onParentReview={() => void handleSubmitProof(true)}
@@ -786,7 +796,7 @@ export default function ChoresScreen() {
       <ConfirmBottomSheet
         visible={isAiFallbackNoticeVisible}
         title="Cần phụ huynh kiểm tra"
-        message="Minh chứng được chuyển cho phụ huynh kiểm tra!"
+        message={parentNoticeMessage}
         confirmLabel="Đóng"
         confirmOnly
         onCancel={() => setIsAiFallbackNoticeVisible(false)}

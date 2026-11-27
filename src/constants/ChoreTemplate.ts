@@ -26,7 +26,7 @@ export const CHORE_TEMPLATES: ChoreTemplate[] = [
   {
     id: "3",
     name: "Dọn dẹp phòng",
-    aiChoreType: "CLEAN_ROOM",
+    // Tạm tắt AI, để phụ huynh duyệt: aiChoreType: "CLEAN_ROOM",
     points: 2,
     iconUrl: "https://img.icons8.com/color/96/000000/broom.png",
   },
@@ -45,7 +45,7 @@ export const CHORE_TEMPLATES: ChoreTemplate[] = [
   {
     id: "6",
     name: "Gấp quần áo",
-    aiChoreType: "FOLD_CLOTHES",
+    // Tạm tắt AI với YOLOv8n; phụ huynh duyệt: aiChoreType: "FOLD_CLOTHES",
     points: 1,
     iconUrl: "https://img.icons8.com/color/96/000000/t-shirt.png",
   },
@@ -71,7 +71,7 @@ export const CHORE_TEMPLATES: ChoreTemplate[] = [
   {
     id: "10",
     name: "Cho thú cưng ăn",
-    aiChoreType: "FEED_PET",
+    // Tạm tắt AI, để phụ huynh duyệt: aiChoreType: "FEED_PET",
     points: 1,
     iconUrl: "https://img.icons8.com/color/96/000000/dog.png",
   },
@@ -166,7 +166,7 @@ export const CHORE_TEMPLATES: ChoreTemplate[] = [
   {
     id: "25",
     name: "Đổ rác",
-    aiChoreType: "TAKE_OUT_TRASH",
+    // Tạm tắt AI với YOLOv8n; phụ huynh duyệt: aiChoreType: "TAKE_OUT_TRASH",
     points: 1,
     iconUrl: "https://img.icons8.com/color/96/000000/trash.png",
   },

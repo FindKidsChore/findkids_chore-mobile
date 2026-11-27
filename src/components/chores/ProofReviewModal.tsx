@@ -21,6 +21,7 @@ interface ProofReviewModalProps {
   isSubmitting: boolean;
   progressLabel?: string;
   isAiReview?: boolean;
+  aiAttemptCount?: number;
   problem?: string;
   onParentReview?: () => void;
   onRetake: () => void;
@@ -35,6 +36,7 @@ export const ProofReviewModal: React.FC<ProofReviewModalProps> = ({
   proofUri,
   isSubmitting,
   isAiReview = false,
+  aiAttemptCount = 0,
   problem,
   onParentReview,
   progressLabel,
@@ -87,6 +89,12 @@ export const ProofReviewModal: React.FC<ProofReviewModalProps> = ({
             </View>
           </View>
 
+          {isAiReview && (
+            <Text style={styles.attemptText}>
+              Lần đánh giá {Math.min(aiAttemptCount + 1, 3)}/3
+            </Text>
+          )}
+
           {/* Image Preview Container */}
           <View style={styles.imageContainer}>
             <Image
@@ -138,7 +146,7 @@ export const ProofReviewModal: React.FC<ProofReviewModalProps> = ({
               )}
             </TouchableOpacity>
           </View>
-          {!!problem && onParentReview && (
+          {/* {!!problem && onParentReview && (
             <TouchableOpacity
               accessibilityRole="button"
               style={styles.retakeBtn}
@@ -147,7 +155,7 @@ export const ProofReviewModal: React.FC<ProofReviewModalProps> = ({
             >
               <Text style={styles.retakeBtnText}>Gửi phụ huynh duyệt</Text>
             </TouchableOpacity>
-          )}
+          )} */}
         </View>
       </View>
     </Modal>
@@ -210,6 +218,13 @@ const styles = StyleSheet.create({
     fontSize: 14,
     fontWeight: "bold",
     color: Colors.parent.secondary,
+  },
+  attemptText: {
+    color: Colors.parent.primary,
+    fontSize: 14,
+    fontWeight: "600",
+    marginBottom: 12,
+    textAlign: "center",
   },
   imageContainer: {
     width: "100%",
