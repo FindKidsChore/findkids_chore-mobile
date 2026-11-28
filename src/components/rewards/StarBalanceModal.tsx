@@ -28,6 +28,7 @@ import { useQueryClient } from "@tanstack/react-query";
 import { format } from "date-fns";
 import { vi } from "date-fns/locale";
 import { DropdownMenu } from "../ui/DropdownMenu";
+import { ConfirmBottomSheet } from "../ui/ConfirmBottomSheet";
 
 export interface StarBalanceModalProps {
   visible: boolean;
@@ -44,6 +45,19 @@ const FILTER_OPTIONS: Array<{ label: string; value: string }> = [
   { label: "Chỉ Phần Thưởng", value: "REWARDS" },
   { label: "Chỉ Điều Chỉnh Số Dư", value: "MANUAL" },
 ];
+
+const isDetailTransaction = (transaction: TransactionDto) =>
+  transaction.type === "SPEND" ||
+  (transaction.type === "EARN" &&
+    transaction.description?.trim().startsWith("Hoàn thành việc nhà") === true);
+
+const isPositiveStarAmount = (transaction: TransactionDto) =>
+  transaction.amount > 0 &&
+  transaction.type !== "SPEND" &&
+  transaction.type !== "PENALTY";
+
+const getSignedStarAmount = (transaction: TransactionDto) =>
+  `${isPositiveStarAmount(transaction) ? "+" : "-"}${Math.abs(transaction.amount)}`;
 
 export function StarBalanceModal({
   visible,
@@ -62,6 +76,8 @@ export function StarBalanceModal({
   const [filterType, setFilterType] = useState("ALL");
   const [filterVisible, setFilterVisible] = useState(false);
   const [adjustModalVisible, setAdjustModalVisible] = useState(false);
+  const [selectedTransaction, setSelectedTransaction] =
+    useState<TransactionDto | null>(null);
 
   const {
     data: historyData,
@@ -174,15 +190,12 @@ export function StarBalanceModal({
   const displayAvatar = avatarUrl || fallbackAvatar;
 
   const renderHistoryItem = ({ item }: { item: TransactionDto }) => {
+    const canShowDetails = isDetailTransaction(item);
     // If backend incorrectly stored SPEND as positive, treat it as negative anyway.
-    const isPositive =
-      item.amount > 0 && item.type !== "SPEND" && item.type !== "PENALTY";
+    const isPositive = isPositiveStarAmount(item);
     const amountColor = isPositive
       ? Colors.parent.success
       : Colors.parent.danger;
-
-    const displayAmount = Math.abs(item.amount);
-    const sign = isPositive ? "+" : "-";
 
     let iconName = "star";
     let title = item.description || (isPositive ? "Nhận sao" : "Dùng sao");
@@ -201,7 +214,15 @@ export function StarBalanceModal({
     }
 
     return (
-      <View style={styles.historyItem}>
+      <TouchableOpacity
+        style={styles.historyItem}
+        disabled={!canShowDetails}
+        onPress={() => setSelectedTransaction(item)}
+        accessibilityRole={canShowDetails ? "button" : undefined}
+        accessibilityLabel={
+          canShowDetails ? `Xem chi tiết giao dịch ${title}` : undefined
+        }
+      >
         <View style={styles.historyIconBox}>
           <Ionicons name={iconName as any} size={20} color="#FFF" />
         </View>
@@ -210,12 +231,11 @@ export function StarBalanceModal({
         </Text>
         <View style={styles.historyAmountBox}>
           <Text style={[styles.historyAmountText, { color: amountColor }]}>
-            {sign}
-            {displayAmount}
+            {getSignedStarAmount(item)}
           </Text>
           <Ionicons name="star" size={16} color="#F59E0B" />
         </View>
-      </View>
+      </TouchableOpacity>
     );
   };
 
@@ -282,9 +302,11 @@ export function StarBalanceModal({
                 <Ionicons
                   name="refresh"
                   size={20}
-                  color={Colors.parent.primary}
+                  color={Colors.parent.danger}
                 />
-                <Text style={styles.actionText}>Đặt lại</Text>
+                <Text style={[styles.actionText, styles.resetActionText]}>
+                  Đặt lại
+                </Text>
               </TouchableOpacity>
             </View>
           )}
@@ -354,6 +376,42 @@ export function StarBalanceModal({
         onSelect={setFilterType}
       />
 
+      <ConfirmBottomSheet
+        visible={
+          selectedTransaction !== null &&
+          isDetailTransaction(selectedTransaction)
+        }
+        title="Mô tả giao dịch"
+        message={
+          selectedTransaction ? (
+            <>
+              {selectedTransaction.description?.trim() ||
+                "Giao dịch này chưa có mô tả."}
+              {"\nSố sao: "}
+              <Text
+                style={[
+                  styles.detailAmount,
+                  {
+                    color: isPositiveStarAmount(selectedTransaction)
+                      ? Colors.parent.success
+                      : Colors.parent.danger,
+                  },
+                ]}
+              >
+                {getSignedStarAmount(selectedTransaction)}{" "}
+                <Ionicons name="star" size={20} color={Colors.parent.warning} />
+              </Text>
+            </>
+          ) : (
+            ""
+          )
+        }
+        confirmOnly
+        confirmLabel="Đóng"
+        onCancel={() => setSelectedTransaction(null)}
+        onConfirm={() => setSelectedTransaction(null)}
+      />
+
       {kidId && (
         <AdjustBalanceModal
           visible={adjustModalVisible}
@@ -388,10 +446,12 @@ const styles = StyleSheet.create({
   },
   backText: {
     ...Typography.bodyLarge,
+    fontFamily: "Roboto",
     color: "#F59E0B",
   },
   modalTitle: {
     ...Typography.h3,
+    fontFamily: "Roboto",
     color: Colors.parent.text,
     fontSize: 20,
     fontWeight: "bold",
@@ -431,6 +491,7 @@ const styles = StyleSheet.create({
   },
   kidName: {
     ...Typography.h3,
+    fontFamily: "Roboto",
     color: Colors.parent.text,
     marginBottom: 4,
   },
@@ -440,8 +501,8 @@ const styles = StyleSheet.create({
     gap: 8,
   },
   pointsNumber: {
-    fontSize: 24,
-    fontWeight: "bold",
+    ...Typography.h2,
+    fontFamily: "Roboto",
     color: Colors.parent.secondary,
   },
   actionsRow: {
@@ -467,14 +528,19 @@ const styles = StyleSheet.create({
     gap: 4,
   },
   actionIcon: {
+    ...Typography.bodyLarge,
+    fontFamily: "Roboto",
     color: Colors.parent.primary,
-    fontSize: 18,
     fontWeight: "bold",
   },
   actionText: {
     ...Typography.bodyMedium,
+    fontFamily: "Roboto",
     color: Colors.parent.primary,
     fontWeight: "500",
+  },
+  resetActionText: {
+    color: Colors.parent.danger,
   },
   historySection: {
     flex: 1,
@@ -488,10 +554,12 @@ const styles = StyleSheet.create({
   },
   sectionTitle: {
     ...Typography.h3,
+    fontFamily: "Roboto",
     color: Colors.parent.text,
   },
   clearText: {
     ...Typography.bodyMedium,
+    fontFamily: "Roboto",
     color: "#94A3B8",
   },
   filterContainer: {
@@ -509,9 +577,9 @@ const styles = StyleSheet.create({
     gap: 4,
   },
   filterText: {
+    ...Typography.bodySmall,
+    fontFamily: "Roboto",
     color: "#64748B",
-    fontSize: 14,
-    fontWeight: "500",
   },
   emptyState: {
     alignItems: "center",
@@ -521,11 +589,14 @@ const styles = StyleSheet.create({
   },
   emptyText: {
     ...Typography.bodyMedium,
+    fontFamily: "Roboto",
     fontSize: 16,
     color: "#64748B",
     fontWeight: "500",
   },
   sectionDate: {
+    ...Typography.bodySmall,
+    fontFamily: "Roboto",
     fontSize: 13,
     color: "#94A3B8",
     fontWeight: "600",
@@ -558,6 +629,7 @@ const styles = StyleSheet.create({
   historyTitle: {
     flex: 1,
     ...Typography.bodyMedium,
+    fontFamily: "Roboto",
     color: Colors.parent.text,
     fontWeight: "500",
     marginRight: 8,
@@ -568,7 +640,13 @@ const styles = StyleSheet.create({
     gap: 4,
   },
   historyAmountText: {
-    fontSize: 16,
+    ...Typography.bodyMedium,
+    fontFamily: "Roboto",
+    fontWeight: "bold",
+  },
+  detailAmount: {
+    ...Typography.bodyMedium,
+    fontFamily: "Roboto",
     fontWeight: "bold",
   },
   smallStarIcon: {

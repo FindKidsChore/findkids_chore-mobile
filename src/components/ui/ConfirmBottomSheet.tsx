@@ -1,3 +1,4 @@
+import type { ReactNode } from "react";
 import { Modal, Pressable, StyleSheet, Text, View } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { Colors } from "../../constants/Colors";
@@ -6,7 +7,7 @@ import { Typography } from "../../constants/Typography";
 interface ConfirmBottomSheetProps {
   visible: boolean;
   title: string;
-  message: string;
+  message: ReactNode;
   onCancel: () => void;
   onConfirm: () => void;
   confirmLabel?: string;
