@@ -4,9 +4,13 @@
  * FindKids Chore API
  * OpenAPI spec version: 1.0
  */
+import type { ChoreTemplateDtoAiChoreType } from "./choreTemplateDtoAiChoreType";
 
 export interface ChoreTemplateDto {
   id: string;
   title: string;
-  suggestedStars: number;
+  icon: string;
+  recommendedStars: number;
+  /** @nullable */
+  aiChoreType?: ChoreTemplateDtoAiChoreType;
 }

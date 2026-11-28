@@ -21,8 +21,10 @@ import type {
 } from "@tanstack/react-query";
 
 import type {
+  ChoreControllerDeleteChoreParams,
   ChoreControllerGetFamilyChoresParams,
   ChoreControllerGetKidChoresParams,
+  ChoreControllerUpdateChoreParams,
   ChoreDto,
   ChoreTemplateDto,
   CreateChoreDto,
@@ -785,12 +787,14 @@ export const useChoreControllerReviewChore = <
 export const choreControllerUpdateChore = (
   id: string,
   updateChoreDto: UpdateChoreDto,
+  params?: ChoreControllerUpdateChoreParams,
 ) => {
   return customInstance<ChoreDto>({
     url: `/api/v1/chores/${id}`,
     method: "PATCH",
     headers: { "Content-Type": "application/json" },
     data: updateChoreDto,
+    params,
   });
 };
 
@@ -801,13 +805,21 @@ export const getChoreControllerUpdateChoreMutationOptions = <
   mutation?: UseMutationOptions<
     Awaited<ReturnType<typeof choreControllerUpdateChore>>,
     TError,
-    { id: string; data: UpdateChoreDto },
+    {
+      id: string;
+      data: UpdateChoreDto;
+      params?: ChoreControllerUpdateChoreParams;
+    },
     TContext
   >;
 }): UseMutationOptions<
   Awaited<ReturnType<typeof choreControllerUpdateChore>>,
   TError,
-  { id: string; data: UpdateChoreDto },
+  {
+    id: string;
+    data: UpdateChoreDto;
+    params?: ChoreControllerUpdateChoreParams;
+  },
   TContext
 > => {
   const mutationKey = ["choreControllerUpdateChore"];
@@ -821,11 +833,15 @@ export const getChoreControllerUpdateChoreMutationOptions = <
 
   const mutationFn: MutationFunction<
     Awaited<ReturnType<typeof choreControllerUpdateChore>>,
-    { id: string; data: UpdateChoreDto }
+    {
+      id: string;
+      data: UpdateChoreDto;
+      params?: ChoreControllerUpdateChoreParams;
+    }
   > = (props) => {
-    const { id, data } = props ?? {};
+    const { id, data, params } = props ?? {};
 
-    return choreControllerUpdateChore(id, data);
+    return choreControllerUpdateChore(id, data, params);
   };
 
   return { mutationFn, ...mutationOptions };
@@ -848,7 +864,11 @@ export const useChoreControllerUpdateChore = <
     mutation?: UseMutationOptions<
       Awaited<ReturnType<typeof choreControllerUpdateChore>>,
       TError,
-      { id: string; data: UpdateChoreDto },
+      {
+        id: string;
+        data: UpdateChoreDto;
+        params?: ChoreControllerUpdateChoreParams;
+      },
       TContext
     >;
   },
@@ -856,7 +876,11 @@ export const useChoreControllerUpdateChore = <
 ): UseMutationResult<
   Awaited<ReturnType<typeof choreControllerUpdateChore>>,
   TError,
-  { id: string; data: UpdateChoreDto },
+  {
+    id: string;
+    data: UpdateChoreDto;
+    params?: ChoreControllerUpdateChoreParams;
+  },
   TContext
 > => {
   const mutationOptions = getChoreControllerUpdateChoreMutationOptions(options);
@@ -867,10 +891,14 @@ export const useChoreControllerUpdateChore = <
 /**
  * @summary Delete a chore (Parent only)
  */
-export const choreControllerDeleteChore = (id: string) => {
+export const choreControllerDeleteChore = (
+  id: string,
+  params?: ChoreControllerDeleteChoreParams,
+) => {
   return customInstance<SuccessResponseDto>({
     url: `/api/v1/chores/${id}`,
     method: "DELETE",
+    params,
   });
 };
 
@@ -881,13 +909,13 @@ export const getChoreControllerDeleteChoreMutationOptions = <
   mutation?: UseMutationOptions<
     Awaited<ReturnType<typeof choreControllerDeleteChore>>,
     TError,
-    { id: string },
+    { id: string; params?: ChoreControllerDeleteChoreParams },
     TContext
   >;
 }): UseMutationOptions<
   Awaited<ReturnType<typeof choreControllerDeleteChore>>,
   TError,
-  { id: string },
+  { id: string; params?: ChoreControllerDeleteChoreParams },
   TContext
 > => {
   const mutationKey = ["choreControllerDeleteChore"];
@@ -901,11 +929,11 @@ export const getChoreControllerDeleteChoreMutationOptions = <
 
   const mutationFn: MutationFunction<
     Awaited<ReturnType<typeof choreControllerDeleteChore>>,
-    { id: string }
+    { id: string; params?: ChoreControllerDeleteChoreParams }
   > = (props) => {
-    const { id } = props ?? {};
+    const { id, params } = props ?? {};
 
-    return choreControllerDeleteChore(id);
+    return choreControllerDeleteChore(id, params);
   };
 
   return { mutationFn, ...mutationOptions };
@@ -928,7 +956,7 @@ export const useChoreControllerDeleteChore = <
     mutation?: UseMutationOptions<
       Awaited<ReturnType<typeof choreControllerDeleteChore>>,
       TError,
-      { id: string },
+      { id: string; params?: ChoreControllerDeleteChoreParams },
       TContext
     >;
   },
@@ -936,7 +964,7 @@ export const useChoreControllerDeleteChore = <
 ): UseMutationResult<
   Awaited<ReturnType<typeof choreControllerDeleteChore>>,
   TError,
-  { id: string },
+  { id: string; params?: ChoreControllerDeleteChoreParams },
   TContext
 > => {
   const mutationOptions = getChoreControllerDeleteChoreMutationOptions(options);

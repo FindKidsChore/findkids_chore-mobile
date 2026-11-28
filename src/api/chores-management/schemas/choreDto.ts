@@ -43,6 +43,9 @@ export interface ChoreDto {
   baseChoreId?: string | null;
   /** @nullable */
   repeatSchedule?: string[] | null;
+  /** @nullable */
+  endDate?: string | null;
+  excludedDates?: string[];
   timeOfDay?: string;
   /** @nullable */
   alarmTime?: string | null;

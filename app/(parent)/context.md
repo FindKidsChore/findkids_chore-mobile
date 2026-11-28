@@ -31,6 +31,7 @@ Khác với giao diện của Bé (sống động, thay đổi theo thời gian)
 ## 2. Các Màn hình Chức năng
 
 - **Duyệt việc (`approval.tsx`)**
+  - Sửa/xóa nhiệm vụ lặp mở `RecurringChoreScopeSheet` với ba lựa chọn: chỉ ngày đang chọn (`SINGLE`, mặc định), từ ngày đó trở đi (`ALL_FOLLOWING`), hoặc toàn chuỗi (`ALL`). Mobile gửi `targetDate` của lịch tuần qua API; các ngày đã duyệt và sao đã cộng vẫn giữ nguyên. Khi mở Instance, form lấy lịch lặp từ Template để không hiển thị sai là nhiệm vụ một lần.
   - Hệ thống Tab lọc trên cùng: **Tất cả**, **Nhiệm vụ** (đang làm - hiển thị nút Sửa/Xóa), **Cần duyệt** (đã nộp - hiển thị nút Duyệt ngay và Checkbox chọn nhiều).
   - Sử dụng chung `CompactTaskCard` cho cả 3 tab:
     - Bấm vào các công việc đang ở trạng thái `PENDING` (dù đang xem ở tab **Tất cả** hay tab **Nhiệm vụ**) sẽ trực tiếp mở modal chỉnh sửa (`EditTaskModal`).
@@ -60,7 +61,7 @@ Khác với giao diện của Bé (sống động, thay đổi theo thời gian)
       - Tích hợp helper `ensureUploadedUrl`: Tự động nén 50% chất lượng và tải icon/ảnh tùy chỉnh từ máy lên AWS S3 trước khi gọi API tạo nhiệm vụ.
       - Tự động làm mới danh sách nhiệm vụ (`queryClient.invalidateQueries`) sau khi tạo thành công.
     - Cải tiến logic thời gian thông minh: tự động gán thời gian, tự động kéo thời gian (snap) về mốc gần nhất theo quy định Buổi sáng/Chiều/Tối nếu người dùng chọn giờ sai.
-    - Tích hợp tính năng "Sử dụng mẫu có sẵn" (`TemplatePickerModal` dạng Bottom Sheet) giúp điền nhanh Tên, Icon và Số sao. Đã căn chỉnh row nhập liệu chuẩn chiều dọc (`alignItems: 'center'`), bổ sung `flexShrink: 0` cho nút, `marginRight: 10` khoảng cách và `numberOfLines={1}`, `ellipsizeMode="tail"` cho ô nhập tên nhiệm vụ chống vỡ khung.
+    - Tích hợp tính năng "Sử dụng mẫu có sẵn" (`TemplatePickerModal` dạng Bottom Sheet) giúp điền nhanh Tên, Icon và Số sao. Danh sách mẫu/nhãn AI được tải từ `GET /chores/templates` (PostgreSQL) qua React Query; có trạng thái tải, lỗi/thử lại và trống, không còn danh sách cố định trong Mobile. Đã căn chỉnh row nhập liệu chuẩn chiều dọc (`alignItems: 'center'`), bổ sung `flexShrink: 0` cho nút, `marginRight: 10` khoảng cách và `numberOfLines={1}`, `ellipsizeMode="tail"` cho ô nhập tên nhiệm vụ chống vỡ khung.
     - Mở rộng chức năng "Lặp lại" với tuỳ chọn chọn ngày cụ thể trong tuần. Đã bóc tách thành component dùng chung `DateRepeatSection.tsx` cho cả `CreateTaskModal.tsx` và `EditTaskModal.tsx`.
     - Bóc tách component chọn bé giao việc `KidSelector.tsx` dùng chung cho cả `CreateTaskModal.tsx` và `EditTaskModal.tsx`.
     - Thêm hộp thoại xác nhận hủy bỏ (ActionSheet trên iOS / Alert trên Android) khi người dùng đang nhập dở dữ liệu.
@@ -77,7 +78,7 @@ Khác với giao diện của Bé (sống động, thay đổi theo thời gian)
   - Tích hợp component `ProfileSwitcherModal` cho phép phụ huynh dễ dàng chuyển đổi nhanh giữa các bé để xem/quản lý phần thưởng của từng bé. Mọi dữ liệu (danh sách phần thưởng) sẽ được load lại ứng với `kidId` của bé đang chọn.
   - Giao diện "Trống" (Empty State) với thông điệp động viên.
   - Tích hợp `CreateRewardModal` (Bottom Sheet Form) để tạo phần thưởng:
-    - Danh sách các mẫu phần thưởng (Template) được cấu trúc hóa vào file constant `RewardTemplate.ts` tách biệt, dùng icon màu (color flat icons) từ Icons8, kèm số sao đề xuất (`defaultPoints`).
+    - Danh sách mẫu phần thưởng tải từ `GET /api/v1/reward-templates` qua React Query, dùng icon màu Icons8 và số sao gợi ý (`defaultPoints`). Modal có trạng thái tải, lỗi/thử lại và trống; nút tạo quà tùy chỉnh vẫn hoạt động khi không tải được mẫu. Các mẫu chỉ điền form, không phải món quà đang bán trong cửa hàng.
     - Cải thiện UX/UI: Đồng bộ font chữ đậm (`fontWeight: 'bold'`) cho Tiêu đề modal.
   - Tích hợp chi tiết form `AddRewardModal` (Form Điền chi tiết Phần thưởng):
     - **Tích hợp `KidSelector`**: Tái sử dụng component Chọn Bé từ form Tạo nhiệm vụ.

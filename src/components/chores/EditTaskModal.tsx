@@ -37,12 +37,17 @@ import { APP_ROLES } from "../../store/useAuthStore";
 import { KidSelector } from "./KidSelector";
 import { ensureUploadedUrl } from "../../api/upload";
 import type { AiChoreType } from "../../api/chores-management/schemas";
+import {
+  RecurringChoreScopeSheet,
+  type RecurringChoreScope,
+} from "./RecurringChoreScopeSheet";
 
 export interface EditTaskModalProps {
   visible: boolean;
   onClose: () => void;
   task: any; // Task object from API
   initialKidId?: string | null;
+  selectedDate: Date;
 }
 
 export function EditTaskModal({
@@ -50,6 +55,7 @@ export function EditTaskModal({
   onClose,
   task,
   initialKidId,
+  selectedDate,
 }: EditTaskModalProps) {
   const insets = useSafeAreaInsets();
   const queryClient = useQueryClient();
@@ -250,8 +256,18 @@ export function EditTaskModal({
   };
 
   const [isUploading, setIsUploading] = useState(false);
+  const [scopeAction, setScopeAction] = useState<"update" | "delete" | null>(
+    null,
+  );
+  const isRecurring =
+    !!task?.baseChoreId ||
+    (Array.isArray(task?.repeatSchedule) && task.repeatSchedule.length > 0);
+  const scopeParams = (scope: RecurringChoreScope) =>
+    isRecurring
+      ? { scope, targetDate: format(selectedDate, "yyyy-MM-dd") }
+      : undefined;
 
-  const handleUpdate = async () => {
+  const handleUpdate = async (scope: RecurringChoreScope = "SINGLE") => {
     if (!taskName || !task?.id) return;
 
     try {
@@ -307,6 +323,7 @@ export function EditTaskModal({
       updateMutation.mutate(
         {
           id: task.id,
+          params: scopeParams(scope),
           data: {
             title: taskName.trim(),
             kidId: selectedKidId || undefined,
@@ -350,14 +367,14 @@ export function EditTaskModal({
     }
   };
 
-  const handleDelete = () => {
+  const handleDelete = (scope: RecurringChoreScope = "SINGLE") => {
     if (!task?.id || deleteMutation.isPending) return;
 
-    const targetDeleteId = task.baseChoreId || task.id;
+    const targetDeleteId = task.id;
 
     const performDelete = () => {
       deleteMutation.mutate(
-        { id: targetDeleteId },
+        { id: targetDeleteId, params: scopeParams(scope) },
         {
           onSuccess: () => {
             Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success);
@@ -366,18 +383,41 @@ export function EditTaskModal({
             });
             onClose();
           },
+          onError: () =>
+            Alert.alert("Lỗi", "Không thể xóa nhiệm vụ. Vui lòng thử lại."),
         },
       );
     };
 
     Alert.alert(
       "Xóa Nhiệm vụ",
-      "Bạn có chắc muốn xóa nhiệm vụ này cho hôm nay và tất cả các ngày sắp tới không?",
+      scope === "SINGLE"
+        ? `Bạn có chắc muốn xóa nhiệm vụ ngày ${format(selectedDate, "dd/MM/yyyy")} không?`
+        : scope === "ALL_FOLLOWING"
+          ? `Bạn có chắc muốn xóa nhiệm vụ từ ngày ${format(selectedDate, "dd/MM/yyyy")} trở đi không?`
+          : "Bạn có chắc muốn xóa toàn bộ chuỗi nhiệm vụ? Các ngày đã duyệt và số sao vẫn được giữ.",
       [
         { text: "Hủy", style: "cancel" },
         { text: "Xóa", style: "destructive", onPress: performDelete },
       ],
     );
+  };
+
+  const requestScope = (action: "update" | "delete") => {
+    if (isRecurring) {
+      setScopeAction(action);
+    } else if (action === "update") {
+      void handleUpdate();
+    } else {
+      handleDelete();
+    }
+  };
+
+  const onScopeSelected = (scope: RecurringChoreScope) => {
+    const action = scopeAction;
+    setScopeAction(null);
+    if (action === "update") void handleUpdate(scope);
+    if (action === "delete") handleDelete(scope);
   };
 
   return (
@@ -407,7 +447,7 @@ export function EditTaskModal({
               updateMutation.isPending ||
               isUploading
             }
-            onPress={handleUpdate}
+            onPress={() => requestScope("update")}
           >
             <Text
               style={[
@@ -648,7 +688,7 @@ export function EditTaskModal({
               styles.deleteButtonContainer,
               deleteMutation.isPending && { opacity: 0.5 },
             ]}
-            onPress={handleDelete}
+            onPress={() => requestScope("delete")}
             disabled={deleteMutation.isPending}
           >
             {deleteMutation.isPending ? (
@@ -718,6 +758,16 @@ export function EditTaskModal({
         }}
         cancelTextIOS="Hủy"
         confirmTextIOS="Xác nhận"
+      />
+      <RecurringChoreScopeSheet
+        visible={scopeAction !== null}
+        action={scopeAction ?? "update"}
+        dateLabel={format(selectedDate, "dd/MM/yyyy")}
+        busy={
+          updateMutation.isPending || deleteMutation.isPending || isUploading
+        }
+        onSelect={onScopeSelected}
+        onCancel={() => setScopeAction(null)}
       />
     </Modal>
   );

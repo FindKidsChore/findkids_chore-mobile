@@ -1,11 +1,20 @@
 import { HapticTouchableOpacity as TouchableOpacity } from "../../../src/components/ui/HapticTouchableOpacity";
-import { View, Text, StyleSheet, Modal, ScrollView, Image } from "react-native";
+import {
+  View,
+  Text,
+  StyleSheet,
+  Modal,
+  ScrollView,
+  Image,
+  ActivityIndicator,
+} from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { Ionicons } from "@expo/vector-icons";
 import { Typography } from "../../constants/Typography";
 import { Colors } from "../../constants/Colors";
 import * as Haptics from "expo-haptics";
-import { CHORE_TEMPLATES, ChoreTemplate } from "../../constants/ChoreTemplate";
+import { ChoreTemplate, toChoreTemplate } from "../../constants/ChoreTemplate";
+import { useChoreControllerGetTemplates } from "../../api/chores-management/chores-management";
 
 interface TemplatePickerModalProps {
   visible: boolean;
@@ -19,6 +28,14 @@ export function TemplatePickerModal({
   onSelectTemplate,
 }: TemplatePickerModalProps) {
   const insets = useSafeAreaInsets();
+  const {
+    data: templates,
+    isLoading,
+    isError,
+    refetch,
+  } = useChoreControllerGetTemplates({
+    query: { enabled: visible, staleTime: 5 * 60 * 1000 },
+  });
 
   const handleSelect = (template: ChoreTemplate) => {
     Haptics.selectionAsync();
@@ -57,11 +74,34 @@ export function TemplatePickerModal({
           ]}
           showsVerticalScrollIndicator={false}
         >
-          {CHORE_TEMPLATES.map((template) => (
+          {isLoading && (
+            <ActivityIndicator
+              color={Colors.parent.secondary}
+              accessibilityLabel="Đang tải mẫu nhiệm vụ"
+            />
+          )}
+          {isError && !templates?.length && (
+            <View style={styles.stateContainer}>
+              <Text style={styles.stateText}>Không tải được mẫu nhiệm vụ.</Text>
+              <TouchableOpacity
+                onPress={() => void refetch()}
+                accessibilityRole="button"
+                accessibilityLabel="Thử tải lại mẫu nhiệm vụ"
+              >
+                <Text style={styles.retryText}>Thử lại</Text>
+              </TouchableOpacity>
+            </View>
+          )}
+          {!isLoading && !isError && templates?.length === 0 && (
+            <Text style={styles.stateText}>Chưa có mẫu nhiệm vụ nào.</Text>
+          )}
+          {templates?.map(toChoreTemplate).map((template) => (
             <TouchableOpacity
               key={template.id}
               style={styles.templateRow}
               onPress={() => handleSelect(template)}
+              accessibilityRole="button"
+              accessibilityLabel={`Chọn mẫu ${template.name}, ${template.points} sao`}
             >
               <View style={styles.iconCircle}>
                 <Image
@@ -134,6 +174,21 @@ const styles = StyleSheet.create({
     paddingHorizontal: 16,
     paddingTop: 16,
     gap: 12, // Space between rows
+  },
+  stateContainer: {
+    alignItems: "center",
+    paddingVertical: 24,
+    gap: 12,
+  },
+  stateText: {
+    ...Typography.bodyMedium,
+    color: Colors.parent.textMuted,
+    textAlign: "center",
+  },
+  retryText: {
+    ...Typography.bodyLarge,
+    color: Colors.parent.secondary,
+    fontWeight: "600",
   },
   templateRow: {
     flexDirection: "row",

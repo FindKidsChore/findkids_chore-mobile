@@ -14,7 +14,6 @@ import { useStarAnimation } from "../../providers/StarAnimationProvider";
 import * as Haptics from "expo-haptics";
 import { ensureUploadedUrl } from "../../api/upload";
 import { Colors } from "../../constants/Colors";
-import { CHORE_TEMPLATES } from "../../constants/ChoreTemplate";
 import LottieView from "lottie-react-native";
 import { useFocusEffect } from "expo-router";
 import * as Speech from "expo-speech";
@@ -123,12 +122,7 @@ export function CompactTaskCard({
     }
   };
 
-  const templateMatch = !imageUrl
-    ? CHORE_TEMPLATES.find(
-        (t) => t.name.trim().toLowerCase() === title.trim().toLowerCase(),
-      )
-    : null;
-  const finalImageUrl = imageUrl || templateMatch?.iconUrl;
+  const finalImageUrl = imageUrl;
 
   return (
     <View style={styles.container}>

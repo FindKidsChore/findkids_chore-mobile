@@ -21,8 +21,10 @@ import { Feather, Ionicons } from "@expo/vector-icons";
 import LottieView from "lottie-react-native";
 import {
   useChoreControllerGetKidChores,
+  useChoreControllerGetTemplates,
   useChoreControllerSubmitChore,
 } from "../../src/api/chores-management/chores-management";
+import { findChoreTemplateIcon } from "../../src/constants/ChoreTemplate";
 import { useAuthControllerGetMe } from "../../src/api/authentication/authentication";
 import { useAuthStore } from "../../src/store/useAuthStore";
 import { CompactTaskCard } from "../../src/components/chores/CompactTaskCard";
@@ -69,6 +71,9 @@ export default function ChoresScreen() {
     refetch: refetchChores,
   } = useChoreControllerGetKidChores(userId || "", dayParams, {
     query: { enabled: !!userId },
+  });
+  const { data: choreTemplates } = useChoreControllerGetTemplates({
+    query: { enabled: !!userId, staleTime: 5 * 60 * 1000 },
   });
   const { mutateAsync: submitChore } = useChoreControllerSubmitChore();
 
@@ -648,7 +653,9 @@ export default function ChoresScreen() {
         points={task.reward || task.starsReward || 0}
         time={taskTime}
         isOverdue={isOverdue}
-        imageUrl={task.imageUrl}
+        imageUrl={
+          task.imageUrl || findChoreTemplateIcon(choreTemplates, task.title)
+        }
         status={task.status}
         reviewSource={task.reviewSource}
         isCompleted={isCompleted}

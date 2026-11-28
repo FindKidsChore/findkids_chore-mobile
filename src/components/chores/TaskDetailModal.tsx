@@ -175,14 +175,14 @@ export const TaskDetailModal: React.FC<TaskDetailModalProps> = ({
 
             {/* Title & Description */}
             <Text style={styles.title}>{chore.title}</Text>
-            {!!chore.aiFeedback && (
+            {/* {!!chore.aiFeedback && (
               <Text style={styles.description}>
                 AI (lượt {chore.aiAttemptCount}/3): {chore.aiFeedback}
               </Text>
-            )}
-            {!!chore.description && (
+            )} */}
+            {/* {!!chore.description && (
               <Text style={styles.description}>{chore.description}</Text>
-            )}
+            )} */}
 
             {/* Simple Info Pills Row */}
             <View style={styles.infoRow}>

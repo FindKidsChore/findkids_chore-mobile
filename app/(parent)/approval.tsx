@@ -25,8 +25,10 @@ import {
   useChoreControllerGetFamilyChores,
   useChoreControllerReviewChore,
   useChoreControllerDeleteChore,
+  useChoreControllerGetTemplates,
   getChoreControllerGetFamilyChoresQueryKey,
 } from "../../src/api/chores-management/chores-management";
+import { findChoreTemplateIcon } from "../../src/constants/ChoreTemplate";
 import * as Haptics from "expo-haptics";
 import { WeekCalendarStrip } from "../../src/components/chores/WeekCalendarStrip";
 import { format, isSameDay, isBefore, startOfDay } from "date-fns";
@@ -66,6 +68,9 @@ export default function ApprovalScreen() {
   const { data: todayChores } = useChoreControllerGetFamilyChores(
     choreWindow(today),
   );
+  const { data: choreTemplates } = useChoreControllerGetTemplates({
+    query: { staleTime: 5 * 60 * 1000 },
+  });
   const { data: family, refetch: refetchFamily } =
     useFamilyControllerGetFamilyDetails();
   const reviewMutation = useChoreControllerReviewChore();
@@ -444,7 +449,9 @@ export default function ApprovalScreen() {
         points={task.reward || task.starsReward || 0}
         time={taskTime}
         isOverdue={isOverdue}
-        imageUrl={task.imageUrl}
+        imageUrl={
+          task.imageUrl || findChoreTemplateIcon(choreTemplates, task.title)
+        }
         status={task.status}
         reviewSource={task.reviewSource}
         isCompleted={task.status === "APPROVED"}
@@ -461,7 +468,16 @@ export default function ApprovalScreen() {
             setDetailChore(task);
             setDetailModalVisible(true);
           } else {
-            setSelectedTaskForEdit(task);
+            const template = task.baseChoreId
+              ? chores?.find(
+                  (candidate: any) => candidate.id === task.baseChoreId,
+                )
+              : null;
+            setSelectedTaskForEdit(
+              template
+                ? { ...task, repeatSchedule: template.repeatSchedule }
+                : task,
+            );
             setIsEditModalVisible(true);
           }
         }}
@@ -599,6 +615,7 @@ export default function ApprovalScreen() {
       <EditTaskModal
         visible={isEditModalVisible}
         task={selectedTaskForEdit}
+        selectedDate={selectedDate}
         initialKidId={currentKid?.id}
         onClose={() => {
           setIsEditModalVisible(false);

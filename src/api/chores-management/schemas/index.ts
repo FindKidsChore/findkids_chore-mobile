@@ -6,8 +6,12 @@
  */
 
 export * from "./aiChoreType";
+export * from "./choreControllerDeleteChoreParams";
+export * from "./choreControllerDeleteChoreScope";
 export * from "./choreControllerGetFamilyChoresParams";
 export * from "./choreControllerGetKidChoresParams";
+export * from "./choreControllerUpdateChoreParams";
+export * from "./choreControllerUpdateChoreScope";
 export * from "./choreDto";
 export * from "./choreDtoAiChoreType";
 export * from "./choreDtoKid";
@@ -26,3 +30,4 @@ export * from "./updateChoreDto";
 export * from "./updateChoreDtoAiChoreType";
 export * from "./updateChoreDtoRepeatScheduleItem";
 export * from "./updateChoreDtoTimeOfDay";
+export * from "./choreTemplateDtoAiChoreType";
