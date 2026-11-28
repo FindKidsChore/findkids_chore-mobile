@@ -21,10 +21,12 @@ import {
   requestRecordingPermissionsAsync,
   setAudioModeAsync,
 } from "expo-audio";
-import { useRouter } from "expo-router";
 import { ChatListItem, ChatListItemProps } from "./ChatListItem";
 import { HapticTouchableOpacity as TouchableOpacity } from "../ui/HapticTouchableOpacity";
 import { ChatPreviewModal } from "./ChatPreviewModal";
+import { useSocket } from "../../hooks/useSocket";
+import { useStartCall } from "../../hooks/use-start-call";
+import { useCallStore } from "../../store/useCallStore";
 
 if (
   Platform.OS === "android" &&
@@ -47,7 +49,9 @@ export function FamilyChatList({
   onRefresh,
 }: FamilyChatListProps) {
   const insets = useSafeAreaInsets();
-  const router = useRouter();
+  const { socket } = useSocket();
+  const startCall = useStartCall(socket);
+  const callStatus = useCallStore((state) => state.status);
   const [isExpanded, setIsExpanded] = useState(true);
   const [isRecording, setIsRecording] = useState(false);
   const [isPreviewVisible, setIsPreviewVisible] = useState(false);
@@ -206,11 +210,6 @@ export function FamilyChatList({
 
             {/* Overlapping Avatars & Latest Message */}
             <TouchableOpacity
-              onPress={() =>
-                router.push(
-                  `/chat/${groupConversation?.id || "group"}?name=Tổ Ấm Yêu Thương&isGroup=true`,
-                )
-              }
               onLongPress={() => setIsPreviewVisible(true)}
               delayLongPress={300}
               activeOpacity={0.85}
@@ -270,26 +269,31 @@ export function FamilyChatList({
 
             {/* Action Buttons */}
             <View className="flex-row gap-3">
-              <TouchableOpacity className="flex-1 flex-row items-center justify-center bg-lime-500 py-4 rounded-full shadow-sm">
+              <TouchableOpacity
+                className="flex-1 flex-row items-center justify-center bg-lime-500 py-4 rounded-full shadow-sm"
+                disabled={!groupConversation || callStatus !== "IDLE"}
+                accessibilityRole="button"
+                accessibilityLabel="Gọi thoại cho cả gia đình"
+                accessibilityState={{
+                  disabled: !groupConversation || callStatus !== "IDLE",
+                }}
+                onPress={() => {
+                  if (!groupConversation) return;
+                  void startCall({
+                    threadId: groupConversation.id,
+                    displayName: groupConversation.name,
+                    displayAvatarUrl: groupConversation.avatarUrl,
+                    callType: "AUDIO",
+                  });
+                }}
+              >
                 <Ionicons
-                  name="image"
+                  name="call"
                   size={22}
                   color="white"
                   className="mr-2"
                 />
-                <Text className="text-white font-bold text-base">Gửi ảnh</Text>
-              </TouchableOpacity>
-
-              <TouchableOpacity className="flex-1 flex-row items-center justify-center bg-white py-4 rounded-full shadow-sm">
-                <Ionicons
-                  name="heart"
-                  size={22}
-                  color="#EF4444"
-                  className="mr-2"
-                />
-                <Text className="text-slate-700 font-bold text-base">
-                  Thả tim
-                </Text>
+                <Text className="text-white font-bold text-base">Gọi điện</Text>
               </TouchableOpacity>
             </View>
           </View>
@@ -322,66 +326,20 @@ export function FamilyChatList({
               <ChatListItem
                 key={item.id}
                 {...item}
-                onPress={() =>
-                  router.push(
-                    `/chat/${item.id}?name=${encodeURIComponent(item.name)}&avatar=${encodeURIComponent(item.avatarUrl || "")}&isGroup=${item.id.startsWith("FAMILY_")}`,
-                  )
-                }
+                onCall={() => {
+                  void startCall({
+                    threadId: item.id,
+                    displayName: item.name,
+                    displayAvatarUrl: item.avatarUrl,
+                    callType: "AUDIO",
+                  });
+                }}
+                isCallDisabled={callStatus !== "IDLE"}
               />
             ))}
         </View>
       </ScrollView>
 
-      {/* Floating Bottom Mic Button */}
-      <View
-        className="absolute bottom-0 left-0 right-0 items-center pt-2"
-        pointerEvents="box-none"
-        style={{ paddingBottom: insets.bottom > 0 ? insets.bottom + 16 : 24 }}
-      >
-        <TouchableOpacity
-          className="items-center justify-center active:scale-95"
-          activeOpacity={0.8}
-          onPressIn={startRecording}
-          onPressOut={stopRecording}
-        >
-          {/* Recording Wave */}
-          {isRecording && (
-            <Animated.View
-              style={{
-                position: "absolute",
-                width: 64,
-                height: 64,
-                borderRadius: 32,
-                backgroundColor: "#84cc16",
-                transform: [{ scale: waveScale }],
-                opacity: waveOpacity,
-              }}
-            />
-          )}
-
-          {/* Normal Ripple Effect */}
-          {isExpanded && !isRecording && (
-            <>
-              <View className="w-24 h-24 rounded-full bg-lime-500/10 items-center justify-center absolute" />
-              <View className="w-20 h-20 rounded-full bg-lime-500/20 items-center justify-center absolute" />
-            </>
-          )}
-          {/* Main Button */}
-          <View className="rounded-full bg-lime-500 items-center justify-center shadow-lg shadow-lime-500/50 w-16 h-16">
-            <Ionicons name="mic" size={32} color="white" />
-          </View>
-        </TouchableOpacity>
-
-        {isExpanded && (
-          <View className="bg-white/95 px-4 py-1.5 rounded-full mt-2 shadow-sm border border-slate-100">
-            <Text className="text-slate-600 text-sm font-medium">
-              {isRecording
-                ? "Đang lắng nghe..."
-                : "Giữ nút để nói với cả nhà ✨"}
-            </Text>
-          </View>
-        )}
-      </View>
       {/* Chat Preview Modal */}
       <ChatPreviewModal
         visible={isPreviewVisible}

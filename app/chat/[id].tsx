@@ -90,13 +90,8 @@ import { ensureUploadedUrl } from "../../src/api/upload";
 import { useFamilyControllerGetFamilyDetails } from "../../src/api/family-management/family-management";
 import { ActivityIndicator } from "react-native";
 import { TypingIndicator } from "../../src/components/chat/TypingIndicator";
-import { callControllerGetToken } from "../../src/api/chat-call-webrtc/chat-call-webrtc";
 import { useCallStore } from "../../src/store/useCallStore";
-import {
-  createCallId,
-  requestCallPermissions,
-  type LiveKitTokenResponse,
-} from "../../src/services/callService";
+import { useStartCall } from "../../src/hooks/use-start-call";
 
 export default function ChatRoomScreen() {
   const router = useRouter();
@@ -110,7 +105,7 @@ export default function ChatRoomScreen() {
 
   const [message, setMessage] = useState("");
   const [isMenuExpanded, setIsMenuExpanded] = useState(true);
-  const { role, userId, name } = useAuthStore();
+  const { role, userId } = useAuthStore();
   const [isAudioMode, setIsAudioMode] = useState(role === APP_ROLES.KID);
   const [isRecording, setIsRecording] = useState(false);
 
@@ -128,74 +123,16 @@ export default function ChatRoomScreen() {
   };
 
   const callStatus = useCallStore((state) => state.status);
-  const setPreparingCall = useCallStore((state) => state.setPreparingCall);
-  const setOutgoingCall = useCallStore((state) => state.setOutgoingCall);
-  const setCallCredentials = useCallStore((state) => state.setCredentials);
-  const setTerminalStatus = useCallStore((state) => state.setTerminalStatus);
-  const resetCallState = useCallStore((state) => state.resetCallState);
+  const { socket } = useSocket();
+  const startCall = useStartCall(socket);
 
   const handleCall = async (type: "AUDIO" | "VIDEO") => {
-    if (useCallStore.getState().status !== "IDLE") return;
-    const callId = createCallId(userId || "anonymous");
-    const session = {
-      callId,
+    await startCall({
       threadId: chatId,
-      roomName: chatId,
-      callerId: userId || "",
-      callerName: name || "Người thân",
       displayName: chatName,
       displayAvatarUrl: chatAvatar,
       callType: type,
-      callMode: isGroup ? ("GROUP" as const) : ("DIRECT" as const),
-    };
-    setPreparingCall(session);
-    try {
-      Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Medium);
-      if (!socket?.connected || !userId) {
-        Alert.alert(
-          "Chưa thể gọi",
-          "Kết nối thời gian thực đang gián đoạn. Vui lòng thử lại sau.",
-        );
-        resetCallState();
-        return;
-      }
-
-      const hasPermissions = await requestCallPermissions(type);
-      if (!hasPermissions) {
-        Alert.alert(
-          "Cần quyền thiết bị",
-          type === "VIDEO"
-            ? "Hãy cho phép sử dụng micrô và camera để bắt đầu cuộc gọi."
-            : "Hãy cho phép sử dụng micrô để bắt đầu cuộc gọi.",
-        );
-        resetCallState();
-        return;
-      }
-
-      // Lấy token trước khi phát chuông để tránh tạo cuộc gọi ma khi API lỗi.
-      const response = (await callControllerGetToken({
-        roomName: chatId,
-      })) as unknown as LiveKitTokenResponse;
-      setOutgoingCall(session);
-      setCallCredentials({ token: response.token, wsUrl: response.wsUrl });
-      socket.emit("call_initiate", session);
-
-      router.push({
-        pathname: "/call",
-        params: { callId },
-      });
-    } catch (error) {
-      console.error("Lỗi khi lấy token LiveKit:", error);
-      setTerminalStatus(
-        "FAILED",
-        "Không thể bắt đầu cuộc gọi. Vui lòng thử lại.",
-      );
-      Alert.alert(
-        "Không thể gọi",
-        "Kết nối cuộc gọi thất bại. Vui lòng thử lại.",
-      );
-      setTimeout(resetCallState, 1_200);
-    }
+    });
   };
 
   const queryClient = useQueryClient();
@@ -228,8 +165,6 @@ export default function ChatRoomScreen() {
     initialPageParam: "",
     enabled: !!chatId,
   });
-
-  const { socket } = useSocket();
 
   // Local map cache cho thông tin user
   const { data: familyData } = useFamilyControllerGetFamilyDetails();

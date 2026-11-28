@@ -15,7 +15,8 @@ export interface ChatListItemProps {
   type?: "text" | "voice";
   voiceDuration?: string;
   unreadCount?: number;
-  onPress?: () => void;
+  onCall?: () => void;
+  isCallDisabled?: boolean;
 }
 
 export function ChatListItem({
@@ -28,7 +29,8 @@ export function ChatListItem({
   type = "text",
   voiceDuration,
   unreadCount = 0,
-  onPress,
+  onCall,
+  isCallDisabled = false,
 }: ChatListItemProps) {
   const [isPreviewVisible, setIsPreviewVisible] = useState(false);
   const [isPlaying, setIsPlaying] = useState(false);
@@ -61,7 +63,6 @@ export function ChatListItem({
 
   return (
     <TouchableOpacity
-      onPress={onPress}
       onLongPress={() => setIsPreviewVisible(true)}
       delayLongPress={300}
       className="flex-row items-center bg-white rounded-3xl p-3 mb-4 shadow-sm border border-slate-100"
@@ -84,10 +85,10 @@ export function ChatListItem({
           <Text className="text-xl font-bold text-slate-800" numberOfLines={1}>
             {name} {roleEmoji}
           </Text>
-          <Text className="text-sm text-slate-500 font-medium">{time}</Text>
+          {/* <Text className="text-sm text-slate-500 font-medium">{time}</Text> */}
         </View>
 
-        {type === "text" ? (
+        {/* {type === "text" ? (
           <Text
             className={`text-base ${unreadCount > 0 ? "text-slate-800 font-bold" : "text-slate-500"}`}
             numberOfLines={1}
@@ -102,10 +103,10 @@ export function ChatListItem({
             </Text>
             <Text className="text-sm text-slate-400">({voiceDuration})</Text>
           </View>
-        )}
+        )} */}
 
         {/* Voice Play UI if type is voice */}
-        {type === "voice" && (
+        {/* {type === "voice" && (
           <TouchableOpacity
             activeOpacity={0.7}
             onPress={() => setIsPlaying(!isPlaying)}
@@ -147,7 +148,7 @@ export function ChatListItem({
             </Text>
             <Ionicons name="musical-notes" size={14} color="#94A3B8" />
           </TouchableOpacity>
-        )}
+        )} */}
       </View>
 
       {/* Right Action / Badges Section */}
@@ -159,8 +160,15 @@ export function ChatListItem({
         )}
 
         <TouchableOpacity
-          className="w-10 h-10 rounded-full bg-lime-500 items-center justify-center shadow-sm"
-          onPress={() => console.log("Call", name)}
+          className="w-12 h-12 rounded-full bg-lime-500 items-center justify-center shadow-sm"
+          accessibilityRole="button"
+          accessibilityLabel={`Gọi thoại cho ${name}`}
+          accessibilityState={{ disabled: isCallDisabled }}
+          disabled={isCallDisabled}
+          onPress={(event) => {
+            event.stopPropagation();
+            onCall?.();
+          }}
         >
           <Ionicons name="call" size={22} color="white" />
         </TouchableOpacity>
