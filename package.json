@@ -10,6 +10,7 @@
     "web": "expo start --web",
     "generate:api": "orval",
     "generate:api:chores": "orval --config orval.chores.config.js",
+    "generate:api:reward-templates": "orval --config orval.reward-templates.config.js",
     "postinstall": "patch-package",
     "prepare": "husky",
     "lint": "eslint"

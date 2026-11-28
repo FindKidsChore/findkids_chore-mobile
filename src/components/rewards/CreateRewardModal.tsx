@@ -8,15 +8,14 @@ import {
   ScrollView,
   Image,
   Dimensions,
+  ActivityIndicator,
 } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { Typography } from "../../constants/Typography";
 import * as Haptics from "expo-haptics";
 
-import {
-  RewardTemplate,
-  REWARD_TEMPLATES,
-} from "../../constants/RewardTemplate";
+import type { RewardTemplate } from "../../constants/RewardTemplate";
+import { useRewardTemplateControllerGetRewardTemplates } from "../../api/reward-templates/reward-templates";
 
 interface CreateRewardModalProps {
   visible: boolean;
@@ -35,6 +34,14 @@ export function CreateRewardModal({
   onAddCustomReward,
 }: CreateRewardModalProps) {
   const insets = useSafeAreaInsets();
+  const {
+    data: templates,
+    isLoading,
+    isError,
+    refetch,
+  } = useRewardTemplateControllerGetRewardTemplates({
+    query: { enabled: visible, staleTime: 5 * 60 * 1000 },
+  });
 
   const handleSelect = (template: RewardTemplate) => {
     Haptics.selectionAsync();
@@ -90,13 +97,39 @@ export function CreateRewardModal({
 
           <Text style={styles.sectionTitle}>PHẦN THƯỞNG</Text>
 
+          {isLoading && (
+            <ActivityIndicator
+              color="#FF9800"
+              accessibilityLabel="Đang tải mẫu phần thưởng"
+            />
+          )}
+          {isError && !templates?.length && (
+            <View style={styles.stateContainer}>
+              <Text style={styles.stateText}>
+                Không tải được mẫu phần thưởng.
+              </Text>
+              <TouchableOpacity
+                onPress={() => void refetch()}
+                accessibilityRole="button"
+                accessibilityLabel="Thử tải lại mẫu phần thưởng"
+              >
+                <Text style={styles.retryText}>Thử lại</Text>
+              </TouchableOpacity>
+            </View>
+          )}
+          {!isLoading && !isError && templates?.length === 0 && (
+            <Text style={styles.stateText}>Chưa có mẫu phần thưởng nào.</Text>
+          )}
+
           {/* Grid */}
           <View style={styles.grid}>
-            {REWARD_TEMPLATES.map((item) => (
+            {templates?.map((item) => (
               <TouchableOpacity
                 key={item.id}
                 style={styles.card}
                 onPress={() => handleSelect(item)}
+                accessibilityRole="button"
+                accessibilityLabel={`Chọn phần thưởng ${item.name}, gợi ý ${item.defaultPoints} sao`}
               >
                 <Image
                   source={{ uri: item.iconUrl }}
@@ -177,6 +210,21 @@ const styles = StyleSheet.create({
     fontWeight: "bold",
     marginBottom: 12,
     marginLeft: 4,
+  },
+  stateContainer: {
+    alignItems: "center",
+    paddingVertical: 24,
+    gap: 12,
+  },
+  stateText: {
+    ...Typography.bodyMedium,
+    color: "#64748B",
+    textAlign: "center",
+  },
+  retryText: {
+    ...Typography.bodyLarge,
+    color: "#FF9800",
+    fontWeight: "600",
   },
   grid: {
     flexDirection: "row",
