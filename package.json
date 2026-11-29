@@ -31,6 +31,7 @@
     "date-fns": "^4.4.0",
     "expo": "~57.0.19",
     "expo-audio": "~57.0.4",
+    "expo-camera": "~57.0.6",
     "expo-clipboard": "~57.0.1",
     "expo-dev-client": "~57.0.18",
     "expo-font": "~57.0.3",

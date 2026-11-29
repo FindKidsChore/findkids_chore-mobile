@@ -4,6 +4,10 @@ Tài liệu này ghi lại các quyết định thiết kế, UI/UX và cấu tr
 
 Xác nhận đăng xuất ở `settings.tsx` dùng `ConfirmBottomSheet` chung với luồng đổi thưởng: Hủy/Đồng ý nằm ngang, nút Đồng ý dùng màu xanh chủ đạo; chỉ gọi API đăng xuất sau khi xác nhận.
 
+Hàng avatar và tên trong `settings.tsx` mở modal sửa tên phụ huynh và trường **Bé gọi bạn là**. Thẻ Cài đặt hiển thị tên hồ sơ. Gia đình, chat và cuộc gọi ưu tiên bí danh nếu có.
+
+Màn **Cài đặt** của Phụ huynh gồm nhóm hồ sơ và **Gia đình**, nhóm **Bắt đầu tuần vào**, **Ngôn ngữ**, **Thông báo**, và nhóm **Về chúng tôi**, **Đăng xuất**. Đã bỏ các mục **Giao diện**, **Mã PIN bảo mật** và **Câu hỏi thường gặp** khỏi danh sách. **Về chúng tôi** thay tên mục liên hệ cũ và hiện chưa có màn chi tiết.
+
 ## 1. Thiết kế UI/UX & Cấu trúc Component
 
 Khác với giao diện của Bé (sống động, thay đổi theo thời gian), giao diện của Phụ huynh được thiết kế theo hướng **chuyên nghiệp, sạch sẽ và quyền lực**.

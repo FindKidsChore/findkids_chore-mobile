@@ -4,14 +4,13 @@ import {
   Text,
   StyleSheet,
   FlatList,
-  Image,
-  Dimensions,
   Alert,
   ActivityIndicator,
 } from "react-native";
 import { useRouter, useLocalSearchParams } from "expo-router";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { Ionicons, Feather } from "@expo/vector-icons";
+import { Image } from "expo-image";
 import * as ImagePicker from "expo-image-picker";
 import { HapticTouchableOpacity as TouchableOpacity } from "../../src/components/ui/HapticTouchableOpacity";
 import { Colors } from "../../src/constants/Colors";
@@ -24,9 +23,67 @@ import { ensureUploadedUrl } from "../../src/api/upload";
 import { useQueryClient } from "@tanstack/react-query";
 import * as Haptics from "expo-haptics";
 import { useFamilyStore } from "../../src/store/useFamilyStore";
+import { getAuthControllerGetMeQueryKey } from "../../src/api/authentication/authentication";
 
-const { width } = Dimensions.get("window");
-const ICON_SIZE = 64;
+const MAX_COLUMNS = 5;
+const GRID_PADDING = 16;
+const GRID_GAP = 8;
+const MIN_AVATAR_SIZE = 44;
+
+function AvatarImage({
+  uri,
+  preview = false,
+}: {
+  uri: string;
+  preview?: boolean;
+}) {
+  const [status, setStatus] = useState<"loading" | "loaded" | "error">(
+    "loading",
+  );
+  const tint = Colors.parent.textMuted;
+
+  if (status === "error" && preview) {
+    return (
+      <TouchableOpacity
+        style={styles.previewRetry}
+        accessibilityRole="button"
+        accessibilityLabel="Tải lại ảnh đại diện"
+        onPress={() => setStatus("loading")}
+      >
+        <Ionicons name="refresh" size={26} color={tint} />
+        <Text style={styles.retryLabel}>Thử lại</Text>
+      </TouchableOpacity>
+    );
+  }
+
+  return (
+    <>
+      {status === "loading" && preview && (
+        <ActivityIndicator
+          color={Colors.parent.primary}
+          accessibilityLabel="Đang tải ảnh đại diện"
+        />
+      )}
+      {status !== "loaded" && !preview && (
+        <Ionicons
+          name={status === "error" ? "image-outline" : "person-outline"}
+          size={20}
+          color={tint}
+        />
+      )}
+      {status !== "error" && (
+        <Image
+          source={{ uri }}
+          style={StyleSheet.absoluteFill}
+          contentFit="cover"
+          cachePolicy="memory-disk"
+          onLoad={() => setStatus("loaded")}
+          onError={() => setStatus("error")}
+        />
+      )}
+    </>
+  );
+}
 
 export default function OnboardingStep3Screen() {
   const router = useRouter();
@@ -35,12 +92,14 @@ export default function OnboardingStep3Screen() {
   const params = useLocalSearchParams<{
     kidName: string;
     kidBirthday: string;
+    parentAlias: string;
   }>();
 
   const [selectedAvatarUrl, setSelectedAvatarUrl] = useState<string | null>(
     null,
   );
   const [isUploading, setIsUploading] = useState(false);
+  const [gridWidth, setGridWidth] = useState(0);
   const setPendingOnboardingInvite = useFamilyStore(
     (state) => state.setPendingOnboardingInvite,
   );
@@ -52,6 +111,9 @@ export default function OnboardingStep3Screen() {
           Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success);
           queryClient.invalidateQueries({
             queryKey: getFamilyControllerGetFamilyDetailsQueryKey(),
+          });
+          void queryClient.invalidateQueries({
+            queryKey: getAuthControllerGetMeQueryKey(),
           });
           if (data.id) {
             setPendingOnboardingInvite({
@@ -114,8 +176,8 @@ export default function OnboardingStep3Screen() {
   };
 
   const handleDone = async () => {
-    if (!params.kidName) {
-      Alert.alert("Lỗi", "Thiếu tên bé, vui lòng quay lại");
+    if (!params.kidName || !params.kidBirthday || !params.parentAlias) {
+      Alert.alert("Lỗi", "Thiếu thông tin, vui lòng quay lại");
       return;
     }
     try {
@@ -131,9 +193,10 @@ export default function OnboardingStep3Screen() {
         data: {
           name: params.kidName,
           role: "KID",
-          birthday: params.kidBirthday || new Date().toISOString(),
+          birthday: params.kidBirthday,
+          parentAlias: params.parentAlias,
           avatarUrl: finalAvatarUrl,
-        } as any,
+        },
       });
     } catch (error: any) {
       Alert.alert(
@@ -146,6 +209,17 @@ export default function OnboardingStep3Screen() {
   };
 
   const isBusy = isUploading || isPending;
+  const gridContentWidth = Math.max(0, gridWidth - 2 * GRID_PADDING);
+  const columns = Math.max(
+    1,
+    Math.min(
+      MAX_COLUMNS,
+      Math.floor((gridContentWidth + GRID_GAP) / (MIN_AVATAR_SIZE + GRID_GAP)),
+    ),
+  );
+  const avatarSize = Math.floor(
+    (gridContentWidth - GRID_GAP * (columns - 1)) / columns,
+  );
 
   return (
     <View style={[styles.container, { paddingTop: Math.max(insets.top, 20) }]}>
@@ -192,7 +266,11 @@ export default function OnboardingStep3Screen() {
         {/* Preview Avatar */}
         <View style={styles.bigIconContainer}>
           {selectedAvatarUrl ? (
-            <Image source={{ uri: selectedAvatarUrl }} style={styles.bigIcon} />
+            <AvatarImage
+              key={selectedAvatarUrl}
+              uri={selectedAvatarUrl}
+              preview
+            />
           ) : (
             <Ionicons name="person" size={44} color={Colors.parent.primary} />
           )}
@@ -232,35 +310,51 @@ export default function OnboardingStep3Screen() {
       </View>
 
       {/* Avatar Grid */}
-      <View style={styles.bottomSection}>
-        <FlatList
-          data={MockAvatars}
-          keyExtractor={(item) => item.id}
-          numColumns={5}
-          showsVerticalScrollIndicator={false}
-          contentContainerStyle={styles.listContent}
-          renderItem={({ item }) => {
-            const isSelected = selectedAvatarUrl === item.url;
-            return (
-              <TouchableOpacity
-                style={[styles.iconItem, isSelected && styles.iconItemSelected]}
-                onPress={() => handleSelectAvatar(item.url)}
-                accessibilityRole="button"
-                accessibilityLabel={`Chọn avatar ${item.id}`}
-              >
-                <Image source={{ uri: item.url }} style={styles.itemImage} />
-              </TouchableOpacity>
-            );
-          }}
-        />
+      <View
+        style={styles.bottomSection}
+        onLayout={({ nativeEvent }) => setGridWidth(nativeEvent.layout.width)}
+      >
+        {avatarSize > 0 && (
+          <FlatList
+            key={columns}
+            data={MockAvatars}
+            keyExtractor={(item) => item.id}
+            extraData={selectedAvatarUrl}
+            numColumns={columns}
+            columnWrapperStyle={columns > 1 ? styles.avatarRow : undefined}
+            showsVerticalScrollIndicator={false}
+            contentContainerStyle={[
+              styles.listContent,
+              { paddingBottom: GRID_PADDING + insets.bottom },
+            ]}
+            renderItem={({ item, index }) => {
+              const isSelected = selectedAvatarUrl === item.url;
+              return (
+                <TouchableOpacity
+                  style={[
+                    styles.iconItem,
+                    {
+                      width: avatarSize,
+                      height: avatarSize,
+                      borderRadius: avatarSize / 2,
+                    },
+                    isSelected && styles.iconItemSelected,
+                  ]}
+                  onPress={() => handleSelectAvatar(item.url)}
+                  accessibilityRole="button"
+                  accessibilityLabel={`Chọn ảnh đại diện ${index + 1}`}
+                  accessibilityState={{ selected: isSelected }}
+                >
+                  <AvatarImage uri={item.url} />
+                </TouchableOpacity>
+              );
+            }}
+          />
+        )}
       </View>
     </View>
   );
 }
-
-const NUM_COLS = 5;
-const ITEM_MARGIN = 8;
-const ITEM_SIZE = (width - 32 - ITEM_MARGIN * (NUM_COLS - 1)) / NUM_COLS;
 
 const styles = StyleSheet.create({
   container: {
@@ -340,11 +434,16 @@ const styles = StyleSheet.create({
     marginBottom: 20,
     overflow: "hidden",
   },
-  bigIcon: {
-    width: "100%",
-    height: "100%",
-    borderRadius: 50,
-    resizeMode: "contain",
+  previewRetry: {
+    alignSelf: "stretch",
+    flex: 1,
+    alignItems: "center",
+    justifyContent: "center",
+    gap: 4,
+  },
+  retryLabel: {
+    color: Colors.parent.textMuted,
+    fontSize: 12,
   },
   actionRow: {
     flexDirection: "row",
@@ -378,28 +477,22 @@ const styles = StyleSheet.create({
     overflow: "hidden",
   },
   listContent: {
-    padding: 16,
-    paddingBottom: 24,
+    paddingHorizontal: GRID_PADDING,
+    paddingTop: GRID_PADDING,
+  },
+  avatarRow: {
+    gap: GRID_GAP,
   },
   iconItem: {
-    width: ITEM_SIZE,
-    height: ITEM_SIZE,
-    borderRadius: ITEM_SIZE / 2,
-    borderWidth: 1,
+    borderWidth: 2,
     borderColor: "#E5E7EB",
     backgroundColor: "#F9FAFB",
     alignItems: "center",
     justifyContent: "center",
     overflow: "hidden",
-    margin: ITEM_MARGIN / 2,
+    marginBottom: GRID_GAP,
   },
   iconItemSelected: {
     borderColor: Colors.parent.primary,
-    borderWidth: 2.5,
-  },
-  itemImage: {
-    width: "85%",
-    height: "85%",
-    resizeMode: "cover",
   },
 });

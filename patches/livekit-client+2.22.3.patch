@@ -40,7 +40,7 @@ diff --git a/node_modules/livekit-client/src/api/utils.ts b/node_modules/livekit
 index c3549a0..941a55b 100644
 --- a/node_modules/livekit-client/src/api/utils.ts
 +++ b/node_modules/livekit-client/src/api/utils.ts
-@@ -60,7 +60,7 @@ export function getAbortReasonAsString(
+@@ -60,6 +60,6 @@ export function getAbortReasonAsString(
      case 'object':
        return reason instanceof Error ? reason.message : defaultMessage;
      default:

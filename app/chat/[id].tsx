@@ -99,13 +99,19 @@ export default function ChatRoomScreen() {
   const params = useLocalSearchParams();
 
   const chatId = params.id as string;
-  const chatName = (params.name as string) || "Chat";
   const chatAvatar = params.avatar as string;
   const isGroup = params.isGroup === "true";
 
   const [message, setMessage] = useState("");
   const [isMenuExpanded, setIsMenuExpanded] = useState(true);
   const { role, userId } = useAuthStore();
+  const { data: familyData } = useFamilyControllerGetFamilyDetails();
+  const peerId = isGroup
+    ? undefined
+    : chatId.split("_").find((id) => id !== userId);
+  const peer = familyData?.members.find((member) => member.id === peerId);
+  const chatName =
+    peer?.displayName ?? peer?.name ?? ((params.name as string) || "Chat");
   const [isAudioMode, setIsAudioMode] = useState(role === APP_ROLES.KID);
   const [isRecording, setIsRecording] = useState(false);
 
@@ -167,12 +173,11 @@ export default function ChatRoomScreen() {
   });
 
   // Local map cache cho thông tin user
-  const { data: familyData } = useFamilyControllerGetFamilyDetails();
   const memberMap = useMemo(() => {
     const map: Record<string, { name: string; avatarUrl?: string }> = {};
     if (familyData?.members) {
       familyData.members.forEach((m) => {
-        map[m.id] = { name: m.name, avatarUrl: m.avatarUrl };
+        map[m.id] = { name: m.displayName ?? m.name, avatarUrl: m.avatarUrl };
       });
     }
     return map;
@@ -517,7 +522,7 @@ export default function ChatRoomScreen() {
       }
       return { ...p, isNew };
     });
-  }, [messagesResponse, userId, chatName]);
+  }, [messagesResponse, userId, chatName, memberMap]);
 
   const timelineMessages = useMemo(() => {
     const calls = (callHistory || [])

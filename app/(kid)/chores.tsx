@@ -15,6 +15,7 @@ import {
   SectionList,
   ActivityIndicator,
   Alert,
+  Platform,
 } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { Feather, Ionicons } from "@expo/vector-icons";
@@ -38,6 +39,7 @@ import { KidProfileHeader } from "../../src/components/profile/KidProfileHeader"
 import { ensureUploadedUrl } from "../../src/api/upload";
 import { Colors } from "../../src/constants/Colors";
 import { ProofReviewModal } from "../../src/components/chores/ProofReviewModal";
+import type { ProofPhoto } from "../../src/components/chores/ProofCameraModal";
 import { useFocusEffect } from "expo-router";
 import { TaskDetailModal } from "../../src/components/chores/TaskDetailModal";
 import { isSameDay, isBefore, startOfDay } from "date-fns";
@@ -99,6 +101,10 @@ export default function ChoresScreen() {
   const [proofUri, setProofUri] = useState<string | null>(null);
   const [isReviewModalVisible, setIsReviewModalVisible] = useState(false);
   const [isProofPromptVisible, setIsProofPromptVisible] = useState(false);
+  const [ProofCamera, setProofCamera] = useState<
+    | typeof import("../../src/components/chores/ProofCameraModal").ProofCameraModal
+    | null
+  >(null);
   const [isAiFallbackNoticeVisible, setIsAiFallbackNoticeVisible] =
     useState(false);
   const [parentNoticeMessage, setParentNoticeMessage] = useState(
@@ -292,30 +298,59 @@ export default function ChoresScreen() {
   const kidAvatar = userObj?.avatarUrl || authAvatarUrl || undefined;
 
   const proofSize = useRef({ width: 0, height: 0 });
+  const cameraOpening = useRef(false);
+  const closeProofCamera = () => {
+    setProofCamera(null);
+    if (!isReviewModalVisible) setSelectedChore(null);
+  };
+
+  const acceptProofPhoto = ({ uri, width, height }: ProofPhoto) => {
+    proofSize.current = { width, height };
+    submission.current = null;
+    setAiProblem("");
+    setProofUri(uri);
+    setProofCamera(null);
+    setIsReviewModalVisible(true);
+  };
+
   const handleLaunchCamera = async () => {
-    const permission = await ImagePicker.requestCameraPermissionsAsync();
-    if (!permission.granted) {
-      Alert.alert(
-        "Quyền Camera",
-        "Vui lòng cấp quyền camera trong Cài đặt để chụp minh chứng!",
-      );
-      return null;
+    if (cameraOpening.current || ProofCamera) return;
+    cameraOpening.current = true;
+    try {
+      const permission = await ImagePicker.requestCameraPermissionsAsync();
+      if (!permission.granted) {
+        Alert.alert(
+          "Quyền Camera",
+          "Vui lòng cấp quyền camera trong Cài đặt để chụp minh chứng!",
+        );
+        closeProofCamera();
+        return;
+      }
+      if (Platform.OS === "android") {
+        try {
+          const { ProofCameraModal } =
+            await import("../../src/components/chores/ProofCameraModal");
+          setProofCamera(() => ProofCameraModal);
+          return;
+        } catch {
+          // Bản dev cũ chưa có native module ExpoCamera, dùng camera hệ thống.
+        }
+      }
+      const result = await ImagePicker.launchCameraAsync({
+        mediaTypes: ["images"],
+        cameraType: ImagePicker.CameraType.back,
+        allowsEditing: true,
+        quality: 0.5,
+      });
+      const photo = result.assets?.[0];
+      if (!result.canceled && photo?.uri) acceptProofPhoto(photo);
+      else closeProofCamera();
+    } catch {
+      closeProofCamera();
+      Alert.alert("Không mở được camera", "Bé thử lại nhé.");
+    } finally {
+      cameraOpening.current = false;
     }
-
-    const result = await ImagePicker.launchCameraAsync({
-      mediaTypes: ["images"],
-      allowsEditing: true, // Native Crop enabled!
-      quality: 0.5, // Compress image to save bandwidth
-    });
-
-    if (!result.canceled && result.assets[0]?.uri) {
-      proofSize.current = {
-        width: result.assets[0].width,
-        height: result.assets[0].height,
-      };
-      return result.assets[0].uri;
-    }
-    return null;
   };
 
   const handleTaskPress = (task: any) => {
@@ -357,26 +392,7 @@ export default function ChoresScreen() {
     setRetryAdvice("");
     setIsProofPromptVisible(false);
     // Đợi sheet đóng trước khi mở camera native.
-    setTimeout(async () => {
-      const uri = await handleLaunchCamera();
-      if (uri) {
-        submission.current = null;
-        setAiProblem("");
-        setProofUri(uri);
-        setIsReviewModalVisible(true);
-      } else {
-        setSelectedChore(null);
-      }
-    }, 350);
-  };
-
-  const handleRetakeProof = async () => {
-    const uri = await handleLaunchCamera();
-    if (uri) {
-      submission.current = null;
-      setAiProblem("");
-      setProofUri(uri);
-    }
+    setTimeout(() => void handleLaunchCamera(), 350);
   };
 
   const proofInFlight = useRef(false);
@@ -764,7 +780,7 @@ export default function ChoresScreen() {
 
       {/* Proof Review Modal */}
       <ProofReviewModal
-        visible={isReviewModalVisible}
+        visible={isReviewModalVisible && !ProofCamera}
         taskTitle={selectedChore?.title || ""}
         starsReward={selectedChore?.starsReward || selectedChore?.reward || 0}
         proofUri={proofUri}
@@ -776,7 +792,7 @@ export default function ChoresScreen() {
           !!selectedChore?.aiChoreType
         }
         aiAttemptCount={selectedChore?.aiAttemptCount ?? 0}
-        onRetake={handleRetakeProof}
+        onRetake={() => void handleLaunchCamera()}
         problem={aiProblem}
         onParentReview={() => void handleSubmitProof(true)}
         onSubmit={() => void handleSubmitProof()}
@@ -786,6 +802,10 @@ export default function ChoresScreen() {
           setSelectedChore(null);
         }}
       />
+
+      {ProofCamera && (
+        <ProofCamera onCapture={acceptProofPhoto} onClose={closeProofCamera} />
+      )}
 
       <ConfirmBottomSheet
         visible={!!retryAdvice}

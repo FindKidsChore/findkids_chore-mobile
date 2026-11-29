@@ -39,6 +39,7 @@ import type {
   SessionResponseDto,
   SocialLoginDto,
   SuccessResponseDto,
+  UpdateParentProfileDto,
   VerifyOtpDto
 } from '../endpoints.schemas';
 
@@ -713,6 +714,69 @@ export function useAuthControllerGetMe<TData = Awaited<ReturnType<typeof authCon
 
 
 /**
+ * @summary Update the current parent profile
+ */
+export const authControllerUpdateParentProfile = (
+    updateParentProfileDto: UpdateParentProfileDto,
+ ) => {
+
+
+      return customInstance<AuthUserDto>(
+      {url: `/api/v1/auth/me`, method: 'PATCH',
+      headers: {'Content-Type': 'application/json', },
+      data: updateParentProfileDto
+    },
+      );
+    }
+
+
+
+export const getAuthControllerUpdateParentProfileMutationOptions = <TError = void | void | void,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof authControllerUpdateParentProfile>>, TError,{data: UpdateParentProfileDto}, TContext>, }
+): UseMutationOptions<Awaited<ReturnType<typeof authControllerUpdateParentProfile>>, TError,{data: UpdateParentProfileDto}, TContext> => {
+
+const mutationKey = ['authControllerUpdateParentProfile'];
+const {mutation: mutationOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }};
+
+
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof authControllerUpdateParentProfile>>, {data: UpdateParentProfileDto}> = (props) => {
+          const {data} = props ?? {};
+
+          return  authControllerUpdateParentProfile(data,)
+        }
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type AuthControllerUpdateParentProfileMutationResult = NonNullable<Awaited<ReturnType<typeof authControllerUpdateParentProfile>>>
+    export type AuthControllerUpdateParentProfileMutationBody = UpdateParentProfileDto
+    export type AuthControllerUpdateParentProfileMutationError = void | void | void
+
+/**
+ * @summary Update the current parent profile
+ */
+export const useAuthControllerUpdateParentProfile = <TError = void | void | void,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof authControllerUpdateParentProfile>>, TError,{data: UpdateParentProfileDto}, TContext>, }
+ , queryClient?: QueryClient): UseMutationResult<
+        Awaited<ReturnType<typeof authControllerUpdateParentProfile>>,
+        TError,
+        {data: UpdateParentProfileDto},
+        TContext
+      > => {
+
+      const mutationOptions = getAuthControllerUpdateParentProfileMutationOptions(options);
+
+      return useMutation(mutationOptions, queryClient);
+    }
+    /**
  * @summary Send OTP to email
  */
 export const authControllerSendOtp = (

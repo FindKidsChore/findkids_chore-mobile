@@ -12,7 +12,7 @@ import { useQueryClient } from "@tanstack/react-query";
 import { getChatControllerGetThreadsQueryKey } from "../../src/api/chat/chat";
 
 export default function FamilyScreen() {
-  const { userId, name: currentUserName } = useAuthStore();
+  const { userId } = useAuthStore();
   const { data: familyData, isLoading: isFamilyLoading } =
     useFamilyControllerGetFamilyDetails();
   const {
@@ -89,9 +89,7 @@ export default function FamilyScreen() {
     const result: ChatListItemProps[] = [];
 
     // 2. Thêm các thành viên (trừ bản thân)
-    const members = familyData.members.filter(
-      (m) => m.id !== userId && m.name !== currentUserName,
-    );
+    const members = familyData.members.filter((m) => m.id !== userId);
     // Gắn thông tin thread để sắp xếp
     const mappedMembers = members.map((member) => {
       const threadId = [userId, member.id].sort().join("_");
@@ -116,6 +114,7 @@ export default function FamilyScreen() {
     });
 
     mappedMembers.forEach(({ member, threadId, thread }) => {
+      const displayName = member.displayName ?? member.name;
       let roleEmoji = "🧑";
       if (member.role === "PARENT") roleEmoji = "👨‍🔧";
       if (member.role === "KID") roleEmoji = "👧";
@@ -123,14 +122,14 @@ export default function FamilyScreen() {
       const isMyLastMessage = thread?.lastMessageSenderId === userId;
       const displayMessage =
         thread?.lastMessage ||
-        `Hãy gửi lời chào đầu tiên đến ${member.name} nhé!`;
+        `Hãy gửi lời chào đầu tiên đến ${displayName} nhé!`;
       const lastMessage = isMyLastMessage
         ? `Bạn: ${displayMessage}`
         : displayMessage;
 
       result.push({
         id: threadId,
-        name: member.name,
+        name: displayName,
         avatarUrl: member.avatarUrl || "https://i.pravatar.cc/150?img=12",
         lastMessage,
         time: thread?.lastMessageAt

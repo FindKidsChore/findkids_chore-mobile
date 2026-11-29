@@ -29,6 +29,7 @@ import { format } from "date-fns";
 import { vi } from "date-fns/locale";
 import { DropdownMenu } from "../ui/DropdownMenu";
 import { ConfirmBottomSheet } from "../ui/ConfirmBottomSheet";
+import { CustomRefreshControl } from "../ui/CustomRefreshControl";
 
 export interface StarBalanceModalProps {
   visible: boolean;
@@ -82,6 +83,8 @@ export function StarBalanceModal({
   const {
     data: historyData,
     isLoading,
+    isRefetching,
+    isLoadingError,
     refetch,
   } = useLedgerControllerGetHistory(
     kidId || "",
@@ -334,36 +337,53 @@ export function StarBalanceModal({
               </TouchableOpacity>
             </View>
 
-            {isLoading ? (
-              <View style={styles.emptyState}>
-                <ActivityIndicator size="large" color={Colors.parent.primary} />
-              </View>
-            ) : groupedHistory.length > 0 ? (
-              <SectionList
-                sections={groupedHistory}
-                keyExtractor={(item) => item.id}
-                renderItem={renderHistoryItem}
-                renderSectionHeader={({ section: { title } }) => (
-                  <Text style={styles.sectionDate}>{title}</Text>
-                )}
-                showsVerticalScrollIndicator={false}
-                contentContainerStyle={{ paddingBottom: 40 }}
-              />
-            ) : (
-              <View style={styles.emptyState}>
-                <LottieView
-                  source={require("../../../assets/lottie/history-ghost.json")}
-                  autoPlay={true}
-                  loop
-                  style={{
-                    width: 180,
-                    height: 180,
-                    transform: [{ scale: 1.5 }],
-                  }}
-                />
-                <Text style={styles.emptyText}>Chưa Có Lịch Sử</Text>
-              </View>
-            )}
+            <SectionList
+              sections={groupedHistory}
+              keyExtractor={(item) => item.id}
+              renderItem={renderHistoryItem}
+              renderSectionHeader={({ section: { title } }) => (
+                <Text style={styles.sectionDate}>{title}</Text>
+              )}
+              showsVerticalScrollIndicator={false}
+              alwaysBounceVertical
+              contentContainerStyle={styles.historyListContent}
+              refreshControl={
+                kidId && visible ? (
+                  <CustomRefreshControl
+                    refreshing={isRefetching}
+                    onRefresh={() => void refetch({ cancelRefetch: false })}
+                  />
+                ) : undefined
+              }
+              ListEmptyComponent={
+                <View style={styles.emptyState}>
+                  {isLoading ? (
+                    <ActivityIndicator
+                      size="large"
+                      color={Colors.parent.primary}
+                    />
+                  ) : isLoadingError ? (
+                    <Text style={styles.emptyText}>
+                      Không tải được lịch sử. Kéo xuống để thử lại.
+                    </Text>
+                  ) : (
+                    <>
+                      <LottieView
+                        source={require("../../../assets/lottie/history-ghost.json")}
+                        autoPlay
+                        loop
+                        style={{
+                          width: 180,
+                          height: 180,
+                          transform: [{ scale: 1.5 }],
+                        }}
+                      />
+                      <Text style={styles.emptyText}>Chưa Có Lịch Sử</Text>
+                    </>
+                  )}
+                </View>
+              }
+            />
           </View>
         </View>
       </View>
@@ -545,6 +565,10 @@ const styles = StyleSheet.create({
   historySection: {
     flex: 1,
   },
+  historyListContent: {
+    flexGrow: 1,
+    paddingBottom: 40,
+  },
   historyHeader: {
     flexDirection: "row",
     justifyContent: "space-between",
@@ -593,6 +617,7 @@ const styles = StyleSheet.create({
     fontSize: 16,
     color: "#64748B",
     fontWeight: "500",
+    textAlign: "center",
   },
   sectionDate: {
     ...Typography.bodySmall,

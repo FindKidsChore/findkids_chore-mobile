@@ -56,6 +56,7 @@ function RootLayoutNav() {
         userProfile.id,
         userName,
         userProfile.avatarUrl,
+        userProfile.parentAlias,
       );
     }
   }, [userProfile]);

@@ -6,16 +6,18 @@ import { useAuthStore } from "../../src/store/useAuthStore";
 import { useLogout } from "../../src/hooks/useAuthQueries";
 import { LoadingOverlay } from "../../src/components/ui/LoadingOverlay";
 import { ConfirmBottomSheet } from "../../src/components/ui/ConfirmBottomSheet";
+import { EditParentProfileModal } from "../../src/components/profile/EditParentProfileModal";
 
 import { useFocusEffect, useRouter } from "expo-router";
 import { useCallback, useRef, useState } from "react";
 import LottieView from "lottie-react-native";
 
 export default function SettingsScreen() {
-  const { logout, name, avatarUrl } = useAuthStore();
+  const { logout, name, parentAlias, avatarUrl } = useAuthStore();
   const { mutate: logoutApi, isPending: isLoggingOut } = useLogout();
   const router = useRouter();
   const [logoutConfirmVisible, setLogoutConfirmVisible] = useState(false);
+  const [profileModalVisible, setProfileModalVisible] = useState(false);
   const logoutStartedRef = useRef(false);
 
   const userName = name || "User";
@@ -107,7 +109,12 @@ export default function SettingsScreen() {
 
       {/* Card 1: User & Family */}
       <View style={styles.card}>
-        <TouchableOpacity style={styles.settingItem} onPress={() => {}}>
+        <TouchableOpacity
+          style={styles.settingItem}
+          accessibilityRole="button"
+          accessibilityLabel="Chỉnh sửa hồ sơ phụ huynh"
+          onPress={() => setProfileModalVisible(true)}
+        >
           <View style={styles.settingItemLeft}>
             {avatarUrl ? (
               <Image source={{ uri: avatarUrl }} style={styles.avatarImage} />
@@ -142,14 +149,6 @@ export default function SettingsScreen() {
         />
         <View style={styles.divider} />
         <SettingItem
-          iconName="contrast"
-          iconBgColor="#834ff4"
-          title="Giao diện"
-          value="Hệ thống"
-          onPress={() => {}}
-        />
-        <View style={styles.divider} />
-        <SettingItem
           iconName="globe"
           iconBgColor="#00b25e"
           title="Ngôn ngữ"
@@ -166,27 +165,13 @@ export default function SettingsScreen() {
         />
       </View>
 
-      {/* Card 3: Help & Contact & Logout */}
+      {/* Card 3: About & Logout */}
       <View style={styles.card}>
         <SettingItem
-          iconName="help-circle"
+          iconName="information-circle"
           iconBgColor="#8fc517"
-          title="Câu hỏi thường gặp"
+          title="Về chúng tôi"
           onPress={() => {}}
-        />
-        <View style={styles.divider} />
-        <SettingItem
-          iconName="mail"
-          iconBgColor="#8fc517"
-          title="Liên Hệ Chúng Tôi"
-          onPress={() => {}}
-        />
-        <View style={styles.divider} />
-        <SettingItem
-          iconName="shield-checkmark"
-          iconBgColor="#34c759"
-          title="Mã PIN bảo mật"
-          onPress={() => router.push("/set-pin")}
         />
         <View style={styles.divider} />
         <SettingItem
@@ -198,6 +183,13 @@ export default function SettingsScreen() {
         />
       </View>
 
+      {profileModalVisible && (
+        <EditParentProfileModal
+          name={name ?? ""}
+          parentAlias={parentAlias ?? ""}
+          onClose={() => setProfileModalVisible(false)}
+        />
+      )}
       <ConfirmBottomSheet
         visible={logoutConfirmVisible}
         title="Đăng xuất"

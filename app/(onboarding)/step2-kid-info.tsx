@@ -8,6 +8,7 @@ import {
   Platform,
   Keyboard,
   Alert,
+  ScrollView,
 } from "react-native";
 import { useRouter } from "expo-router";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
@@ -23,9 +24,13 @@ export default function OnboardingStep2Screen() {
   const insets = useSafeAreaInsets();
   const [name, setName] = useState("");
   const [birthday, setBirthday] = useState<Date | null>(null);
+  const [parentAlias, setParentAlias] = useState("");
   const [isCalendarVisible, setIsCalendarVisible] = useState(false);
 
-  const canContinue = name.trim().length > 0 && birthday !== null;
+  const canContinue =
+    name.trim().length > 0 &&
+    birthday !== null &&
+    parentAlias.trim().length > 0;
 
   const handleNext = () => {
     if (!name.trim()) {
@@ -36,11 +41,16 @@ export default function OnboardingStep2Screen() {
       Alert.alert("Thiếu thông tin", "Vui lòng chọn ngày sinh của bé");
       return;
     }
+    if (!parentAlias.trim()) {
+      Alert.alert("Thiếu thông tin", "Vui lòng nhập cách bé gọi bạn");
+      return;
+    }
     router.push({
       pathname: "/(onboarding)/step3-kid-avatar",
       params: {
         kidName: name.trim(),
         kidBirthday: birthday.toISOString(),
+        parentAlias: parentAlias.trim(),
       },
     });
   };
@@ -84,9 +94,15 @@ export default function OnboardingStep2Screen() {
       </View>
 
       {/* Content */}
-      <View style={styles.content}>
+      <ScrollView
+        contentContainerStyle={[
+          styles.content,
+          { paddingBottom: insets.bottom + 24 },
+        ]}
+        keyboardShouldPersistTaps="handled"
+      >
         <Text style={styles.stepLabel}>BƯỚC 2 TRÊN 3</Text>
-        <Text style={styles.title}>Thông tin bé</Text>
+        <Text style={styles.title}>Nhập thông tin</Text>
         <Text style={styles.subtitle}>
           Thêm bé đầu tiên của bạn. Bạn có thể thêm nhiều bé hơn trong phần cài
           đặt hồ sơ sau này.
@@ -121,7 +137,7 @@ export default function OnboardingStep2Screen() {
             accessibilityRole="button"
             accessibilityLabel="Chọn ngày sinh bé"
           >
-            <Text style={styles.rowLabel}>Ngày sinh</Text>
+            <Text style={styles.rowLabel}>Ngày sinh bé</Text>
             <View style={styles.valueRow}>
               <Text
                 style={[
@@ -140,8 +156,23 @@ export default function OnboardingStep2Screen() {
               />
             </View>
           </TouchableOpacity>
+          <View style={styles.divider} />
+          <View style={styles.aliasGroup}>
+            <Text style={styles.rowLabel}>Bé gọi bạn là</Text>
+            <TextInput
+              style={styles.aliasInput}
+              placeholder="Ví dụ: Mẹ, Ba, Bố Bi"
+              placeholderTextColor={Colors.parent.textMuted}
+              value={parentAlias}
+              onChangeText={setParentAlias}
+              maxLength={40}
+              returnKeyType="done"
+              onSubmitEditing={Keyboard.dismiss}
+              accessibilityLabel="Bé gọi bạn là"
+            />
+          </View>
         </View>
-      </View>
+      </ScrollView>
 
       <DatePickerModal
         visible={isCalendarVisible}
@@ -193,7 +224,6 @@ const styles = StyleSheet.create({
     color: "#9CA3AF",
   },
   content: {
-    flex: 1,
     paddingHorizontal: 24,
     paddingTop: 24,
   },
@@ -236,6 +266,15 @@ const styles = StyleSheet.create({
     fontSize: 16,
     color: "#1E293B",
     height: "100%",
+  },
+  aliasGroup: {
+    paddingHorizontal: 16,
+    paddingTop: 12,
+  },
+  aliasInput: {
+    minHeight: 44,
+    fontSize: 16,
+    color: "#1E293B",
   },
   rowLabel: {
     fontSize: 16,

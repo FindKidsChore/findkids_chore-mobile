@@ -23,7 +23,11 @@ export default function FamilySettingsScreen() {
   const router = useRouter();
   const insets = useSafeAreaInsets();
   const [isCreateModalVisible, setIsCreateModalVisible] = useState(false);
-  const { name: authName, avatarUrl: authAvatarUrl } = useAuthStore();
+  const {
+    name: authName,
+    parentAlias,
+    avatarUrl: authAvatarUrl,
+  } = useAuthStore();
 
   const {
     data: familyData,
@@ -42,7 +46,7 @@ export default function FamilySettingsScreen() {
       : [
           {
             id: "me",
-            name: authName || "User",
+            name: parentAlias || authName || "User",
             avatarUrl: authAvatarUrl,
             role: "PARENT",
           },
@@ -104,7 +108,9 @@ export default function FamilySettingsScreen() {
                   </View>
                 )}
                 <View style={styles.userInfo}>
-                  <Text style={styles.userName}>{adult.name}</Text>
+                  <Text style={styles.userName}>
+                    {adult.displayName ?? adult.name}
+                  </Text>
                   <Text style={styles.userRole}>
                     {(adult.isOwner ?? index === 0)
                       ? "Chủ sở hữu"

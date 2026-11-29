@@ -32,12 +32,28 @@ export interface AuthUserDto {
   id: string;
   email?: string;
   fullName: string;
+  /** @nullable */
+  parentAlias?: string | null;
   role: string;
   familyId?: string;
   avatarUrl?: string;
   isNewUser?: boolean;
   isVoiceOver?: boolean;
   status?: string;
+}
+
+export interface UpdateParentProfileDto {
+  /**
+   * @minLength 1
+   * @maxLength 100
+   */
+  fullName: string;
+  /**
+   * @minLength 1
+   * @maxLength 40
+   * @nullable
+   */
+  parentAlias: string | null;
 }
 
 export interface LoginResponseDto {
@@ -124,6 +140,7 @@ export interface SessionResponseDto {
 export interface FamilyMemberDto {
   id: string;
   name: string;
+  displayName?: string;
   role: string;
   avatarUrl?: string;
   stars?: number;
@@ -152,6 +169,12 @@ export interface CreateFamilyMemberDto {
   name: string;
   role: CreateFamilyMemberDtoRole;
   birthday: string;
+  avatarUrl?: string;
+  /**
+   * @minLength 1
+   * @maxLength 40
+   */
+  parentAlias?: string;
 }
 
 export interface UpdateKidProfileDto {

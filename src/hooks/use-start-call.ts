@@ -23,7 +23,7 @@ interface StartCallOptions {
 export function useStartCall(socket: Socket | null) {
   const router = useRouter();
   const userId = useAuthStore((state) => state.userId);
-  const name = useAuthStore((state) => state.name);
+  const name = useAuthStore((state) => state.parentAlias ?? state.name);
 
   return useCallback(
     async ({

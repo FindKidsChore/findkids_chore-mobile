@@ -115,6 +115,7 @@ export default function FamilyScreen() {
     });
 
     mappedMembers.forEach(({ member, threadId, thread }) => {
+      const displayName = member.displayName ?? member.name;
       let roleEmoji = "🧑";
       if (member.role === "PARENT") roleEmoji = "👨‍🔧";
       if (member.role === "KID") roleEmoji = "👧";
@@ -122,14 +123,14 @@ export default function FamilyScreen() {
       const isMyLastMessage = thread?.lastMessageSenderId === userId;
       const displayMessage =
         thread?.lastMessage ||
-        `Hãy gửi lời chào đầu tiên đến ${member.name} nhé!`;
+        `Hãy gửi lời chào đầu tiên đến ${displayName} nhé!`;
       const lastMessage = isMyLastMessage
         ? `Bạn: ${displayMessage}`
         : displayMessage;
 
       result.push({
         id: threadId,
-        name: member.name,
+        name: displayName,
         avatarUrl: member.avatarUrl || "https://i.pravatar.cc/150?img=11",
         lastMessage,
         time: thread?.lastMessageAt
