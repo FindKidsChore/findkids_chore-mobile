@@ -42,6 +42,7 @@ import { APP_ROLES } from "../../src/store/useAuthStore";
 import { CreateTaskModal } from "../../src/components/chores/CreateTaskModal";
 import { EditTaskModal } from "../../src/components/chores/EditTaskModal";
 import { TaskDetailModal } from "../../src/components/chores/TaskDetailModal";
+import { OnboardingInviteModal } from "../../src/components/onboarding/OnboardingInviteModal";
 import { useSocket } from "../../src/hooks/useSocket";
 import { useQueryClient } from "@tanstack/react-query";
 import { ProfileHeader } from "../../src/components/profile/ProfileHeader";
@@ -83,6 +84,13 @@ export default function ApprovalScreen() {
   const [isProfileModalVisible, setIsProfileModalVisible] = useState(false);
   const [refreshing, setRefreshing] = useState(false);
   const { selectedKidId, setSelectedKidId } = useFamilyStore();
+  const pendingOnboardingInvite = useFamilyStore(
+    (state) => state.pendingOnboardingInvite,
+  );
+  const setPendingOnboardingInvite = useFamilyStore(
+    (state) => state.setPendingOnboardingInvite,
+  );
+  const [showOnboardingInvite, setShowOnboardingInvite] = useState(false);
 
   const [selectedTaskForEdit, setSelectedTaskForEdit] = useState<any>(null);
   const [isEditModalVisible, setIsEditModalVisible] = useState(false);
@@ -92,6 +100,23 @@ export default function ApprovalScreen() {
   const [detailChore, setDetailChore] = useState<any>(null);
 
   const { socket } = useSocket();
+
+  useFocusEffect(
+    React.useCallback(() => {
+      if (!pendingOnboardingInvite) return;
+
+      // Give the focused Tasks screen a frame to render before presenting the sheet.
+      let modalFrame: number | undefined;
+      const screenFrame = requestAnimationFrame(() => {
+        modalFrame = requestAnimationFrame(() => setShowOnboardingInvite(true));
+      });
+
+      return () => {
+        cancelAnimationFrame(screenFrame);
+        if (modalFrame !== undefined) cancelAnimationFrame(modalFrame);
+      };
+    }, [pendingOnboardingInvite]),
+  );
 
   useFocusEffect(
     React.useCallback(() => {
@@ -603,6 +628,17 @@ export default function ApprovalScreen() {
       </TouchableOpacity>
 
       {/* Modals */}
+      {showOnboardingInvite && pendingOnboardingInvite && (
+        <OnboardingInviteModal
+          visible
+          kidId={pendingOnboardingInvite.kidId}
+          kidName={pendingOnboardingInvite.kidName}
+          onDone={() => {
+            setShowOnboardingInvite(false);
+            setPendingOnboardingInvite(null);
+          }}
+        />
+      )}
       <CreateTaskModal
         visible={modalVisible}
         initialKidId={currentKid?.id}

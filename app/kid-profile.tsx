@@ -170,6 +170,14 @@ export default function KidProfileScreen() {
           <TouchableOpacity
             style={styles.row}
             activeOpacity={0.7}
+            onPress={() => {}}
+          >
+            <Text style={styles.rowLabel}>Xem thống kê</Text>
+            <Ionicons name="chevron-forward" size={20} color="#C7C7CC" />
+          </TouchableOpacity>
+          <TouchableOpacity
+            style={styles.row}
+            activeOpacity={0.7}
             onPress={() => setIsInviteModalVisible(true)}
           >
             <Text style={styles.rowLabel}>Mã mời</Text>

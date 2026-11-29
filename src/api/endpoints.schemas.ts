@@ -13,7 +13,7 @@ export interface RegisterDto {
   firstName: string;
   /** @minLength 1 */
   lastName: string;
-  birthday: string;
+  birthday?: string;
 }
 
 export interface RegisterResponseDto {

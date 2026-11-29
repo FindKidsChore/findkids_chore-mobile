@@ -31,6 +31,7 @@ Khác với giao diện của Bé (sống động, thay đổi theo thời gian)
 ## 2. Các Màn hình Chức năng
 
 - **Duyệt việc (`approval.tsx`)**
+  - Sau khi tạo hồ sơ bé ở bước chọn ảnh, ứng dụng chuyển thẳng đến tab **Nhiệm vụ** rồi mới mở modal **Mã mời**. Đóng modal sẽ ở lại tab hiện tại và lời mời này không tự mở lại.
   - Sửa/xóa nhiệm vụ lặp mở `RecurringChoreScopeSheet` với ba lựa chọn: chỉ ngày đang chọn (`SINGLE`, mặc định), từ ngày đó trở đi (`ALL_FOLLOWING`), hoặc toàn chuỗi (`ALL`). Mobile gửi `targetDate` của lịch tuần qua API; các ngày đã duyệt và sao đã cộng vẫn giữ nguyên. Khi mở Instance, form lấy lịch lặp từ Template để không hiển thị sai là nhiệm vụ một lần.
   - Hệ thống Tab lọc trên cùng: **Tất cả**, **Nhiệm vụ** (đang làm - hiển thị nút Sửa/Xóa), **Cần duyệt** (đã nộp - hiển thị nút Duyệt ngay và Checkbox chọn nhiều).
   - Sử dụng chung `CompactTaskCard` cho cả 3 tab:

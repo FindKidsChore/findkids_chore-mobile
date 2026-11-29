@@ -22,6 +22,7 @@ console.warn = (...args) => {
 };
 
 import { useAuthControllerGetMe } from "../src/api/authentication/authentication";
+import { useFamilyControllerGetFamilyDetails } from "../src/api/family-management/family-management";
 
 function RootLayoutNav() {
   const { role, token, setAuth, logout } = useAuthStore();
@@ -33,6 +34,15 @@ function RootLayoutNav() {
     query: {
       enabled: !!token,
       retry: false, // Do not retry if unauthorized
+    },
+  });
+
+  // Fetch family details to check if any KID members exist — used to decide
+  // whether the parent still needs to complete onboarding.
+  const { data: familyData } = useFamilyControllerGetFamilyDetails({
+    query: {
+      enabled: !!token && role === APP_ROLES.PARENT,
+      retry: false,
     },
   });
 
@@ -59,23 +69,40 @@ function RootLayoutNav() {
   useEffect(() => {
     // Basic Middleware for Role-based Navigation
     const inAuthGroup = segments[0] === "(auth)";
+    const inOnboarding = segments[0] === "(onboarding)";
 
     if (!role || !token) {
       // Not authenticated
       if (!inAuthGroup && segments[0] !== undefined) {
-        // Redirect to welcome screen if trying to access protected routes
         router.replace("/");
       }
     } else if (role === APP_ROLES.PARENT) {
       if (inAuthGroup || segments[0] === undefined) {
-        router.replace("/(parent)/approval");
+        // A parent with no KID members must complete onboarding first.
+        // familyData===undefined means still loading → wait; null/empty members → onboarding.
+        const kids =
+          (familyData as any)?.members?.filter((m: any) => m.role === "KID") ??
+          null;
+
+        if (kids === null) {
+          // Family data not yet loaded — do nothing, wait for next effect run
+          return;
+        }
+
+        if (kids.length === 0) {
+          router.replace("/(onboarding)/step1-notification");
+        } else {
+          router.replace("/(parent)/approval");
+        }
+      } else if (inOnboarding) {
+        // Already in onboarding — let the screens handle navigation
       }
     } else if (role === APP_ROLES.KID) {
       if (inAuthGroup || segments[0] === undefined) {
         router.replace("/(kid)/chores");
       }
     }
-  }, [role, token, segments]);
+  }, [role, token, segments, familyData]);
 
   return (
     <Stack screenOptions={{ headerShown: false, gestureEnabled: false }}>
@@ -105,6 +132,10 @@ function RootLayoutNav() {
       <Stack.Screen
         name="kid-profile"
         options={{ animation: "slide_from_right", gestureEnabled: true }}
+      />
+      <Stack.Screen
+        name="(onboarding)"
+        options={{ animation: "slide_from_right", gestureEnabled: false }}
       />
     </Stack>
   );

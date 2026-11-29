@@ -15,10 +15,12 @@ Tính năng bao gồm các màn hình xác thực người dùng (Đăng nhập,
   - `BouncingButton`: Nút bấm có hiệu ứng nảy với `react-native-reanimated` và phản hồi rung `expo-haptics`.
   - `TrustBadge`: Khối khiên "Bảo mật & An toàn" xanh lá cây.
   - `OtpInput` & `CustomNumpad`: Các UI nhập số chuyên dụng, dùng cho xác thực email, mã mời và nhập mã PIN.
+- **Xác thực OTP:** `verify-otp.tsx` đếm ngược 30 giây rồi tự gọi API `otp/send` đúng một lần khi màn hình còn mở. Sau đó chỉ gửi lại khi người dùng bấm nút; mỗi lần gửi thành công cần chờ thêm 30 giây. Không tạo vòng tự động gửi email liên tục.
 
 ## 2. Kiến trúc Xác thực (Auth Flow & Sliding Session)
 
 Dự án áp dụng cơ chế **Sliding Session** (Session trượt) Stateless bằng thuật toán Dynamic RSA Key Pair (Sinh khóa động trên RAM máy chủ), loại bỏ hoàn toàn `refreshToken` và `JWT_SECRET` tĩnh truyền thống:
+
 - **Vòng đời Token:** Được gia hạn lên đến 30 ngày (thoải mái cho Mobile).
 - **Ngưỡng gia hạn (Threshold):** 20 ngày. Nếu API Backend phát hiện token hiện tại còn sống dưới 20 ngày, Backend sẽ sinh ra khóa mới và gửi token mới vào Response Header `x-token`.
 - **Nhiệm vụ của Frontend:** Mọi request gọi đi đều được Response Interceptor trong `axios.ts` giám sát. Nếu Backend trả về Header `x-token`, Interceptor sẽ tự động "hứng" token mới và **lưu đè (Overwrite)** vào `useAuthStore` mà không cần gọi thêm request nào. Việc đổi khóa RSA liên tục giúp tự động đăng xuất các thiết bị cũ mà không cần token blacklist rườm rà.

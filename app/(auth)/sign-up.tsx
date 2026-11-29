@@ -1,19 +1,26 @@
-import { HapticTouchableOpacity as TouchableOpacity } from '../../src/components/ui/HapticTouchableOpacity';
-import React, { useState, useRef } from 'react';
-import { View, Text, TextInput, StyleSheet, Keyboard, Alert } from 'react-native';
-import { useRouter, Link } from 'expo-router';
-import { Feather } from '@expo/vector-icons';
-import { Typography } from '../../src/constants/Typography';
-import { PrimaryButton } from '../../src/components/ui/PrimaryButton';
-import { AuthLayout } from '../../src/components/layout/AuthLayout';
-import { useRegister } from '../../src/hooks/useAuthQueries';
+import { HapticTouchableOpacity as TouchableOpacity } from "../../src/components/ui/HapticTouchableOpacity";
+import React, { useState, useRef } from "react";
+import {
+  View,
+  Text,
+  TextInput,
+  StyleSheet,
+  Keyboard,
+  Alert,
+} from "react-native";
+import { useRouter, Link } from "expo-router";
+import { Feather } from "@expo/vector-icons";
+import { Typography } from "../../src/constants/Typography";
+import { PrimaryButton } from "../../src/components/ui/PrimaryButton";
+import { AuthLayout } from "../../src/components/layout/AuthLayout";
+import { useRegister } from "../../src/hooks/useAuthQueries";
 
 export default function SignUpScreen() {
   const router = useRouter();
-  const [fullName, setFullName] = useState('');
-  const [email, setEmail] = useState('');
-  const [password, setPassword] = useState('');
-  const [confirmPassword, setConfirmPassword] = useState('');
+  const [fullName, setFullName] = useState("");
+  const [email, setEmail] = useState("");
+  const [password, setPassword] = useState("");
+  const [confirmPassword, setConfirmPassword] = useState("");
   const [showPassword, setShowPassword] = useState(false);
   const [showConfirmPassword, setShowConfirmPassword] = useState(false);
 
@@ -27,35 +34,37 @@ export default function SignUpScreen() {
   const handleRegister = () => {
     Keyboard.dismiss();
     if (!fullName || !email || !password) {
-      Alert.alert('Lỗi', 'Vui lòng nhập đầy đủ thông tin');
+      Alert.alert("Lỗi", "Vui lòng nhập đầy đủ thông tin");
       return;
     }
     if (password !== confirmPassword) {
-      Alert.alert('Lỗi', 'Mật khẩu xác nhận không khớp');
+      Alert.alert("Lỗi", "Mật khẩu xác nhận không khớp");
       return;
     }
 
-    const nameParts = fullName.trim().split(' ');
+    const nameParts = fullName.trim().split(" ");
     const firstName = nameParts.length > 1 ? nameParts[0] : fullName;
-    const lastName = nameParts.length > 1 ? nameParts.slice(1).join(' ') : '';
+    const lastName = nameParts.length > 1 ? nameParts.slice(1).join(" ") : "";
 
     register(
-      { data: { email, password, firstName, lastName, birthday: undefined as unknown as string } },
+      { data: { email, password, firstName, lastName } },
       {
         onSuccess: () => {
           // Go to OTP verify screen with email
           router.push(`/(auth)/verify-otp?email=${encodeURIComponent(email)}`);
         },
         onError: (error: any) => {
-          Alert.alert('Lỗi đăng ký', error?.response?.data?.message || 'Có lỗi xảy ra');
+          Alert.alert(
+            "Lỗi đăng ký",
+            error?.response?.data?.message || "Có lỗi xảy ra",
+          );
         },
-      }
+      },
     );
   };
 
   return (
     <AuthLayout title="Đăng ký" extraScrollHeight={20}>
-
       {/* Form */}
       <View style={styles.form}>
         <Text style={styles.label}>Họ và tên</Text>
@@ -112,9 +121,13 @@ export default function SignUpScreen() {
             style={styles.eyeBtn}
             onPress={() => setShowPassword(!showPassword)}
             accessibilityRole="button"
-            accessibilityLabel={showPassword ? 'Ẩn mật khẩu' : 'Hiện mật khẩu'}
+            accessibilityLabel={showPassword ? "Ẩn mật khẩu" : "Hiện mật khẩu"}
           >
-            <Feather name={showPassword ? 'eye-off' : 'eye'} size={20} color="#94A3B8" />
+            <Feather
+              name={showPassword ? "eye-off" : "eye"}
+              size={20}
+              color="#94A3B8"
+            />
           </TouchableOpacity>
         </View>
 
@@ -136,14 +149,22 @@ export default function SignUpScreen() {
             style={styles.eyeBtn}
             onPress={() => setShowConfirmPassword(!showConfirmPassword)}
             accessibilityRole="button"
-            accessibilityLabel={showConfirmPassword ? 'Ẩn mật khẩu xác nhận' : 'Hiện mật khẩu xác nhận'}
+            accessibilityLabel={
+              showConfirmPassword
+                ? "Ẩn mật khẩu xác nhận"
+                : "Hiện mật khẩu xác nhận"
+            }
           >
-            <Feather name={showConfirmPassword ? 'eye-off' : 'eye'} size={20} color="#94A3B8" />
+            <Feather
+              name={showConfirmPassword ? "eye-off" : "eye"}
+              size={20}
+              color="#94A3B8"
+            />
           </TouchableOpacity>
         </View>
 
         <PrimaryButton
-          title={isPending ? 'Đang xử lý...' : 'Đăng ký ngay'}
+          title={isPending ? "Đang xử lý..." : "Đăng ký ngay"}
           style={styles.registerBtn}
           textStyle={styles.registerBtnText}
           onPress={handleRegister}
@@ -174,36 +195,36 @@ const styles = StyleSheet.create({
   },
   label: {
     ...Typography.bodyMedium,
-    fontWeight: '600',
-    color: '#334155',
+    fontWeight: "600",
+    color: "#334155",
     marginBottom: 8,
   },
   inputContainer: {
-    flexDirection: 'row',
-    alignItems: 'center',
+    flexDirection: "row",
+    alignItems: "center",
     borderWidth: 1,
-    borderColor: '#E2E8F0',
+    borderColor: "#E2E8F0",
     borderRadius: 12,
     marginBottom: 20,
-    backgroundColor: '#F8FAFC',
+    backgroundColor: "#F8FAFC",
   },
   input: {
     flex: 1,
     height: 52,
     paddingHorizontal: 16,
-    color: '#0F172A',
+    color: "#0F172A",
     ...Typography.bodyMedium,
   },
   eyeBtn: {
     padding: 12,
   },
   registerBtn: {
-    backgroundColor: '#8DC63F',
+    backgroundColor: "#8DC63F",
     height: 56,
     borderRadius: 16,
-    justifyContent: 'center',
-    alignItems: 'center',
-    shadowColor: '#8DC63F',
+    justifyContent: "center",
+    alignItems: "center",
+    shadowColor: "#8DC63F",
     shadowOffset: { width: 0, height: 4 },
     shadowOpacity: 0.3,
     shadowRadius: 8,
@@ -213,21 +234,21 @@ const styles = StyleSheet.create({
   },
   registerBtnText: {
     ...Typography.bodyLarge,
-    color: '#FFF',
-    fontWeight: 'bold',
+    color: "#FFF",
+    fontWeight: "bold",
   },
   footer: {
-    flexDirection: 'row',
-    justifyContent: 'center',
+    flexDirection: "row",
+    justifyContent: "center",
     paddingBottom: 40,
   },
   footerText: {
     ...Typography.bodyMedium,
-    color: '#64748B',
+    color: "#64748B",
   },
   loginText: {
     ...Typography.bodyMedium,
-    color: '#8DC63F',
-    fontWeight: 'bold',
+    color: "#8DC63F",
+    fontWeight: "bold",
   },
 });
