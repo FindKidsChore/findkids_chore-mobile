@@ -1,13 +1,8 @@
-import {
-  View,
-  Text,
-  TouchableOpacity,
-  Image,
-  useColorScheme,
-} from "react-native";
+import { View, Text, TouchableOpacity, useColorScheme } from "react-native";
 import { Ionicons } from "@expo/vector-icons";
 import { useRouter } from "expo-router";
 import { EdgeInsets } from "react-native-safe-area-context";
+import { AvatarImage } from "../ui/AvatarImage";
 
 interface ChatHeaderProps {
   chatName: string;
@@ -85,18 +80,16 @@ export const ChatHeader = ({
           // Individual Avatar
           <View className="flex-row items-center flex-1">
             <View className="relative mr-3">
-              {chatAvatar ? (
-                <Image
-                  source={{ uri: chatAvatar }}
-                  className="h-10 w-10 rounded-full bg-slate-200"
+              <View
+                className={`h-10 w-10 items-center justify-center overflow-hidden rounded-full ${isDark ? "bg-slate-700" : "bg-slate-200"}`}
+              >
+                <AvatarImage
+                  uri={chatAvatar}
+                  fallback={
+                    <Ionicons name="person" size={21} color={foregroundColor} />
+                  }
                 />
-              ) : (
-                <View
-                  className={`h-10 w-10 items-center justify-center rounded-full ${isDark ? "bg-slate-700" : "bg-slate-200"}`}
-                >
-                  <Ionicons name="person" size={21} color={foregroundColor} />
-                </View>
-              )}
+              </View>
               <View className="absolute bottom-0 right-0 w-3 h-3 bg-lime-500 rounded-full border-2 border-white" />
             </View>
             <View className="flex-1">

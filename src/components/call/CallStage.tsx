@@ -1,5 +1,5 @@
 import type { ReactNode } from "react";
-import { Image, Pressable, StyleSheet, View } from "react-native";
+import { Pressable, StyleSheet, View } from "react-native";
 import { LinearGradient } from "expo-linear-gradient";
 import { Ionicons } from "@expo/vector-icons";
 
@@ -45,19 +45,9 @@ export const CallStage = ({
             paddingHorizontal: 32,
           }}
         >
-          {avatarUrl && (
-            <Image
-              source={{ uri: avatarUrl }}
-              blurRadius={42}
-              resizeMode="cover"
-              style={[
-                StyleSheet.absoluteFill,
-                { width: "100%", height: "100%", opacity: 0.5 },
-              ]}
-            />
-          )}
           <LinearGradient
-            colors={["rgba(36,32,29,0.82)", "rgba(34,31,37,0.74)", "#171d2b"]}
+            pointerEvents="none"
+            colors={["#2C3145", "#20283B", "#101827"]}
             locations={[0, 0.45, 1]}
             style={StyleSheet.absoluteFill}
           />

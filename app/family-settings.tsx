@@ -4,7 +4,6 @@ import {
   View,
   Text,
   StyleSheet,
-  Image,
   ScrollView,
   Platform,
   RefreshControl,
@@ -17,7 +16,7 @@ import { Colors } from "../src/constants/Colors";
 import { useAuthStore } from "../src/store/useAuthStore";
 
 import { useFamilyControllerGetFamilyDetails } from "../src/api/family-management/family-management";
-import { MockAvatars } from "../src/constants/MockAvatars";
+import { AvatarImage } from "../src/components/ui/AvatarImage";
 
 export default function FamilySettingsScreen() {
   const router = useRouter();
@@ -97,16 +96,14 @@ export default function FamilySettingsScreen() {
           {displayAdults.map((adult: any, index: number) => (
             <React.Fragment key={adult.id}>
               <TouchableOpacity style={styles.userRow} activeOpacity={0.7}>
-                {adult.avatarUrl ? (
-                  <Image
-                    source={{ uri: adult.avatarUrl }}
-                    style={styles.avatarImage}
+                <View style={styles.avatarPlaceholder}>
+                  <AvatarImage
+                    uri={adult.avatarUrl}
+                    fallback={
+                      <Ionicons name="person" size={20} color="#d1d1d6" />
+                    }
                   />
-                ) : (
-                  <View style={styles.avatarPlaceholder}>
-                    <Ionicons name="person" size={24} color="#d1d1d6" />
-                  </View>
-                )}
+                </View>
                 <View style={styles.userInfo}>
                   <Text style={styles.userName}>
                     {adult.displayName ?? adult.name}
@@ -130,11 +127,7 @@ export default function FamilySettingsScreen() {
         <View style={styles.card}>
           {kids.length > 0 ? (
             kids.map((kid: any, index: number) => {
-              const defaultAvatar = MockAvatars[index % MockAvatars.length].url;
-              const avatar =
-                kid.avatarUrl && kid.avatarUrl.startsWith("http")
-                  ? kid.avatarUrl
-                  : defaultAvatar;
+              const avatar = kid.avatarUrl;
               return (
                 <React.Fragment key={kid.id}>
                   <TouchableOpacity
@@ -146,16 +139,18 @@ export default function FamilySettingsScreen() {
                         params: {
                           kidId: kid.id,
                           name: kid.name,
-                          avatarUrl: avatar,
+                          ...(avatar ? { avatarUrl: avatar } : {}),
                           status: kid.status || "PENDING",
                         },
                       })
                     }
                   >
-                    <View style={styles.kidAvatarContainer}>
-                      <Image
-                        source={{ uri: avatar }}
-                        style={styles.kidAvatarImage}
+                    <View style={styles.avatarPlaceholder}>
+                      <AvatarImage
+                        uri={avatar}
+                        fallback={
+                          <Ionicons name="person" size={20} color="#d1d1d6" />
+                        }
                       />
                     </View>
                     <View style={styles.kidInfoRow}>
@@ -267,31 +262,7 @@ const styles = StyleSheet.create({
     marginRight: 12,
     borderWidth: 1,
     borderColor: "#e5e5ea",
-  },
-  avatarImage: {
-    width: 52,
-    height: 52,
-    borderRadius: 26,
-    marginRight: 12,
-    borderWidth: StyleSheet.hairlineWidth,
-    borderColor: "#c7c7cc",
-  },
-  kidAvatarContainer: {
-    width: 52,
-    height: 52,
-    borderRadius: 26,
-    marginRight: 12,
-    borderWidth: 1,
-    borderColor: "#e5e5ea",
-    alignItems: "center",
-    justifyContent: "center",
     overflow: "hidden",
-    backgroundColor: "#fff",
-  },
-  kidAvatarImage: {
-    width: 52,
-    height: 52,
-    borderRadius: 26,
   },
   userInfo: {
     flex: 1,

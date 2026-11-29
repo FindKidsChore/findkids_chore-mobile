@@ -60,6 +60,9 @@ const isPositiveStarAmount = (transaction: TransactionDto) =>
 const getSignedStarAmount = (transaction: TransactionDto) =>
   `${isPositiveStarAmount(transaction) ? "+" : "-"}${Math.abs(transaction.amount)}`;
 
+const getHistoryDescription = (transaction: TransactionDto) =>
+  transaction.description?.trim().replace(/^Bought item(?=$|[\s:])/i, "Đã đổi");
+
 export function StarBalanceModal({
   visible,
   onClose,
@@ -201,7 +204,8 @@ export function StarBalanceModal({
       : Colors.parent.danger;
 
     let iconName = "star";
-    let title = item.description || (isPositive ? "Nhận sao" : "Dùng sao");
+    let title =
+      getHistoryDescription(item) || (isPositive ? "Nhận sao" : "Dùng sao");
 
     if (item.type === "TRANSFER") {
       iconName = "swap-horizontal";
@@ -405,7 +409,7 @@ export function StarBalanceModal({
         message={
           selectedTransaction ? (
             <>
-              {selectedTransaction.description?.trim() ||
+              {getHistoryDescription(selectedTransaction) ||
                 "Giao dịch này chưa có mô tả."}
               {"\nSố sao: "}
               <Text

@@ -1,14 +1,15 @@
 import { useState } from "react";
-import { View, Text, Image } from "react-native";
+import { View, Text, StyleSheet } from "react-native";
 import { Ionicons } from "@expo/vector-icons";
 import { HapticTouchableOpacity as TouchableOpacity } from "../ui/HapticTouchableOpacity";
 import { ChatPreviewModal } from "./ChatPreviewModal";
+import { AvatarImage } from "../ui/AvatarImage";
 
 export interface ChatListItemProps {
   id: string;
   name: string;
   roleEmoji: string;
-  avatarUrl: string;
+  avatarUrl?: string;
   isOnline?: boolean;
   lastMessage?: string;
   time?: string;
@@ -70,10 +71,12 @@ export function ChatListItem({
     >
       {/* Avatar Section */}
       <View className="relative mr-4">
-        <Image
-          source={{ uri: avatarUrl }}
-          className="w-14 h-14 rounded-full bg-slate-200"
-        />
+        <View style={styles.avatarPlaceholder}>
+          <AvatarImage
+            uri={avatarUrl}
+            fallback={<Ionicons name="person" size={20} color="#d1d1d6" />}
+          />
+        </View>
         {isOnline && (
           <View className="absolute bottom-0 right-0 w-4 h-4 bg-lime-500 rounded-full border-2 border-white" />
         )}
@@ -183,3 +186,15 @@ export function ChatListItem({
     </TouchableOpacity>
   );
 }
+
+const styles = StyleSheet.create({
+  avatarPlaceholder: {
+    width: 56,
+    height: 56,
+    borderRadius: 28,
+    backgroundColor: "#f2f2f7",
+    alignItems: "center",
+    justifyContent: "center",
+    overflow: "hidden",
+  },
+});

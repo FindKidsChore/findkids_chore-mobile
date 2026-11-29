@@ -99,7 +99,6 @@ export default function ChatRoomScreen() {
   const params = useLocalSearchParams();
 
   const chatId = params.id as string;
-  const chatAvatar = params.avatar as string;
   const isGroup = params.isGroup === "true";
 
   const [message, setMessage] = useState("");
@@ -110,6 +109,9 @@ export default function ChatRoomScreen() {
     ? undefined
     : chatId.split("_").find((id) => id !== userId);
   const peer = familyData?.members.find((member) => member.id === peerId);
+  const chatAvatar = peer
+    ? peer.avatarUrl
+    : (params.avatar as string | undefined);
   const chatName =
     peer?.displayName ?? peer?.name ?? ((params.name as string) || "Chat");
   const [isAudioMode, setIsAudioMode] = useState(role === APP_ROLES.KID);
@@ -345,11 +347,12 @@ export default function ChatRoomScreen() {
       const senderInfo = memberMap[msg.senderId];
 
       let senderName = chatName;
-      let avatar = isMe ? undefined : chatAvatar;
+      const avatar = isMe
+        ? undefined
+        : senderInfo?.avatarUrl || (isGroup ? undefined : chatAvatar);
 
       if (senderInfo) {
         senderName = isMe ? "Mình" : senderInfo.name;
-        avatar = isMe ? undefined : senderInfo.avatarUrl || avatar;
       } else if (isMe) {
         senderName = "Mình";
       }
@@ -522,7 +525,7 @@ export default function ChatRoomScreen() {
       }
       return { ...p, isNew };
     });
-  }, [messagesResponse, userId, chatName, memberMap]);
+  }, [messagesResponse, userId, chatName, chatAvatar, isGroup, memberMap]);
 
   const timelineMessages = useMemo(() => {
     const calls = (callHistory || [])

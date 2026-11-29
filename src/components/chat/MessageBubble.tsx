@@ -19,6 +19,7 @@ import { useAudioPlayer, useAudioPlayerStatus } from "expo-audio";
 import { useVideoPlayer, VideoView } from "expo-video";
 import { Image as ExpoImage } from "expo-image";
 import { Pressable } from "react-native";
+import { AvatarImage } from "../ui/AvatarImage";
 
 const AudioMessage = ({ url, isMe }: { url: string; isMe: boolean }) => {
   // Bọc url vào trong object { uri: ... } để React Native hiểu đây có thể là Remote URL (CloudFront) hoặc Local URI (file://)
@@ -594,14 +595,12 @@ export const MessageBubble = ({
       >
         {!msg.isMe &&
           (isLast ? (
-            <Image
-              source={{
-                uri:
-                  msg.avatar ||
-                  "https://i.pravatar.cc/100?img=" + parseInt(msg.id) * 3,
-              }}
-              className="w-8 h-8 rounded-full mr-2 mb-1 bg-slate-200"
-            />
+            <View className="mr-2 mb-1 h-8 w-8 shrink-0 items-center justify-center overflow-hidden rounded-full bg-slate-200">
+              <AvatarImage
+                uri={msg.avatar}
+                fallback={<Ionicons name="person" size={16} color="#64748B" />}
+              />
+            </View>
           ) : (
             <View className="w-8 mr-2" /> // placeholder để căn chỉnh
           ))}

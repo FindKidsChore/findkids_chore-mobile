@@ -6,7 +6,8 @@ import { useChatControllerGetThreads } from "../../src/api/chat/chat";
 import { useFamilyControllerGetFamilyDetails } from "../../src/api/family-management/family-management";
 import { formatMessageDate } from "../../src/utils/date";
 import { useAuthStore } from "../../src/store/useAuthStore";
-import { useMemo, useState } from "react";
+import { useCallback, useMemo, useState } from "react";
+import { useFocusEffect } from "expo-router";
 import { ChatListItemProps } from "../../src/components/chat/ChatListItem";
 import { useQueryClient } from "@tanstack/react-query";
 import { useSocket } from "../../src/hooks/useSocket";
@@ -14,8 +15,11 @@ import { getChatControllerGetThreadsQueryKey } from "../../src/api/chat/chat";
 
 export default function FamilyScreen() {
   const { userId } = useAuthStore();
-  const { data: familyData, isLoading: isFamilyLoading } =
-    useFamilyControllerGetFamilyDetails();
+  const {
+    data: familyData,
+    isLoading: isFamilyLoading,
+    refetch: refetchFamily,
+  } = useFamilyControllerGetFamilyDetails();
   const {
     data: threads,
     isLoading: isThreadsLoading,
@@ -27,15 +31,22 @@ export default function FamilyScreen() {
   const queryClient = useQueryClient();
   const [isRefreshing, setIsRefreshing] = useState(false);
 
+  useFocusEffect(
+    useCallback(() => {
+      void refetchFamily({ cancelRefetch: false });
+    }, [refetchFamily]),
+  );
+
   const onRefresh = async () => {
     setIsRefreshing(true);
-    await Promise.all([
-      queryClient.invalidateQueries({
-        queryKey: ["familyControllerGetFamilyDetails"],
-      }),
-      refetchThreads(),
-    ]);
-    setIsRefreshing(false);
+    try {
+      await Promise.all([
+        refetchFamily({ cancelRefetch: false }),
+        refetchThreads({ cancelRefetch: false }),
+      ]);
+    } finally {
+      setIsRefreshing(false);
+    }
   };
 
   const { socket } = useSocket();
@@ -72,7 +83,6 @@ export default function FamilyScreen() {
     return {
       id: `FAMILY_${familyData.id}`,
       name: "Tổ Ấm Yêu Thương",
-      avatarUrl: "https://i.pravatar.cc/150?img=5",
       lastMessage,
       time: groupThread?.lastMessageAt
         ? formatMessageDate(groupThread?.lastMessageAt)
@@ -89,8 +99,11 @@ export default function FamilyScreen() {
 
     const result: ChatListItemProps[] = [];
 
-    // 2. Thêm các thành viên (trừ bản thân)
-    const members = familyData.members.filter((m) => m.id !== userId);
+    const members = familyData.members.filter(
+      (member) =>
+        member.id !== userId &&
+        !(member.role === "KID" && member.status === "PENDING"),
+    );
     // Gắn thông tin thread để sắp xếp
     const mappedMembers = members.map((member) => {
       const threadId = [userId, member.id].sort().join("_");
@@ -131,7 +144,7 @@ export default function FamilyScreen() {
       result.push({
         id: threadId,
         name: displayName,
-        avatarUrl: member.avatarUrl || "https://i.pravatar.cc/150?img=11",
+        avatarUrl: member.avatarUrl,
         lastMessage,
         time: thread?.lastMessageAt
           ? formatMessageDate(thread?.lastMessageAt)

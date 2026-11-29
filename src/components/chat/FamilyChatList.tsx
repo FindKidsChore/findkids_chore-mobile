@@ -3,7 +3,6 @@ import {
   View,
   Text,
   ScrollView,
-  Image,
   NativeSyntheticEvent,
   NativeScrollEvent,
   LayoutAnimation,
@@ -27,6 +26,7 @@ import { ChatPreviewModal } from "./ChatPreviewModal";
 import { useSocket } from "../../hooks/useSocket";
 import { useStartCall } from "../../hooks/use-start-call";
 import { useCallStore } from "../../store/useCallStore";
+import { AvatarImage } from "../ui/AvatarImage";
 
 if (
   Platform.OS === "android" &&
@@ -55,6 +55,8 @@ export function FamilyChatList({
   const [isExpanded, setIsExpanded] = useState(true);
   const [isRecording, setIsRecording] = useState(false);
   const [isPreviewVisible, setIsPreviewVisible] = useState(false);
+  const visibleMembers = conversations.slice(0, 3);
+  const remainingMembers = conversations.length - visibleMembers.length;
 
   const audioRecorder = useAudioRecorder(RecordingPresets.HIGH_QUALITY);
 
@@ -225,23 +227,27 @@ export function FamilyChatList({
               <View className="bg-white/80 rounded-2xl p-3 backdrop-blur-sm border border-white/40">
                 <View className="flex-row items-center mb-2">
                   <View className="flex-row">
-                    {[
-                      "https://i.pravatar.cc/100?img=11",
-                      "https://i.pravatar.cc/100?img=5",
-                      "https://i.pravatar.cc/100?img=68",
-                    ].map((img, i) => (
-                      <Image
-                        key={i}
-                        source={{ uri: img }}
-                        className="w-10 h-10 rounded-full border-2 border-white bg-slate-200"
+                    {visibleMembers.map((member, i) => (
+                      <View
+                        key={member.id}
+                        className="h-10 w-10 items-center justify-center overflow-hidden rounded-full border-2 border-white bg-[#f2f2f7]"
                         style={{ marginLeft: i === 0 ? 0 : -15 }}
-                      />
+                      >
+                        <AvatarImage
+                          uri={member.avatarUrl}
+                          fallback={
+                            <Ionicons name="person" size={20} color="#d1d1d6" />
+                          }
+                        />
+                      </View>
                     ))}
-                    <View className="w-10 h-10 rounded-full border-2 border-white bg-slate-200/80 items-center justify-center ml-[-15px]">
-                      <Text className="text-slate-600 font-bold text-sm">
-                        +2
-                      </Text>
-                    </View>
+                    {remainingMembers > 0 && (
+                      <View className="w-10 h-10 rounded-full border-2 border-white bg-slate-200/80 items-center justify-center ml-[-15px]">
+                        <Text className="text-slate-600 font-bold text-sm">
+                          +{remainingMembers}
+                        </Text>
+                      </View>
+                    )}
                   </View>
                   <View className="flex-1 items-end">
                     <Text className="text-sm text-slate-500 font-medium bg-white/50 px-2 py-1 rounded-full">
