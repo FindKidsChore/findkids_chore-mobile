@@ -17,7 +17,6 @@ import {
   Alert,
   Platform,
 } from "react-native";
-import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { Feather, Ionicons } from "@expo/vector-icons";
 import LottieView from "lottie-react-native";
 import {
@@ -63,7 +62,6 @@ import {
 import { PetStreakEntry } from "../../src/components/pet-streak/PetStreakEntry";
 
 export default function ChoresScreen() {
-  const insets = useSafeAreaInsets();
   const { userId, name: authName, avatarUrl: authAvatarUrl } = useAuthStore();
   const today = useChoreToday();
   const dayParams = React.useMemo(() => choreWindow(today), [today]);
@@ -710,7 +708,7 @@ export default function ChoresScreen() {
           name={kidName}
           points={kidPoints}
           imageUrl={kidAvatar}
-          style={{ paddingTop: Math.max(insets.top, 16), paddingBottom: 8 }}
+          style={{ paddingBottom: 8 }}
         />
 
         {/* Main Header Title */}

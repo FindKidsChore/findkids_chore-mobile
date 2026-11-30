@@ -26,7 +26,6 @@ import { RewardSuccessModal } from "../../src/components/rewards/RewardSuccessMo
 import { RewardErrorModal } from "../../src/components/rewards/RewardErrorModal";
 import { ConfirmBottomSheet } from "../../src/components/ui/ConfirmBottomSheet";
 import { useAuthStore } from "../../src/store/useAuthStore";
-import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { KidProfileHeader } from "../../src/components/profile/KidProfileHeader";
 import { useAuthControllerGetMe } from "../../src/api/authentication/authentication";
 import { useFocusEffect } from "expo-router";
@@ -36,7 +35,6 @@ import { useKidPetBlock } from "../../src/components/pet-streak/KidPetContext";
 
 export default function StoreScreen() {
   const queryClient = useQueryClient();
-  const insets = useSafeAreaInsets();
   const {
     token,
     userId,
@@ -269,7 +267,7 @@ export default function StoreScreen() {
           name={kidName}
           points={kidPoints}
           imageUrl={kidAvatar}
-          style={{ paddingTop: Math.max(insets.top, 16), paddingBottom: 8 }}
+          style={{ paddingBottom: 8 }}
         />
         <View style={styles.titleContainer}>
           <Text style={styles.mainTitle}>Cửa Hàng</Text>
