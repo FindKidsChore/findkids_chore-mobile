@@ -4,6 +4,7 @@ import { Ionicons } from "@expo/vector-icons";
 import { HapticTouchableOpacity as TouchableOpacity } from "../ui/HapticTouchableOpacity";
 import { ChatPreviewModal } from "./ChatPreviewModal";
 import { AvatarImage } from "../ui/AvatarImage";
+import { useKidPetBlock } from "../pet-streak/KidPetContext";
 
 export interface ChatListItemProps {
   id: string;
@@ -34,6 +35,7 @@ export function ChatListItem({
   isCallDisabled = false,
 }: ChatListItemProps) {
   const [isPreviewVisible, setIsPreviewVisible] = useState(false);
+  useKidPetBlock(isPreviewVisible);
   const [isPlaying, setIsPlaying] = useState(false);
 
   const mockMessages = [

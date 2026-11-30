@@ -32,6 +32,7 @@ import { useAuthControllerGetMe } from "../../src/api/authentication/authenticat
 import { useFocusEffect } from "expo-router";
 import { isRewardLimitReached } from "../../src/utils/rewardLimits";
 import { useSocket } from "../../src/hooks/useSocket";
+import { useKidPetBlock } from "../../src/components/pet-streak/KidPetContext";
 
 export default function StoreScreen() {
   const queryClient = useQueryClient();
@@ -67,6 +68,12 @@ export default function StoreScreen() {
     iconUrl: string | null;
   } | null>(null);
   const purchaseInFlightRef = React.useRef(false);
+  useKidPetBlock(
+    isDetailModalVisible ||
+      successModalVisible ||
+      errorModalVisible ||
+      rewardToConfirm !== null,
+  );
 
   const {
     data: rawItems = [],

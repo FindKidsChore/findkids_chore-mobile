@@ -6,6 +6,16 @@ Tài liệu này ghi lại các quyết định thiết kế và tính năng c�
 
 Đã xóa màn/tab Hồ sơ của Bé cùng UI Kho đồ và level. Cụm avatar/tên trên header Nhiệm vụ và Cửa hàng mở bottom sheet tài khoản chỉ có avatar, tên và nút Đăng xuất màu đỏ. Nút này chuyển sang bước xác nhận Hủy/Đồng ý trong cùng sheet trước khi gọi API đăng xuất.
 
+## Thú cưng
+
+Thú cưng có thể kéo thả trên ba tab. Chạm vào thú cưng hoặc mục **Thú cưng** ở tab **Nhiệm vụ** để mở màn chi tiết. Hoạt ảnh, số ngày chuỗi, biểu tượng cúp và thanh tiến độ như `3/30` nằm trong cùng khung. Màn chi tiết vẫn mở được khi hình thú cưng đang ẩn hoặc thú cưng chưa mở khóa.
+
+- **Tên dùng chung trên các thiết bị.** **Đổi tên** gọi `PATCH /api/v1/pet-streak/name`. Tên lấy từ backend khi mở màn thú cưng và khi quay lại ứng dụng. Lưu tên trống sẽ dùng lại **Thú cưng**. Nếu hồ sơ chưa từng lưu tên trên backend, ô **Đổi tên** điền sẵn tên cũ của thiết bị nếu có, để bé có thể bấm **Lưu** và dùng tên đó trên các thiết bị khác.
+- **Tùy chọn trên thiết bị.** **Ẩn thú cưng** và **Hiện thú cưng** chỉ áp dụng cho hình kéo thả trên các tab. Trạng thái ẩn và vị trí kéo thả được lưu theo hồ sơ Bé và riêng trên từng thiết bị bằng `pet-preferences.ts`.
+- **Dữ liệu từ backend.** `GET /api/v1/pet-streak` trả về tên, chuỗi hiện tại, kỷ lục, giai đoạn, trạng thái và số lượt khôi phục còn lại. Nút **Đón về** gọi `POST /api/v1/pet-streak/restore`.
+
+Quy tắc và ma trận kiểm thử nằm trong [kế hoạch streak thú cưng](../../docs/plans/be-bong-pet-streak.md).
+
 ## 1. Cấu trúc hiện tại
 
 - **Điều hướng (Tabs):** Chỉ còn ba tab: Nhiệm vụ (`chores`), Cửa hàng/Phần thưởng (`store`), Gia đình (`family`). Route `profile` đã xóa hẳn.

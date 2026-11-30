@@ -56,6 +56,11 @@ import { useSocket } from "../../src/hooks/useSocket";
 import { Typography } from "../../src/constants/Typography";
 import { ConfirmBottomSheet } from "../../src/components/ui/ConfirmBottomSheet";
 import type { ChoreDto } from "../../src/api/chores-management/schemas";
+import {
+  useKidPet,
+  useKidPetBlock,
+} from "../../src/components/pet-streak/KidPetContext";
+import { PetStreakEntry } from "../../src/components/pet-streak/PetStreakEntry";
 
 export default function ChoresScreen() {
   const insets = useSafeAreaInsets();
@@ -120,6 +125,16 @@ export default function ChoresScreen() {
   // Modal chi tiết nhiệm vụ (TaskDetailModal)
   const [detailModalVisible, setDetailModalVisible] = useState(false);
   const [detailChore, setDetailChore] = useState<any>(null);
+  const refreshPet = useKidPet()?.refresh;
+  useKidPetBlock(
+    detailModalVisible ||
+      isProofPromptVisible ||
+      isReviewModalVisible ||
+      !!ProofCamera ||
+      !!retryAdvice ||
+      isAiFallbackNoticeVisible ||
+      showSuccess,
+  );
 
   // Realtime notification banner state (for in-app display)
   const [realtimeNotify, setRealtimeNotify] = useState<{
@@ -373,6 +388,7 @@ export default function ChoresScreen() {
           id: task.id,
           data: {},
         });
+        refreshPet?.();
         setDetailModalVisible(false);
         setShowSuccess(true);
         queryClient.invalidateQueries({
@@ -458,6 +474,7 @@ export default function ChoresScreen() {
           requestParentReview: manual,
         },
       });
+      refreshPet?.();
       if (__DEV__) {
         console.info("[proof] submit_api:ok", {
           status: submittedChore.status,
@@ -699,6 +716,7 @@ export default function ChoresScreen() {
         {/* Main Header Title */}
         <View style={styles.titleContainer}>
           <Text style={styles.mainTitle}>Nhiệm Vụ Hôm Nay</Text>
+          <PetStreakEntry />
         </View>
       </View>
 

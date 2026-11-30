@@ -8,6 +8,7 @@ import { useLogout } from "../../hooks/useAuthQueries";
 import { useAuthStore } from "../../store/useAuthStore";
 import { LoadingOverlay } from "../ui/LoadingOverlay";
 import { ProfileHeader } from "./ProfileHeader";
+import { useKidPetBlock } from "../pet-streak/KidPetContext";
 
 interface KidProfileHeaderProps {
   kidId?: string;
@@ -29,6 +30,7 @@ export function KidProfileHeader({
   const logout = useAuthStore((state) => state.logout);
   const { mutate: logoutApi, isPending: isLoggingOut } = useLogout();
   const [accountVisible, setAccountVisible] = useState(false);
+  useKidPetBlock(accountVisible || isLoggingOut);
   const [confirmingLogout, setConfirmingLogout] = useState(false);
   const logoutStartedRef = useRef(false);
   const avatarUrl =

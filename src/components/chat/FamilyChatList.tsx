@@ -27,6 +27,7 @@ import { useSocket } from "../../hooks/useSocket";
 import { useStartCall } from "../../hooks/use-start-call";
 import { useCallStore } from "../../store/useCallStore";
 import { AvatarImage } from "../ui/AvatarImage";
+import { useKidPetBlock } from "../pet-streak/KidPetContext";
 
 if (
   Platform.OS === "android" &&
@@ -55,6 +56,7 @@ export function FamilyChatList({
   const [isExpanded, setIsExpanded] = useState(true);
   const [isRecording, setIsRecording] = useState(false);
   const [isPreviewVisible, setIsPreviewVisible] = useState(false);
+  useKidPetBlock(isPreviewVisible);
   const visibleMembers = conversations.slice(0, 3);
   const remainingMembers = conversations.length - visibleMembers.length;
 

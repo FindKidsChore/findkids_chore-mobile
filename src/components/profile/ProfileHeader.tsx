@@ -18,6 +18,7 @@ import { useStarAnimation } from "../../providers/StarAnimationProvider";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import LottieView from "lottie-react-native";
 import * as Haptics from "expo-haptics";
+import { useKidPetBlock } from "../pet-streak/KidPetContext";
 
 export interface ProfileHeaderProps {
   kidId?: string;
@@ -44,6 +45,7 @@ export function ProfileHeader({
 }: ProfileHeaderProps) {
   const insets = useSafeAreaInsets();
   const [isStarBalanceVisible, setIsStarBalanceVisible] = useState(false);
+  useKidPetBlock(isStarBalanceVisible);
   const { registerDestination } = useStarAnimation();
   const [optimisticPoints, setOptimisticPoints] = useState(points);
   const pillRef = useRef<any>(null);

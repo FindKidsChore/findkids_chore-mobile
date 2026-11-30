@@ -3,11 +3,19 @@ import { Tabs } from "expo-router";
 import { Colors } from "../../src/constants/Colors";
 import { Ionicons } from "@expo/vector-icons";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
+import {
+  KidPetProvider,
+  KID_TAB_HEIGHT,
+} from "../../src/components/pet-streak/KidPetProvider";
+import { useAuthStore } from "../../src/store/useAuthStore";
 
 export default function KidTabLayout() {
   const insets = useSafeAreaInsets();
+  const kidId = useAuthStore((state) =>
+    state.role === "KID" ? state.userId : null,
+  );
 
-  return (
+  const tabs = (
     <Tabs
       screenOptions={{
         headerShown: false,
@@ -17,7 +25,7 @@ export default function KidTabLayout() {
           backgroundColor: Colors.parent.card,
           borderTopWidth: 0,
           elevation: 10,
-          height: 60 + insets.bottom,
+          height: KID_TAB_HEIGHT + insets.bottom,
           paddingBottom: 8 + insets.bottom,
           paddingTop: 8,
         },
@@ -51,5 +59,13 @@ export default function KidTabLayout() {
         }}
       />
     </Tabs>
+  );
+
+  return kidId ? (
+    <KidPetProvider key={kidId} kidId={kidId}>
+      {tabs}
+    </KidPetProvider>
+  ) : (
+    tabs
   );
 }
