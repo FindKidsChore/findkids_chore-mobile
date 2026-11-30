@@ -6,6 +6,7 @@ Thư mục `app/chat` chứa các màn hình và logic liên quan đến tính n
 
 - `[id].tsx`: Màn hình phòng chat chính. Tự động thay đổi giao diện (UI) dựa trên Role (Kid hoặc Parent) lấy từ `useAuthStore`. Đã được refactor gọn gàng, chỉ chứa logic cốt lõi (Query, Socket, FlatList).
 - Tab **Gia đình** của Phụ huynh và Bé ẩn hồ sơ bé `PENDING` khỏi danh sách Người thân và cụm avatar nhóm. Danh sách tải lại khi mở tab hoặc kéo xuống để nhận trạng thái `ACTIVE` sau khi bé dùng mã mời. **Cài đặt gia đình** vẫn hiện hồ sơ đang chờ để phụ huynh quản lý lời mời.
+- Danh sách Người thân, cụm avatar nhóm và màn xem trước hội thoại dùng ảnh hồ sơ của thành viên. Avatar bé chọn từ bộ ảnh có sẵn cũng được lưu vào `avatarUrl`. Khi thiếu ảnh hoặc tải lỗi, hiển thị biểu tượng `person` kích thước 20, màu `#d1d1d6` trên nền tròn. Cụm avatar lấy tối đa ba người từ danh sách Người thân đang hiển thị; số `+N` là số người còn lại.
 - Các thành phần UI được tách biệt tại `src/components/chat/`:
   - `ChatHeader`: Quản lý thanh tiêu đề, nút Back, và hiển thị Avatar/Tên (có hỗ trợ nhóm/cá nhân).
   - `ChatInputFooter`: Khung nhập liệu chat, quản lý chuyển đổi giữa nhập Text và Audio, tích hợp bàn phím và LayoutAnimation.

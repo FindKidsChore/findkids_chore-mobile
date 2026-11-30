@@ -6,6 +6,8 @@ Xác nhận đăng xuất ở `settings.tsx` dùng `ConfirmBottomSheet` chung v�
 
 Hàng avatar và tên trong `settings.tsx` mở modal sửa tên phụ huynh và trường **Bé gọi bạn là**. Thẻ Cài đặt hiển thị tên hồ sơ. Gia đình, chat và cuộc gọi ưu tiên bí danh nếu có.
 
+Lịch sử giao dịch sao dùng chung cho Phụ huynh và Bé trong `StarBalanceModal`. Mô tả cũ bắt đầu bằng **Bought item** được hiển thị thành **Đã đổi** ở cả danh sách và chi tiết. Tên vật phẩm được giữ nguyên.
+
 Màn **Cài đặt** của Phụ huynh gồm nhóm hồ sơ và **Gia đình**, nhóm **Bắt đầu tuần vào**, **Ngôn ngữ**, **Thông báo**, và nhóm **Về chúng tôi**, **Đăng xuất**. Đã bỏ các mục **Giao diện**, **Mã PIN bảo mật** và **Câu hỏi thường gặp** khỏi danh sách. **Về chúng tôi** thay tên mục liên hệ cũ và hiện chưa có màn chi tiết.
 
 ## 1. Thiết kế UI/UX & Cấu trúc Component
@@ -104,7 +106,7 @@ Khác với giao diện của Bé (sống động, thay đổi theo thời gian)
 - **Cài đặt Gia đình & Hồ sơ Bé (`family-settings.tsx`, `kid-profile.tsx`)**
   - Giao diện danh sách (List) các thành viên người lớn và em bé trong gia đình. Tích hợp `RefreshControl` để kéo làm mới danh sách dữ liệu thực tế từ Backend.
   - **Quản lý Trạng thái Tài khoản Bé (`status`)**:
-    - **`PENDING`**: Hiển thị Badge màu cam **"ĐANG CHỜ"** ở danh sách Gia đình và thẻ **"LỜI MỜI ĐANG CHỜ"** dưới Avatar màn hình Hồ sơ bé (áp dụng cho bé vừa tạo nhưng chưa từng đăng nhập).
+    - **`PENDING`**: Bé mới tạo hồ sơ, chưa từng dùng mã mời. **Cài đặt gia đình** hiển thị nhãn **ĐANG CHỜ** và màn **Hồ sơ bé** có thẻ **LỜI MỜI ĐANG CHỜ**. Tab **Gia đình** hiện hồ sơ bé sau khi trạng thái chuyển sang `ACTIVE` và danh sách được tải lại.
     - **`ACTIVE`**: Tự động ẩn toàn bộ Badge màu cam ngay sau khi bé đăng nhập thành công bằng mã mời lần đầu.
   - **Cài đặt Lồng tiếng (`isVoiceOver`)**: Công tắc Bật/Tắt lồng tiếng được đồng bộ trực tiếp với CSDL qua API `useFamilyControllerUpdateKidProfile` (chú ý truyền tham số `{ childId: string, data: ... }`).
 
