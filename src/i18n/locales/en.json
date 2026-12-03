@@ -301,6 +301,8 @@
   "chores.later": "Later",
   "chores.captureNow": "Take a photo now",
   "chores.retakingHint": "Try again and take a new photo.",
+  "chores.listenAiFeedback": "Listen to AI feedback",
+  "chores.listenTask": "Listen to the task name",
   "chores.retakePhoto": "Take another photo",
   "chores.parentReview": "Needs parent review",
   "chores.completeCelebration": "Great job! Task complete 🌟",

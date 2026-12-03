@@ -78,6 +78,7 @@ Quy tắc và ma trận kiểm thử nằm trong [kế hoạch streak thú cưng
 - Khi bé nộp ảnh cho nhiệm vụ có AI, Backend có thể tự duyệt nếu mô hình xác nhận đủ tin cậy; nếu không, nhiệm vụ ở `WAITING_APPROVAL` để phụ huynh xét. `chores.tsx` chuyển `reviewSource` tới `CompactTaskCard`, chỉ hiện “AI đã duyệt” khi trạng thái thật là `APPROVED` và nguồn duyệt là `AI`. Màn bé không tự quyết định kết quả AI hoặc cộng sao.
 - Với nhiệm vụ yêu cầu ảnh và bật AI, nút nộp minh chứng hiển thị “Đánh giá”. Sau khi API trả `WAITING_APPROVAL`, màn Bé mở bottom sheet một nút “Đóng” màu xanh để báo ảnh đã chuyển cho phụ huynh; chỉ dùng kết quả API, không tự suy đoán chất lượng ảnh.
 - Khi API trả `APPROVED` sau khi AI duyệt, màn Bé cập nhật cache nhiệm vụ ngay để thẻ chuyển sang trạng thái “Hoàn thành” cùng nhãn “AI đã duyệt”, rồi tải lại dữ liệu từ server. Không tự gán `APPROVED` nếu API chưa xác nhận.
+- Khi hồ sơ bé bật **Lồng tiếng**, hộp thoại hướng dẫn chụp lại có nút loa giống thẻ nhiệm vụ để đọc lời khuyên AI và số lượt thử còn lại. Đóng hộp thoại sẽ dừng đoạn đang đọc.
 - Đã cài đặt Lottie animation cho trạng thái trống và hoàn thành nhiệm vụ.
 - Tối ưu trải nghiệm danh sách nhiệm vụ của Bé (Phân tách Trạng thái Trực quan): Các việc đã làm xong không bị ẩn đi mà vẫn giữ lại trong danh sách để bé theo dõi tiến độ. UI được tối ưu rõ ràng:
   - Khi nhiệm vụ ở trạng thái **chờ duyệt** (`SUBMITTED`/`WAITING_APPROVAL`): Nền thẻ và nút check chuyển sang màu Vàng/Cam (Secondary - `rgba(245, 158, 11, 0.15)`) kèm `opacity: 0.8`.

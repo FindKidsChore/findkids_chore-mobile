@@ -17,7 +17,7 @@ import { ensureUploadedUrl } from "../../api/upload";
 import { Colors } from "../../constants/Colors";
 import LottieView from "lottie-react-native";
 import { useFocusEffect } from "expo-router";
-import * as Speech from "expo-speech";
+import { SpeechButton } from "../ui/SpeechButton";
 
 export interface CompactTaskCardProps {
   title: string;
@@ -51,7 +51,7 @@ export function CompactTaskCard({
   onSelect,
   onPress,
 }: CompactTaskCardProps) {
-  const { t, language } = useTranslation();
+  const { t } = useTranslation();
   const [isChecked, setIsChecked] = useState(false);
   const { animateStar } = useStarAnimation();
   const checkBtnRef = useRef<any>(null);
@@ -265,22 +265,7 @@ export function CompactTaskCard({
         )}
       </TouchableOpacity>
 
-      {isVoiceOverEnabled && (
-        <TouchableOpacity
-          style={styles.speakerButton}
-          activeOpacity={0.6}
-          onPress={() => {
-            Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Medium);
-            try {
-              Speech.speak(title, { language });
-            } catch (e) {
-              console.log("Speech trigger error:", e);
-            }
-          }}
-        >
-          <Ionicons name="volume-high" size={28} color="#F97316" />
-        </TouchableOpacity>
-      )}
+      {isVoiceOverEnabled && <SpeechButton text={title} />}
     </View>
   );
 }
@@ -290,11 +275,6 @@ const styles = StyleSheet.create({
     flexDirection: "row",
     alignItems: "center",
     marginBottom: 12,
-  },
-  speakerButton: {
-    paddingLeft: 12,
-    justifyContent: "center",
-    alignItems: "center",
   },
   checkButton: {
     paddingRight: 12,

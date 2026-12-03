@@ -833,6 +833,7 @@ export default function ChoresScreen() {
         visible={!!retryAdvice}
         title={t("chores.retakingHint")}
         message={retryAdvice}
+        readMessageAloud={!!userObj?.isVoiceOver}
         confirmLabel={t("chores.retakePhoto")}
         cancelLabel={t("chores.later")}
         onConfirm={handleConfirmProof}

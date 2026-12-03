@@ -1,9 +1,17 @@
 import { useTranslation } from "../../i18n/useTranslation";
 import type { ReactNode } from "react";
-import { Modal, Pressable, StyleSheet, Text, View } from "react-native";
+import {
+  Modal,
+  Pressable,
+  ScrollView,
+  StyleSheet,
+  Text,
+  View,
+} from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { Colors } from "../../constants/Colors";
 import { Typography } from "../../constants/Typography";
+import { SpeechButton } from "./SpeechButton";
 
 interface ConfirmBottomSheetProps {
   visible: boolean;
@@ -15,6 +23,7 @@ interface ConfirmBottomSheetProps {
   cancelLabel?: string;
   busy?: boolean;
   confirmOnly?: boolean;
+  readMessageAloud?: boolean;
 }
 
 export function ConfirmBottomSheet({
@@ -27,6 +36,7 @@ export function ConfirmBottomSheet({
   cancelLabel,
   busy = false,
   confirmOnly = false,
+  readMessageAloud = false,
 }: ConfirmBottomSheetProps) {
   const { t } = useTranslation();
   const insets = useSafeAreaInsets();
@@ -55,7 +65,21 @@ export function ConfirmBottomSheet({
           accessibilityViewIsModal
         >
           <Text style={styles.title}>{title}</Text>
-          <Text style={styles.message}>{message}</Text>
+          {visible &&
+          readMessageAloud &&
+          typeof message === "string" &&
+          message.trim() ? (
+            <View style={styles.messageRow}>
+              <ScrollView style={styles.messageScroll}>
+                <Text style={[styles.message, styles.spokenMessage]}>
+                  {message}
+                </Text>
+              </ScrollView>
+              <SpeechButton text={message} stopOnClose />
+            </View>
+          ) : (
+            <Text style={styles.message}>{message}</Text>
+          )}
           <View style={styles.actions}>
             {!confirmOnly && (
               <Pressable
@@ -113,6 +137,9 @@ const styles = StyleSheet.create({
     marginBottom: 28,
   },
   actions: { flexDirection: "row", gap: 12 },
+  messageRow: { flexDirection: "row", alignItems: "center", marginBottom: 28 },
+  messageScroll: { flex: 1, maxHeight: 160 },
+  spokenMessage: { marginBottom: 0 },
   button: {
     flex: 1,
     minHeight: 48,
