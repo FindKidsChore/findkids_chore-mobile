@@ -1,3 +1,6 @@
+import { useTranslation } from "../../i18n/useTranslation";
+import { choreOptionLabel } from "../../i18n/choreOptions";
+import { catalogTitle } from "../../i18n/catalog";
 import { HapticTouchableOpacity as TouchableOpacity } from "../../../src/components/ui/HapticTouchableOpacity";
 import React, { useState } from "react";
 import {
@@ -50,7 +53,9 @@ export function CreateTaskModal({
   onSuccess,
   initialKidId,
 }: CreateTaskModalProps) {
+  const { t, language } = useTranslation();
   const [taskName, setTaskName] = useState("");
+  const [catalogTemplateId, setCatalogTemplateId] = useState<string>();
   const [notes, setNotes] = useState("");
   const [points, setPoints] = useState(1);
   const [hasTime, setHasTime] = useState(false);
@@ -103,6 +108,7 @@ export function CreateTaskModal({
 
   const resetForm = () => {
     setTaskName("");
+    setCatalogTemplateId(undefined);
     setAiChoreType(null);
     setNotes("");
     setPoints(1);
@@ -178,12 +184,12 @@ export function CreateTaskModal({
   const handleClose = () => {
     if (hasChanges) {
       Alert.alert(
-        "Hủy bỏ thay đổi",
-        "Bạn có chắc chắn muốn thoát? Các thay đổi sẽ không được lưu.",
+        t("chores.discard"),
+        t("chores.discardConfirm"),
         [
-          { text: "Hủy", style: "cancel" },
+          { text: t("common.cancel"), style: "cancel" },
           {
-            text: "Hủy Bỏ Thay Đổi",
+            text: t("chores.cancelChanges"),
             style: "destructive",
             onPress: () => {
               resetForm();
@@ -200,7 +206,7 @@ export function CreateTaskModal({
 
   const handleCreate = async () => {
     if (!taskName || !selectedKidId || points <= 0) {
-      Alert.alert("Lỗi", "Vui lòng nhập tên, chọn bé và thiết lập số sao > 0");
+      Alert.alert(t("common.error"), t("chores.requiredFields"));
       return;
     }
 
@@ -256,7 +262,8 @@ export function CreateTaskModal({
       createMutation.mutate(
         {
           data: {
-            title: taskName.trim(),
+            title: catalogTitle("vi", catalogTemplateId, taskName.trim()),
+            catalogTemplateId,
             kidId: selectedKidId,
             starsReward: points,
             dueDate: new Date(startDate).toISOString(),
@@ -282,8 +289,8 @@ export function CreateTaskModal({
           },
           onError: (err: any) => {
             Alert.alert(
-              "Lỗi",
-              err?.response?.data?.message || "Có lỗi xảy ra khi tạo nhiệm vụ",
+              t("common.error"),
+              err?.response?.data?.message || t("chores.createError"),
             );
             console.error(err);
           },
@@ -291,8 +298,8 @@ export function CreateTaskModal({
       );
     } catch (error: any) {
       Alert.alert(
-        "Lỗi Tải Ảnh",
-        error?.message || "Không thể tải ảnh lên hệ thống. Vui lòng thử lại!",
+        t("common.photoError"),
+        error?.message || t("common.uploadError"),
       );
     } finally {
       setIsUploading(false);
@@ -319,9 +326,9 @@ export function CreateTaskModal({
             ]}
           >
             <TouchableOpacity onPress={handleClose} style={styles.headerBtn}>
-              <Text style={styles.cancelText}>Hủy</Text>
+              <Text style={styles.cancelText}>{t("common.cancel")}</Text>
             </TouchableOpacity>
-            <Text style={styles.modalTitle}>Nhiệm vụ mới</Text>
+            <Text style={styles.modalTitle}>{t("chores.new")}</Text>
             <TouchableOpacity
               style={styles.headerBtn}
               disabled={!taskName || createMutation.isPending || isUploading}
@@ -336,10 +343,10 @@ export function CreateTaskModal({
                 ]}
               >
                 {isUploading
-                  ? "Đang tải ảnh..."
+                  ? t("common.uploading")
                   : createMutation.isPending
-                    ? "Đang tạo..."
-                    : "Thêm"}
+                    ? t("common.creating")
+                    : t("common.add")}
               </Text>
             </TouchableOpacity>
           </View>
@@ -386,11 +393,12 @@ export function CreateTaskModal({
               <View style={styles.inputRow}>
                 <TextInput
                   style={[styles.textInput, { fontWeight: "500" }]}
-                  placeholder="Tên nhiệm vụ"
+                  placeholder={t("chores.name")}
                   placeholderTextColor={Colors.parent.textMuted}
                   value={taskName}
                   onChangeText={(name) => {
                     setTaskName(name);
+                    setCatalogTemplateId(undefined);
                     setAiChoreType(null);
                     setRequireAI(false);
                   }}
@@ -406,14 +414,14 @@ export function CreateTaskModal({
                     size={20}
                     color={Colors.parent.secondary}
                   />
-                  <Text style={styles.templateText}>Sử dụng mẫu có sẵn</Text>
+                  <Text style={styles.templateText}>{t("chores.useTemplate")}</Text>
                 </TouchableOpacity>
               </View>
               <View style={styles.divider} />
               <View style={styles.inputRow}>
                 <TextInput
                   style={styles.textInput}
-                  placeholder="Ghi chú"
+                  placeholder={t("chores.notes")}
                   placeholderTextColor={Colors.parent.textMuted}
                   value={notes}
                   onChangeText={setNotes}
@@ -430,7 +438,7 @@ export function CreateTaskModal({
 
             {/* Points Section */}
             <Text style={styles.sectionLabel}>
-              SỐ SAO NHẬN ĐƯỢC MỖI LẦN HOÀN THÀNH
+              {t("chores.starsAward")}
             </Text>
             <View style={styles.pointsRow}>
               <TouchableOpacity
@@ -481,9 +489,9 @@ export function CreateTaskModal({
                 style={styles.inputRow}
                 onPress={() => setIsTimeOfDayMenuVisible(true)}
               >
-                <Text style={styles.rowLabel}>Thời gian trong ngày</Text>
+                <Text style={styles.rowLabel}>{t("chores.timeOfDay")}</Text>
                 <View style={styles.valueWithIcon}>
-                  <Text style={styles.valueText}>{timeOfDay}</Text>
+                  <Text style={styles.valueText}>{choreOptionLabel(language, timeOfDay)}</Text>
                   <Ionicons
                     name="chevron-expand"
                     size={16}
@@ -499,7 +507,7 @@ export function CreateTaskModal({
                     <TouchableOpacity
                       onPress={() => hasTime && setShowTimePicker(true)}
                     >
-                      <Text style={styles.rowLabel}>Thời gian</Text>
+                      <Text style={styles.rowLabel}>{t("chores.time")}</Text>
                       {hasTime && (
                         <Text
                           style={{
@@ -605,14 +613,14 @@ export function CreateTaskModal({
             </View>
             {timeOfDay !== "Bất cứ lúc nào" && (
               <Text style={styles.hintText}>
-                Đặt thời gian để nhắc nhở bé khi đến hạn
+                {t("chores.reminderHelp")}
               </Text>
             )}
 
             {/* Verification Settings */}
             <View style={styles.inputGroup}>
               <View style={styles.inputRow}>
-                <Text style={styles.rowLabel}>Ảnh xác minh</Text>
+                <Text style={styles.rowLabel}>{t("chores.proofPhoto")}</Text>
                 <View style={{ height: 32, justifyContent: "center" }}>
                   <Switch
                     value={requirePhoto}
@@ -634,7 +642,7 @@ export function CreateTaskModal({
                 <>
                   <View style={styles.divider} />
                   <View style={styles.inputRow}>
-                    <Text style={styles.rowLabel}>Sử dụng AI kiểm tra</Text>
+                    <Text style={styles.rowLabel}>{t("chores.useAi")}</Text>
                     <View style={{ height: 32, justifyContent: "center" }}>
                       <Switch
                         value={requireAI}
@@ -683,7 +691,7 @@ export function CreateTaskModal({
       <DropdownMenu
         visible={isRepeatMenuVisible}
         onClose={() => setIsRepeatMenuVisible(false)}
-        options={["Mỗi ngày", "Một lần", "Ngày cụ thể"]}
+        options={["Mỗi ngày", "Một lần", "Ngày cụ thể"].map((value) => ({ value, label: choreOptionLabel(language, value) }))}
         selectedValue={repeatType}
         onSelect={setRepeatType}
       />
@@ -691,7 +699,7 @@ export function CreateTaskModal({
       <DropdownMenu
         visible={isTimeOfDayMenuVisible}
         onClose={() => setIsTimeOfDayMenuVisible(false)}
-        options={["Bất cứ lúc nào", "Buổi sáng", "Buổi chiều", "Buổi tối"]}
+        options={["Bất cứ lúc nào", "Buổi sáng", "Buổi chiều", "Buổi tối"].map((value) => ({ value, label: choreOptionLabel(language, value) }))}
         selectedValue={timeOfDay}
         onSelect={handleTimeOfDayChange}
       />
@@ -700,7 +708,8 @@ export function CreateTaskModal({
         visible={isTemplatePickerVisible}
         onClose={() => setIsTemplatePickerVisible(false)}
         onSelectTemplate={(template) => {
-          setTaskName(template.name);
+          setTaskName(catalogTitle(language, template.id, template.name));
+          setCatalogTemplateId(template.id);
           setAiChoreType(template.aiChoreType ?? null);
           setRequireAI(false);
           setPoints(template.points);

@@ -1,3 +1,4 @@
+import { useTranslation } from "../../i18n/useTranslation";
 import React, { useEffect, useState } from "react";
 import {
   View,
@@ -35,6 +36,7 @@ export function OnboardingInviteModal({
   kidId,
   onDone,
 }: OnboardingInviteModalProps) {
+  const { t } = useTranslation();
   const insets = useSafeAreaInsets();
   const [inviteCode, setInviteCode] = useState<string | null>(null);
   const [expiresAt, setExpiresAt] = useState<string | null>(null);
@@ -103,12 +105,12 @@ export function OnboardingInviteModal({
         >
           {/* Header */}
           <View style={styles.header}>
-            <Text style={styles.title}>Mã mời</Text>
+            <Text style={styles.title}>{t("family.inviteCode")}</Text>
             <TouchableOpacity
               style={styles.closeBtn}
               onPress={onDone}
               accessibilityRole="button"
-              accessibilityLabel="Đóng"
+              accessibilityLabel={t("common.close")}
             >
               <Ionicons name="close" size={18} color="#666" />
             </TouchableOpacity>
@@ -129,8 +131,7 @@ export function OnboardingInviteModal({
           </View>
 
           <Text style={styles.disclaimerText}>
-            Mã này chỉ có hiệu lực cho một thành viên trong gia đình và sẽ hết
-            hạn trong 24 giờ.
+            {t("onboarding.inviteExpiry")}
           </Text>
 
           {/* Code Box */}
@@ -143,7 +144,7 @@ export function OnboardingInviteModal({
                 onPress={handleCopy}
                 activeOpacity={0.7}
                 accessibilityRole="button"
-                accessibilityLabel="Sao chép mã mời"
+                accessibilityLabel={t("onboarding.copyInvite")}
               >
                 <Text style={styles.codeText}>{inviteCode || "------"}</Text>
                 <Ionicons
@@ -162,7 +163,7 @@ export function OnboardingInviteModal({
             activeOpacity={0.7}
             disabled={isPending}
             accessibilityRole="button"
-            accessibilityLabel="Tạo lại mã mời"
+            accessibilityLabel={t("onboarding.regenerate")}
           >
             <Ionicons name="refresh" size={18} color={Colors.parent.primary} />
             <Text style={styles.refreshBtnText}>Tạo lại Mã mời</Text>
@@ -174,7 +175,7 @@ export function OnboardingInviteModal({
             onPress={handleShare}
             activeOpacity={0.8}
             accessibilityRole="button"
-            accessibilityLabel="Chia sẻ liên kết mời"
+            accessibilityLabel={t("onboarding.shareInvite")}
           >
             <Text style={styles.shareBtnText}>Chia sẻ Liên kết Mời</Text>
           </TouchableOpacity>

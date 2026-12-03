@@ -1,6 +1,9 @@
 import Constants from "expo-constants";
 import { Platform } from "react-native";
 
+export const googleWebClientId =
+  process.env.EXPO_PUBLIC_GOOGLE_WEB_CLIENT_ID?.trim();
+
 export const getApiUrl = (): string => {
   // Đọc cấu hình từ file .env. Hàm ?.trim() giúp loại bỏ các khoảng trắng thừa nếu lỡ gõ sai
   const env = process.env.EXPO_PUBLIC_ENV?.trim();

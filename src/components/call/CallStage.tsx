@@ -1,3 +1,4 @@
+import { useTranslation } from "../../i18n/useTranslation";
 import type { ReactNode } from "react";
 import { Pressable, StyleSheet, View } from "react-native";
 import { LinearGradient } from "expo-linear-gradient";
@@ -32,6 +33,7 @@ export const CallStage = ({
   controls,
   onMinimize,
 }: CallStageProps) => {
+  const { t } = useTranslation();
   const isRinging = status === "OUTGOING_RINGING" || status === "CONNECTING";
 
   return (
@@ -87,7 +89,7 @@ export const CallStage = ({
       {localVideo}
       <Pressable
         accessibilityRole="button"
-        accessibilityLabel="Thu nhỏ cuộc gọi"
+        accessibilityLabel={t("call.minimize")}
         onPress={onMinimize}
         style={{
           position: "absolute",

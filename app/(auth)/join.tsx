@@ -1,3 +1,4 @@
+import { useTranslation } from "../../src/i18n/useTranslation";
 import React, { useState, useRef, useEffect } from 'react';
 import { View, StyleSheet, Text, Keyboard } from 'react-native';
 import { useRouter } from 'expo-router';
@@ -12,6 +13,7 @@ import * as Haptics from 'expo-haptics';
 import { Alert } from 'react-native';
 
 export default function JoinScreen() {
+  const { t } = useTranslation();
   const router = useRouter();
   const { setAuth, role: currentRole, token } = useAuthStore();
 
@@ -57,8 +59,8 @@ export default function JoinScreen() {
 
             if (data.user.email === null && data.user.role === APP_ROLES.PARENT) {
               Alert.alert(
-                'Chú ý',
-                'Bạn đang đăng nhập bằng mã mời. Chức năng liên kết tài khoản (Google/Apple) sẽ sớm được ra mắt để bảo vệ tài khoản của bạn.'
+                t("auth.joinNotice"),
+                t("auth.joinNoticeDetail")
               );
             }
 
@@ -88,19 +90,19 @@ export default function JoinScreen() {
 
   return (
     <AuthLayout
-      title="Tham gia gia đình"
-      subtitle="Nhập mã gồm 6 chữ số do phụ huynh cung cấp để kết nối với gia đình của bạn."
+      title={t("auth.join")}
+      subtitle={t("auth.enterInvite")}
       // extraScrollHeight={120}
       scrollRef={scrollRef}
     >
       <View style={styles.form}>
-        <Text style={styles.instructionTitle}>Tìm mã mời ở đâu:</Text>
+        <Text style={styles.instructionTitle}>{t("auth.findCode")}</Text>
 
         <View style={styles.instructionList}>
-          <StepItem number="1" text="Mở hồ sơ của cha/mẹ" />
-          <StepItem number="2" text={<Text>Vào Cài đặt <AntDesign name="arrow-right" size={14} color="#000" /> Gia đình</Text>} />
-          <StepItem number="3" text="Chọn trẻ" />
-          <StepItem number="4" text="Sao chép hoặc chia sẻ mã" />
+          <StepItem number="1" text={t("auth.openParent")} />
+          <StepItem number="2" text={<Text>{t("auth.openSettings")}{" "}<AntDesign name="arrow-right" size={14} color="#000" />{" "}{t("family.title")}</Text>} />
+          <StepItem number="3" text={t("auth.selectChild")} />
+          <StepItem number="4" text={t("auth.copyOrShare")} />
         </View>
 
         {/* OTP Input */}
@@ -108,7 +110,7 @@ export default function JoinScreen() {
 
         {/* Submit Button */}
         <PrimaryButton
-          title={joinMutation.isPending ? "ĐANG XỬ LÝ..." : "THAM GIA"}
+          title={joinMutation.isPending ? t("auth.processingUpper") : "THAM GIA"}
           style={[styles.joinBtn, isCodeComplete && styles.joinBtnActive]}
           textStyle={[styles.joinBtnText, isCodeComplete && styles.joinBtnTextActive]}
           onPress={handleJoin}

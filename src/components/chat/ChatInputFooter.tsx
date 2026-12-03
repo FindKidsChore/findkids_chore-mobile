@@ -1,3 +1,4 @@
+import { useTranslation } from "../../i18n/useTranslation";
 import {
   View,
   Text,
@@ -105,6 +106,7 @@ export const ChatInputFooter = ({
   insets,
   onTyping,
 }: ChatInputFooterProps) => {
+  const { t } = useTranslation();
   const [isKeyboardVisible, setKeyboardVisible] = useState(false);
   const [paddingBottom, setPaddingBottom] = useState(
     insets.bottom > 0 ? insets.bottom : 20,
@@ -115,8 +117,8 @@ export const ChatInputFooter = ({
       await ImagePicker.requestMediaLibraryPermissionsAsync();
     if (!permissionResult.granted) {
       Alert.alert(
-        "Quyền truy cập",
-        "Vui lòng cấp quyền truy cập thư viện ảnh để gửi ảnh/video.",
+        t("common.permission"),
+        t("chat.photoPermission"),
       );
       return;
     }
@@ -139,8 +141,8 @@ export const ChatInputFooter = ({
 
       if (hasOversizedVideo) {
         Alert.alert(
-          "Video quá dài",
-          "Video có độ dài tối đa 1 phút. Vui lòng thử lại!",
+          t("chat.videoTooLong"),
+          t("chat.videoLimit"),
         );
         return;
       }
@@ -158,7 +160,7 @@ export const ChatInputFooter = ({
   const handleTakePhoto = async () => {
     const permissionResult = await ImagePicker.requestCameraPermissionsAsync();
     if (!permissionResult.granted) {
-      Alert.alert("Quyền truy cập", "Vui lòng cấp quyền truy cập máy ảnh.");
+      Alert.alert(t("common.permission"), t("chat.cameraPermission"));
       return;
     }
 
@@ -179,8 +181,8 @@ export const ChatInputFooter = ({
         asset.duration > MAX_VIDEO_DURATION_MS + 1000
       ) {
         Alert.alert(
-          "Video quá dài",
-          "Video vượt quá 1 phút. Vui lòng thử lại!",
+          t("chat.videoTooLong"),
+          t("chat.videoRetry"),
         );
         return;
       }
@@ -349,7 +351,7 @@ export const ChatInputFooter = ({
           <Text
             className={`ml-2 text-[14px] font-bold ${!isAudioMode ? "text-slate-800" : "text-slate-500"}`}
           >
-            Gõ
+            {t("chat.type")}
           </Text>
         </Pressable>
 
@@ -382,7 +384,7 @@ export const ChatInputFooter = ({
           <Text
             className={`ml-2 text-[14px] font-bold ${isAudioMode ? "text-slate-800" : "text-slate-500"}`}
           >
-            Nói
+            {t("chat.speak")}
           </Text>
         </Pressable>
       </View>
@@ -478,7 +480,7 @@ export const ChatInputFooter = ({
                     />
                     <View className="items-start">
                       <Text className="text-white font-black text-[16px] sm:text-[17px]">
-                        GIỮ ĐỂ NÓI
+                        {t("chat.hold")}
                       </Text>
                     </View>
                   </>
@@ -670,7 +672,7 @@ export const ChatInputFooter = ({
             <View className="flex-1 flex-row items-center bg-slate-100 rounded-3xl px-3 py-1.5 mx-1 min-h-[38px] max-h-[120px]">
               <TextInput
                 className="flex-1 text-[16px] text-slate-800 p-0 m-0 leading-5"
-                placeholder="Nhắn tin..."
+                placeholder={t("chat.messagePlaceholder")}
                 placeholderTextColor="#94A3B8"
                 multiline
                 value={message}

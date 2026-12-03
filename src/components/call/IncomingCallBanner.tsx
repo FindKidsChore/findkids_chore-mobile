@@ -1,3 +1,4 @@
+import { useTranslation } from "../../i18n/useTranslation";
 import React, { useEffect, useRef, useState } from "react";
 import {
   ActivityIndicator,
@@ -28,6 +29,7 @@ import { useCallStore } from "../../store/useCallStore";
 import { INCOMING_RING_TIMEOUT_MS } from "../../constants/call";
 
 export const IncomingCallBanner = () => {
+  const { t } = useTranslation();
   const [isAccepting, setIsAccepting] = useState(false);
   const status = useCallStore((state) => state.status);
   const session = useCallStore((state) => state.session);
@@ -87,10 +89,10 @@ export const IncomingCallBanner = () => {
       const hasPermissions = await requestCallPermissions(session.callType);
       if (!hasPermissions) {
         Alert.alert(
-          "Cần quyền thiết bị",
+          t("call.permission"),
           session.callType === "VIDEO"
-            ? "Hãy cho phép sử dụng micrô và camera để nhận cuộc gọi."
-            : "Hãy cho phép sử dụng micrô để nhận cuộc gọi.",
+            ? t("call.videoPermission")
+            : t("call.audioPermission"),
         );
         return;
       }
@@ -148,12 +150,12 @@ export const IncomingCallBanner = () => {
             {session.callerName}
           </Text>
           <Text className="text-sm text-slate-300">
-            Cuộc gọi {session.callType === "VIDEO" ? "video" : "thoại"} đến
+            {t(session.callType === "VIDEO" ? "call.incomingVideo" : "call.incomingVoice")}
           </Text>
         </View>
         <TouchableOpacity
           accessibilityRole="button"
-          accessibilityLabel="Từ chối cuộc gọi"
+          accessibilityLabel={t("call.decline")}
           accessibilityState={{ disabled: isAccepting }}
           disabled={isAccepting}
           onPress={handleReject}
@@ -164,7 +166,7 @@ export const IncomingCallBanner = () => {
         <TouchableOpacity
           accessibilityRole="button"
           accessibilityLabel={
-            isAccepting ? "Đang nhận cuộc gọi" : "Nhận cuộc gọi"
+            isAccepting ? t("call.answering") : t("call.answer")
           }
           accessibilityState={{ disabled: isAccepting }}
           disabled={isAccepting}

@@ -1,3 +1,4 @@
+import { useTranslation } from "../../i18n/useTranslation";
 import { View, Text, Modal, FlatList, TouchableOpacity } from "react-native";
 import { Ionicons } from "@expo/vector-icons";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
@@ -22,6 +23,7 @@ export function ChatPreviewModal({
   title,
   messages,
 }: ChatPreviewModalProps) {
+  const { t } = useTranslation();
   const insets = useSafeAreaInsets();
 
   return (
@@ -72,7 +74,7 @@ export function ChatPreviewModal({
                         <View className="flex-row items-center my-2 opacity-80">
                           <View className="h-[1px] flex-1 bg-slate-300" />
                           <Text className="text-[11px] font-medium text-slate-500 mx-3">
-                            Tin nhắn mới
+                            {t("chat.newMessage")}
                           </Text>
                           <View className="h-[1px] flex-1 bg-slate-300" />
                         </View>

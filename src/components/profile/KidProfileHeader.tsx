@@ -1,3 +1,4 @@
+import { useTranslation } from "../../i18n/useTranslation";
 import { useRef, useState } from "react";
 import { Image, Modal, Pressable, StyleSheet, Text, View } from "react-native";
 import { useRouter } from "expo-router";
@@ -25,6 +26,7 @@ export function KidProfileHeader({
   imageUrl,
   style,
 }: KidProfileHeaderProps) {
+  const { t } = useTranslation();
   const insets = useSafeAreaInsets();
   const router = useRouter();
   const logout = useAuthStore((state) => state.logout);
@@ -77,7 +79,7 @@ export function KidProfileHeader({
             style={StyleSheet.absoluteFill}
             onPress={closeAccount}
             accessibilityRole="button"
-            accessibilityLabel="Đóng thông tin tài khoản"
+            accessibilityLabel={t("settings.closeAccount")}
           />
           <View
             style={[
@@ -88,9 +90,9 @@ export function KidProfileHeader({
           >
             {confirmingLogout ? (
               <>
-                <Text style={styles.title}>Đăng xuất</Text>
+                <Text style={styles.title}>{t("settings.logout")}</Text>
                 <Text style={styles.message}>
-                  Bạn có chắc chắn muốn đăng xuất không?
+                  {t("settings.logoutConfirm")}
                 </Text>
                 <View style={styles.actions}>
                   <Pressable
@@ -98,14 +100,14 @@ export function KidProfileHeader({
                     onPress={() => setConfirmingLogout(false)}
                     accessibilityRole="button"
                   >
-                    <Text style={styles.cancelText}>Hủy</Text>
+                    <Text style={styles.cancelText}>{t("common.cancel")}</Text>
                   </Pressable>
                   <Pressable
                     style={[styles.actionButton, styles.confirmButton]}
                     onPress={confirmLogout}
                     accessibilityRole="button"
                   >
-                    <Text style={styles.confirmText}>Đồng ý</Text>
+                    <Text style={styles.confirmText}>{t("common.ok")}</Text>
                   </Pressable>
                 </View>
               </>
@@ -118,14 +120,14 @@ export function KidProfileHeader({
                   onPress={() => setConfirmingLogout(true)}
                   accessibilityRole="button"
                 >
-                  <Text style={styles.logoutText}>Đăng xuất</Text>
+                  <Text style={styles.logoutText}>{t("settings.logout")}</Text>
                 </Pressable>
               </>
             )}
           </View>
         </View>
       </Modal>
-      <LoadingOverlay visible={isLoggingOut} message="Đang đăng xuất..." />
+      <LoadingOverlay visible={isLoggingOut} message={t("settings.loggingOut")} />
     </>
   );
 }

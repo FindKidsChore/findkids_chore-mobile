@@ -1,3 +1,4 @@
+import { useTranslation } from "../../i18n/useTranslation";
 import {
   lazy,
   Suspense,
@@ -103,6 +104,7 @@ const NativeCall = lazy(async () => {
 });
 
 export function CallOverlay() {
+  const { t } = useTranslation();
   const router = useRouter();
   const pathname = usePathname();
   const { socket } = useSocket();
@@ -168,11 +170,11 @@ export function CallOverlay() {
           >
             <ActivityIndicator size="large" color="#A3E635" />
             <Text style={{ color: "white", marginTop: 16 }}>
-              Đang chuẩn bị cuộc gọi…
+              {t("call.preparing")}
             </Text>
             <Pressable
               accessibilityRole="button"
-              accessibilityLabel="Hủy cuộc gọi"
+              accessibilityLabel={t("call.cancel")}
               onPress={cancelBeforeReady}
               style={{
                 marginTop: 28,
@@ -184,7 +186,7 @@ export function CallOverlay() {
               }}
             >
               <Text style={{ color: "white", fontWeight: "700" }}>
-                Hủy cuộc gọi
+                {t("call.cancel")}
               </Text>
             </Pressable>
           </View>

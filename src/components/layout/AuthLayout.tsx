@@ -1,3 +1,4 @@
+import { useTranslation } from "../../i18n/useTranslation";
 import { HapticTouchableOpacity as TouchableOpacity } from '../../../src/components/ui/HapticTouchableOpacity';
 import React, { useRef } from 'react';
 import { View, Text, StyleSheet, Animated } from 'react-native';
@@ -22,6 +23,7 @@ export function AuthLayout({
   children,
   scrollRef
 }: AuthLayoutProps) {
+  const { t } = useTranslation();
   const router = useRouter();
   const insets = useSafeAreaInsets();
   const scrollY = useRef(new Animated.Value(0)).current;
@@ -78,11 +80,11 @@ export function AuthLayout({
           onPress={() => router.back()}
           style={styles.backBtn}
           accessibilityRole="button"
-          accessibilityLabel="Quay lại"
-          accessibilityHint="Trở về màn hình trước đó"
+          accessibilityLabel={t("common.back")}
+          accessibilityHint={t("ui.backHint")}
         >
           <AntDesign name="left" size={20} color="#F59E0B" />
-          <Text style={styles.backText}>Quay lại</Text>
+          <Text style={styles.backText}>{t("common.back")}</Text>
         </TouchableOpacity>
       </Animated.View>
 

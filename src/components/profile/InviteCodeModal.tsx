@@ -1,3 +1,4 @@
+import { useTranslation } from "../../i18n/useTranslation";
 import React, { useEffect, useState } from "react";
 import {
   View,
@@ -30,6 +31,7 @@ export function InviteCodeModal({
   kidName,
   kidId,
 }: InviteCodeModalProps) {
+  const { t } = useTranslation();
   const insets = useSafeAreaInsets();
   const [inviteCode, setInviteCode] = useState<string | null>(null);
   const [expiresAt, setExpiresAt] = useState<string | null>(null);
@@ -99,7 +101,7 @@ export function InviteCodeModal({
             >
               {/* Header */}
               <View style={styles.header}>
-                <Text style={styles.title}>Mã mời</Text>
+                <Text style={styles.title}>{t("family.inviteCode")}</Text>
                 <TouchableOpacity style={styles.closeBtn} onPress={onClose}>
                   <Ionicons name="close" size={20} color="#666" />
                 </TouchableOpacity>
@@ -112,7 +114,7 @@ export function InviteCodeModal({
                     <Text style={styles.stepNumber}>1</Text>
                   </View>
                   <Text style={styles.stepText}>
-                    Tải ứng dụng trên thiết bị của bé.
+                    {t("onboarding.installApp")}
                   </Text>
                 </View>
                 <View style={styles.stepRow}>
@@ -120,7 +122,7 @@ export function InviteCodeModal({
                     <Text style={styles.stepNumber}>2</Text>
                   </View>
                   <Text style={styles.stepText}>
-                    Mở và chọn{" "}
+                    {t("onboarding.openApp")}{" "}
                     <Text style={{ fontWeight: "700" }}>"Con cái"</Text>
                   </Text>
                 </View>
@@ -128,13 +130,12 @@ export function InviteCodeModal({
                   <View style={styles.stepCircle}>
                     <Text style={styles.stepNumber}>3</Text>
                   </View>
-                  <Text style={styles.stepText}>Nhập mã mời phía dưới.</Text>
+                  <Text style={styles.stepText}>{t("onboarding.enterCode")}</Text>
                 </View>
               </View>
 
               <Text style={styles.disclaimerText}>
-                Mã này chỉ có hiệu lực cho một thành viên trong gia đình và sẽ
-                hết hạn trong 24 giờ.
+                {t("onboarding.inviteExpiry")}
               </Text>
 
               {/* Code Box */}

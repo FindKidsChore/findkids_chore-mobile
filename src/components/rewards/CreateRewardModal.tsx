@@ -1,3 +1,5 @@
+import { useTranslation } from "../../i18n/useTranslation";
+import { catalogTitle } from "../../i18n/catalog";
 import { HapticTouchableOpacity as TouchableOpacity } from "../ui/HapticTouchableOpacity";
 import React from "react";
 import {
@@ -33,6 +35,7 @@ export function CreateRewardModal({
   onSelectReward,
   onAddCustomReward,
 }: CreateRewardModalProps) {
+  const { t, language } = useTranslation();
   const insets = useSafeAreaInsets();
   const {
     data: templates,
@@ -70,9 +73,9 @@ export function CreateRewardModal({
         {/* Header */}
         <View style={[styles.header, { paddingTop: Math.max(insets.top, 16) }]}>
           <TouchableOpacity onPress={onClose} style={styles.headerBtnLeft}>
-            <Text style={styles.cancelText}>Hủy</Text>
+            <Text style={styles.cancelText}>{t("common.cancel")}</Text>
           </TouchableOpacity>
-          <Text style={styles.headerTitle}>Phần thưởng mới</Text>
+          <Text style={styles.headerTitle}>{t("rewards.new")}</Text>
           <View style={styles.headerBtnRight} />
         </View>
 
@@ -90,35 +93,35 @@ export function CreateRewardModal({
           >
             <View style={styles.customBtnContent}>
               <Text style={styles.customBtnText}>
-                Thêm phần thưởng tùy chỉnh
+                {t("rewards.custom")}
               </Text>
             </View>
           </TouchableOpacity>
 
-          <Text style={styles.sectionTitle}>PHẦN THƯỞNG</Text>
+          <Text style={styles.sectionTitle}>{t("rewards.heading")}</Text>
 
           {isLoading && (
             <ActivityIndicator
               color="#FF9800"
-              accessibilityLabel="Đang tải mẫu phần thưởng"
+              accessibilityLabel={t("rewards.loadingTemplates")}
             />
           )}
           {isError && !templates?.length && (
             <View style={styles.stateContainer}>
               <Text style={styles.stateText}>
-                Không tải được mẫu phần thưởng.
+                {t("rewards.templatesError")}
               </Text>
               <TouchableOpacity
                 onPress={() => void refetch()}
                 accessibilityRole="button"
-                accessibilityLabel="Thử tải lại mẫu phần thưởng"
+                accessibilityLabel={t("rewards.retryTemplates")}
               >
-                <Text style={styles.retryText}>Thử lại</Text>
+                <Text style={styles.retryText}>{t("common.retry")}</Text>
               </TouchableOpacity>
             </View>
           )}
           {!isLoading && !isError && templates?.length === 0 && (
-            <Text style={styles.stateText}>Chưa có mẫu phần thưởng nào.</Text>
+            <Text style={styles.stateText}>{t("rewards.noTemplates")}</Text>
           )}
 
           {/* Grid */}
@@ -127,16 +130,16 @@ export function CreateRewardModal({
               <TouchableOpacity
                 key={item.id}
                 style={styles.card}
-                onPress={() => handleSelect(item)}
+                onPress={() => handleSelect({ ...item, name: catalogTitle(language, item.id, item.name) })}
                 accessibilityRole="button"
-                accessibilityLabel={`Chọn phần thưởng ${item.name}, gợi ý ${item.defaultPoints} sao`}
+                accessibilityLabel={t("rewards.templateLabel", { name: catalogTitle(language, item.id, item.name), stars: item.defaultPoints })}
               >
                 <Image
                   source={{ uri: item.iconUrl }}
                   style={styles.cardImage}
                 />
                 <Text style={styles.cardText} numberOfLines={1}>
-                  {item.name}
+                  {catalogTitle(language, item.id, item.name)}
                 </Text>
               </TouchableOpacity>
             ))}

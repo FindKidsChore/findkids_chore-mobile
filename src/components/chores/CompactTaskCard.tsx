@@ -1,3 +1,4 @@
+import { useTranslation } from "../../i18n/useTranslation";
 import type { ReviewSource } from "../../api/chores-management/schemas";
 import { useState, useRef, useEffect, useCallback } from "react";
 import {
@@ -50,6 +51,7 @@ export function CompactTaskCard({
   onSelect,
   onPress,
 }: CompactTaskCardProps) {
+  const { t, language } = useTranslation();
   const [isChecked, setIsChecked] = useState(false);
   const { animateStar } = useStarAnimation();
   const checkBtnRef = useRef<any>(null);
@@ -210,30 +212,30 @@ export function CompactTaskCard({
           {status === "REJECTED" && !isDone && (
             <View style={styles.statusBadgeRejected}>
               <Ionicons name="refresh-circle" size={12} color="#DC2626" />
-              <Text style={styles.statusBadgeTextRejected}>Cần làm lại</Text>
+              <Text style={styles.statusBadgeTextRejected}>{t("chores.needsRedo")}</Text>
             </View>
           )}
           {(status === "WAITING_APPROVAL" || status === "SUBMITTED") &&
             !isDone && (
               <View style={styles.statusBadgeWaiting}>
                 <Ionicons name="time-outline" size={12} color="#D97706" />
-                <Text style={styles.statusBadgeTextWaiting}>Chờ duyệt</Text>
+                <Text style={styles.statusBadgeTextWaiting}>{t("chores.waitingApproval")}</Text>
               </View>
             )}
           {status === "APPROVED" && (
             <View style={styles.statusBadgeApproved}>
               <Ionicons name="checkmark-circle" size={12} color="#15803D" />
-              <Text style={styles.statusBadgeTextApproved}>Hoàn thành</Text>
+              <Text style={styles.statusBadgeTextApproved}>{t("common.done")}</Text>
             </View>
           )}
           {status === "APPROVED" && reviewSource === "AI" && (
             <View
               style={styles.statusBadgeApproved}
               accessible
-              accessibilityLabel="AI đã duyệt"
+              accessibilityLabel={t("chores.aiApproved")}
             >
               <Ionicons name="sparkles" size={12} color="#15803D" />
-              <Text style={styles.statusBadgeTextApproved}>AI đã duyệt</Text>
+              <Text style={styles.statusBadgeTextApproved}>{t("chores.aiApproved")}</Text>
             </View>
           )}
           <Text style={styles.title} numberOfLines={1}>
@@ -262,7 +264,7 @@ export function CompactTaskCard({
           onPress={() => {
             Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Medium);
             try {
-              Speech.speak(title, { language: "vi-VN" });
+              Speech.speak(title, { language });
             } catch (e) {
               console.log("Speech trigger error:", e);
             }

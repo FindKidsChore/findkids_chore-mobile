@@ -1,3 +1,4 @@
+import { useTranslation } from "../src/i18n/useTranslation";
 import { useMemo } from "react";
 import { FlatList, Text, TouchableOpacity, View } from "react-native";
 import { Ionicons } from "@expo/vector-icons";
@@ -28,6 +29,7 @@ const formatDuration = (seconds?: number) => {
 };
 
 export default function CallHistoryScreen() {
+  const { t, language } = useTranslation();
   const router = useRouter();
   const { threadId, name } = useLocalSearchParams<{
     threadId?: string;
@@ -47,7 +49,7 @@ export default function CallHistoryScreen() {
     <SafeAreaView className="flex-1 bg-slate-950">
       <View className="flex-row items-center border-b border-white/10 px-4 py-3">
         <TouchableOpacity
-          accessibilityLabel="Quay lại"
+          accessibilityLabel={t("common.back")}
           onPress={() => router.back()}
           className="h-12 w-12 items-center justify-center"
         >
@@ -55,9 +57,9 @@ export default function CallHistoryScreen() {
         </TouchableOpacity>
         <View>
           <Text className="text-xl font-bold text-slate-50">
-            Lịch sử cuộc gọi
+            {t("call.history")}
           </Text>
-          <Text className="text-sm text-slate-400">{name || "Gia đình"}</Text>
+          <Text className="text-sm text-slate-400">{name || t("family.title")}</Text>
         </View>
       </View>
       <FlatList
@@ -88,7 +90,7 @@ export default function CallHistoryScreen() {
               </View>
               <View className="ml-3 flex-1">
                 <Text className="font-bold text-slate-100">
-                  {outgoing ? "Cuộc gọi đi" : "Cuộc gọi đến"}
+                  {outgoing ? "Cuộc gọi đi" : t("notifications.incomingCall")}
                 </Text>
                 <Text
                   className={`mt-1 text-sm ${missed ? "text-rose-300" : "text-slate-400"}`}
@@ -100,7 +102,7 @@ export default function CallHistoryScreen() {
                 </Text>
               </View>
               <Text className="text-xs text-slate-500">
-                {new Date(item.startedAt).toLocaleDateString("vi-VN")}
+                {new Date(item.startedAt).toLocaleDateString(language)}
               </Text>
             </View>
           );

@@ -1,3 +1,5 @@
+import { useTranslation } from "../../src/i18n/useTranslation";
+import { assignedChoreTitle } from "../../src/i18n/catalog";
 import { choreSections } from "../../src/utils/chore-sections";
 import {
   choreWindow,
@@ -31,8 +33,7 @@ import {
 import { findChoreTemplateIcon } from "../../src/constants/ChoreTemplate";
 import * as Haptics from "expo-haptics";
 import { WeekCalendarStrip } from "../../src/components/chores/WeekCalendarStrip";
-import { format, isSameDay, isBefore, startOfDay } from "date-fns";
-import { vi } from "date-fns/locale";
+import { isSameDay, isBefore, startOfDay } from "date-fns";
 import { useFocusEffect } from "expo-router";
 import {
   useFamilyControllerGetFamilyDetails,
@@ -56,6 +57,7 @@ import { Feather } from "@expo/vector-icons";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 
 export default function ApprovalScreen() {
+  const { t, language } = useTranslation();
   const insets = useSafeAreaInsets();
   const today = useChoreToday();
   const [selectedDate, setSelectedDate] = useState(new Date());
@@ -210,12 +212,12 @@ export default function ApprovalScreen() {
 
   const handleQuickApprove = (id: string, onConfirm: () => void) => {
     Alert.alert(
-      "Duyệt nhanh",
-      "Bạn có chắc chắn muốn duyệt nhiệm vụ này không?",
+      t("chores.quickApprove"),
+      t("chores.approveConfirm"),
       [
-        { text: "Hủy", style: "cancel" },
+        { text: t("common.cancel"), style: "cancel" },
         {
-          text: "Đồng ý",
+          text: t("common.ok"),
           onPress: () => {
             onConfirm();
             Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success);
@@ -263,8 +265,8 @@ export default function ApprovalScreen() {
           refreshFamilyChores();
           setDetailModalVisible(false);
           Alert.alert(
-            "Đã yêu cầu làm lại",
-            "Đã chuyển nhiệm vụ về cho bé để hoàn thành lại.",
+            t("chores.redoRequested"),
+            t("chores.redoSent"),
           );
         },
       },
@@ -433,9 +435,9 @@ export default function ApprovalScreen() {
   });
 
   const parentTabs: TabOption[] = [
-    { key: "ALL", title: "Tất cả", count: visibleAllChores.length },
-    { key: "PENDING", title: "Nhiệm vụ", count: activeTasks.length },
-    { key: "APPROVAL", title: "Cần duyệt", count: approvalTasks.length },
+    { key: "ALL", title: t("common.all"), count: visibleAllChores.length },
+    { key: "PENDING", title: t("chores.title"), count: activeTasks.length },
+    { key: "APPROVAL", title: t("chores.needsApproval"), count: approvalTasks.length },
   ];
 
   const checkIsOverdue = (
@@ -470,7 +472,7 @@ export default function ApprovalScreen() {
     return (
       <CompactTaskCard
         key={task.id}
-        title={task.title}
+        title={assignedChoreTitle(language, task)}
         points={task.reward || task.starsReward || 0}
         time={taskTime}
         isOverdue={isOverdue}
@@ -532,7 +534,7 @@ export default function ApprovalScreen() {
               >
                 <View className="flex-row items-center gap-1">
                   <Text className="text-[#FF9800] font-bold text-lg">
-                    Hôm nay
+                    {t("common.today")}
                   </Text>
                   <Feather name="arrow-right" size={20} color="#FF9800" />
                 </View>
@@ -545,15 +547,15 @@ export default function ApprovalScreen() {
                 <View className="flex-row items-center gap-1">
                   <Feather name="arrow-left" size={20} color="#FF9800" />
                   <Text className="text-[#FF9800] font-bold text-lg">
-                    Hôm nay
+                    {t("common.today")}
                   </Text>
                 </View>
               </TouchableOpacity>
             ))}
           <Text className="text-black font-bold text-lg">
             {isSameDay(selectedDate, new Date())
-              ? format(selectedDate, "'Hôm nay, thg 'M d", { locale: vi })
-              : format(selectedDate, "E', thg 'M d", { locale: vi })}
+              ? `${t("common.today")}, ${selectedDate.toLocaleDateString(language, { day: "numeric", month: "short" })}`
+              : selectedDate.toLocaleDateString(language, { weekday: "short", day: "numeric", month: "short" })}
           </Text>
         </View>
 
@@ -586,7 +588,7 @@ export default function ApprovalScreen() {
         renderItem={({ item }) => renderTaskItem(item)}
         renderSectionHeader={({ section }) => (
           <View style={styles.sectionHeader}>
-            <Text style={styles.sectionTitle}>{section.title}</Text>
+            <Text style={styles.sectionTitle}>{t(section.title)}</Text>
             <Feather name={section.icon} size={14} color="#94A3B8" />
           </View>
         )}
@@ -603,7 +605,7 @@ export default function ApprovalScreen() {
               onPress={onRefresh}
               style={styles.emptyText}
             >
-              Không tải được nhiệm vụ. Nhấn để thử lại.
+              {t("chores.loadError")}
             </Text>
           ) : (
             <View style={styles.emptyStateContainer}>
@@ -613,7 +615,7 @@ export default function ApprovalScreen() {
                 loop
                 style={{ width: 240, height: 240 }}
               />
-              <Text style={styles.emptyText}>Hiện chưa có nhiệm vụ nào!</Text>
+              <Text style={styles.emptyText}>{t("chores.parentEmpty")}</Text>
             </View>
           )
         }

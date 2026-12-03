@@ -1,3 +1,4 @@
+import { useTranslation } from "../../i18n/useTranslation";
 import { useState, useEffect, useRef } from "react";
 import {
   View,
@@ -49,6 +50,7 @@ export function FamilyChatList({
   refreshing = false,
   onRefresh,
 }: FamilyChatListProps) {
+  const { t } = useTranslation();
   const insets = useSafeAreaInsets();
   const { socket } = useSocket();
   const startCall = useStartCall(socket);
@@ -128,8 +130,8 @@ export function FamilyChatList({
         audioRecorder.record();
       } else {
         Alert.alert(
-          "Quyền truy cập",
-          "Ứng dụng cần quyền truy cập micrô để thu âm lời nhắn.",
+          t("common.permission"),
+          t("chat.micPermission"),
         );
       }
     } catch (err) {
@@ -192,7 +194,7 @@ export function FamilyChatList({
                 <View>
                   <View className="flex-row items-center">
                     <Text className="text-2xl font-bold text-slate-800">
-                      Tổ Ấm Yêu Thương
+                      {t("chat.familyHome")}
                     </Text>
                     <Ionicons
                       name="heart"
@@ -262,13 +264,13 @@ export function FamilyChatList({
                   <Text className="text-xl mr-2">🌸</Text>
                   <View className="flex-1">
                     <Text className="text-base font-bold text-slate-700">
-                      Tổ Ấm Yêu Thương
+                      {t("chat.familyHome")}
                     </Text>
                     <Text
                       className="text-base text-slate-600"
                       numberOfLines={1}
                     >
-                      {groupConversation?.lastMessage || "Chưa có tin nhắn nào"}
+                      {groupConversation?.lastMessage || t("chat.empty")}
                     </Text>
                   </View>
                 </View>
@@ -281,7 +283,7 @@ export function FamilyChatList({
                 className="flex-1 flex-row items-center justify-center bg-lime-500 py-4 rounded-full shadow-sm"
                 disabled={!groupConversation || callStatus !== "IDLE"}
                 accessibilityRole="button"
-                accessibilityLabel="Gọi thoại cho cả gia đình"
+                accessibilityLabel={t("chat.groupCall")}
                 accessibilityState={{
                   disabled: !groupConversation || callStatus !== "IDLE",
                 }}
@@ -301,7 +303,7 @@ export function FamilyChatList({
                   color="white"
                   className="mr-2"
                 />
-                <Text className="text-white font-bold text-base">Gọi điện</Text>
+                <Text className="text-white font-bold text-base">{t("chat.call")}</Text>
               </TouchableOpacity>
             </View>
           </View>
@@ -317,7 +319,7 @@ export function FamilyChatList({
               className="mr-2"
             />
             <Text className="text-2xl font-bold text-slate-700">
-              Người thân
+              {t("chat.relatives")}
             </Text>
           </View>
           {/* <View className="bg-orange-100 px-3 py-1 rounded-full">
@@ -352,7 +354,7 @@ export function FamilyChatList({
       <ChatPreviewModal
         visible={isPreviewVisible}
         onClose={() => setIsPreviewVisible(false)}
-        title="Tổ Ấm Yêu Thương"
+        title={t("chat.familyHome")}
         messages={[
           {
             id: "1",

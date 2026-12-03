@@ -8,8 +8,10 @@ import {
   KID_TAB_HEIGHT,
 } from "../../src/components/pet-streak/KidPetProvider";
 import { useAuthStore } from "../../src/store/useAuthStore";
+import { useTranslation } from "../../src/i18n/useTranslation";
 
 export default function KidTabLayout() {
+  const { t } = useTranslation();
   const insets = useSafeAreaInsets();
   const kidId = useAuthStore((state) =>
     state.role === "KID" ? state.userId : null,
@@ -34,7 +36,7 @@ export default function KidTabLayout() {
       <Tabs.Screen
         name="chores"
         options={{
-          title: "Nhiệm vụ",
+          title: t("chores.title"),
           tabBarIcon: ({ color }) => (
             <Ionicons name="checkmark-circle" size={28} color={color} />
           ),
@@ -43,7 +45,7 @@ export default function KidTabLayout() {
       <Tabs.Screen
         name="store"
         options={{
-          title: "Cửa hàng",
+          title: t("rewards.store"),
           tabBarIcon: ({ color }) => (
             <Ionicons name="gift" size={28} color={color} />
           ),
@@ -52,7 +54,7 @@ export default function KidTabLayout() {
       <Tabs.Screen
         name="family"
         options={{
-          title: "Gia đình",
+          title: t("family.title"),
           tabBarIcon: ({ color }) => (
             <Ionicons name="chatbubbles" size={28} color={color} />
           ),

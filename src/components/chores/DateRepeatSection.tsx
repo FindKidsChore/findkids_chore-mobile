@@ -1,3 +1,5 @@
+import { useTranslation } from "../../i18n/useTranslation";
+import { choreOptionLabel } from "../../i18n/choreOptions";
 import { HapticTouchableOpacity as TouchableOpacity } from '../ui/HapticTouchableOpacity';
 import React from 'react';
 import { View, Text, StyleSheet } from 'react-native';
@@ -25,16 +27,19 @@ export function DateRepeatSection({
   selectedDays,
   onToggleDay,
 }: DateRepeatSectionProps) {
+  const { t, language } = useTranslation();
   const isToday = startDate === format(new Date(), 'yyyy-MM-dd');
   const formattedStartDate = isToday
-    ? 'Hôm nay'
-    : startDate ? startDate.split('-').reverse().join('/') : 'Hôm nay';
+    ? t("common.today")
+    : startDate
+      ? new Date(`${startDate}T12:00:00`).toLocaleDateString(language)
+      : t("common.today");
 
   return (
     <View style={styles.inputGroup}>
       {/* Ngày bắt đầu */}
       <View style={styles.inputRow}>
-        <Text style={styles.rowLabel}>Ngày bắt đầu</Text>
+        <Text style={styles.rowLabel}>{t("chores.startDate")}</Text>
         <TouchableOpacity style={styles.grayPill} onPress={onPressStartDate}>
           <Text style={styles.grayPillText}>{formattedStartDate}</Text>
         </TouchableOpacity>
@@ -44,10 +49,10 @@ export function DateRepeatSection({
 
       {/* Lặp lại */}
       <TouchableOpacity style={styles.inputRow} onPress={onPressRepeatType}>
-        <Text style={styles.rowLabel}>Lặp lại</Text>
+        <Text style={styles.rowLabel}>{t("chores.repeat")}</Text>
         <View style={styles.valueWithIcon}>
           <Text style={styles.valueText}>
-            {repeatType === 'Ngày cụ thể' ? 'Vào Những Ngày Cụ Thể' : repeatType}
+            {repeatType === 'Ngày cụ thể' ? t("chores.onSpecificDays") : choreOptionLabel(language, repeatType)}
           </Text>
           <Ionicons name="chevron-expand" size={16} color={Colors.parent.textMuted} />
         </View>

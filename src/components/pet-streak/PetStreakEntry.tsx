@@ -1,3 +1,4 @@
+import { useTranslation } from "../../i18n/useTranslation";
 import { Ionicons } from "@expo/vector-icons";
 import { useContext } from "react";
 import { Pressable, StyleSheet, Text } from "react-native";
@@ -5,6 +6,7 @@ import { Colors } from "../../constants/Colors";
 import { KidPetContext } from "./KidPetContext";
 
 export function PetStreakEntry() {
+  const { t } = useTranslation();
   const pet = useContext(KidPetContext);
   if (!pet) return null;
 
@@ -18,7 +20,7 @@ export function PetStreakEntry() {
     >
       <Ionicons name="paw-outline" size={18} color={Colors.parent.text} />
       <Text style={styles.label}>
-        {canRestore ? "Khôi phục thú cưng" : "Thú cưng"}
+        {canRestore ? t("pet.restore") : t("pet.title")}
       </Text>
     </Pressable>
   );

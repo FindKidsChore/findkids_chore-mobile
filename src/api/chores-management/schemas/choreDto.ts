@@ -9,6 +9,8 @@ import type { ChoreDtoReviewSource } from "./choreDtoReviewSource";
 import type { ChoreDtoKid } from "./choreDtoKid";
 
 export interface ChoreDto {
+  /** @nullable */
+  catalogTemplateId?: string | null;
   aiAssessmentAvailable?: boolean;
   aiAttemptCount?: number;
   /** @nullable */

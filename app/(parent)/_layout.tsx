@@ -3,8 +3,10 @@ import { Tabs } from 'expo-router';
 import { Colors } from '../../src/constants/Colors';
 import { Ionicons } from '@expo/vector-icons';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
+import { useTranslation } from '../../src/i18n/useTranslation';
 
 export default function ParentTabLayout() {
+  const { t } = useTranslation();
   const insets = useSafeAreaInsets();
 
   return (
@@ -25,28 +27,28 @@ export default function ParentTabLayout() {
       <Tabs.Screen
         name="approval"
         options={{
-          title: 'Nhiệm vụ',
+          title: t('chores.title'),
           tabBarIcon: ({ color }) => <Ionicons name="checkmark-circle" size={28} color={color} />,
         }}
       />
       <Tabs.Screen
         name="rewards"
         options={{
-          title: 'Phần thưởng',
+          title: t('rewards.title'),
           tabBarIcon: ({ color }) => <Ionicons name="star" size={28} color={color} />,
         }}
       />
       <Tabs.Screen
         name="family"
         options={{
-          title: 'Gia đình',
+          title: t('family.title'),
           tabBarIcon: ({ color }) => <Ionicons name="chatbubbles" size={28} color={color} />,
         }}
       />
       <Tabs.Screen
         name="settings"
         options={{
-          title: 'Cài đặt',
+          title: t('settings.title'),
           tabBarIcon: ({ color }) => <Ionicons name="settings" size={28} color={color} />,
         }}
       />

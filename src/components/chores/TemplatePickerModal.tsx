@@ -1,3 +1,5 @@
+import { useTranslation } from "../../i18n/useTranslation";
+import { catalogTitle } from "../../i18n/catalog";
 import { HapticTouchableOpacity as TouchableOpacity } from "../../../src/components/ui/HapticTouchableOpacity";
 import {
   View,
@@ -27,6 +29,7 @@ export function TemplatePickerModal({
   onClose,
   onSelectTemplate,
 }: TemplatePickerModalProps) {
+  const { t, language } = useTranslation();
   const insets = useSafeAreaInsets();
   const {
     data: templates,
@@ -60,9 +63,9 @@ export function TemplatePickerModal({
               size={24}
               color={Colors.parent.secondary}
             />
-            <Text style={styles.backText}>Quay lại</Text>
+            <Text style={styles.backText}>{t("common.back")}</Text>
           </TouchableOpacity>
-          <Text style={styles.modalTitle}>Chọn Nhiệm Vụ Có Sẵn</Text>
+          <Text style={styles.modalTitle}>{t("chores.templates")}</Text>
           <View style={styles.headerRight} />
         </View>
 
@@ -77,23 +80,23 @@ export function TemplatePickerModal({
           {isLoading && (
             <ActivityIndicator
               color={Colors.parent.secondary}
-              accessibilityLabel="Đang tải mẫu nhiệm vụ"
+              accessibilityLabel={t("chores.loadingTemplates")}
             />
           )}
           {isError && !templates?.length && (
             <View style={styles.stateContainer}>
-              <Text style={styles.stateText}>Không tải được mẫu nhiệm vụ.</Text>
+              <Text style={styles.stateText}>{t("chores.templatesError")}</Text>
               <TouchableOpacity
                 onPress={() => void refetch()}
                 accessibilityRole="button"
-                accessibilityLabel="Thử tải lại mẫu nhiệm vụ"
+                accessibilityLabel={t("chores.retryTemplates")}
               >
-                <Text style={styles.retryText}>Thử lại</Text>
+                <Text style={styles.retryText}>{t("common.retry")}</Text>
               </TouchableOpacity>
             </View>
           )}
           {!isLoading && !isError && templates?.length === 0 && (
-            <Text style={styles.stateText}>Chưa có mẫu nhiệm vụ nào.</Text>
+            <Text style={styles.stateText}>{t("chores.noTemplates")}</Text>
           )}
           {templates?.map(toChoreTemplate).map((template) => (
             <TouchableOpacity
@@ -101,7 +104,7 @@ export function TemplatePickerModal({
               style={styles.templateRow}
               onPress={() => handleSelect(template)}
               accessibilityRole="button"
-              accessibilityLabel={`Chọn mẫu ${template.name}, ${template.points} sao`}
+              accessibilityLabel={t("chores.templateLabel", { name: catalogTitle(language, template.id, template.name), stars: template.points })}
             >
               <View style={styles.iconCircle}>
                 <Image
@@ -109,7 +112,7 @@ export function TemplatePickerModal({
                   style={styles.templateIcon}
                 />
               </View>
-              <Text style={styles.templateName}>{template.name}</Text>
+              <Text style={styles.templateName}>{catalogTitle(language, template.id, template.name)}</Text>
               {template.aiChoreType && (
                 <View style={styles.aiBadge}>
                   <Ionicons name="sparkles" size={12} color="#8B5CF6" />

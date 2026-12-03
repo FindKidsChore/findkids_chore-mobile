@@ -1,3 +1,7 @@
+import { assignedChoreTitle } from "../i18n/catalog";
+import { getLanguage } from "../i18n/locale";
+import { translate } from "../i18n/useTranslation";
+
 type Alarm = {
   id: string;
   title: string;
@@ -7,6 +11,7 @@ type Alarm = {
   taskId: string;
 };
 export function plannedAlarms(tasks: any[], now: Date) {
+  const language = getLanguage();
   const desired = new Map<string, Alarm>();
   for (const task of tasks) {
     if (
@@ -19,6 +24,7 @@ export function plannedAlarms(tasks: any[], now: Date) {
     const due = new Date(now);
     due.setHours(h, m, 0, 0);
     const minutes = task.reminderOffset ?? 10;
+    const taskTitle = assignedChoreTitle(language, task);
     const add = (type: string, at: Date, title: string, body: string) => {
       if (!(at > now)) return;
       const id = `findkids:${type}:${task.id}`;
@@ -28,14 +34,14 @@ export function plannedAlarms(tasks: any[], now: Date) {
       add(
         "CHORE_WARNING",
         new Date(+due - minutes * 60000),
-        "⏳ Sắp đến giờ làm việc!",
-        `Còn ${minutes} phút nữa đến giờ làm nhiệm vụ "${task.title}".`,
+        translate(language, "notifications.warning"),
+        translate(language, "notifications.warningBody", { minutes, task: taskTitle }),
       );
     add(
       "CHORE_REMINDER",
       due,
-      "⏰ Đến giờ làm việc rồi bé ơi!",
-      `Hoàn thành nhiệm vụ "${task.title}" để nhận +${task.reward || task.starsReward || 0} ⭐ nhé!`,
+      translate(language, "notifications.reminderTitle"),
+      translate(language, "notifications.reminderBody", { task: taskTitle, stars: task.reward || task.starsReward || 0 }),
     );
   }
   return desired;

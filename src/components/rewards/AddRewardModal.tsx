@@ -1,3 +1,4 @@
+import { useTranslation } from "../../i18n/useTranslation";
 import { HapticTouchableOpacity as TouchableOpacity } from "../ui/HapticTouchableOpacity";
 import React, { useState } from "react";
 import {
@@ -70,6 +71,7 @@ export function AddRewardModal({
   kids = [],
   isReadOnly = false,
 }: AddRewardModalProps) {
+  const { t } = useTranslation();
   const [rewardName, setRewardName] = useState(initialName);
   const [targetKidId, setTargetKidId] = useState(initialKidId);
   const [points, setPoints] = useState(initialPoints);
@@ -148,12 +150,12 @@ export function AddRewardModal({
       targetKidId !== initialKidId
     ) {
       Alert.alert(
-        "Hủy thay đổi",
-        "Bạn có chắc muốn thoát? Các thay đổi sẽ không được lưu.",
+        t("rewards.discard"),
+        t("rewards.discardConfirm"),
         [
-          { text: "Không", style: "cancel" },
+          { text: t("common.no"), style: "cancel" },
           {
-            text: "Có",
+            text: t("common.yes"),
             style: "destructive",
             onPress: () => {
               resetForm();
@@ -173,12 +175,12 @@ export function AddRewardModal({
   const handleDelete = () => {
     if (!editId) return;
     Alert.alert(
-      "Xóa phần thưởng",
-      "Bạn có chắc muốn xóa phần thưởng này không? Hành động này không thể hoàn tác.",
+      t("rewards.delete"),
+      t("rewards.deleteConfirm"),
       [
-        { text: "Hủy", style: "cancel" },
+        { text: t("common.cancel"), style: "cancel" },
         {
-          text: "Xóa",
+          text: t("common.delete"),
           style: "destructive",
           onPress: () => {
             deleteMutation.mutate(
@@ -197,8 +199,8 @@ export function AddRewardModal({
                 },
                 onError: (err: any) => {
                   Alert.alert(
-                    "Lỗi",
-                    err?.response?.data?.message || "Không thể xóa phần thưởng",
+                    t("common.error"),
+                    err?.response?.data?.message || t("rewards.deleteError"),
                   );
                 },
               },
@@ -212,8 +214,8 @@ export function AddRewardModal({
   const handleCreate = async () => {
     if (!rewardName || points <= 0 || !targetKidId) {
       Alert.alert(
-        "Lỗi",
-        "Vui lòng nhập tên phần thưởng, chọn bé và thiết lập số sao > 0",
+        t("common.error"),
+        t("rewards.requiredFields"),
       );
       return;
     }
@@ -246,8 +248,8 @@ export function AddRewardModal({
 
       const onErrorCallback = (err: any) => {
         Alert.alert(
-          "Lỗi",
-          err?.response?.data?.message || "Có lỗi xảy ra khi lưu phần thưởng",
+          t("common.error"),
+          err?.response?.data?.message || t("rewards.saveError"),
         );
         console.error(err);
       };
@@ -265,8 +267,8 @@ export function AddRewardModal({
       }
     } catch (error: any) {
       Alert.alert(
-        "Lỗi Tải Ảnh",
-        error?.message || "Không thể tải ảnh lên hệ thống. Vui lòng thử lại!",
+        t("common.photoError"),
+        error?.message || t("common.uploadError"),
       );
     } finally {
       setIsUploading(false);
@@ -294,15 +296,15 @@ export function AddRewardModal({
           >
             <TouchableOpacity onPress={handleClose} style={styles.headerBtn}>
               <Text style={styles.cancelText}>
-                {isReadOnly ? "Đóng" : "Quay lại"}
+                {isReadOnly ? t("common.close") : t("common.back")}
               </Text>
             </TouchableOpacity>
             <Text style={styles.modalTitle}>
               {isReadOnly
-                ? "Chi tiết Phần thưởng"
+                ? t("rewards.details")
                 : editId
-                  ? "Sửa Phần thưởng"
-                  : "Thêm Phần thưởng"}
+                  ? t("rewards.edit")
+                  : t("rewards.addLabel")}
             </Text>
             {!isReadOnly && (
               <TouchableOpacity
@@ -319,12 +321,12 @@ export function AddRewardModal({
                   ]}
                 >
                   {isUploading
-                    ? "Đang tải..."
+                    ? t("common.loading")
                     : isPending
-                      ? "Đang lưu..."
+                      ? t("common.saving")
                       : editId
-                        ? "Lưu"
-                        : "Thêm"}
+                        ? t("common.save")
+                        : t("common.add")}
                 </Text>
               </TouchableOpacity>
             )}
@@ -380,7 +382,7 @@ export function AddRewardModal({
               <View style={styles.inputRow}>
                 <TextInput
                   style={[styles.textInput, { fontWeight: "500" }]}
-                  placeholder="VD: Mua đồ chơi"
+                  placeholder={t("rewards.example")}
                   placeholderTextColor={Colors.parent.textMuted}
                   value={rewardName}
                   onChangeText={setRewardName}
@@ -401,7 +403,7 @@ export function AddRewardModal({
             </View>
 
             {/* Points Section */}
-            <Text style={styles.sectionLabel}>SỐ SAO CẦN ĐỂ NHẬN THƯỞNG</Text>
+            <Text style={styles.sectionLabel}>{t("rewards.cost")}</Text>
             <View style={styles.pointsRow}>
               <TouchableOpacity
                 style={styles.pointBtn}
@@ -450,7 +452,7 @@ export function AddRewardModal({
                   if (!isReadOnly) setIsRenewalMenuVisible(true);
                 }}
               >
-                <Text style={styles.rowLabel}>Thời Gian Gia Hạn</Text>
+                <Text style={styles.rowLabel}>{t("rewards.gracePeriod")}</Text>
                 <View style={styles.valueWithIcon}>
                   <Text style={styles.valueText}>
                     {RENEWAL_OPTIONS.find((opt) => opt.value === renewalTime)
@@ -468,7 +470,7 @@ export function AddRewardModal({
                 <View style={styles.customDaysContainer}>
                   <View style={styles.customDaysHeader}>
                     <Text style={styles.customDaysHeaderText}>
-                      {customDays} Ngày
+                      {customDays}{" "}{t("common.day")}
                     </Text>
                   </View>
                   <View style={styles.pickerWrapper}>
@@ -499,13 +501,13 @@ export function AddRewardModal({
             </View>
             <Text style={styles.hintText}>
               {renewalTime === "NONE"
-                ? "Bé chỉ có thể mua món quà này 1 lần duy nhất."
+                ? t("rewards.onePerAccount")
                 : renewalTime === "ANYTIME"
-                  ? "Bé có thể đổi sao lấy phần thưởng này liên tục không giới hạn, miễn là đủ sao."
+                  ? t("rewards.unlimited")
                   : renewalTime === "DAILY"
-                    ? "Bé chỉ được phép mua phần thưởng này 1 lần mỗi ngày."
+                    ? t("rewards.oncePerDay")
                     : renewalTime === "WEEKLY"
-                      ? "Bé chỉ được phép mua phần thưởng này 1 lần mỗi tuần."
+                      ? t("rewards.oncePerWeek")
                       : `Bé chỉ được phép mua phần thưởng này 1 lần mỗi ${customDays} ngày.`}
             </Text>
 
@@ -516,7 +518,7 @@ export function AddRewardModal({
                 disabled={deleteMutation.isPending}
               >
                 <Text style={styles.deleteBtnText}>
-                  {deleteMutation.isPending ? "Đang xóa..." : "Xóa phần thưởng"}
+                  {deleteMutation.isPending ? t("common.deleting") : t("rewards.delete")}
                 </Text>
               </TouchableOpacity>
             )}

@@ -1,3 +1,4 @@
+import { useTranslation } from "../src/i18n/useTranslation";
 import React, { useState } from "react";
 import {
   View,
@@ -20,6 +21,7 @@ import {
 } from "../src/api/family-management/family-management";
 
 export default function KidProfileScreen() {
+  const { t } = useTranslation();
   const router = useRouter();
   const insets = useSafeAreaInsets();
   const params = useLocalSearchParams();
@@ -54,12 +56,12 @@ export default function KidProfileScreen() {
 
   const handleDelete = () => {
     Alert.alert(
-      "Xóa hồ sơ",
-      "Bạn có chắc chắn muốn xóa hồ sơ của bé không? Hành động này không thể hoàn tác.",
+      t("family.deleteProfile"),
+      t("family.deleteConfirm"),
       [
-        { text: "Hủy", style: "cancel" },
+        { text: t("common.cancel"), style: "cancel" },
         {
-          text: "Xóa",
+          text: t("common.delete"),
           style: "destructive",
           onPress: () => {
             router.back();
@@ -87,11 +89,11 @@ export default function KidProfileScreen() {
           <Text
             style={[styles.headerBtnText, { color: Colors.parent.secondary }]}
           >
-            Quay lại
+            {t("common.back")}
           </Text>
         </TouchableOpacity>
 
-        <Text style={styles.headerTitle}>Hồ sơ của bé</Text>
+        <Text style={styles.headerTitle}>{t("family.kidProfile")}</Text>
 
         <View style={styles.headerRight} />
       </View>
@@ -110,7 +112,7 @@ export default function KidProfileScreen() {
           </View>
           {status === "PENDING" && (
             <View style={styles.pendingBadgeLarge}>
-              <Text style={styles.pendingBadgeTextLarge}>LỜI MỜI ĐANG CHỜ</Text>
+              <Text style={styles.pendingBadgeTextLarge}>{t("family.pendingInvite")}</Text>
             </View>
           )}
         </View>
@@ -122,12 +124,12 @@ export default function KidProfileScreen() {
             activeOpacity={0.7}
             onPress={() =>
               Alert.alert(
-                "Thông báo",
-                "Tính năng cập nhật tên đang được xây dựng",
+                t("settings.notifications"),
+                t("family.nameComingSoon"),
               )
             }
           >
-            <Text style={styles.rowLabel}>Tên của bé</Text>
+            <Text style={styles.rowLabel}>{t("family.childName")}</Text>
             <View style={styles.rowRight}>
               <Text style={styles.rowValue}>{kidName}</Text>
               <Feather name="edit-2" size={16} color="#C7C7CC" />
@@ -139,12 +141,12 @@ export default function KidProfileScreen() {
             activeOpacity={0.7}
             onPress={() =>
               Alert.alert(
-                "Thông báo",
-                "Tính năng cập nhật ngày sinh đang được xây dựng",
+                t("settings.notifications"),
+                t("family.birthdayComingSoon"),
               )
             }
           >
-            <Text style={styles.rowLabel}>Ngày sinh</Text>
+            <Text style={styles.rowLabel}>{t("common.birthday")}</Text>
             <View style={styles.rowRight}>
               <Text style={styles.rowValue}>15/08/2015</Text>
               <Feather name="edit-2" size={16} color="#C7C7CC" />
@@ -155,7 +157,7 @@ export default function KidProfileScreen() {
         {/* Settings Card */}
         <View style={styles.card}>
           <View style={styles.row}>
-            <Text style={styles.rowLabel}>Lồng tiếng</Text>
+            <Text style={styles.rowLabel}>{t("family.voiceOver")}</Text>
             <View style={{ height: 32, justifyContent: "center" }}>
               <Switch
                 value={isVoiceOverEnabled}
@@ -172,7 +174,7 @@ export default function KidProfileScreen() {
             activeOpacity={0.7}
             onPress={() => {}}
           >
-            <Text style={styles.rowLabel}>Xem thống kê</Text>
+            <Text style={styles.rowLabel}>{t("family.viewStats")}</Text>
             <Ionicons name="chevron-forward" size={20} color="#C7C7CC" />
           </TouchableOpacity>
           <TouchableOpacity
@@ -180,7 +182,7 @@ export default function KidProfileScreen() {
             activeOpacity={0.7}
             onPress={() => setIsInviteModalVisible(true)}
           >
-            <Text style={styles.rowLabel}>Mã mời</Text>
+            <Text style={styles.rowLabel}>{t("family.inviteCode")}</Text>
             <Ionicons name="chevron-forward" size={20} color="#C7C7CC" />
           </TouchableOpacity>
         </View>
@@ -193,7 +195,7 @@ export default function KidProfileScreen() {
           activeOpacity={0.8}
           onPress={handleDelete}
         >
-          <Text style={styles.deleteBtnText}>Xóa Hồ sơ của bé</Text>
+          <Text style={styles.deleteBtnText}>{t("family.deleteChild")}</Text>
         </TouchableOpacity>
       </ScrollView>
 

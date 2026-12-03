@@ -1,3 +1,4 @@
+import { LANGUAGE_LABELS, useTranslation } from "../../src/i18n/useTranslation";
 import { HapticTouchableOpacity as TouchableOpacity } from "../../src/components/ui/HapticTouchableOpacity";
 import { View, Text, StyleSheet, Image } from "react-native";
 import { Ionicons } from "@expo/vector-icons";
@@ -13,6 +14,7 @@ import { useCallback, useRef, useState } from "react";
 import LottieView from "lottie-react-native";
 
 export default function SettingsScreen() {
+  const { t, language } = useTranslation();
   const { logout, name, parentAlias, avatarUrl } = useAuthStore();
   const { mutate: logoutApi, isPending: isLoggingOut } = useLogout();
   const router = useRouter();
@@ -84,7 +86,7 @@ export default function SettingsScreen() {
   );
 
   return (
-    <ParentScreen title="Cài đặt">
+    <ParentScreen title={t("settings.title")}>
       {/* Premium Banner */}
       <TouchableOpacity
         style={styles.premiumBanner}
@@ -102,7 +104,7 @@ export default function SettingsScreen() {
         <View style={styles.premiumTextContainer}>
           <Text style={styles.premiumTitle}>FindKids Premium</Text>
           <Text style={styles.premiumSubtitle}>
-            Xây dựng thói quen thay đổi cuộc sống
+            {t("settings.premiumTagline")}
           </Text>
         </View>
       </TouchableOpacity>
@@ -112,7 +114,7 @@ export default function SettingsScreen() {
         <TouchableOpacity
           style={styles.settingItem}
           accessibilityRole="button"
-          accessibilityLabel="Chỉnh sửa hồ sơ phụ huynh"
+          accessibilityLabel={t("settings.editParent")}
           onPress={() => setProfileModalVisible(true)}
         >
           <View style={styles.settingItemLeft}>
@@ -133,7 +135,7 @@ export default function SettingsScreen() {
         <SettingItem
           iconName="people"
           iconBgColor="#00b9e8"
-          title="Gia đình"
+          title={t("family.title")}
           onPress={() => router.push("/family-settings")}
         />
       </View>
@@ -143,24 +145,24 @@ export default function SettingsScreen() {
         <SettingItem
           iconName="calendar"
           iconBgColor="#5184f9"
-          title="Bắt đầu tuần vào"
-          value="Chủ nhật"
+          title={t("settings.weekStart")}
+          value={t("settings.sunday")}
           onPress={() => {}}
         />
         <View style={styles.divider} />
         <SettingItem
           iconName="globe"
           iconBgColor="#00b25e"
-          title="Ngôn ngữ"
-          value="Tiếng Việt"
-          onPress={() => {}}
+          title={t("settings.language")}
+          value={LANGUAGE_LABELS[language]}
+          onPress={() => router.push("/language-settings")}
         />
         <View style={styles.divider} />
         <SettingItem
           iconName="notifications"
           iconBgColor="#ff7347"
-          title="Thông báo"
-          value="Tắt"
+          title={t("settings.notifications")}
+          value={t("settings.off")}
           onPress={() => {}}
         />
       </View>
@@ -170,14 +172,14 @@ export default function SettingsScreen() {
         <SettingItem
           iconName="information-circle"
           iconBgColor="#8fc517"
-          title="Về chúng tôi"
+          title={t("settings.about")}
           onPress={() => {}}
         />
         <View style={styles.divider} />
         <SettingItem
           iconName="log-out"
           iconBgColor="#ff3b30"
-          title="Đăng xuất"
+          title={t("settings.logout")}
           isDestructive={true}
           onPress={handleLogout}
         />
@@ -192,12 +194,12 @@ export default function SettingsScreen() {
       )}
       <ConfirmBottomSheet
         visible={logoutConfirmVisible}
-        title="Đăng xuất"
-        message="Bạn có chắc chắn muốn đăng xuất không?"
+        title={t("settings.logout")}
+        message={t("settings.logoutConfirm")}
         onCancel={() => setLogoutConfirmVisible(false)}
         onConfirm={confirmLogout}
       />
-      <LoadingOverlay visible={isLoggingOut} message="Đang đăng xuất..." />
+      <LoadingOverlay visible={isLoggingOut} message={t("settings.loggingOut")} />
     </ParentScreen>
   );
 }

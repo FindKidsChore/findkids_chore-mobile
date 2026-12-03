@@ -1,3 +1,4 @@
+import { useTranslation } from "../../src/i18n/useTranslation";
 import React, { useState, useRef, useEffect, useCallback } from "react";
 import { View, Text, Pressable, StyleSheet, Keyboard } from "react-native";
 import { useRouter, useLocalSearchParams } from "expo-router";
@@ -11,6 +12,7 @@ import { APP_ROLES, useAuthStore } from "../../src/store/useAuthStore";
 import { Alert } from "react-native";
 
 export default function VerifyOtpScreen() {
+  const { t } = useTranslation();
   const router = useRouter();
   const { email } = useLocalSearchParams();
   const emailStr = Array.isArray(email) ? email[0] : email;
@@ -92,7 +94,7 @@ export default function VerifyOtpScreen() {
   const handleVerify = () => {
     Keyboard.dismiss();
     if (!emailStr) {
-      Alert.alert("Lỗi", "Không tìm thấy email cần xác thực");
+      Alert.alert(t("common.error"), t("auth.emailMissing"));
       return;
     }
 
@@ -100,7 +102,7 @@ export default function VerifyOtpScreen() {
       { data: { email: emailStr, otpCode: code } },
       {
         onSuccess: (data) => {
-          Alert.alert("Thành công", "Xác thực thành công!");
+          Alert.alert(t("common.success"), t("auth.verificationSuccess"));
 
           // Set auth — the root layout middleware will detect role + family status
           // and redirect to either onboarding (no kids) or the main app.
@@ -121,9 +123,9 @@ export default function VerifyOtpScreen() {
         },
         onError: (error: any) => {
           Alert.alert(
-            "Lỗi",
+            t("common.error"),
             error?.response?.data?.message ||
-              "Mã xác thực không hợp lệ hoặc đã hết hạn",
+              t("auth.otpInvalid"),
           );
         },
       },
@@ -132,7 +134,7 @@ export default function VerifyOtpScreen() {
 
   return (
     <AuthLayout
-      title="Nhập mã xác nhận"
+      title={t("auth.enterCode")}
       subtitle={`Mã xác nhận 6 số đã được gửi đến email ${email || "của bạn"}.`}
       extraScrollHeight={320}
       scrollRef={scrollRef}
@@ -143,7 +145,7 @@ export default function VerifyOtpScreen() {
         <OtpInput code={code} setCode={setCode} length={6} autoFocus={true} />
 
         <PrimaryButton
-          title={isPending ? "Đang xử lý..." : "Xác nhận"}
+          title={isPending ? t("auth.processing") : t("common.confirm")}
           style={[
             styles.loginBtn,
             code.length === 6 && { backgroundColor: "#F59E0B" },
@@ -151,26 +153,26 @@ export default function VerifyOtpScreen() {
           textStyle={styles.loginBtnText}
           onPress={handleVerify}
           accessibilityRole="button"
-          accessibilityLabel="Xác nhận OTP"
+          accessibilityLabel={t("auth.verifyCode")}
           disabled={code.length < 6 || isPending}
         />
 
         <View style={styles.resendContainer}>
           <Text style={styles.resendText} accessibilityLiveRegion="polite">
             {isResending
-              ? "Đang gửi lại mã..."
+              ? t("auth.resending")
               : secondsLeft > 0
                 ? `${autoResentRef.current ? "Có thể gửi lại mã sau" : "Tự động gửi lại mã sau"} 00:${String(secondsLeft).padStart(2, "0")}`
-                : "Bạn chưa nhận được mã?"}
+                : t("auth.noCode")}
           </Text>
           {autoResentRef.current && secondsLeft === 0 && !isResending && (
             <Pressable
               onPress={() => void handleResend()}
               accessibilityRole="button"
-              accessibilityLabel="Gửi lại mã xác nhận qua email"
+              accessibilityLabel={t("auth.resendHint")}
               style={styles.resendButton}
             >
-              <Text style={styles.resendButtonText}>Gửi lại mã</Text>
+              <Text style={styles.resendButtonText}>{t("auth.resend")}</Text>
             </Pressable>
           )}
           {!!resendMessage && (

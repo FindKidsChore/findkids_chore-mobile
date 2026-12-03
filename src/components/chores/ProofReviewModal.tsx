@@ -1,3 +1,4 @@
+import { useTranslation } from "../../i18n/useTranslation";
 import React from "react";
 import {
   View,
@@ -44,6 +45,7 @@ export const ProofReviewModal: React.FC<ProofReviewModalProps> = ({
   onSubmit,
   onClose,
 }) => {
+  const { t } = useTranslation();
   const insets = useSafeAreaInsets();
   if (!visible || !proofUri) return null;
 
@@ -68,7 +70,7 @@ export const ProofReviewModal: React.FC<ProofReviewModalProps> = ({
         >
           {/* Header */}
           <View style={styles.header}>
-            <Text style={styles.headerTitle}>Xác nhận minh chứng</Text>
+            <Text style={styles.headerTitle}>{t("chores.confirmProof")}</Text>
             <TouchableOpacity
               onPress={onClose}
               disabled={isSubmitting}
@@ -91,7 +93,7 @@ export const ProofReviewModal: React.FC<ProofReviewModalProps> = ({
 
           {isAiReview && (
             <Text style={styles.attemptText}>
-              Lần đánh giá {Math.min(aiAttemptCount + 1, 3)}/3
+              {t("chores.reviewAttempt")}{" "}{Math.min(aiAttemptCount + 1, 3)}/3
             </Text>
           )}
 
@@ -108,7 +110,7 @@ export const ProofReviewModal: React.FC<ProofReviewModalProps> = ({
           <Text style={styles.hintText}>
             {isSubmitting
               ? progressLabel
-              : problem || "Bé kiểm tra ảnh chụp đã rõ ràng chưa nhé!"}
+              : problem || t("chores.proofClear")}
           </Text>
 
           {/* Actions */}
@@ -119,7 +121,7 @@ export const ProofReviewModal: React.FC<ProofReviewModalProps> = ({
               disabled={isSubmitting}
             >
               <Ionicons name="camera-reverse" size={20} color="#475569" />
-              <Text style={styles.retakeBtnText}>Chụp lại</Text>
+              <Text style={styles.retakeBtnText}>{t("chores.retake")}</Text>
             </TouchableOpacity>
 
             <TouchableOpacity
@@ -137,10 +139,10 @@ export const ProofReviewModal: React.FC<ProofReviewModalProps> = ({
                   <Ionicons name="send" size={18} color="#FFF" />
                   <Text style={styles.submitBtnText}>
                     {problem
-                      ? "Thử lại"
+                      ? t("common.retry")
                       : isAiReview
-                        ? "Đánh giá"
-                        : "Gửi cho phụ huynh"}
+                        ? t("chores.review")
+                        : t("chores.sendToParent")}
                   </Text>
                 </>
               )}

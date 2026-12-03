@@ -21,7 +21,9 @@ console.warn = (...args) => {
   originalWarn(...args);
 };
 
-import { useAuthControllerGetMe } from "../src/api/authentication/authentication";
+import { useAuthControllerGetMe } from "../src/api/language/language";
+import { useLanguageSync } from "../src/i18n/useLanguageSync";
+import { useMessageNotificationNavigation } from "../src/hooks/use-message-notification-navigation";
 import { useFamilyControllerGetFamilyDetails } from "../src/api/family-management/family-management";
 
 function RootLayoutNav() {
@@ -30,12 +32,14 @@ function RootLayoutNav() {
   const router = useRouter();
 
   // Load user info on app startup if token exists
-  const { data: userProfile, error } = useAuthControllerGetMe({
+  const { data: userProfile, dataUpdatedAt, error } = useAuthControllerGetMe({
     query: {
       enabled: !!token,
       retry: false, // Do not retry if unauthorized
     },
   });
+  useLanguageSync(userProfile, dataUpdatedAt);
+  useMessageNotificationNavigation();
 
   // Fetch family details to check if any KID members exist — used to decide
   // whether the parent still needs to complete onboarding.
@@ -126,6 +130,7 @@ function RootLayoutNav() {
       />
       <Stack.Screen name="pin-lock" options={{ presentation: "modal" }} />
       <Stack.Screen name="set-pin" options={{ gestureEnabled: true }} />
+      <Stack.Screen name="language-settings" options={{ animation: "slide_from_right", gestureEnabled: true }} />
       <Stack.Screen
         name="family-settings"
         options={{ animation: "slide_from_right", gestureEnabled: true }}

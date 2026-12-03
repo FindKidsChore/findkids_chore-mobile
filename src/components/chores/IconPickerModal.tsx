@@ -1,3 +1,4 @@
+import { useTranslation } from "../../i18n/useTranslation";
 import { HapticTouchableOpacity as TouchableOpacity } from '../../../src/components/ui/HapticTouchableOpacity';
 import { View, Text, StyleSheet, Modal, FlatList, Image, Dimensions, Alert } from 'react-native';
 import * as ImagePicker from 'expo-image-picker';
@@ -18,12 +19,13 @@ const { width } = Dimensions.get('window');
 const ICON_SIZE = 64; // Hardcode size to prevent them from becoming too huge
 
 export function IconPickerModal({ visible, onClose, selectedIconUrl, onSelectIcon, customIcons }: IconPickerModalProps) {
+  const { t } = useTranslation();
   const displayIcons = customIcons || MockIcons;
 
   const handleCameraPress = async () => {
     const permissionResult = await ImagePicker.requestCameraPermissionsAsync();
     if (!permissionResult.granted) {
-      Alert.alert('Cấp quyền Camera', 'Bạn cần cấp quyền sử dụng camera để chụp ảnh!');
+      Alert.alert(t("common.cameraPermission"), t("common.cameraPermissionDetail"));
       return;
     }
     const result = await ImagePicker.launchCameraAsync({
@@ -40,7 +42,7 @@ export function IconPickerModal({ visible, onClose, selectedIconUrl, onSelectIco
   const handleLibraryPress = async () => {
     const permissionResult = await ImagePicker.requestMediaLibraryPermissionsAsync();
     if (!permissionResult.granted) {
-      Alert.alert('Cấp quyền Thư viện', 'Bạn cần cấp quyền truy cập thư viện ảnh!');
+      Alert.alert(t("common.libraryPermission"), t("common.libraryPermissionDetail"));
       return;
     }
     const result = await ImagePicker.launchImageLibraryAsync({
@@ -79,7 +81,7 @@ export function IconPickerModal({ visible, onClose, selectedIconUrl, onSelectIco
               </TouchableOpacity>
               <TouchableOpacity style={styles.actionBtn} onPress={handleLibraryPress}>
                 <Feather name="image" size={24} color="#6B7280" style={{ marginBottom: 4 }} />
-                <Text style={styles.actionText}>Thư viện ảnh</Text>
+                <Text style={styles.actionText}>{t("common.photoLibrary")}</Text>
               </TouchableOpacity>
             </View>
           </View>

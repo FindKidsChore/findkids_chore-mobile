@@ -1,3 +1,4 @@
+import { useTranslation } from "../../i18n/useTranslation";
 import React from "react";
 import {
   View,
@@ -28,6 +29,7 @@ export function RewardSuccessModal({
   iconUrl,
   points,
 }: RewardSuccessModalProps) {
+  const { t } = useTranslation();
   const insets = useSafeAreaInsets();
 
   return (
@@ -53,7 +55,7 @@ export function RewardSuccessModal({
             <Ionicons name="close" size={20} color="#94A3B8" />
           </TouchableOpacity>
 
-          <Text style={styles.title}>Xin chúc mừng! 🥳</Text>
+          <Text style={styles.title}>{t("rewards.congrats")}</Text>
 
           <View style={styles.subtitleContainer}>
             <Text style={styles.subtitleText}>
@@ -86,8 +88,7 @@ export function RewardSuccessModal({
           </View>
 
           <Text style={styles.description}>
-            Hãy tiếp tục cố gắng, và bạn sẽ mở khóa được nhiều phần thưởng tuyệt
-            vời hơn nữa! 💪
+            {t("rewards.keepGoing")}
           </Text>
 
           <TouchableOpacity

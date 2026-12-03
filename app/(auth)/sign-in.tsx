@@ -1,6 +1,13 @@
+import { useTranslation } from "../../src/i18n/useTranslation";
 import { HapticTouchableOpacity as TouchableOpacity } from "../../src/components/ui/HapticTouchableOpacity";
 import React, { useState, useRef } from "react";
-import { View, Text, TextInput, StyleSheet, Keyboard } from "react-native";
+import {
+  View,
+  Text,
+  TextInput,
+  StyleSheet,
+  Keyboard,
+} from "react-native";
 import { useRouter, Link } from "expo-router";
 import { Feather } from "@expo/vector-icons";
 import { Typography } from "../../src/constants/Typography";
@@ -12,19 +19,20 @@ import { Alert } from "react-native";
 import { APP_ROLES, useAuthStore } from "../../src/store/useAuthStore";
 
 export default function SignInScreen() {
+  const { t } = useTranslation();
   const router = useRouter();
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
   const [showPassword, setShowPassword] = useState(false);
-
   const { mutate: login, isPending } = useLogin();
 
   const passwordRef = useRef<TextInput>(null);
 
   const handleLogin = () => {
+    if (isPending) return;
     Keyboard.dismiss();
     if (!email || !password) {
-      Alert.alert("Lỗi", "Vui lòng nhập email và mật khẩu");
+      Alert.alert(t("common.error"), t("auth.credentialsRequired"));
       return;
     }
 
@@ -53,16 +61,16 @@ export default function SignInScreen() {
         onError: (error: any) => {
           if (!error.response) {
             Alert.alert(
-              "Lỗi kết nối",
-              "Không thể kết nối đến máy chủ. Vui lòng kiểm tra lại cấu hình IP/Network.",
+              t("auth.connectionError"),
+              t("auth.connectionHelp"),
             );
           } else if (error.response?.data?.message === "UNVERIFIED_EMAIL") {
             Alert.alert(
-              "Chưa xác thực",
-              "Tài khoản của bạn chưa được xác thực. Chúng tôi đã gửi lại mã OTP.",
+              t("auth.unverified"),
+              t("auth.unverifiedDetail"),
               [
                 {
-                  text: "Xác thực ngay",
+                  text: t("auth.verifyNow"),
                   onPress: () =>
                     router.push(
                       `/(auth)/verify-otp?email=${encodeURIComponent(email)}`,
@@ -71,7 +79,7 @@ export default function SignInScreen() {
               ],
             );
           } else {
-            Alert.alert("Lỗi đăng nhập", "Email hoặc mật khẩu không chính xác");
+            Alert.alert(t("auth.signInError"), t("auth.invalidCredentials"));
           }
         },
       },
@@ -79,7 +87,7 @@ export default function SignInScreen() {
   };
 
   return (
-    <AuthLayout title="Đăng nhập">
+    <AuthLayout title={t("auth.signIn")}>
       <TrustBadge />
 
       {/* Form */}
@@ -88,7 +96,7 @@ export default function SignInScreen() {
         <View style={styles.inputContainer}>
           <TextInput
             style={styles.input}
-            placeholder="Nhập địa chỉ email"
+            placeholder={t("auth.emailPlaceholder")}
             placeholderTextColor="#94A3B8"
             keyboardType="email-address"
             autoCapitalize="none"
@@ -98,29 +106,29 @@ export default function SignInScreen() {
             returnKeyType="next"
             onSubmitEditing={() => passwordRef.current?.focus()}
             blurOnSubmit={false}
-            accessibilityLabel="Ô nhập địa chỉ email"
+            accessibilityLabel={t("auth.emailField")}
           />
         </View>
 
-        <Text style={styles.label}>Mật khẩu</Text>
+        <Text style={styles.label}>{t("auth.password")}</Text>
         <View style={styles.inputContainer}>
           <TextInput
             ref={passwordRef}
             style={styles.input}
-            placeholder="Nhập mật khẩu"
+            placeholder={t("auth.passwordPlaceholder")}
             placeholderTextColor="#94A3B8"
             secureTextEntry={!showPassword}
             value={password}
             onChangeText={setPassword}
             returnKeyType="done"
             onSubmitEditing={handleLogin}
-            accessibilityLabel="Ô nhập mật khẩu"
+            accessibilityLabel={t("auth.passwordField")}
           />
           <TouchableOpacity
             onPress={() => setShowPassword(!showPassword)}
             style={styles.eyeBtn}
             accessibilityRole="button"
-            accessibilityLabel={showPassword ? "Ẩn mật khẩu" : "Hiện mật khẩu"}
+            accessibilityLabel={showPassword ? t("auth.hidePassword") : t("auth.showPassword")}
           >
             <Feather
               name={showPassword ? "eye" : "eye-off"}
@@ -133,32 +141,33 @@ export default function SignInScreen() {
         <TouchableOpacity
           style={styles.forgotBtn}
           accessibilityRole="button"
-          accessibilityLabel="Quên mật khẩu"
+          accessibilityLabel={t("auth.forgot")}
           onPress={() => router.push("/(auth)/forgot-password")}
         >
-          <Text style={styles.forgotText}>Quên mật khẩu?</Text>
+          <Text style={styles.forgotText}>{t("auth.forgotQuestion")}</Text>
         </TouchableOpacity>
 
         <PrimaryButton
-          title={isPending ? "Đang xử lý..." : "Đăng nhập"}
+          title={isPending ? t("auth.processing") : t("auth.signIn")}
           style={styles.loginBtn}
           textStyle={styles.loginBtnText}
           onPress={handleLogin}
+          disabled={isPending}
           accessibilityRole="button"
-          accessibilityLabel="Đăng nhập"
-          accessibilityHint="Nhấn để đăng nhập vào tài khoản"
+          accessibilityLabel={t("auth.signIn")}
+          accessibilityHint={t("auth.signInHint")}
         />
       </View>
 
       {/* Footer */}
       <View style={styles.footer}>
-        <Text style={styles.footerText}>Chưa có tài khoản? </Text>
+        <Text style={styles.footerText}>{t("auth.noAccount")}{" "}</Text>
         <Link href="/(auth)/sign-up" asChild>
           <TouchableOpacity
             accessibilityRole="link"
-            accessibilityLabel="Chuyển đến màn hình Đăng ký"
+            accessibilityLabel={t("auth.goToSignUp")}
           >
-            <Text style={styles.registerText}>Đăng ký ngay</Text>
+            <Text style={styles.registerText}>{t("auth.signUpNow")}</Text>
           </TouchableOpacity>
         </Link>
       </View>

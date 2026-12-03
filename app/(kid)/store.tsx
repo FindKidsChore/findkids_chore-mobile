@@ -1,3 +1,4 @@
+import { useTranslation } from "../../src/i18n/useTranslation";
 import React from "react";
 import { useQueryClient } from "@tanstack/react-query";
 import { getAuthControllerGetMeQueryKey } from "../../src/api/authentication/authentication";
@@ -34,6 +35,7 @@ import { useSocket } from "../../src/hooks/useSocket";
 import { useKidPetBlock } from "../../src/components/pet-streak/KidPetContext";
 
 export default function StoreScreen() {
+  const { t } = useTranslation();
   const queryClient = useQueryClient();
   const {
     token,
@@ -200,7 +202,7 @@ export default function StoreScreen() {
             error?.response?.data?.message ===
               "BAD_REQUEST_REWARD_LIMIT_REACHED"
               ? "Bạn đã đổi phần thưởng này rồi, hãy chờ đến đợt tiếp theo nhé!"
-              : "Không thể đổi thưởng. Bạn chưa có đủ sao, hãy làm thêm nhiệm vụ nhé!",
+              : t("rewards.redeemErrorKid"),
           );
           setErrorModalVisible(true);
         },
@@ -229,9 +231,9 @@ export default function StoreScreen() {
         buttonText={
           limitReached
             ? item.renewalType === "NONE"
-              ? "Đã đổi"
-              : "Chờ hồi phục"
-            : "Đổi thưởng"
+              ? t("rewards.redeemed")
+              : t("rewards.cooldown")
+            : t("rewards.redeem")
         }
         statusTag={isPending ? "Chờ duyệt" : undefined}
         isVoiceOverEnabled={!!userObj?.isVoiceOver}
@@ -270,7 +272,7 @@ export default function StoreScreen() {
           style={{ paddingBottom: 8 }}
         />
         <View style={styles.titleContainer}>
-          <Text style={styles.mainTitle}>Cửa Hàng</Text>
+          <Text style={styles.mainTitle}>{t("rewards.store")}</Text>
         </View>
       </View>
 
@@ -291,7 +293,7 @@ export default function StoreScreen() {
               />
             }
           >
-            <Text style={styles.emptyText}>Chưa có phần thưởng nào.</Text>
+            <Text style={styles.emptyText}>{t("rewards.empty")}</Text>
           </ScrollView>
         ) : (
           <ScrollView
@@ -345,14 +347,14 @@ export default function StoreScreen() {
               return (
                 <>
                   {renderSection(
-                    "Bất cứ lúc nào",
+                    t("chores.anytimeLabel"),
                     "time-outline",
                     anytimeItems,
                   )}
-                  {renderSection("Mỗi ngày", "calendar-outline", dailyItems)}
-                  {renderSection("Mỗi tuần", "calendar-outline", weeklyItems)}
-                  {renderSection("Định kỳ", "repeat-outline", customItems)}
-                  {renderSection("Một lần duy nhất", "gift-outline", noneItems)}
+                  {renderSection(t("chores.everyDay"), "calendar-outline", dailyItems)}
+                  {renderSection(t("chores.everyWeek"), "calendar-outline", weeklyItems)}
+                  {renderSection(t("rewards.recurring"), "repeat-outline", customItems)}
+                  {renderSection(t("rewards.once"), "gift-outline", noneItems)}
                 </>
               );
             })()}
@@ -379,10 +381,10 @@ export default function StoreScreen() {
 
       <ConfirmBottomSheet
         visible={rewardToConfirm !== null}
-        title="Xác nhận đổi thưởng"
+        title={t("rewards.confirmRedeem")}
         message={
           rewardToConfirm
-            ? `Bạn có muốn dùng ${rewardToConfirm.price} sao để đổi "${rewardToConfirm.name}" không?`
+            ? t("rewards.redeemForSelf", { stars: rewardToConfirm.price, name: rewardToConfirm.name })
             : ""
         }
         onCancel={() => setRewardToConfirm(null)}

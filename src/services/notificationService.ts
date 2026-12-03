@@ -4,6 +4,22 @@ import { Platform } from "react-native";
 import Constants, { ExecutionEnvironment } from "expo-constants";
 import { customInstance } from "../api/axios";
 import { useAuthStore } from "../store/useAuthStore";
+import { translateCurrent } from "../i18n/useTranslation";
+
+const choreNoticeTypes = new Set(["CHORE_ASSIGNED", "CHORE_APPROVED", "CHORE_REJECTED", "CHORE_REMINDER"]);
+const recentChoreNotices = new Map<string, number>();
+
+export function claimChoreNotice(type: unknown, choreId: unknown) {
+  if (typeof type !== "string" || !choreNoticeTypes.has(type) || typeof choreId !== "string") return true;
+  const now = Date.now();
+  for (const [key, until] of recentChoreNotices) {
+    if (until <= now) recentChoreNotices.delete(key);
+  }
+  const key = `${useAuthStore.getState().userId}:${type}:${choreId}`;
+  if (recentChoreNotices.has(key)) return false;
+  recentChoreNotices.set(key, now + 10000);
+  return true;
+}
 
 const isExpoGo =
   Constants.executionEnvironment === ExecutionEnvironment.StoreClient;
@@ -20,13 +36,18 @@ export const registerDevicePushToken = async (token: string) => {
 
 try {
   Notifications.setNotificationHandler({
-    handleNotification: async () => ({
-      shouldShowAlert: true,
-      shouldPlaySound: true,
-      shouldSetBadge: true,
-      shouldShowBanner: true,
-      shouldShowList: true,
-    }),
+    handleNotification: async ({ request: { content: { data } } }) => {
+      const userId = useAuthStore.getState().userId;
+      const show = (!data?.recipientId || data.recipientId === userId) &&
+        claimChoreNotice(data?.type, data?.choreId ?? data?.taskId);
+      return {
+        shouldShowAlert: show,
+        shouldPlaySound: show,
+        shouldSetBadge: show,
+        shouldShowBanner: show,
+        shouldShowList: show,
+      };
+    },
   });
 } catch (e) {
   console.log("Notification handler not supported in this environment", e);
@@ -66,14 +87,14 @@ export async function registerForPushNotificationsAsync() {
 
     if (Platform.OS === "android") {
       await Notifications.setNotificationChannelAsync("default", {
-        name: "Nhiệm vụ mới",
+        name: translateCurrent("notifications.newTaskChannel"),
         importance: Notifications.AndroidImportance.MAX,
         vibrationPattern: [0, 250, 250, 250],
         lightColor: "#8CC63F",
         sound: undefined,
       });
       await Notifications.setNotificationChannelAsync("incoming-calls", {
-        name: "Cuộc gọi đến",
+        name: translateCurrent("notifications.incomingCall"),
         importance: Notifications.AndroidImportance.MAX,
         vibrationPattern: [0, 500, 250, 500],
         lightColor: "#A3E635",

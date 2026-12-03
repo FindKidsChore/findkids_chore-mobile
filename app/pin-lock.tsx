@@ -1,3 +1,4 @@
+import { useTranslation } from "../src/i18n/useTranslation";
 import { HapticTouchableOpacity as TouchableOpacity } from '../src/components/ui/HapticTouchableOpacity';
 import React, { useState, useRef, useEffect } from 'react';
 import { View, StyleSheet, Text, ActivityIndicator, TextInput, Keyboard } from 'react-native';
@@ -8,6 +9,7 @@ import { AntDesign } from '@expo/vector-icons';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 export default function PinLockScreen() {
+  const { t } = useTranslation();
   const router = useRouter();
   const [pin, setPin] = useState('');
   const [isLoading, setIsLoading] = useState(false);
@@ -59,16 +61,16 @@ export default function PinLockScreen() {
           onPress={() => router.back()}
           style={styles.backBtn}
           accessibilityRole="button"
-          accessibilityLabel="Đóng"
+          accessibilityLabel={t("common.close")}
         >
           <AntDesign name="left" size={20} color="#F59E0B" />
-          <Text style={styles.backText}>Đóng</Text>
+          <Text style={styles.backText}>{t("common.close")}</Text>
         </TouchableOpacity>
       </View>
 
       <View style={styles.content}>
-        <Text style={styles.title}>Khóa Bảo Mật</Text>
-        <Text style={styles.subtitle}>Nhập mã PIN của Phụ huynh</Text>
+        <Text style={styles.title}>{t("pin.lock")}</Text>
+        <Text style={styles.subtitle}>{t("pin.prompt")}</Text>
       
       <TouchableOpacity 
         activeOpacity={1} 
@@ -91,7 +93,7 @@ export default function PinLockScreen() {
         autoFocus={true}
       />
 
-      {error && <Text style={styles.errorText}>Mã PIN không đúng, thử lại!</Text>}
+      {error && <Text style={styles.errorText}>{t("pin.retry")}</Text>}
 
       {isLoading && (
         <ActivityIndicator size="large" color={Colors.light.primary} style={styles.loader} />

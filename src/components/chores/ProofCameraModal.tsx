@@ -1,3 +1,4 @@
+import { useTranslation } from "../../i18n/useTranslation";
 import { Ionicons } from "@expo/vector-icons";
 import { CameraView, type CameraType } from "expo-camera";
 import { useRef, useState } from "react";
@@ -16,6 +17,7 @@ export function ProofCameraModal({
   onCapture,
   onClose,
 }: ProofCameraModalProps) {
+  const { t } = useTranslation();
   const camera = useRef<CameraView>(null);
   const captureInFlight = useRef(false);
   const [facing, setFacing] = useState<CameraType>("back");
@@ -50,17 +52,17 @@ export function ProofCameraModal({
         <View style={styles.toolbar}>
           <TouchableOpacity
             accessibilityRole="button"
-            accessibilityLabel="Đóng camera"
+            accessibilityLabel={t("chores.closeCamera")}
             style={styles.iconButton}
             disabled={isCapturing}
             onPress={close}
           >
             <Ionicons name="close" size={26} color="#FFF" />
           </TouchableOpacity>
-          <Text style={styles.title}>Chụp ảnh minh chứng</Text>
+          <Text style={styles.title}>{t("chores.takeProof")}</Text>
           <TouchableOpacity
             accessibilityRole="button"
-            accessibilityLabel="Đổi camera"
+            accessibilityLabel={t("chores.flipCamera")}
             style={styles.iconButton}
             disabled={isCapturing}
             onPress={() => {
@@ -87,7 +89,7 @@ export function ProofCameraModal({
           {!!error && <Text style={styles.error}>{error}</Text>}
           <TouchableOpacity
             accessibilityRole="button"
-            accessibilityLabel="Chụp ảnh"
+            accessibilityLabel={t("common.takePhoto")}
             style={[
               styles.shutter,
               (!isReady || isCapturing) && styles.disabled,

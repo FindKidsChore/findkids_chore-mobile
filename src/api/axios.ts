@@ -2,6 +2,7 @@ import Axios, { AxiosRequestConfig } from "axios";
 import { Platform } from "react-native";
 import { useAuthStore } from "../store/useAuthStore";
 import { getApiUrl } from "../configs/envConfig";
+import { getLanguage } from "../i18n/locale";
 
 // Dynamically determine the API URL based on environment (emulator vs physical device)
 export const AXIOS_INSTANCE = Axios.create({
@@ -33,6 +34,7 @@ AXIOS_INSTANCE.interceptors.request.use((config) => {
       config.headers["Authorization"] = `Bearer ${token}`;
     }
     config.headers["x-device-name"] = getDeviceName();
+    config.headers["Accept-Language"] = getLanguage();
     config.headers["x-device-type"] = Platform.OS === "web" ? "WEB" : "MOBILE";
   }
   return config;
@@ -42,7 +44,8 @@ AXIOS_INSTANCE.interceptors.request.use((config) => {
 AXIOS_INSTANCE.interceptors.response.use(
   (response) => {
     const newToken = response.headers["x-token"];
-    if (newToken) {
+    const token = useAuthStore.getState().token;
+    if (newToken && token && response.config.headers.Authorization === `Bearer ${token}`) {
       useAuthStore.getState().updateToken(newToken);
     }
     return response;

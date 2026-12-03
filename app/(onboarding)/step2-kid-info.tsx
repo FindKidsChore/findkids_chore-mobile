@@ -1,3 +1,4 @@
+import { useTranslation } from "../../src/i18n/useTranslation";
 import React, { useState } from "react";
 import {
   View,
@@ -16,10 +17,9 @@ import { Ionicons } from "@expo/vector-icons";
 import { HapticTouchableOpacity as TouchableOpacity } from "../../src/components/ui/HapticTouchableOpacity";
 import { Colors } from "../../src/constants/Colors";
 import { DatePickerModal } from "../../src/components/ui/DatePickerModal";
-import { format } from "date-fns";
-import { vi } from "date-fns/locale";
 
 export default function OnboardingStep2Screen() {
+  const { t, language } = useTranslation();
   const router = useRouter();
   const insets = useSafeAreaInsets();
   const [name, setName] = useState("");
@@ -34,15 +34,15 @@ export default function OnboardingStep2Screen() {
 
   const handleNext = () => {
     if (!name.trim()) {
-      Alert.alert("Thiếu thông tin", "Vui lòng nhập tên bé");
+      Alert.alert(t("onboarding.missingInfo"), t("onboarding.enterName"));
       return;
     }
     if (!birthday) {
-      Alert.alert("Thiếu thông tin", "Vui lòng chọn ngày sinh của bé");
+      Alert.alert(t("onboarding.missingInfo"), t("onboarding.selectBirthday"));
       return;
     }
     if (!parentAlias.trim()) {
-      Alert.alert("Thiếu thông tin", "Vui lòng nhập cách bé gọi bạn");
+      Alert.alert(t("onboarding.missingInfo"), t("onboarding.enterAlias"));
       return;
     }
     router.push({
@@ -66,7 +66,7 @@ export default function OnboardingStep2Screen() {
           style={styles.backBtn}
           onPress={() => router.back()}
           accessibilityRole="button"
-          accessibilityLabel="Quay lại"
+          accessibilityLabel={t("common.back")}
         >
           <Ionicons
             name="chevron-back"
@@ -80,7 +80,7 @@ export default function OnboardingStep2Screen() {
           onPress={handleNext}
           disabled={!canContinue}
           accessibilityRole="button"
-          accessibilityLabel="Tiếp tục"
+          accessibilityLabel={t("common.continue")}
         >
           <Text
             style={[
@@ -88,7 +88,7 @@ export default function OnboardingStep2Screen() {
               !canContinue && styles.nextBtnTextDisabled,
             ]}
           >
-            Tiếp
+            {t("common.next")}
           </Text>
         </TouchableOpacity>
       </View>
@@ -101,11 +101,10 @@ export default function OnboardingStep2Screen() {
         ]}
         keyboardShouldPersistTaps="handled"
       >
-        <Text style={styles.stepLabel}>BƯỚC 2 TRÊN 3</Text>
-        <Text style={styles.title}>Nhập thông tin</Text>
+        <Text style={styles.stepLabel}>{t("onboarding.step2")}</Text>
+        <Text style={styles.title}>{t("onboarding.enterDetails")}</Text>
         <Text style={styles.subtitle}>
-          Thêm bé đầu tiên của bạn. Bạn có thể thêm nhiều bé hơn trong phần cài
-          đặt hồ sơ sau này.
+          {t("onboarding.addChild")}
         </Text>
 
         {/* Input Group */}
@@ -114,14 +113,14 @@ export default function OnboardingStep2Screen() {
           <View style={styles.inputRow}>
             <TextInput
               style={styles.textInput}
-              placeholder="Tên bé nhà bạn"
+              placeholder={t("onboarding.childName")}
               placeholderTextColor={Colors.parent.textMuted}
               value={name}
               onChangeText={setName}
               returnKeyType="done"
               onSubmitEditing={Keyboard.dismiss}
               autoFocus
-              accessibilityLabel="Tên bé"
+              accessibilityLabel={t("onboarding.childNameField")}
             />
           </View>
 
@@ -135,9 +134,9 @@ export default function OnboardingStep2Screen() {
               setIsCalendarVisible(true);
             }}
             accessibilityRole="button"
-            accessibilityLabel="Chọn ngày sinh bé"
+            accessibilityLabel={t("onboarding.chooseBirthday")}
           >
-            <Text style={styles.rowLabel}>Ngày sinh bé</Text>
+            <Text style={styles.rowLabel}>{t("onboarding.childBirthday")}</Text>
             <View style={styles.valueRow}>
               <Text
                 style={[
@@ -146,8 +145,8 @@ export default function OnboardingStep2Screen() {
                 ]}
               >
                 {birthday
-                  ? format(birthday, "dd/MM/yyyy", { locale: vi })
-                  : "Chọn ngày sinh"}
+                  ? birthday.toLocaleDateString(language, { timeZone: "UTC" })
+                  : t("onboarding.chooseDOB")}
               </Text>
               <Ionicons
                 name="chevron-forward"
@@ -158,17 +157,17 @@ export default function OnboardingStep2Screen() {
           </TouchableOpacity>
           <View style={styles.divider} />
           <View style={styles.aliasGroup}>
-            <Text style={styles.rowLabel}>Bé gọi bạn là</Text>
+            <Text style={styles.rowLabel}>{t("onboarding.alias")}</Text>
             <TextInput
               style={styles.aliasInput}
-              placeholder="Ví dụ: Mẹ, Ba, Bố Bi"
+              placeholder={t("onboarding.aliasExample")}
               placeholderTextColor={Colors.parent.textMuted}
               value={parentAlias}
               onChangeText={setParentAlias}
               maxLength={40}
               returnKeyType="done"
               onSubmitEditing={Keyboard.dismiss}
-              accessibilityLabel="Bé gọi bạn là"
+              accessibilityLabel={t("onboarding.alias")}
             />
           </View>
         </View>
@@ -181,7 +180,7 @@ export default function OnboardingStep2Screen() {
         onSelectDate={setBirthday}
         minYear={2008}
         maxYear={new Date().getFullYear()}
-        title="Chọn Năm Sinh Bé"
+        title={t("onboarding.chooseYear")}
       />
     </KeyboardAvoidingView>
   );

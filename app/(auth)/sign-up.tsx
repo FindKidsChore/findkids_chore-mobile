@@ -1,3 +1,4 @@
+import { useTranslation } from "../../src/i18n/useTranslation";
 import { HapticTouchableOpacity as TouchableOpacity } from "../../src/components/ui/HapticTouchableOpacity";
 import React, { useState, useRef } from "react";
 import {
@@ -16,6 +17,7 @@ import { AuthLayout } from "../../src/components/layout/AuthLayout";
 import { useRegister } from "../../src/hooks/useAuthQueries";
 
 export default function SignUpScreen() {
+  const { t } = useTranslation();
   const router = useRouter();
   const [fullName, setFullName] = useState("");
   const [email, setEmail] = useState("");
@@ -34,11 +36,11 @@ export default function SignUpScreen() {
   const handleRegister = () => {
     Keyboard.dismiss();
     if (!fullName || !email || !password) {
-      Alert.alert("Lỗi", "Vui lòng nhập đầy đủ thông tin");
+      Alert.alert(t("common.error"), t("auth.requiredFields"));
       return;
     }
     if (password !== confirmPassword) {
-      Alert.alert("Lỗi", "Mật khẩu xác nhận không khớp");
+      Alert.alert(t("common.error"), t("auth.passwordMismatch"));
       return;
     }
 
@@ -55,8 +57,8 @@ export default function SignUpScreen() {
         },
         onError: (error: any) => {
           Alert.alert(
-            "Lỗi đăng ký",
-            error?.response?.data?.message || "Có lỗi xảy ra",
+            t("auth.registrationError"),
+            error?.response?.data?.message || t("common.genericError"),
           );
         },
       },
@@ -64,14 +66,14 @@ export default function SignUpScreen() {
   };
 
   return (
-    <AuthLayout title="Đăng ký" extraScrollHeight={20}>
+    <AuthLayout title={t("auth.signUp")} extraScrollHeight={20}>
       {/* Form */}
       <View style={styles.form}>
-        <Text style={styles.label}>Họ và tên</Text>
+        <Text style={styles.label}>{t("auth.fullName")}</Text>
         <View style={styles.inputContainer}>
           <TextInput
             style={styles.input}
-            placeholder="Nhập họ và tên của bạn"
+            placeholder={t("auth.fullNamePlaceholder")}
             placeholderTextColor="#94A3B8"
             autoFocus={true}
             value={fullName}
@@ -79,8 +81,8 @@ export default function SignUpScreen() {
             returnKeyType="next"
             onSubmitEditing={() => emailRef.current?.focus()}
             blurOnSubmit={false}
-            accessibilityLabel="Ô nhập họ và tên"
-            accessibilityHint="Nhập tên đầy đủ của bạn để đăng ký"
+            accessibilityLabel={t("auth.fullNameField")}
+            accessibilityHint={t("auth.fullNameHint")}
           />
         </View>
 
@@ -89,7 +91,7 @@ export default function SignUpScreen() {
           <TextInput
             ref={emailRef}
             style={styles.input}
-            placeholder="Nhập địa chỉ email"
+            placeholder={t("auth.emailPlaceholder")}
             placeholderTextColor="#94A3B8"
             keyboardType="email-address"
             autoCapitalize="none"
@@ -98,16 +100,16 @@ export default function SignUpScreen() {
             returnKeyType="next"
             onSubmitEditing={() => passwordRef.current?.focus()}
             blurOnSubmit={false}
-            accessibilityLabel="Ô nhập địa chỉ email"
+            accessibilityLabel={t("auth.emailField")}
           />
         </View>
 
-        <Text style={styles.label}>Mật khẩu</Text>
+        <Text style={styles.label}>{t("auth.password")}</Text>
         <View style={styles.inputContainer}>
           <TextInput
             ref={passwordRef}
             style={styles.input}
-            placeholder="Tạo mật khẩu (ít nhất 6 ký tự)"
+            placeholder={t("auth.createPassword")}
             placeholderTextColor="#94A3B8"
             secureTextEntry={!showPassword}
             value={password}
@@ -115,13 +117,13 @@ export default function SignUpScreen() {
             returnKeyType="next"
             onSubmitEditing={() => confirmPasswordRef.current?.focus()}
             blurOnSubmit={false}
-            accessibilityLabel="Ô nhập mật khẩu"
+            accessibilityLabel={t("auth.passwordField")}
           />
           <TouchableOpacity
             style={styles.eyeBtn}
             onPress={() => setShowPassword(!showPassword)}
             accessibilityRole="button"
-            accessibilityLabel={showPassword ? "Ẩn mật khẩu" : "Hiện mật khẩu"}
+            accessibilityLabel={showPassword ? t("auth.hidePassword") : t("auth.showPassword")}
           >
             <Feather
               name={showPassword ? "eye-off" : "eye"}
@@ -131,19 +133,19 @@ export default function SignUpScreen() {
           </TouchableOpacity>
         </View>
 
-        <Text style={styles.label}>Xác nhận mật khẩu</Text>
+        <Text style={styles.label}>{t("auth.confirmPassword")}</Text>
         <View style={styles.inputContainer}>
           <TextInput
             ref={confirmPasswordRef}
             style={styles.input}
-            placeholder="Nhập lại mật khẩu"
+            placeholder={t("auth.confirmPasswordPlaceholder")}
             placeholderTextColor="#94A3B8"
             secureTextEntry={!showConfirmPassword}
             value={confirmPassword}
             onChangeText={setConfirmPassword}
             returnKeyType="done"
             onSubmitEditing={handleRegister}
-            accessibilityLabel="Ô nhập xác nhận mật khẩu"
+            accessibilityLabel={t("auth.confirmPasswordField")}
           />
           <TouchableOpacity
             style={styles.eyeBtn}
@@ -151,8 +153,8 @@ export default function SignUpScreen() {
             accessibilityRole="button"
             accessibilityLabel={
               showConfirmPassword
-                ? "Ẩn mật khẩu xác nhận"
-                : "Hiện mật khẩu xác nhận"
+                ? t("auth.hideConfirmPassword")
+                : t("auth.showConfirmPassword")
             }
           >
             <Feather
@@ -164,25 +166,25 @@ export default function SignUpScreen() {
         </View>
 
         <PrimaryButton
-          title={isPending ? "Đang xử lý..." : "Đăng ký ngay"}
+          title={isPending ? t("auth.processing") : t("auth.signUpNow")}
           style={styles.registerBtn}
           textStyle={styles.registerBtnText}
           onPress={handleRegister}
           accessibilityRole="button"
-          accessibilityLabel="Đăng ký ngay"
-          accessibilityHint="Nhấn để hoàn tất đăng ký tài khoản mới"
+          accessibilityLabel={t("auth.signUpNow")}
+          accessibilityHint={t("auth.signUpHint")}
         />
       </View>
 
       {/* Footer */}
       <View style={styles.footer}>
-        <Text style={styles.footerText}>Đã có tài khoản? </Text>
+        <Text style={styles.footerText}>{t("auth.alreadyHaveAccount")}{" "}</Text>
         <TouchableOpacity
           onPress={() => router.back()}
           accessibilityRole="link"
-          accessibilityLabel="Chuyển đến màn hình Đăng nhập"
+          accessibilityLabel={t("auth.goToSignIn")}
         >
-          <Text style={styles.loginText}>Đăng nhập</Text>
+          <Text style={styles.loginText}>{t("auth.signIn")}</Text>
         </TouchableOpacity>
       </View>
     </AuthLayout>

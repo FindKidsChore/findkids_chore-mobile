@@ -6,6 +6,8 @@ Tài liệu này ghi lại các quyết định thiết kế và tính năng c�
 
 Đã xóa màn/tab Hồ sơ của Bé cùng UI Kho đồ và level. Cụm avatar/tên trên header Nhiệm vụ và Cửa hàng mở bottom sheet tài khoản chỉ có avatar, tên và nút Đăng xuất màu đỏ. Nút này chuyển sang bước xác nhận Hủy/Đồng ý trong cùng sheet trước khi gọi API đăng xuất.
 
+Giao diện, giọng đọc và thông báo của Bé dùng Tiếng Việt. Khi chuyển từ tài khoản Phụ huynh dùng English sang Bé trên cùng máy, app hiển thị Tiếng Việt ngay. Lựa chọn ngôn ngữ của Phụ huynh vẫn được dùng ở màn trước đăng nhập.
+
 ## Thú cưng
 
 Thú cưng có thể kéo thả trên ba tab. Chạm vào thú cưng hoặc mục **Thú cưng** ở tab **Nhiệm vụ** để mở màn chi tiết. Hoạt ảnh, số ngày chuỗi, biểu tượng cúp và thanh tiến độ như `3/30` nằm trong cùng khung. Màn chi tiết vẫn mở được khi hình thú cưng đang ẩn hoặc thú cưng chưa mở khóa.

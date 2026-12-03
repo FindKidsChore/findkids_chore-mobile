@@ -1,3 +1,5 @@
+import { useTranslation } from "../../i18n/useTranslation";
+import { choreOptionLabel } from "../../i18n/choreOptions";
 import { HapticTouchableOpacity as TouchableOpacity } from "../../../src/components/ui/HapticTouchableOpacity";
 import React, { useState, useEffect } from "react";
 import {
@@ -57,6 +59,7 @@ export function EditTaskModal({
   initialKidId,
   selectedDate,
 }: EditTaskModalProps) {
+  const { t, language } = useTranslation();
   const insets = useSafeAreaInsets();
   const queryClient = useQueryClient();
   const updateMutation = useChoreControllerUpdateChore();
@@ -243,11 +246,11 @@ export function EditTaskModal({
   const handleClose = () => {
     if (hasChanges) {
       Alert.alert(
-        "Hủy bỏ thay đổi",
-        "Bạn có chắc chắn muốn thoát? Các thay đổi sẽ không được lưu.",
+        t("chores.discard"),
+        t("chores.discardConfirm"),
         [
-          { text: "Hủy", style: "cancel" },
-          { text: "Hủy bỏ thay đổi", style: "destructive", onPress: onClose },
+          { text: t("common.cancel"), style: "cancel" },
+          { text: t("chores.discard"), style: "destructive", onPress: onClose },
         ],
       );
     } else {
@@ -349,9 +352,9 @@ export function EditTaskModal({
           },
           onError: (err: any) => {
             Alert.alert(
-              "Lỗi",
+              t("common.error"),
               err?.response?.data?.message ||
-                "Có lỗi xảy ra khi cập nhật nhiệm vụ",
+                t("chores.updateError"),
             );
             console.error(err);
           },
@@ -359,8 +362,8 @@ export function EditTaskModal({
       );
     } catch (error: any) {
       Alert.alert(
-        "Lỗi Tải Ảnh",
-        error?.message || "Không thể tải ảnh lên hệ thống. Vui lòng thử lại!",
+        t("common.photoError"),
+        error?.message || t("common.uploadError"),
       );
     } finally {
       setIsUploading(false);
@@ -384,21 +387,21 @@ export function EditTaskModal({
             onClose();
           },
           onError: () =>
-            Alert.alert("Lỗi", "Không thể xóa nhiệm vụ. Vui lòng thử lại."),
+            Alert.alert(t("common.error"), t("chores.deleteError")),
         },
       );
     };
 
     Alert.alert(
-      "Xóa Nhiệm vụ",
+      t("chores.delete"),
       scope === "SINGLE"
         ? `Bạn có chắc muốn xóa nhiệm vụ ngày ${format(selectedDate, "dd/MM/yyyy")} không?`
         : scope === "ALL_FOLLOWING"
           ? `Bạn có chắc muốn xóa nhiệm vụ từ ngày ${format(selectedDate, "dd/MM/yyyy")} trở đi không?`
-          : "Bạn có chắc muốn xóa toàn bộ chuỗi nhiệm vụ? Các ngày đã duyệt và số sao vẫn được giữ.",
+          : t("chores.deleteSeries"),
       [
-        { text: "Hủy", style: "cancel" },
-        { text: "Xóa", style: "destructive", onPress: performDelete },
+        { text: t("common.cancel"), style: "cancel" },
+        { text: t("common.delete"), style: "destructive", onPress: performDelete },
       ],
     );
   };
@@ -436,9 +439,9 @@ export function EditTaskModal({
           style={[styles.modalHeader, { paddingTop: Math.max(insets.top, 16) }]}
         >
           <TouchableOpacity onPress={handleClose} style={styles.headerBtn}>
-            <Text style={styles.cancelText}>Hủy</Text>
+            <Text style={styles.cancelText}>{t("common.cancel")}</Text>
           </TouchableOpacity>
-          <Text style={styles.modalTitle}>Chỉnh Sửa Nhiệm Vụ</Text>
+          <Text style={styles.modalTitle}>{t("chores.edit")}</Text>
           <TouchableOpacity
             style={styles.headerBtn}
             disabled={
@@ -458,9 +461,9 @@ export function EditTaskModal({
               ]}
             >
               {isUploading
-                ? "Đang tải..."
+                ? t("common.loading")
                 : updateMutation.isPending
-                  ? "Đang lưu..."
+                  ? t("common.saving")
                   : "Xong"}
             </Text>
           </TouchableOpacity>
@@ -508,7 +511,7 @@ export function EditTaskModal({
             <View style={styles.inputRow}>
               <TextInput
                 style={[styles.textInput, { fontWeight: "500" }]}
-                placeholder="Tên nhiệm vụ"
+                placeholder={t("chores.name")}
                 placeholderTextColor={Colors.parent.textMuted}
                 value={taskName}
                 onChangeText={(name) => {
@@ -524,7 +527,7 @@ export function EditTaskModal({
             <View style={styles.inputRow}>
               <TextInput
                 style={styles.textInput}
-                placeholder="Ghi chú"
+                placeholder={t("chores.notes")}
                 placeholderTextColor={Colors.parent.textMuted}
                 value={notes}
                 onChangeText={setNotes}
@@ -540,7 +543,7 @@ export function EditTaskModal({
 
           {/* Points Section */}
           <Text style={styles.sectionLabel}>
-            SỐ SAO NHẬN ĐƯỢC MỖI LẦN HOÀN THÀNH
+            {t("chores.starsAward")}
           </Text>
           <View style={styles.pointsRow}>
             <TouchableOpacity
@@ -585,9 +588,9 @@ export function EditTaskModal({
               style={styles.inputRow}
               onPress={() => setIsTimeOfDayMenuVisible(true)}
             >
-              <Text style={styles.rowLabel}>Thời gian trong ngày</Text>
+              <Text style={styles.rowLabel}>{t("chores.timeOfDay")}</Text>
               <View style={styles.valueWithIcon}>
-                <Text style={styles.valueText}>{timeOfDay}</Text>
+                <Text style={styles.valueText}>{choreOptionLabel(language, timeOfDay)}</Text>
                 <Feather name="chevron-down" size={16} color="#9CA3AF" />
               </View>
             </TouchableOpacity>
@@ -597,7 +600,7 @@ export function EditTaskModal({
                 <View style={styles.divider} />
                 <View style={styles.inputRow}>
                   <View>
-                    <Text style={styles.rowLabel}>Thời gian</Text>
+                    <Text style={styles.rowLabel}>{t("chores.time")}</Text>
                     {isTimeEnabled && (
                       <TouchableOpacity
                         onPress={() => setDatePickerVisibility(true)}
@@ -636,14 +639,14 @@ export function EditTaskModal({
           </View>
           {timeOfDay !== "Bất cứ lúc nào" && (
             <Text style={styles.hintText}>
-              Đặt thời gian để nhắc nhở bé khi đến hạn
+              {t("chores.reminderHelp")}
             </Text>
           )}
 
           {/* Verification Section */}
           <View style={styles.inputGroup}>
             <View style={styles.inputRow}>
-              <Text style={styles.rowLabel}>Ảnh xác minh</Text>
+              <Text style={styles.rowLabel}>{t("chores.proofPhoto")}</Text>
               <View style={{ height: 32, justifyContent: "center" }}>
                 <Switch
                   value={requirePhoto}
@@ -662,7 +665,7 @@ export function EditTaskModal({
               <>
                 <View style={styles.divider} />
                 <View style={styles.inputRow}>
-                  <Text style={styles.rowLabel}>Sử dụng AI kiểm tra</Text>
+                  <Text style={styles.rowLabel}>{t("chores.useAi")}</Text>
                   <View style={{ height: 32, justifyContent: "center" }}>
                     <Switch
                       value={requireAI}
@@ -694,7 +697,7 @@ export function EditTaskModal({
             {deleteMutation.isPending ? (
               <ActivityIndicator size="small" color="#EF4444" />
             ) : (
-              <Text style={styles.deleteButtonText}>Xóa Nhiệm vụ</Text>
+              <Text style={styles.deleteButtonText}>{t("chores.delete")}</Text>
             )}
           </TouchableOpacity>
           <View style={{ height: 40 }} />
@@ -725,7 +728,7 @@ export function EditTaskModal({
       <DropdownMenu
         visible={isRepeatMenuVisible}
         onClose={() => setIsRepeatMenuVisible(false)}
-        options={["Mỗi ngày", "Một lần", "Ngày cụ thể"]}
+        options={["Mỗi ngày", "Một lần", "Ngày cụ thể"].map((value) => ({ value, label: choreOptionLabel(language, value) }))}
         selectedValue={repeatType}
         onSelect={setRepeatType}
       />
@@ -733,7 +736,7 @@ export function EditTaskModal({
       <DropdownMenu
         visible={isTimeOfDayMenuVisible}
         onClose={() => setIsTimeOfDayMenuVisible(false)}
-        options={["Bất cứ lúc nào", "Buổi sáng", "Buổi chiều", "Buổi tối"]}
+        options={["Bất cứ lúc nào", "Buổi sáng", "Buổi chiều", "Buổi tối"].map((value) => ({ value, label: choreOptionLabel(language, value) }))}
         selectedValue={timeOfDay}
         onSelect={(selectedVal) => {
           setTimeOfDay(selectedVal);

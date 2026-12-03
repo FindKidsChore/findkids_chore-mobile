@@ -1,3 +1,4 @@
+import { useTranslation } from "../../i18n/useTranslation";
 import { HapticTouchableOpacity as TouchableOpacity } from "../ui/HapticTouchableOpacity";
 import {
   View,
@@ -25,8 +26,6 @@ import {
 import { TransactionDto } from "../../api/endpoints.schemas";
 import { AdjustBalanceModal } from "./AdjustBalanceModal";
 import { useQueryClient } from "@tanstack/react-query";
-import { format } from "date-fns";
-import { vi } from "date-fns/locale";
 import { DropdownMenu } from "../ui/DropdownMenu";
 import { ConfirmBottomSheet } from "../ui/ConfirmBottomSheet";
 import { CustomRefreshControl } from "../ui/CustomRefreshControl";
@@ -71,6 +70,7 @@ export function StarBalanceModal({
   points,
   avatarUrl,
 }: StarBalanceModalProps) {
+  const { t, language } = useTranslation();
   const insets = useSafeAreaInsets();
   const lottieRef = useRef<LottieView>(null);
   const { role } = useAuthStore();
@@ -107,12 +107,12 @@ export function StarBalanceModal({
   const handleReset = () => {
     if (!kidId) return;
     Alert.alert(
-      "Đặt lại số dư",
-      "Bạn có chắc chắn muốn đặt lại số dư sao của bé về 0? Hành động này sẽ được lưu vào lịch sử.",
+      t("stars.resetBalance"),
+      t("stars.resetConfirm"),
       [
-        { text: "Hủy", style: "cancel" },
+        { text: t("common.cancel"), style: "cancel" },
         {
-          text: "Đặt lại",
+          text: t("stars.reset"),
           style: "destructive",
           onPress: () => {
             resetBalanceMutation.mutate(
@@ -143,12 +143,12 @@ export function StarBalanceModal({
   const handleClearHistory = () => {
     if (!kidId) return;
     Alert.alert(
-      "Xóa sạch lịch sử",
-      "Toàn bộ lịch sử giao dịch của bé sẽ bị xóa. Bạn có chắc không?",
+      t("stars.clearHistory"),
+      t("stars.clearConfirm"),
       [
-        { text: "Hủy", style: "cancel" },
+        { text: t("common.cancel"), style: "cancel" },
         {
-          text: "Xóa sạch",
+          text: t("stars.clear"),
           style: "destructive",
           onPress: () => {
             clearHistoryMutation.mutate(
@@ -177,9 +177,9 @@ export function StarBalanceModal({
     historyData.data.forEach((txn) => {
       if (filterType !== "ALL" && txn.type !== filterType) return;
 
-      const dateStr = format(new Date(txn.createdAt), "EEEE, 'THG' M d", {
-        locale: vi,
-      }).toUpperCase();
+      const dateStr = new Date(txn.createdAt).toLocaleDateString(language, {
+        weekday: "long", day: "numeric", month: "short",
+      }).toLocaleUpperCase(language);
       if (!groups[dateStr]) groups[dateStr] = [];
       groups[dateStr].push(txn);
     });
@@ -188,7 +188,7 @@ export function StarBalanceModal({
       title: date,
       data: groups[date],
     }));
-  }, [historyData, filterType]);
+  }, [historyData, filterType, language]);
 
   const fallbackAvatar = `https://ui-avatars.com/api/?name=${encodeURIComponent(
     kidName || "Bé",
@@ -260,9 +260,9 @@ export function StarBalanceModal({
         >
           <TouchableOpacity onPress={onClose} style={styles.headerBtn}>
             <Ionicons name="chevron-back" size={24} color="#F59E0B" />
-            <Text style={styles.backText}>Quay lại</Text>
+            <Text style={styles.backText}>{t("common.back")}</Text>
           </TouchableOpacity>
-          <Text style={styles.modalTitle}>Số Dư Sao</Text>
+          <Text style={styles.modalTitle}>{t("stars.balance")}</Text>
           <View style={styles.headerRight} />
         </View>
 
@@ -302,7 +302,7 @@ export function StarBalanceModal({
                 onPress={() => setAdjustModalVisible(true)}
               >
                 <Text style={styles.actionIcon}>+/-</Text>
-                <Text style={styles.actionText}>Điều chỉnh</Text>
+                <Text style={styles.actionText}>{t("stars.adjust")}</Text>
               </TouchableOpacity>
 
               <TouchableOpacity style={styles.actionBtn} onPress={handleReset}>
@@ -312,7 +312,7 @@ export function StarBalanceModal({
                   color={Colors.parent.danger}
                 />
                 <Text style={[styles.actionText, styles.resetActionText]}>
-                  Đặt lại
+                  {t("stars.reset")}
                 </Text>
               </TouchableOpacity>
             </View>
@@ -321,10 +321,10 @@ export function StarBalanceModal({
           {/* History Section */}
           <View style={styles.historySection}>
             <View style={styles.historyHeader}>
-              <Text style={styles.sectionTitle}>Lịch sử</Text>
+              <Text style={styles.sectionTitle}>{t("stars.history")}</Text>
               {isParent && (
                 <TouchableOpacity onPress={handleClearHistory}>
-                  <Text style={styles.clearText}>Xóa sạch</Text>
+                  <Text style={styles.clearText}>{t("stars.clear")}</Text>
                 </TouchableOpacity>
               )}
             </View>
@@ -368,7 +368,7 @@ export function StarBalanceModal({
                     />
                   ) : isLoadingError ? (
                     <Text style={styles.emptyText}>
-                      Không tải được lịch sử. Kéo xuống để thử lại.
+                      {t("stars.historyError")}
                     </Text>
                   ) : (
                     <>
@@ -382,7 +382,7 @@ export function StarBalanceModal({
                           transform: [{ scale: 1.5 }],
                         }}
                       />
-                      <Text style={styles.emptyText}>Chưa Có Lịch Sử</Text>
+                      <Text style={styles.emptyText}>{t("stars.noHistory")}</Text>
                     </>
                   )}
                 </View>
@@ -405,12 +405,12 @@ export function StarBalanceModal({
           selectedTransaction !== null &&
           isDetailTransaction(selectedTransaction)
         }
-        title="Mô tả giao dịch"
+        title={t("stars.transactionDescription")}
         message={
           selectedTransaction ? (
             <>
               {getHistoryDescription(selectedTransaction) ||
-                "Giao dịch này chưa có mô tả."}
+                t("stars.noDescription")}
               {"\nSố sao: "}
               <Text
                 style={[
@@ -431,7 +431,7 @@ export function StarBalanceModal({
           )
         }
         confirmOnly
-        confirmLabel="Đóng"
+        confirmLabel={t("common.close")}
         onCancel={() => setSelectedTransaction(null)}
         onConfirm={() => setSelectedTransaction(null)}
       />

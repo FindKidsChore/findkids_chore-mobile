@@ -1,3 +1,4 @@
+import { useTranslation } from "../../i18n/useTranslation";
 import { HapticTouchableOpacity as TouchableOpacity } from "../ui/HapticTouchableOpacity";
 import React, { useState } from "react";
 import {
@@ -42,6 +43,7 @@ export function ProfileSwitcherModal({
   selectedChildId,
   onSelectChild,
 }: ProfileSwitcherModalProps) {
+  const { t } = useTranslation();
   const [isCreateModalVisible, setIsCreateModalVisible] = useState(false);
   const insets = useSafeAreaInsets();
 
@@ -65,7 +67,7 @@ export function ProfileSwitcherModal({
             ]}
           >
             <View style={styles.header}>
-              <Text style={styles.headerTitle}>Hồ sơ của các bé</Text>
+              <Text style={styles.headerTitle}>{t("profile.childProfiles")}</Text>
               <TouchableOpacity style={styles.closeButton} onPress={onClose}>
                 <Feather name="x" size={20} color="#64748B" />
               </TouchableOpacity>
@@ -134,7 +136,7 @@ export function ProfileSwitcherModal({
               <View style={styles.addIconContainer}>
                 <Feather name="plus" size={20} color="#F59E0B" />
               </View>
-              <Text style={styles.addText}>Thêm Hồ Sơ Của Bé</Text>
+              <Text style={styles.addText}>{t("profile.addChild")}</Text>
             </TouchableOpacity>
           </View>
         </TouchableWithoutFeedback>

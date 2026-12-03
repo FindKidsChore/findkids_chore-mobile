@@ -1,3 +1,4 @@
+import { useTranslation } from "../../i18n/useTranslation";
 import { useCallback, useEffect, useRef, useState } from "react";
 import {
   Image,
@@ -55,6 +56,7 @@ export const CallRoom = ({
   onExpand,
   onEnded,
 }: CallRoomProps) => {
+  const { t } = useTranslation();
   const room = useRoomContext();
   const insets = useSafeAreaInsets();
   const { width, height } = useWindowDimensions();
@@ -283,7 +285,7 @@ export const CallRoom = ({
           <GestureDetector gesture={dragBubble}>
             <View
               accessible
-              accessibilityLabel="Giữ và kéo để di chuyển cửa sổ cuộc gọi"
+              accessibilityLabel={t("call.drag")}
               style={{
                 flex: 1,
                 minHeight: 48,
@@ -311,14 +313,14 @@ export const CallRoom = ({
                   numberOfLines={1}
                   style={{ color: "#CBD5E1", fontSize: 12 }}
                 >
-                  {status === "CONNECTED" ? duration : "Đang gọi…"}
+                  {status === "CONNECTED" ? duration : t("call.calling")}
                 </Text>
               </View>
             </View>
           </GestureDetector>
           <Pressable
             accessibilityRole="button"
-            accessibilityLabel="Mở rộng cuộc gọi"
+            accessibilityLabel={t("call.expand")}
             onPress={onExpand}
             style={{
               width: 44,
@@ -331,7 +333,7 @@ export const CallRoom = ({
           </Pressable>
           <Pressable
             accessibilityRole="button"
-            accessibilityLabel="Kết thúc cuộc gọi"
+            accessibilityLabel={t("call.end")}
             onPress={handleDisconnect}
             style={{
               width: 48,

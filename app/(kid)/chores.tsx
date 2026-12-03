@@ -1,3 +1,6 @@
+import { translateCurrent, useTranslation } from "../../src/i18n/useTranslation";
+import { assignedChoreTitle } from "../../src/i18n/catalog";
+import { getLanguage } from "../../src/i18n/locale";
 import { choreSections } from "../../src/utils/chore-sections";
 import { proofOutcome } from "../../src/utils/proof-outcome";
 import { getAuthControllerGetMeQueryKey } from "../../src/api/authentication/authentication";
@@ -48,7 +51,7 @@ import {
 } from "../../src/components/chores/ChoreFilterTabs";
 import {
   registerForPushNotificationsAsync,
-  sendLocalSystemNotification,
+  claimChoreNotice,
   syncDailyChoreAlarms,
 } from "../../src/services/notificationService";
 import { useSocket } from "../../src/hooks/useSocket";
@@ -62,6 +65,7 @@ import {
 import { PetStreakEntry } from "../../src/components/pet-streak/PetStreakEntry";
 
 export default function ChoresScreen() {
+  const { t, language } = useTranslation();
   const { userId, name: authName, avatarUrl: authAvatarUrl } = useAuthStore();
   const today = useChoreToday();
   const dayParams = React.useMemo(() => choreWindow(today), [today]);
@@ -182,19 +186,18 @@ export default function ChoresScreen() {
         }
         lastNotifiedRef.current = { id: notifyId, time: now };
         refreshKidChores();
+        if (!claimChoreNotice("CHORE_ASSIGNED", data.choreId)) return;
 
-        const notifyMsg =
-          data.message ||
-          `${data.kidName || "Bé"} ơi, ${data.parentName || "Phụ huynh"} vừa thêm nhiệm vụ mới hãy vào xem nhé`;
+        const notifyMsg = translateCurrent("notifications.taskAssigned", {
+          parent: data.parentName || translateCurrent("welcome.parent"),
+          task: data.title ? assignedChoreTitle(getLanguage(), data) : translateCurrent("chores.title"),
+        });
 
         setRealtimeNotify({
           visible: true,
           message: notifyMsg,
         });
 
-        sendLocalSystemNotification("Nhiệm vụ mới! 🧹", notifyMsg, {
-          choreId: data.choreId,
-        });
       }
     };
 
@@ -223,23 +226,22 @@ export default function ChoresScreen() {
         }
 
         if (data.status === "REJECTED") {
-          const notifyMsg = `Phụ huynh yêu cầu làm lại: "${data.title}". Lời nhắn: ${data.feedback || "Cố gắng làm tốt hơn nhé!"}`;
+          if (!claimChoreNotice("CHORE_REJECTED", data.choreId)) return;
+          const summary = translateCurrent("notifications.taskRejected", { task: assignedChoreTitle(getLanguage(), data) });
+          const notifyMsg = data.feedback ? `${summary}\n${data.feedback}` : summary;
           setRealtimeNotify({
             visible: true,
             message: notifyMsg,
-          });
-          sendLocalSystemNotification("Yêu cầu làm lại! 🔄", notifyMsg, {
-            choreId: data.choreId,
           });
         } else if (data.status === "APPROVED") {
+          if (!claimChoreNotice("CHORE_APPROVED", data.choreId)) return;
           // Đã await refetchMe() ở trên để UI cộng sao liền
-          const notifyMsg = `Phụ huynh đã duyệt việc "${data.title}" +${data.starsAwarded || 0} sao! 🌟`;
+          const notifyMsg = translateCurrent("notifications.taskApproved", {
+            task: assignedChoreTitle(getLanguage(), data), stars: data.starsAwarded || 0,
+          });
           setRealtimeNotify({
             visible: true,
             message: notifyMsg,
-          });
-          sendLocalSystemNotification("Được duyệt! 🎉", notifyMsg, {
-            choreId: data.choreId,
           });
         }
       }
@@ -257,16 +259,14 @@ export default function ChoresScreen() {
       if (!data) return;
       if (!data.kidId || data.kidId === userId) {
         refreshKidChores();
-        const notifyMsg =
-          data.message ||
-          `Nhiệm vụ "${data.title || "Việc nhà"}" đang chờ bé hoàn thành để nhận sao đấy!`;
+        if (!claimChoreNotice("CHORE_REMINDER", data.choreId)) return;
+        const notifyMsg = translateCurrent("notifications.taskReminder", {
+          task: data.title || translateCurrent("chores.title"),
+        });
 
         setRealtimeNotify({
           visible: true,
           message: notifyMsg,
-        });
-        sendLocalSystemNotification("⏰ Đến giờ làm việc rồi! ⭐", notifyMsg, {
-          choreId: data.choreId,
         });
       }
     };
@@ -333,8 +333,8 @@ export default function ChoresScreen() {
       const permission = await ImagePicker.requestCameraPermissionsAsync();
       if (!permission.granted) {
         Alert.alert(
-          "Quyền Camera",
-          "Vui lòng cấp quyền camera trong Cài đặt để chụp minh chứng!",
+          t("chores.cameraPermission"),
+          t("chores.cameraSettings"),
         );
         closeProofCamera();
         return;
@@ -360,7 +360,7 @@ export default function ChoresScreen() {
       else closeProofCamera();
     } catch {
       closeProofCamera();
-      Alert.alert("Không mở được camera", "Bé thử lại nhé.");
+      Alert.alert(t("chores.openCameraError"), t("chores.kidRetry"));
     } finally {
       cameraOpening.current = false;
     }
@@ -395,7 +395,7 @@ export default function ChoresScreen() {
         refetchMe();
         setTimeout(() => setShowSuccess(false), 3000);
       } catch (error) {
-        Alert.alert("Lỗi", "Không thể hoàn thành nhiệm vụ. Vui lòng thử lại!");
+        Alert.alert(t("common.error"), t("chores.completeError"));
       } finally {
         setIsSubmittingProof(false);
       }
@@ -459,8 +459,8 @@ export default function ChoresScreen() {
       setProofStage(
         (selectedChore.aiAssessmentAvailable ?? selectedChore.aiReview) &&
           !manual
-          ? "AI đang đánh giá ảnh…"
-          : "Đang gửi cho phụ huynh…",
+          ? t("chores.aiReviewing")
+          : t("chores.sendingParent"),
       );
       stage = "submit_chore";
       if (__DEV__) console.info("[proof] submit_api:start", { manual });
@@ -511,8 +511,8 @@ export default function ChoresScreen() {
         setParentNoticeMessage(
           submittedChore.aiAttemptCount === 3 &&
             submittedChore.aiRoute === "VLM"
-            ? "AI đã góp ý 3 lần nhưng ảnh vẫn chưa đạt. Minh chứng đã được gửi cho phụ huynh duyệt."
-            : "Minh chứng được chuyển cho phụ huynh kiểm tra!",
+            ? t("chores.aiParentAfterLimit")
+            : t("chores.proofSent"),
         );
         // Đóng modal xem ảnh trước khi mở thông báo kết quả.
         setTimeout(() => setIsAiFallbackNoticeVisible(true), 350);
@@ -534,7 +534,7 @@ export default function ChoresScreen() {
           elapsedMs: Date.now() - started,
         });
       }
-      Alert.alert("Lỗi", "Không thể nộp minh chứng. Vui lòng thử lại!");
+      Alert.alert(t("common.error"), t("chores.submitError"));
     } finally {
       proofInFlight.current = false;
       setIsSubmittingProof(false);
@@ -625,7 +625,7 @@ export default function ChoresScreen() {
   );
   useEffect(() => {
     if (chores) void syncDailyChoreAlarms(rawChores);
-  }, [rawChores, chores]);
+  }, [rawChores, chores, language]);
   const activeTasks = rawChores.filter(
     (c: any) => c.status === "PENDING" || c.status === "REJECTED",
   );
@@ -680,7 +680,7 @@ export default function ChoresScreen() {
     return (
       <CompactTaskCard
         key={task.id}
-        title={task.title}
+        title={assignedChoreTitle(language, task)}
         points={task.reward || task.starsReward || 0}
         time={taskTime}
         isOverdue={isOverdue}
@@ -713,7 +713,7 @@ export default function ChoresScreen() {
 
         {/* Main Header Title */}
         <View style={styles.titleContainer}>
-          <Text style={styles.mainTitle}>Nhiệm Vụ Hôm Nay</Text>
+          <Text style={styles.mainTitle}>{t("chores.today")}</Text>
           <PetStreakEntry />
         </View>
       </View>
@@ -732,7 +732,7 @@ export default function ChoresScreen() {
         renderItem={({ item }) => renderTaskItem(item)}
         renderSectionHeader={({ section }) => (
           <View style={styles.sectionHeader}>
-            <Text style={styles.sectionTitle}>{section.title}</Text>
+            <Text style={styles.sectionTitle}>{t(section.title)}</Text>
             <Feather name={section.icon} size={14} color="#94A3B8" />
           </View>
         )}
@@ -749,7 +749,7 @@ export default function ChoresScreen() {
               onPress={onRefresh}
               style={styles.emptyText}
             >
-              Không tải được nhiệm vụ. Nhấn để thử lại.
+              {t("chores.loadError")}
             </Text>
           ) : (
             <View style={styles.emptyStateContainer}>
@@ -760,7 +760,7 @@ export default function ChoresScreen() {
                 style={{ width: 240, height: 240 }}
               />
               <Text style={styles.emptyText}>
-                Hiện chưa có nhiệm vụ nào hôm nay con nhé!
+                {t("chores.kidEmpty")}
               </Text>
             </View>
           )
@@ -783,10 +783,10 @@ export default function ChoresScreen() {
       {/* Proof confirmation */}
       <ConfirmBottomSheet
         visible={isProofPromptVisible}
-        title="Yêu cầu minh chứng 📸"
-        message="Con chụp ảnh kết quả để gửi minh chứng nhé. Mở camera ngay không?"
-        cancelLabel="Để sau"
-        confirmLabel="Chụp ảnh ngay"
+        title={t("chores.proofRequired")}
+        message={t("chores.proofPrompt")}
+        cancelLabel={t("chores.later")}
+        confirmLabel={t("chores.captureNow")}
         onCancel={() => {
           setIsProofPromptVisible(false);
           setSelectedChore(null);
@@ -797,7 +797,7 @@ export default function ChoresScreen() {
       {/* Proof Review Modal */}
       <ProofReviewModal
         visible={isReviewModalVisible && !ProofCamera}
-        taskTitle={selectedChore?.title || ""}
+        taskTitle={selectedChore ? assignedChoreTitle(language, selectedChore) : ""}
         starsReward={selectedChore?.starsReward || selectedChore?.reward || 0}
         proofUri={proofUri}
         progressLabel={proofStage}
@@ -825,10 +825,10 @@ export default function ChoresScreen() {
 
       <ConfirmBottomSheet
         visible={!!retryAdvice}
-        title="Bé sửa lại rồi chụp ảnh mới nhé"
+        title={t("chores.retakingHint")}
         message={retryAdvice}
-        confirmLabel="Chụp ảnh lại"
-        cancelLabel="Để sau"
+        confirmLabel={t("chores.retakePhoto")}
+        cancelLabel={t("chores.later")}
         onConfirm={handleConfirmProof}
         onCancel={() => {
           setRetryAdvice("");
@@ -838,9 +838,9 @@ export default function ChoresScreen() {
 
       <ConfirmBottomSheet
         visible={isAiFallbackNoticeVisible}
-        title="Cần phụ huynh kiểm tra"
+        title={t("chores.parentReview")}
         message={parentNoticeMessage}
-        confirmLabel="Đóng"
+        confirmLabel={t("common.close")}
         confirmOnly
         onCancel={() => setIsAiFallbackNoticeVisible(false)}
         onConfirm={() => setIsAiFallbackNoticeVisible(false)}
@@ -856,7 +856,7 @@ export default function ChoresScreen() {
             style={{ width: 280, height: 280 }}
           />
           <Text style={styles.successText}>
-            Giỏi quá! Đã hoàn thành nhiệm vụ 🌟
+            {t("chores.completeCelebration")}
           </Text>
         </View>
       )}

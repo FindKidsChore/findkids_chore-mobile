@@ -1,3 +1,4 @@
+import { useTranslation } from "../../i18n/useTranslation";
 import LottieView from "lottie-react-native";
 import { useEffect } from "react";
 import { StyleSheet } from "react-native";
@@ -69,6 +70,7 @@ export function PetBubble({
   onMove,
   onOpen,
 }: PetBubbleProps) {
+  const { t } = useTranslation();
   const { left, top, right, bottom } = bounds;
   const x = useSharedValue(left);
   const y = useSharedValue(top);
@@ -104,7 +106,7 @@ export function PetBubble({
     transform: [{ translateX: x.value }, { translateY: y.value }],
   }));
   const frozen = pet.state === "FROZEN";
-  const petName = name || "Thú cưng";
+  const petName = name || t("pet.title");
 
   return (
     <GestureDetector gesture={Gesture.Race(pan, tap)}>
@@ -116,8 +118,8 @@ export function PetBubble({
         ]}
         accessible
         accessibilityRole="button"
-        accessibilityLabel={frozen ? `${petName} đang nghỉ` : petName}
-        accessibilityHint="Mở thông tin thú cưng"
+        accessibilityLabel={frozen ? t("pet.bubbleFrozen", { name: petName }) : petName}
+        accessibilityHint={t("pet.open")}
         accessibilityActions={[{ name: "activate" }]}
         onAccessibilityAction={({ nativeEvent }) => {
           if (nativeEvent.actionName === "activate") onOpen();

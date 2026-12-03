@@ -1,3 +1,4 @@
+import { useTranslation } from "../src/i18n/useTranslation";
 import { HapticTouchableOpacity as TouchableOpacity } from '../src/components/ui/HapticTouchableOpacity';
 import React, { useState, useRef, useEffect } from 'react';
 import { View, StyleSheet, Text, ActivityIndicator, TextInput, Keyboard } from 'react-native';
@@ -8,6 +9,7 @@ import { AntDesign } from '@expo/vector-icons';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 export default function SetPinScreen() {
+  const { t } = useTranslation();
   const router = useRouter();
   const [pin, setPin] = useState('');
   const [isLoading, setIsLoading] = useState(false);
@@ -52,16 +54,16 @@ export default function SetPinScreen() {
           }}
           style={styles.backBtn}
           accessibilityRole="button"
-          accessibilityLabel="Quay lại"
+          accessibilityLabel={t("common.back")}
         >
           <AntDesign name="left" size={20} color="#F59E0B" />
-          <Text style={styles.backText}>Quay lại</Text>
+          <Text style={styles.backText}>{t("common.back")}</Text>
         </TouchableOpacity>
       </View>
 
       <View style={styles.content}>
-        <Text style={styles.title}>Cài Đặt Mã PIN</Text>
-        <Text style={styles.subtitle}>Tạo mã PIN 4 số để bảo vệ ứng dụng</Text>
+        <Text style={styles.title}>{t("pin.set")}</Text>
+        <Text style={styles.subtitle}>{t("pin.hint")}</Text>
         
         <TouchableOpacity 
           activeOpacity={1} 

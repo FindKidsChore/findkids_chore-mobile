@@ -1,4 +1,7 @@
-export function formatMessageDate(isoString?: string): string {
+import { translate } from "../i18n/useTranslation";
+import type { Language } from "../i18n/locale";
+
+export function formatMessageDate(isoString: string, language: Language): string {
   if (!isoString) return "";
 
   const date = new Date(isoString);
@@ -9,21 +12,20 @@ export function formatMessageDate(isoString?: string): string {
     date.getMonth() === now.getMonth() &&
     date.getFullYear() === now.getFullYear();
 
-  const isYesterday =
-    date.getDate() === now.getDate() - 1 &&
-    date.getMonth() === now.getMonth() &&
-    date.getFullYear() === now.getFullYear();
+  const yesterday = new Date(now);
+  yesterday.setDate(now.getDate() - 1);
+  const isYesterday = date.toDateString() === yesterday.toDateString();
 
   if (isToday) {
-    return date.toLocaleTimeString("vi-VN", {
+    return date.toLocaleTimeString(language, {
       hour: "2-digit",
       minute: "2-digit",
     });
   } else if (isYesterday) {
-    return "Hôm qua";
+    return translate(language, "common.yesterday");
   } else {
     // Other days: DD/MM
-    return date.toLocaleDateString("vi-VN", {
+    return date.toLocaleDateString(language, {
       day: "2-digit",
       month: "2-digit",
     });

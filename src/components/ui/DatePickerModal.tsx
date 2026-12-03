@@ -7,7 +7,9 @@ import {
   TouchableOpacity,
   ScrollView,
 } from "react-native";
-import { Calendar } from "react-native-calendars";
+import { Calendar, LocaleConfig } from "react-native-calendars";
+import { useTranslation } from "../../i18n/useTranslation";
+import "./CalendarModal";
 import { format } from "date-fns";
 import { Colors } from "../../constants/Colors";
 import { Ionicons } from "@expo/vector-icons";
@@ -30,8 +32,10 @@ export function DatePickerModal({
   onSelectDate,
   minYear,
   maxYear = new Date().getFullYear(),
-  title = "Chọn Năm Sinh",
+  title,
 }: DatePickerModalProps) {
+  const { t, language } = useTranslation();
+  if (visible) LocaleConfig.defaultLocale = language === "vi" ? "vi" : "";
   const currentYear = new Date().getFullYear();
   const startYear = minYear ?? currentYear - 50;
   const endYear = maxYear;
@@ -74,7 +78,7 @@ export function DatePickerModal({
         <TouchableOpacity activeOpacity={1} style={styles.calendarPopup}>
           {/* Year Selector */}
           <View style={styles.yearSelectorHeader}>
-            <Text style={styles.yearSelectorTitle}>{title}</Text>
+            <Text style={styles.yearSelectorTitle}>{title ?? t("onboarding.chooseYear")}</Text>
             <ScrollView
               horizontal
               showsHorizontalScrollIndicator={false}
@@ -113,7 +117,7 @@ export function DatePickerModal({
           </View>
 
           <Calendar
-            key={calendarCurrentDate}
+            key={`${language}:${calendarCurrentDate}`}
             current={calendarCurrentDate}
             maxDate={format(new Date(), "yyyy-MM-dd")}
             disableArrowLeft={false}

@@ -1,3 +1,4 @@
+import { useTranslation } from "../../src/i18n/useTranslation";
 import React, { useState } from 'react';
 import { View, Text, TextInput, StyleSheet, Keyboard } from 'react-native';
 import { useRouter } from 'expo-router';
@@ -6,13 +7,14 @@ import { PrimaryButton } from '../../src/components/ui/PrimaryButton';
 import { AuthLayout } from '../../src/components/layout/AuthLayout';
 
 export default function ForgotPasswordScreen() {
+  const { t } = useTranslation();
   const router = useRouter();
   const [email, setEmail] = useState('');
 
   return (
     <AuthLayout 
-      title="Quên mật khẩu" 
-      subtitle="Vui lòng nhập địa chỉ email của bạn để nhận mã xác nhận."
+      title={t("auth.forgot")}
+      subtitle={t("auth.forgotHelp")}
       extraScrollHeight={320}
     >
       {/* Form */}
@@ -22,7 +24,7 @@ export default function ForgotPasswordScreen() {
         <View style={styles.inputContainer}>
           <TextInput
             style={styles.input}
-            placeholder="Nhập địa chỉ email"
+            placeholder={t("auth.emailPlaceholder")}
             placeholderTextColor="#94A3B8"
             keyboardType="email-address"
             autoCapitalize="none"
@@ -32,12 +34,12 @@ export default function ForgotPasswordScreen() {
             returnKeyType="done"
             onSubmitEditing={() => Keyboard.dismiss()}
             blurOnSubmit={true}
-            accessibilityLabel="Ô nhập địa chỉ email"
+            accessibilityLabel={t("auth.emailField")}
           />
         </View>
 
         <PrimaryButton
-          title="Tiếp tục"
+          title={t("common.continue")}
           style={styles.loginBtn}
           textStyle={styles.loginBtnText}
           onPress={() => {
@@ -45,8 +47,8 @@ export default function ForgotPasswordScreen() {
             router.push({ pathname: '/(auth)/verify-otp', params: { email } });
           }}
           accessibilityRole="button"
-          accessibilityLabel="Tiếp tục"
-          accessibilityHint="Nhấn để nhận mã xác nhận"
+          accessibilityLabel={t("common.continue")}
+          accessibilityHint={t("auth.getCodeHint")}
           disabled={!email}
         />
 

@@ -1,3 +1,4 @@
+import { useTranslation } from "../../src/i18n/useTranslation";
 import React from "react";
 import { FamilyChatList } from "../../src/components/chat/FamilyChatList";
 import { ParentScreen } from "../../src/components/layout/ParentScreen";
@@ -14,6 +15,7 @@ import { useSocket } from "../../src/hooks/useSocket";
 import { getChatControllerGetThreadsQueryKey } from "../../src/api/chat/chat";
 
 export default function FamilyScreen() {
+  const { t, language } = useTranslation();
   const { userId } = useAuthStore();
   const {
     data: familyData,
@@ -75,24 +77,24 @@ export default function FamilyScreen() {
     );
     const isMyLastMessage = groupThread?.lastMessageSenderId === userId;
     const displayMessage =
-      groupThread?.lastMessage || "Cả nhà mình tối nay ăn gì nhỉ?";
+      groupThread?.lastMessage || t("chat.empty");
     const lastMessage = isMyLastMessage
-      ? `Bạn: ${displayMessage}`
+      ? t("chat.you", { message: displayMessage })
       : displayMessage;
 
     return {
       id: `FAMILY_${familyData.id}`,
-      name: "Tổ Ấm Yêu Thương",
+      name: t("chat.familyHome"),
       lastMessage,
       time: groupThread?.lastMessageAt
-        ? formatMessageDate(groupThread?.lastMessageAt)
-        : "11:35",
+        ? formatMessageDate(groupThread.lastMessageAt, language)
+        : "",
       type: "text",
       unreadCount: groupThread?.unreadCount || 0,
       isOnline: true,
       roleEmoji: "👨‍👩‍👧‍👦",
     };
-  }, [familyData, threads]);
+  }, [familyData, threads, userId, t, language]);
 
   const conversations: ChatListItemProps[] = useMemo(() => {
     if (!familyData) return [];
@@ -136,9 +138,9 @@ export default function FamilyScreen() {
       const isMyLastMessage = thread?.lastMessageSenderId === userId;
       const displayMessage =
         thread?.lastMessage ||
-        `Hãy gửi lời chào đầu tiên đến ${displayName} nhé!`;
+        t("chat.greet", { name: displayName });
       const lastMessage = isMyLastMessage
-        ? `Bạn: ${displayMessage}`
+        ? t("chat.you", { message: displayMessage })
         : displayMessage;
 
       result.push({
@@ -147,7 +149,7 @@ export default function FamilyScreen() {
         avatarUrl: member.avatarUrl,
         lastMessage,
         time: thread?.lastMessageAt
-          ? formatMessageDate(thread?.lastMessageAt)
+          ? formatMessageDate(thread.lastMessageAt, language)
           : "",
         type: "text",
         unreadCount: thread?.unreadCount || 0,
@@ -157,10 +159,10 @@ export default function FamilyScreen() {
     });
 
     return result;
-  }, [familyData, threads, userId]);
+  }, [familyData, threads, userId, t, language]);
 
   return (
-    <ParentScreen title="Gia đình" noScroll>
+    <ParentScreen title={t("family.title")} noScroll>
       <View style={styles.container}>
         {isLoading ? (
           <View className="flex-1 items-center justify-center">
@@ -169,7 +171,7 @@ export default function FamilyScreen() {
         ) : isError ? (
           <View className="flex-1 items-center justify-center">
             <Text className="text-red-500">
-              Đã có lỗi xảy ra khi tải danh sách
+              {t("family.loadError")}
             </Text>
           </View>
         ) : (

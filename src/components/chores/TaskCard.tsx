@@ -1,3 +1,4 @@
+import { useTranslation } from "../../i18n/useTranslation";
 import { HapticTouchableOpacity as TouchableOpacity } from '../ui/HapticTouchableOpacity';
 import React from 'react';
 import { View, Text, StyleSheet } from 'react-native';
@@ -16,6 +17,7 @@ export interface TaskCardProps {
 }
 
 export function TaskCard({ title, assignee, points, status, onPress, onApprove, onReject }: TaskCardProps) {
+  const { t } = useTranslation();
   return (
     <TouchableOpacity
       style={styles.card}
@@ -37,11 +39,11 @@ export function TaskCard({ title, assignee, points, status, onPress, onApprove, 
           <View style={styles.actions}>
             <TouchableOpacity style={[styles.actionBtn, styles.rejectBtn]} onPress={onReject}>
               <Ionicons name="close" size={20} color={Colors.parent.danger} />
-              <Text style={styles.rejectText}>Làm lại</Text>
+              <Text style={styles.rejectText}>{t("chores.redo")}</Text>
             </TouchableOpacity>
             <TouchableOpacity style={[styles.actionBtn, styles.approveBtn]} onPress={onApprove}>
               <Ionicons name="checkmark" size={20} color={Colors.parent.card} />
-              <Text style={styles.approveText}>Duyệt</Text>
+              <Text style={styles.approveText}>{t("chores.approve")}</Text>
             </TouchableOpacity>
           </View>
         )}

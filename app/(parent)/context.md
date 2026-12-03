@@ -10,6 +10,8 @@ Lịch sử giao dịch sao dùng chung cho Phụ huynh và Bé trong `StarBalan
 
 Màn **Cài đặt** của Phụ huynh gồm nhóm hồ sơ và **Gia đình**, nhóm **Bắt đầu tuần vào**, **Ngôn ngữ**, **Thông báo**, và nhóm **Về chúng tôi**, **Đăng xuất**. Đã bỏ các mục **Giao diện**, **Mã PIN bảo mật** và **Câu hỏi thường gặp** khỏi danh sách. **Về chúng tôi** thay tên mục liên hệ cũ và hiện chưa có màn chi tiết.
 
+Mục **Ngôn ngữ** mở màn `/language-settings`. Dấu ✓ theo lựa chọn trong hồ sơ Phụ huynh và chuyển sau khi Backend xác nhận lưu. Thiết bị ghi nhớ lựa chọn gần nhất cho màn trước đăng nhập. Quy tắc ưu tiên và ca kiểm thử nằm trong [kế hoạch bản địa hóa](../../docs/plans/vi-en-localization.md).
+
 ## 1. Thiết kế UI/UX & Cấu trúc Component
 
 Khác với giao diện của Bé (sống động, thay đổi theo thời gian), giao diện của Phụ huynh được thiết kế theo hướng **chuyên nghiệp, sạch sẽ và quyền lực**.

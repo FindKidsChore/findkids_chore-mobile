@@ -1,3 +1,4 @@
+import { useTranslation } from "../../i18n/useTranslation";
 import { useState } from "react";
 import {
   ActivityIndicator,
@@ -31,6 +32,7 @@ export function EditParentProfileModal({
   parentAlias,
   onClose,
 }: EditParentProfileModalProps) {
+  const { t } = useTranslation();
   const insets = useSafeAreaInsets();
   const queryClient = useQueryClient();
   const [draftName, setDraftName] = useState(name);
@@ -73,21 +75,21 @@ export function EditParentProfileModal({
           accessibilityViewIsModal
         >
           <ScrollView keyboardShouldPersistTaps="handled">
-            <Text style={styles.title}>Chỉnh sửa hồ sơ</Text>
-            <Text style={styles.label}>Tên phụ huynh</Text>
+            <Text style={styles.title}>{t("profile.edit")}</Text>
+            <Text style={styles.label}>{t("profile.parentName")}</Text>
             <TextInput
               style={styles.input}
-              accessibilityLabel="Tên phụ huynh"
+              accessibilityLabel={t("profile.parentName")}
               value={draftName}
               onChangeText={setDraftName}
               editable={!isPending}
               maxLength={100}
             />
-            <Text style={styles.label}>Bé gọi bạn là</Text>
+            <Text style={styles.label}>{t("onboarding.alias")}</Text>
             <TextInput
               style={styles.input}
-              accessibilityLabel="Bé gọi bạn là"
-              placeholder="Ví dụ: Mẹ, Ba, Bố Bi"
+              accessibilityLabel={t("onboarding.alias")}
+              placeholder={t("onboarding.aliasExample")}
               placeholderTextColor={Colors.parent.textMuted}
               value={draftAlias}
               onChangeText={setDraftAlias}
@@ -96,7 +98,7 @@ export function EditParentProfileModal({
             />
             {isError && (
               <Text style={styles.error} accessibilityLiveRegion="polite">
-                Chưa lưu được hồ sơ. Vui lòng thử lại.
+                {t("profile.saveError")}
               </Text>
             )}
             <View style={styles.actions}>
@@ -106,11 +108,11 @@ export function EditParentProfileModal({
                 onPress={cancel}
                 disabled={isPending}
               >
-                <Text style={styles.label}>Hủy</Text>
+                <Text style={styles.label}>{t("common.cancel")}</Text>
               </TouchableOpacity>
               <TouchableOpacity
                 accessibilityRole="button"
-                accessibilityLabel="Lưu hồ sơ"
+                accessibilityLabel={t("profile.save")}
                 style={[
                   styles.button,
                   styles.save,
@@ -122,7 +124,7 @@ export function EditParentProfileModal({
                 {isPending ? (
                   <ActivityIndicator color="#FFF" />
                 ) : (
-                  <Text style={styles.saveText}>Lưu</Text>
+                  <Text style={styles.saveText}>{t("common.save")}</Text>
                 )}
               </TouchableOpacity>
             </View>

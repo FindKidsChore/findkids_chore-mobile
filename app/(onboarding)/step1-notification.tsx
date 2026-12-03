@@ -1,3 +1,4 @@
+import { useTranslation } from "../../src/i18n/useTranslation";
 import React from "react";
 import { View, Text, StyleSheet, Dimensions } from "react-native";
 import { useRouter } from "expo-router";
@@ -8,6 +9,7 @@ import { Colors } from "../../src/constants/Colors";
 const { width } = Dimensions.get("window");
 
 export default function OnboardingStep1Screen() {
+  const { t } = useTranslation();
   const router = useRouter();
   const insets = useSafeAreaInsets();
 
@@ -20,27 +22,26 @@ export default function OnboardingStep1Screen() {
           style={styles.nextBtn}
           onPress={() => router.push("/(onboarding)/step2-kid-info")}
           accessibilityRole="button"
-          accessibilityLabel="Tiếp tục"
+          accessibilityLabel={t("common.continue")}
         >
-          <Text style={styles.nextBtnText}>Tiếp</Text>
+          <Text style={styles.nextBtnText}>{t("common.next")}</Text>
         </TouchableOpacity>
       </View>
 
       {/* Content */}
       <View style={styles.content}>
-        <Text style={styles.stepLabel}>BƯỚC 1 TRÊN 3</Text>
+        <Text style={styles.stepLabel}>{t("onboarding.step1")}</Text>
         <Text style={styles.title}>
-          Nhận thông báo về hoạt động của bé nhà bạn
+          {t("onboarding.notifications")}
         </Text>
         <Text style={styles.subtitle}>
-          Bật thông báo để theo dõi tiến độ, phần thưởng và các cập nhật quan
-          trọng theo thời gian thực.
+          {t("onboarding.notificationsHelp")}
         </Text>
 
         {/* Placeholder for image — bạn có thể chèn ảnh ở đây */}
         <View
           style={styles.imagePlaceholder}
-          accessibilityLabel="Khu vực chèn ảnh minh họa"
+          accessibilityLabel={t("onboarding.illustration")}
         >
           {/* TODO: Replace with <Image source={require('../../assets/onboarding/step1.png')} style={styles.image} /> */}
           <Text style={styles.imagePlaceholderText}>📱</Text>

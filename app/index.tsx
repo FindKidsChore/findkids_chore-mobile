@@ -1,3 +1,4 @@
+import { useTranslation } from "../src/i18n/useTranslation";
 import React, { useState, useRef, useEffect } from 'react';
 import { View, StyleSheet, Text, useWindowDimensions, ScrollView, NativeSyntheticEvent, NativeScrollEvent } from 'react-native';
 import { SafeAreaView, useSafeAreaInsets } from 'react-native-safe-area-context';
@@ -8,6 +9,7 @@ import { PrimaryButton } from '../src/components/ui/PrimaryButton';
 import { Ionicons } from '@expo/vector-icons';
 
 export default function WelcomeScreen() {
+  const { t } = useTranslation();
   const router = useRouter();
   const { width } = useWindowDimensions();
   const insets = useSafeAreaInsets();
@@ -91,13 +93,13 @@ export default function WelcomeScreen() {
 
         <View style={[styles.bottomBar, { paddingBottom: Math.max(insets.bottom + 32, 40) }]}>
           <PrimaryButton
-            title="Phụ huynh"
+            title={t("welcome.parent")}
             onPress={() => router.push('/(auth)/login')}
             style={styles.btnParent}
             textStyle={styles.btnParentText}
           />
           <PrimaryButton
-            title="Con cái"
+            title={t("welcome.kid")}
             onPress={() => router.push('/(auth)/join')}
             style={styles.btnKid}
             textStyle={styles.btnKidText}
@@ -108,42 +110,48 @@ export default function WelcomeScreen() {
   );
 }
 
-const Slide1 = ({ width }: { width: number }) => (
+const Slide1 = ({ width }: { width: number }) => {
+  const { t } = useTranslation();
+  return (
   <View style={[styles.slide, { width }]}>
-    <Text style={styles.title}>Nhiệm Vụ Nhỏ{'\n'}Thói Quen Lớn</Text>
+    <Text style={styles.title}>{t("welcome.smallTasks")}{"\n"}{t("welcome.bigHabits")}</Text>
     <View style={styles.slideContent}>
-      <Card icon="🧸" title="Cất đồ chơi" reward="2" />
-      <Card icon="👕" title="Gấp quần áo" reward="1" />
-      <Card icon="🧺" title="Giặt đồ" completed />
+      <Card icon="🧸" title={t("welcome.putToysAway")} reward="2" />
+      <Card icon="👕" title={t("welcome.foldClothes")} reward="1" />
+      <Card icon="🧺" title={t("welcome.doLaundry")} completed />
     </View>
   </View>
-);
+); };
 
-const Slide2 = ({ width }: { width: number }) => (
+const Slide2 = ({ width }: { width: number }) => {
+  const { t } = useTranslation();
+  return (
   <View style={[styles.slide, { width }]}>
-    <Text style={styles.title}>Tập Trung Vào Từng{'\n'}Thành Viên Trong Gia{'\n'}Đình:</Text>
+    <Text style={styles.title}>{t("welcome.familyFocus")}</Text>
     <View style={styles.slideContent}>
       <View style={styles.familyGraphic}>
         <Text style={{ fontSize: 80, textAlign: 'center' }}>👨‍👩‍👧‍👦</Text>
       </View>
-      <ProfileCard name="Nika" taskCount="2 Nhiệm Vụ Đến Hạn Hôm Nay" stars="3" avatar="👧" />
-      <ProfileCard name="Mark" taskCount="3 Nhiệm Vụ Đến Hạn Hôm Nay" stars="10" avatar="👦" />
+      <ProfileCard name="Nika" taskCount={t("welcome.dueToday", { count: 2 })} stars="3" avatar="👧" />
+      <ProfileCard name="Mark" taskCount={t("welcome.dueToday", { count: 3 })} stars="10" avatar="👦" />
     </View>
   </View>
-);
+); };
 
-const Slide3 = ({ width }: { width: number }) => (
+const Slide3 = ({ width }: { width: number }) => {
+  const { t } = useTranslation();
+  return (
   <View style={[styles.slide, { width }]}>
-    <Text style={styles.title}>Động Viên Bằng Phần{'\n'}Thưởng</Text>
+    <Text style={styles.title}>{t("welcome.rewardFocus")}</Text>
     <View style={[styles.slideContent, styles.grid]}>
-      <SquareCard icon="📺" title="Xem một bộ phim" reward="2" />
-      <SquareCard icon="🧸" title="Mua một món đồ chơi" reward="10" />
-      <SquareCard icon="🎢" title="Đi đến sân chơi" reward="5" />
-      <SquareCard icon="🍽️" title="Bữa tối đặc biệt" reward="2" />
-      <SquareCard icon="💵" title="Tiền" reward="20" />
+      <SquareCard icon="📺" title={t("welcome.watchFilm")} reward="2" />
+      <SquareCard icon="🧸" title={t("welcome.buyToy")} reward="10" />
+      <SquareCard icon="🎢" title={t("welcome.playground")} reward="5" />
+      <SquareCard icon="🍽️" title={t("welcome.specialDinner")} reward="2" />
+      <SquareCard icon="💵" title={t("welcome.money")} reward="20" />
     </View>
   </View>
-);
+); };
 
 // UI Components
 const Card = ({ icon, title, reward, completed }: any) => (

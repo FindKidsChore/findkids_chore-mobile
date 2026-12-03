@@ -1,3 +1,4 @@
+import { useTranslation } from "../../i18n/useTranslation";
 import { Modal, Pressable, StyleSheet, Text, View } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { Colors } from "../../constants/Colors";
@@ -22,6 +23,7 @@ export function RecurringChoreScopeSheet({
   onSelect,
   onCancel,
 }: RecurringChoreScopeSheetProps) {
+  const { t } = useTranslation();
   const insets = useSafeAreaInsets();
   const verb = action === "delete" ? "xóa" : "sửa";
 
@@ -39,7 +41,7 @@ export function RecurringChoreScopeSheet({
           onPress={onCancel}
           disabled={busy}
           accessibilityRole="button"
-          accessibilityLabel="Đóng lựa chọn phạm vi nhiệm vụ"
+          accessibilityLabel={t("chores.closeScope")}
         />
         <View
           style={[
@@ -49,14 +51,14 @@ export function RecurringChoreScopeSheet({
           accessibilityViewIsModal
         >
           <Text style={styles.title}>Bạn muốn {verb} những ngày nào?</Text>
-          <Text style={styles.message}>Ngày đang chọn: {dateLabel}</Text>
+          <Text style={styles.message}>{t("chores.scopeDate")}{" "}{dateLabel}</Text>
           <Pressable
             style={styles.choice}
             onPress={() => onSelect("SINGLE")}
             disabled={busy}
             accessibilityRole="button"
           >
-            <Text style={styles.choiceText}>Chỉ ngày này</Text>
+            <Text style={styles.choiceText}>{t("chores.scopeSingle")}</Text>
           </Pressable>
           <Pressable
             style={styles.choice}
@@ -64,7 +66,7 @@ export function RecurringChoreScopeSheet({
             disabled={busy}
             accessibilityRole="button"
           >
-            <Text style={styles.choiceText}>Ngày này và các ngày sau</Text>
+            <Text style={styles.choiceText}>{t("chores.scopeFuture")}</Text>
           </Pressable>
           <Pressable
             style={styles.choice}
@@ -72,10 +74,10 @@ export function RecurringChoreScopeSheet({
             disabled={busy}
             accessibilityRole="button"
           >
-            <Text style={styles.choiceText}>Toàn bộ chuỗi nhiệm vụ</Text>
+            <Text style={styles.choiceText}>{t("chores.scopeAll")}</Text>
           </Pressable>
           <Text style={styles.hint}>
-            Các ngày bé đã được duyệt và số sao đã nhận sẽ được giữ nguyên.
+            {t("chores.scopeHelp")}
           </Text>
           <Pressable
             style={styles.cancel}
@@ -83,7 +85,7 @@ export function RecurringChoreScopeSheet({
             disabled={busy}
             accessibilityRole="button"
           >
-            <Text style={styles.cancelText}>Hủy</Text>
+            <Text style={styles.cancelText}>{t("common.cancel")}</Text>
           </Pressable>
         </View>
       </View>

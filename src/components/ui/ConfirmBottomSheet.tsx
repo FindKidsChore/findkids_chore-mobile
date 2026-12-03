@@ -1,3 +1,4 @@
+import { useTranslation } from "../../i18n/useTranslation";
 import type { ReactNode } from "react";
 import { Modal, Pressable, StyleSheet, Text, View } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
@@ -22,11 +23,12 @@ export function ConfirmBottomSheet({
   message,
   onCancel,
   onConfirm,
-  confirmLabel = "Đồng ý",
-  cancelLabel = "Hủy",
+  confirmLabel,
+  cancelLabel,
   busy = false,
   confirmOnly = false,
 }: ConfirmBottomSheetProps) {
+  const { t } = useTranslation();
   const insets = useSafeAreaInsets();
 
   return (
@@ -41,7 +43,7 @@ export function ConfirmBottomSheet({
         <Pressable
           style={StyleSheet.absoluteFill}
           onPress={onCancel}
-          accessibilityLabel="Đóng hộp thoại xác nhận"
+          accessibilityLabel={t("ui.closeConfirm")}
           accessibilityRole="button"
           disabled={busy}
         />
@@ -62,7 +64,7 @@ export function ConfirmBottomSheet({
                 disabled={busy}
                 accessibilityRole="button"
               >
-                <Text style={styles.cancelText}>{cancelLabel}</Text>
+                <Text style={styles.cancelText}>{cancelLabel ?? t("common.cancel")}</Text>
               </Pressable>
             )}
             <Pressable
@@ -71,7 +73,7 @@ export function ConfirmBottomSheet({
               disabled={busy}
               accessibilityRole="button"
             >
-              <Text style={styles.confirmText}>{confirmLabel}</Text>
+              <Text style={styles.confirmText}>{confirmLabel ?? t("common.ok")}</Text>
             </Pressable>
           </View>
         </View>

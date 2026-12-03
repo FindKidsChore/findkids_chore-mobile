@@ -1,3 +1,4 @@
+import { useTranslation } from "../../src/i18n/useTranslation";
 import { HapticTouchableOpacity as TouchableOpacity } from "../../src/components/ui/HapticTouchableOpacity";
 import React, { useRef, useState, useCallback } from "react";
 import {
@@ -58,6 +59,7 @@ import { useSocket } from "../../src/hooks/useSocket";
 const { width } = Dimensions.get("window");
 
 export default function RewardsScreen() {
+  const { t } = useTranslation();
   const insets = useSafeAreaInsets();
   const { data: family, refetch: refetchFamily } =
     useFamilyControllerGetFamilyDetails();
@@ -139,10 +141,10 @@ export default function RewardsScreen() {
 
   const [activeTab, setActiveTab] = useState("store");
   const tabs: TabOption[] = [
-    { key: "store", title: "Cửa hàng" },
+    { key: "store", title: t("rewards.store") },
     {
       key: "pending",
-      title: "Chờ trao",
+      title: t("rewards.awaitingDelivery"),
       count: pendingRewards.length,
       showBadge: true,
     },
@@ -279,7 +281,7 @@ export default function RewardsScreen() {
             error?.response?.data?.message ===
               "BAD_REQUEST_REWARD_LIMIT_REACHED"
               ? "Bé đã đổi phần thưởng này rồi, hãy chờ đến đợt tiếp theo nhé!"
-              : "Không thể đổi thưởng. Bé chưa có đủ sao, hãy khuyến khích bé làm thêm nhiệm vụ nhé!",
+              : t("rewards.redeemErrorChild"),
           );
           setErrorModalVisible(true);
         },
@@ -292,10 +294,10 @@ export default function RewardsScreen() {
   const [deliveringId, setDeliveringId] = useState<string | null>(null);
 
   const handleDeliver = (inventoryId: string) => {
-    Alert.alert("Xác nhận", "Bạn xác nhận đã trao phần thưởng này cho bé?", [
-      { text: "Hủy", style: "cancel" },
+    Alert.alert(t("common.confirm"), t("rewards.confirmDelivery"), [
+      { text: t("common.cancel"), style: "cancel" },
       {
-        text: "Đồng ý",
+        text: t("common.ok"),
         onPress: () => {
           setDeliveringId(inventoryId);
           deliverReward(
@@ -303,12 +305,12 @@ export default function RewardsScreen() {
             {
               onSuccess: () => {
                 setDeliveringId(null);
-                Alert.alert("Thành công", "Đã đánh dấu trao thưởng!");
+                Alert.alert(t("common.success"), t("rewards.delivered"));
                 refetchInventory();
               },
               onError: () => {
                 setDeliveringId(null);
-                Alert.alert("Lỗi", "Không thể cập nhật trạng thái");
+                Alert.alert(t("common.error"), t("rewards.updateError"));
               },
             },
           );
@@ -358,7 +360,7 @@ export default function RewardsScreen() {
           theme={{ pillBg: "#FFF", textColor: "#000", iconColor: "#000" }}
         />
         <Text style={[styles.screenTitle, { paddingHorizontal: 16 }]}>
-          Phần thưởng
+          {t("rewards.title")}
         </Text>
         <ChoreFilterTabs
           tabs={tabs}
@@ -401,7 +403,7 @@ export default function RewardsScreen() {
                 />
               </TouchableOpacity>
               <Text style={styles.emptyText}>
-                Động Viên Con Bạn Bằng Những Phần Thưởng Hấp Dẫn!
+                {t("rewards.subtitle")}
               </Text>
             </ScrollView>
           ) : (
@@ -474,9 +476,9 @@ export default function RewardsScreen() {
                             buttonText={
                               limitReached
                                 ? item.renewalType === "NONE"
-                                  ? "Đã đổi"
-                                  : "Chờ hồi phục"
-                                : "Đổi thưởng"
+                                  ? t("rewards.redeemed")
+                                  : t("rewards.cooldown")
+                                : t("rewards.redeem")
                             }
                             isVoiceOverEnabled={
                               !!(currentKid as any)?.isVoiceOver
@@ -510,15 +512,15 @@ export default function RewardsScreen() {
                 return (
                   <>
                     {renderSection(
-                      "Bất cứ lúc nào",
+                      t("chores.anytimeLabel"),
                       "time-outline",
                       anytimeItems,
                     )}
-                    {renderSection("Mỗi ngày", "calendar-outline", dailyItems)}
-                    {renderSection("Mỗi tuần", "calendar-outline", weeklyItems)}
-                    {renderSection("Định kỳ", "repeat-outline", customItems)}
+                    {renderSection(t("chores.everyDay"), "calendar-outline", dailyItems)}
+                    {renderSection(t("chores.everyWeek"), "calendar-outline", weeklyItems)}
+                    {renderSection(t("rewards.recurring"), "repeat-outline", customItems)}
                     {renderSection(
-                      "Một lần duy nhất",
+                      t("rewards.once"),
                       "gift-outline",
                       noneItems,
                     )}
@@ -553,7 +555,7 @@ export default function RewardsScreen() {
                 style={{ width: 240, height: 240 }}
               />
               <Text style={styles.emptyText}>
-                Hiện chưa có phần thưởng nào chờ duyệt!
+                {t("rewards.pendingEmpty")}
               </Text>
             </View>
           </ScrollView>
@@ -580,7 +582,7 @@ export default function RewardsScreen() {
                 iconUrl={item.item?.imageUrl}
                 price={item.item?.priceStars}
                 showRedeemButton={true}
-                buttonText="Trao thưởng"
+                buttonText={t("rewards.deliver")}
                 isRedeeming={isDelivering && deliveringId === item.id}
                 isVoiceOverEnabled={!!(currentKid as any)?.isVoiceOver}
                 onRedeem={() => handleDeliver(item.id)}
@@ -607,7 +609,7 @@ export default function RewardsScreen() {
             ]}
             onPress={handleAddReward}
           >
-            <Text style={styles.addButtonText}>Thêm phần thưởng</Text>
+            <Text style={styles.addButtonText}>{t("rewards.add")}</Text>
           </TouchableOpacity>
         </View>
       )}
@@ -695,10 +697,10 @@ export default function RewardsScreen() {
 
       <ConfirmBottomSheet
         visible={rewardToConfirm !== null}
-        title="Xác nhận đổi thưởng"
+        title={t("rewards.confirmRedeem")}
         message={
           rewardToConfirm
-            ? `Bạn có muốn dùng ${rewardToConfirm.price} sao để đổi "${rewardToConfirm.name}" cho bé không?`
+            ? t("rewards.redeemForChild", { stars: rewardToConfirm.price, name: rewardToConfirm.name })
             : ""
         }
         onCancel={() => setRewardToConfirm(null)}

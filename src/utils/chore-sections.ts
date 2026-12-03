@@ -2,11 +2,11 @@ export function choreSections<
   T extends { timeOfDay?: string; alarmTime?: string | null },
 >(tasks: T[]) {
   const sections = [
-    { title: "BUỔI SÁNG", icon: "sun" as const, data: [] as T[] },
-    { title: "BUỔI CHIỀU", icon: "sun" as const, data: [] as T[] },
-    { title: "BUỔI TỐI", icon: "moon" as const, data: [] as T[] },
-    { title: "BẤT CỨ LÚC NÀO", icon: "refresh-ccw" as const, data: [] as T[] },
-  ];
+    { title: "chores.morning", icon: "sun", data: [] as T[] },
+    { title: "chores.afternoon", icon: "sun", data: [] as T[] },
+    { title: "chores.evening", icon: "moon", data: [] as T[] },
+    { title: "chores.anytime", icon: "refresh-ccw", data: [] as T[] },
+] as const;
   for (const task of tasks) {
     const hour = Number.parseInt(task.alarmTime ?? "", 10);
     const index =

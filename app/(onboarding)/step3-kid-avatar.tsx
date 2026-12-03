@@ -1,3 +1,4 @@
+import { useTranslation } from "../../src/i18n/useTranslation";
 import React, { useState } from "react";
 import {
   View,
@@ -37,6 +38,7 @@ function AvatarImage({
   uri: string;
   preview?: boolean;
 }) {
+  const { t } = useTranslation();
   const [status, setStatus] = useState<"loading" | "loaded" | "error">(
     "loading",
   );
@@ -47,11 +49,11 @@ function AvatarImage({
       <TouchableOpacity
         style={styles.previewRetry}
         accessibilityRole="button"
-        accessibilityLabel="Tải lại ảnh đại diện"
+        accessibilityLabel={t("onboarding.reloadAvatars")}
         onPress={() => setStatus("loading")}
       >
         <Ionicons name="refresh" size={26} color={tint} />
-        <Text style={styles.retryLabel}>Thử lại</Text>
+        <Text style={styles.retryLabel}>{t("common.retry")}</Text>
       </TouchableOpacity>
     );
   }
@@ -61,7 +63,7 @@ function AvatarImage({
       {status === "loading" && preview && (
         <ActivityIndicator
           color={Colors.parent.primary}
-          accessibilityLabel="Đang tải ảnh đại diện"
+          accessibilityLabel={t("onboarding.loadingAvatars")}
         />
       )}
       {status !== "loaded" && !preview && (
@@ -86,6 +88,7 @@ function AvatarImage({
 }
 
 export default function OnboardingStep3Screen() {
+  const { t } = useTranslation();
   const router = useRouter();
   const insets = useSafeAreaInsets();
   const queryClient = useQueryClient();
@@ -126,8 +129,8 @@ export default function OnboardingStep3Screen() {
         onError: (error: any) => {
           Haptics.notificationAsync(Haptics.NotificationFeedbackType.Error);
           Alert.alert(
-            "Lỗi",
-            error?.response?.data?.message || "Có lỗi xảy ra khi tạo hồ sơ bé",
+            t("common.error"),
+            error?.response?.data?.message || t("onboarding.createProfileError"),
           );
         },
       },
@@ -141,8 +144,8 @@ export default function OnboardingStep3Screen() {
     const perm = await ImagePicker.requestCameraPermissionsAsync();
     if (!perm.granted) {
       Alert.alert(
-        "Cấp quyền Camera",
-        "Bạn cần cấp quyền sử dụng camera để chụp ảnh!",
+        t("common.cameraPermission"),
+        t("common.cameraPermissionDetail"),
       );
       return;
     }
@@ -160,8 +163,8 @@ export default function OnboardingStep3Screen() {
     const perm = await ImagePicker.requestMediaLibraryPermissionsAsync();
     if (!perm.granted) {
       Alert.alert(
-        "Cấp quyền Thư viện",
-        "Bạn cần cấp quyền truy cập thư viện ảnh!",
+        t("common.libraryPermission"),
+        t("common.libraryPermissionDetail"),
       );
       return;
     }
@@ -177,7 +180,7 @@ export default function OnboardingStep3Screen() {
 
   const handleDone = async () => {
     if (!params.kidName || !params.kidBirthday || !params.parentAlias) {
-      Alert.alert("Lỗi", "Thiếu thông tin, vui lòng quay lại");
+      Alert.alert(t("common.error"), t("onboarding.goBack"));
       return;
     }
     try {
@@ -200,8 +203,8 @@ export default function OnboardingStep3Screen() {
       });
     } catch (error: any) {
       Alert.alert(
-        "Lỗi Tải Ảnh",
-        error?.message || "Không thể tải ảnh lên hệ thống. Vui lòng thử lại!",
+        t("common.photoError"),
+        error?.message || t("common.uploadError"),
       );
     } finally {
       setIsUploading(false);
@@ -230,7 +233,7 @@ export default function OnboardingStep3Screen() {
           onPress={() => router.back()}
           disabled={isBusy}
           accessibilityRole="button"
-          accessibilityLabel="Quay lại"
+          accessibilityLabel={t("common.back")}
         >
           <Ionicons
             name="chevron-back"
@@ -244,7 +247,7 @@ export default function OnboardingStep3Screen() {
           onPress={handleDone}
           disabled={isBusy}
           accessibilityRole="button"
-          accessibilityLabel="Hoàn thành"
+          accessibilityLabel={t("common.done")}
         >
           {isBusy ? (
             <ActivityIndicator size="small" color="#FFF" />
@@ -256,11 +259,10 @@ export default function OnboardingStep3Screen() {
 
       {/* Top Gray Section */}
       <View style={styles.topSection}>
-        <Text style={styles.stepLabel}>BƯỚC 3 TRÊN 3</Text>
-        <Text style={styles.title}>Chọn Ảnh Hồ Sơ Của Bé</Text>
+        <Text style={styles.stepLabel}>{t("onboarding.step3")}</Text>
+        <Text style={styles.title}>{t("onboarding.avatar")}</Text>
         <Text style={styles.subtitle}>
-          Chọn một ảnh đại diện hoặc tải ảnh lên để cá nhân hóa hồ sơ của bé nhà
-          bạn
+          {t("onboarding.avatarHelp")}
         </Text>
 
         {/* Preview Avatar */}
@@ -282,7 +284,7 @@ export default function OnboardingStep3Screen() {
             style={styles.actionBtn}
             onPress={handleCameraPress}
             accessibilityRole="button"
-            accessibilityLabel="Chụp ảnh"
+            accessibilityLabel={t("common.takePhoto")}
           >
             <Feather
               name="camera"
@@ -296,7 +298,7 @@ export default function OnboardingStep3Screen() {
             style={styles.actionBtn}
             onPress={handleLibraryPress}
             accessibilityRole="button"
-            accessibilityLabel="Chọn từ thư viện ảnh"
+            accessibilityLabel={t("common.selectPhoto")}
           >
             <Feather
               name="image"
@@ -304,7 +306,7 @@ export default function OnboardingStep3Screen() {
               color="#6B7280"
               style={{ marginBottom: 4 }}
             />
-            <Text style={styles.actionText}>Thư viện ảnh</Text>
+            <Text style={styles.actionText}>{t("common.photoLibrary")}</Text>
           </TouchableOpacity>
         </View>
       </View>

@@ -1,3 +1,4 @@
+import { useTranslation } from "../../i18n/useTranslation";
 import { View, Text, TouchableOpacity, useColorScheme } from "react-native";
 import { Ionicons } from "@expo/vector-icons";
 import { useRouter } from "expo-router";
@@ -23,6 +24,7 @@ export const ChatHeader = ({
   isCallDisabled,
   onOpenCallHistory,
 }: ChatHeaderProps) => {
+  const { t } = useTranslation();
   const router = useRouter();
   const isDark = useColorScheme() === "dark";
   const foregroundColor = isDark ? "#E2E8F0" : "#334155";
@@ -43,7 +45,7 @@ export const ChatHeader = ({
       <View className="flex-row items-center flex-1">
         <TouchableOpacity
           accessibilityRole="button"
-          accessibilityLabel="Quay lại"
+          accessibilityLabel={t("common.back")}
           onPress={() => router.back()}
           className="mr-1 h-12 w-12 items-center justify-center"
         >
@@ -72,7 +74,7 @@ export const ChatHeader = ({
               <Text
                 className={`text-xs font-medium ${isDark ? "text-slate-400" : "text-slate-500"}`}
               >
-                Nhóm gia đình
+                {t("chat.group")}
               </Text>
             </View>
           </View>
@@ -102,7 +104,7 @@ export const ChatHeader = ({
               <Text
                 className={`text-xs font-medium ${isDark ? "text-lime-300" : "text-lime-600"}`}
               >
-                Thành viên gia đình
+                {t("chat.members")}
               </Text>
             </View>
           </View>
@@ -112,7 +114,7 @@ export const ChatHeader = ({
       <View className="flex-row items-center gap-1">
         <TouchableOpacity
           accessibilityRole="button"
-          accessibilityLabel="Mở lịch sử cuộc gọi"
+          accessibilityLabel={t("chat.callHistory")}
           onPress={onOpenCallHistory}
           className="h-12 w-12 items-center justify-center"
         >
@@ -120,7 +122,7 @@ export const ChatHeader = ({
         </TouchableOpacity>
         <TouchableOpacity
           accessibilityRole="button"
-          accessibilityLabel="Bắt đầu cuộc gọi thoại"
+          accessibilityLabel={t("chat.voiceCall")}
           accessibilityState={{ disabled: isCallDisabled }}
           disabled={isCallDisabled}
           onPress={() => onCall?.("AUDIO")}

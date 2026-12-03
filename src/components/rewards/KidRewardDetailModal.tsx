@@ -10,6 +10,7 @@ import {
 import LottieView from "lottie-react-native";
 import { Ionicons } from "@expo/vector-icons";
 import * as Speech from "expo-speech";
+import { getLanguage } from "../../i18n/locale";
 import * as Haptics from "expo-haptics";
 import { Colors } from "../../constants/Colors";
 import { Typography } from "../../constants/Typography";
@@ -88,7 +89,7 @@ export function KidRewardDetailModal({
                 onPress={() => {
                   Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Medium);
                   try {
-                    if (name) Speech.speak(name, { language: "vi-VN" });
+                    if (name) Speech.speak(name, { language: getLanguage() });
                   } catch (e) {
                     console.log("Speech trigger error:", e);
                   }

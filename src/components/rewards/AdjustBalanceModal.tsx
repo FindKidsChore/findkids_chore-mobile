@@ -1,3 +1,4 @@
+import { useTranslation } from "../../i18n/useTranslation";
 import React, { useState } from "react";
 import {
   View,
@@ -33,6 +34,7 @@ export function AdjustBalanceModal({
   kidId,
   currentBalance,
 }: AdjustBalanceModalProps) {
+  const { t } = useTranslation();
   const [amount, setAmount] = useState(0);
   const [description, setDescription] = useState("");
   const queryClient = useQueryClient();
@@ -44,7 +46,7 @@ export function AdjustBalanceModal({
     onSuccess: () => {
       Toast.show({
         type: "success",
-        text1: "Thành công",
+        text1: t("common.success"),
         text2: "Đã cập nhật số dư sao cho bé!",
       });
       // Invalidate queries to refresh balance and history
@@ -65,7 +67,7 @@ export function AdjustBalanceModal({
     onError: (error: any) => {
       Toast.show({
         type: "error",
-        text1: "Lỗi",
+        text1: t("common.error"),
         text2: error?.response?.data?.message || "Không thể cập nhật số dư.",
       });
       Haptics.notificationAsync(Haptics.NotificationFeedbackType.Error);
@@ -124,7 +126,7 @@ export function AdjustBalanceModal({
           >
             <View style={styles.modalContent}>
               <View style={styles.header}>
-                <Text style={styles.title}>Điều chỉnh</Text>
+                <Text style={styles.title}>{t("stars.adjust")}</Text>
                 <TouchableOpacity onPress={handleClose} style={styles.closeBtn}>
                   <Ionicons name="close" size={24} color="#94A3B8" />
                 </TouchableOpacity>
@@ -135,7 +137,7 @@ export function AdjustBalanceModal({
                   onPress={handleDecrement}
                   style={styles.stepBtn}
                   accessibilityRole="button"
-                  accessibilityLabel="Giảm một sao"
+                  accessibilityLabel={t("stars.removeOne")}
                 >
                   <Feather
                     name="minus"
@@ -157,7 +159,7 @@ export function AdjustBalanceModal({
                       }
                     }}
                     keyboardType="numbers-and-punctuation"
-                    accessibilityLabel="Số sao cần điều chỉnh"
+                    accessibilityLabel={t("stars.adjustAmount")}
                   />
                   <Ionicons
                     name="star"
@@ -170,7 +172,7 @@ export function AdjustBalanceModal({
                   onPress={handleIncrement}
                   style={styles.stepBtn}
                   accessibilityRole="button"
-                  accessibilityLabel="Tăng một sao"
+                  accessibilityLabel={t("stars.addOne")}
                 >
                   <Feather
                     name="plus"
@@ -181,7 +183,7 @@ export function AdjustBalanceModal({
               </View>
 
               <Text style={styles.previewText}>
-                Số Dư Đã Cập Nhật:{" "}
+                {t("stars.updatedBalance")}{" "}
                 <Text style={styles.previewHighlight}>
                   {updatedBalance}{" "}
                   <Ionicons
@@ -194,7 +196,7 @@ export function AdjustBalanceModal({
 
               <TextInput
                 style={styles.reasonInput}
-                placeholder="Viết lý do của bạn (Tùy chọn)"
+                placeholder={t("stars.reason")}
                 placeholderTextColor="#94A3B8"
                 value={description}
                 onChangeText={setDescription}
@@ -209,7 +211,7 @@ export function AdjustBalanceModal({
                 {mutation.isPending ? (
                   <ActivityIndicator color="#FFF" />
                 ) : (
-                  <Text style={styles.saveBtnText}>Lưu</Text>
+                  <Text style={styles.saveBtnText}>{t("common.save")}</Text>
                 )}
               </TouchableOpacity>
             </View>

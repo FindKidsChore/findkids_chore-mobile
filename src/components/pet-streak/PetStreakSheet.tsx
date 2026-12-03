@@ -1,3 +1,4 @@
+import { useTranslation } from "../../i18n/useTranslation";
 import { Ionicons } from "@expo/vector-icons";
 import { LinearGradient } from "expo-linear-gradient";
 import LottieView from "lottie-react-native";
@@ -29,23 +30,23 @@ type IconName = ComponentProps<typeof Ionicons>["name"];
 const PET_STATES = {
   LOCKED: {
     icon: "lock-closed-outline",
-    label: "Chưa mở",
-    description: "Đạt chuỗi 3 ngày để mở khóa thú cưng.",
+    label: "pet.locked",
+    description: "pet.unlockHint",
   },
   ACTIVE: {
     icon: null,
-    label: "",
-    description: "Thú cưng đang vui.",
+    label: null,
+    description: "pet.happy",
   },
   FROZEN: {
     icon: "snow-outline",
-    label: "Đang nghỉ",
-    description: "Thú cưng sẽ thức dậy khi bé nộp một nhiệm vụ mới.",
+    label: "pet.frozen",
+    description: "pet.restHint",
   },
   LOST: {
     icon: "home-outline",
-    label: "Đã về nhà",
-    description: "Thú cưng đã về nhà. Bé có thể đón về khi còn lượt.",
+    label: "pet.lost",
+    description: "pet.lostHint",
   },
 } as const;
 // Phase 2 displays a 100-day track. The API unlocks phase 3 after day 100.
@@ -83,12 +84,13 @@ export function PetStreakSheet({
   onToggleHidden,
   onRename,
 }: PetStreakSheetProps) {
+  const { t } = useTranslation();
   const insets = useSafeAreaInsets();
   const [draftName, setDraftName] = useState<string | null>(null);
   const [savingName, setSavingName] = useState(false);
   const [renameError, setRenameError] = useState(false);
   const renameInFlight = useRef(false);
-  const petName = status?.name || "Thú cưng";
+  const petName = status?.name || t("pet.title");
   const close = () => {
     if (renameInFlight.current) return;
     if (draftName !== null) {
@@ -143,7 +145,7 @@ export function PetStreakSheet({
           <Pressable
             accessibilityRole="button"
             accessibilityLabel={
-              draftName === null ? "Đóng màn thú cưng" : "Hủy đổi tên"
+              t(draftName === null ? "pet.close" : "pet.cancelRename")
             }
             accessibilityState={{ disabled: savingName }}
             disabled={savingName}
@@ -168,7 +170,7 @@ export function PetStreakSheet({
                 numberOfLines={1}
                 style={styles.title}
               >
-                {draftName === null ? petName : "Đổi tên"}
+                {draftName === null ? petName : t("pet.rename")}
               </Text>
             </View>
           </View>
@@ -182,8 +184,8 @@ export function PetStreakSheet({
             accessibilityViewIsModal
           >
             <TextInput
-              accessibilityLabel="Tên thú cưng"
-              placeholder="Tên thú cưng"
+              accessibilityLabel={t("pet.name")}
+              placeholder={t("pet.name")}
               placeholderTextColor={palette.textMuted}
               style={styles.nameInput}
               value={draftName}
@@ -204,13 +206,13 @@ export function PetStreakSheet({
                 accessibilityLiveRegion="polite"
                 style={styles.statusLabel}
               >
-                Chưa lưu được. Thử lại nhé!
+                {t("pet.nameError")}
               </Text>
             )}
             <SheetButton
               icon="checkmark"
-              label={savingName ? "Đang lưu…" : "Lưu"}
-              accessibilityLabel="Lưu tên thú cưng"
+              label={t(savingName ? "pet.saving" : "common.save")}
+              accessibilityLabel={t("pet.saveName")}
               busy={savingName}
               onPress={() => void saveName()}
               primary
@@ -227,15 +229,15 @@ export function PetStreakSheet({
             {loading && (
               <ActivityIndicator
                 color={palette.primary}
-                accessibilityLabel="Đang tải thông tin thú cưng"
+                accessibilityLabel={t("pet.loading")}
               />
             )}
             {loadError && (
               <View style={styles.actions}>
                 <Text accessibilityRole="alert" style={styles.statusLabel}>
-                  Chưa tải được
+                  {t("pet.loadError")}
                 </Text>
-                <SheetButton icon="refresh" label="Tải lại" onPress={onRetry} />
+                <SheetButton icon="refresh" label={t("common.reload")} onPress={onRetry} />
               </View>
             )}
             {status && petState && (
@@ -253,11 +255,11 @@ export function PetStreakSheet({
                   <View
                     style={styles.streak}
                     accessible
-                    accessibilityLabel={`Chuỗi hiện tại: ${status.currentStreak} ngày. Một ngày có nhiệm vụ được duyệt sẽ được tính vào chuỗi.`}
+                    accessibilityLabel={t("pet.streak", { count: status.currentStreak })}
                   >
                     <View style={styles.streakCaption}>
                       <Ionicons name="flame" size={22} color="#B45309" />
-                      <Text style={styles.statusLabel}>Ngày</Text>
+                      <Text style={styles.statusLabel}>{t("common.day")}</Text>
                     </View>
                     <Text style={styles.streakValue}>
                       {status.currentStreak}
@@ -265,7 +267,7 @@ export function PetStreakSheet({
                   </View>
                   <View
                     accessible
-                    accessibilityLabel={`Kỷ lục: ${status.bestStreak} ngày`}
+                    accessibilityLabel={t("pet.best", { count: status.bestStreak })}
                     style={styles.pill}
                   >
                     <Ionicons name="trophy" size={20} color="#92400E" />
@@ -276,7 +278,7 @@ export function PetStreakSheet({
                   <View
                     accessible={!petState.icon}
                     accessibilityLabel={
-                      petState.icon ? undefined : petState.description
+                      petState.icon ? undefined : t(petState.description)
                     }
                     accessibilityRole={petState.icon ? undefined : "image"}
                     style={[
@@ -311,7 +313,7 @@ export function PetStreakSheet({
                 {petState.icon && (
                   <View
                     accessible
-                    accessibilityLabel={petState.description}
+                    accessibilityLabel={t(petState.description)}
                     style={styles.stateBadge}
                   >
                     <Ionicons
@@ -319,7 +321,7 @@ export function PetStreakSheet({
                       size={20}
                       color={palette.text}
                     />
-                    <Text style={styles.statusLabel}>{petState.label}</Text>
+                    <Text style={styles.statusLabel}>{t(petState.label)}</Text>
                   </View>
                 )}
                 <View
@@ -327,9 +329,7 @@ export function PetStreakSheet({
                   accessible
                   accessibilityRole="progressbar"
                   accessibilityLabel={
-                    isAwaitingFinalPhase
-                      ? "Tiến độ của thú cưng. Giai đoạn cuối mở ở ngày 101."
-                      : "Tiến độ của thú cưng"
+                    t(isAwaitingFinalPhase ? "pet.progressFinal" : "pet.progress")
                   }
                   accessibilityValue={{
                     min: 0,
@@ -357,7 +357,7 @@ export function PetStreakSheet({
                       size={18}
                       color={palette.text}
                     />
-                    <Text style={styles.statusLabel}>Mở ở ngày 101</Text>
+                    <Text style={styles.statusLabel}>{t("pet.day101")}</Text>
                   </View>
                 )}
               </LinearGradient>
@@ -366,21 +366,21 @@ export function PetStreakSheet({
               {isLost && (
                 <View
                   accessible
-                  accessibilityLabel={`Còn ${status.restoresRemaining} trên 3 lượt đón thú cưng về trong tháng`}
+                  accessibilityLabel={t("pet.restoreCount", { count: status.restoresRemaining })}
                   style={styles.stateBadge}
                 >
                   <Ionicons name="heart" size={20} color={palette.danger} />
                   <Text style={styles.statusLabel}>
-                    {status.restoresRemaining}/3 lượt
+                    {t("pet.restoreRemaining", { count: status.restoresRemaining })}
                   </Text>
                 </View>
               )}
               {canRestore && (
                 <SheetButton
                   icon="heart-outline"
-                  label={restoring ? "Đang đón…" : "Đón về"}
+                  label={restoring ? t("pet.restoring") : t("pet.bringBack")}
                   accessibilityLabel={
-                    restoring ? "Đang đón thú cưng về" : "Đón thú cưng về"
+                    t(restoring ? "pet.restoringFull" : "pet.restoreFull")
                   }
                   busy={restoring}
                   onPress={onRestore}
@@ -393,20 +393,20 @@ export function PetStreakSheet({
                   accessibilityLiveRegion="polite"
                   style={styles.statusLabel}
                 >
-                  Chưa đón về được
+                  {t("pet.restoreError")}
                 </Text>
               )}
               <SheetButton
                 icon="list-outline"
-                label="Nhiệm vụ"
-                accessibilityLabel="Xem nhiệm vụ"
+                label={t("chores.title")}
+                accessibilityLabel={t("pet.openTasks")}
                 onPress={onOpenTasks}
                 primary={!canRestore}
               />
               <SheetButton
                 icon="pencil-outline"
-                label="Đổi tên"
-                accessibilityLabel="Đổi tên thú cưng"
+                label={t("pet.rename")}
+                accessibilityLabel={t("pet.renamePet")}
                 disabled={!status || !preferences || restoring}
                 onPress={() => {
                   setRenameError(false);
@@ -415,7 +415,7 @@ export function PetStreakSheet({
               />
               <SheetButton
                 icon={preferences?.hidden ? "eye-outline" : "eye-off-outline"}
-                label={preferences?.hidden ? "Hiện thú cưng" : "Ẩn thú cưng"}
+                label={preferences?.hidden ? t("pet.show") : t("pet.hide")}
                 disabled={!preferences}
                 onPress={onToggleHidden}
               />

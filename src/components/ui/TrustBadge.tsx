@@ -1,3 +1,4 @@
+import { useTranslation } from "../../i18n/useTranslation";
 import React from 'react';
 import { View, Text, StyleSheet, StyleProp, ViewStyle } from 'react-native';
 import { Feather } from '@expo/vector-icons';
@@ -8,13 +9,14 @@ interface TrustBadgeProps {
 }
 
 export function TrustBadge({ style }: TrustBadgeProps) {
+  const { t } = useTranslation();
   return (
     <View style={[styles.trustBadge, style]}>
       <View style={styles.trustIconBox}>
         <Feather name="shield" size={18} color="#8DC63F" />
       </View>
-      <Text style={styles.trustTitle}>Bảo mật & An toàn</Text>
-      <Text style={styles.trustDesc}>Đồng bộ dữ liệu tức thời giữa phụ huynh và các bé</Text>
+      <Text style={styles.trustTitle}>{t("ui.secure")}</Text>
+      <Text style={styles.trustDesc}>{t("ui.sync")}</Text>
     </View>
   );
 }

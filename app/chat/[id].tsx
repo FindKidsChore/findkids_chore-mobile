@@ -1,3 +1,4 @@
+import { useTranslation } from "../../src/i18n/useTranslation";
 import { mergeChatMessage } from "../../src/utils/chat-pages";
 import { useEffect, useState, useRef, useMemo, useCallback } from "react";
 import {
@@ -94,6 +95,7 @@ import { useCallStore } from "../../src/store/useCallStore";
 import { useStartCall } from "../../src/hooks/use-start-call";
 
 export default function ChatRoomScreen() {
+  const { t } = useTranslation();
   const router = useRouter();
   const insets = useSafeAreaInsets();
   const params = useLocalSearchParams();
@@ -1068,10 +1070,10 @@ export default function ChatRoomScreen() {
                 }}
               />
               <Text className="text-gray-500 mt-4 font-medium text-center">
-                Chưa có tin nhắn nào
+                {t("chat.empty")}
               </Text>
               <Text className="text-gray-400 mt-1 text-sm text-center">
-                Hãy vẫy tay chào nhé!
+                {t("chat.sayHi")}
               </Text>
             </View>
           ) : (

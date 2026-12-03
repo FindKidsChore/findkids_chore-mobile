@@ -27,4 +27,6 @@ export interface CreateChoreDto {
   repeatSchedule?: CreateChoreDtoRepeatScheduleItem[];
   description?: string;
   imageUrl?: string;
+  /** @maxLength 100 */
+  catalogTemplateId?: string;
 }

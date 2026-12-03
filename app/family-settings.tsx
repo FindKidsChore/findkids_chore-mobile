@@ -1,3 +1,4 @@
+import { useTranslation } from "../src/i18n/useTranslation";
 import { HapticTouchableOpacity as TouchableOpacity } from "../src/components/ui/HapticTouchableOpacity";
 import React, { useState } from "react";
 import {
@@ -19,6 +20,7 @@ import { useFamilyControllerGetFamilyDetails } from "../src/api/family-managemen
 import { AvatarImage } from "../src/components/ui/AvatarImage";
 
 export default function FamilySettingsScreen() {
+  const { t } = useTranslation();
   const router = useRouter();
   const insets = useSafeAreaInsets();
   const [isCreateModalVisible, setIsCreateModalVisible] = useState(false);
@@ -66,16 +68,16 @@ export default function FamilySettingsScreen() {
             size={24}
             color={Colors.parent.secondary}
           />
-          <Text style={styles.backText}>Quay lại</Text>
+          <Text style={styles.backText}>{t("common.back")}</Text>
         </TouchableOpacity>
 
-        <Text style={styles.headerTitle}>Gia đình</Text>
+        <Text style={styles.headerTitle}>{t("family.title")}</Text>
 
         <TouchableOpacity
           style={styles.headerBtnRight}
           onPress={() => setIsCreateModalVisible(true)}
         >
-          <Text style={styles.addText}>Thêm</Text>
+          <Text style={styles.addText}>{t("common.add")}</Text>
         </TouchableOpacity>
       </View>
 
@@ -91,7 +93,7 @@ export default function FamilySettingsScreen() {
         }
       >
         {/* Người Lớn Section */}
-        <Text style={styles.sectionTitle}>NGƯỜI LỚN</Text>
+        <Text style={styles.sectionTitle}>{t("family.adults")}</Text>
         <View style={styles.card}>
           {displayAdults.map((adult: any, index: number) => (
             <React.Fragment key={adult.id}>
@@ -123,7 +125,7 @@ export default function FamilySettingsScreen() {
         </View>
 
         {/* Em Bé Section */}
-        <Text style={styles.sectionTitle}>EM BÉ</Text>
+        <Text style={styles.sectionTitle}>{t("family.kids")}</Text>
         <View style={styles.card}>
           {kids.length > 0 ? (
             kids.map((kid: any, index: number) => {
@@ -157,7 +159,7 @@ export default function FamilySettingsScreen() {
                       <Text style={styles.userName}>{kid.name}</Text>
                       {kid.status === "PENDING" && (
                         <View style={styles.pendingBadge}>
-                          <Text style={styles.pendingBadgeText}>ĐANG CHỜ</Text>
+                          <Text style={styles.pendingBadgeText}>{t("family.pending")}</Text>
                         </View>
                       )}
                     </View>
@@ -174,7 +176,7 @@ export default function FamilySettingsScreen() {
           ) : (
             <View style={{ padding: 16, alignItems: "center" }}>
               <Text style={{ color: "#9CA3AF", fontSize: 14 }}>
-                Chưa có hồ sơ bé nào
+                {t("family.noKids")}
               </Text>
             </View>
           )}

@@ -1,3 +1,5 @@
+import { translateCurrent } from "../i18n/useTranslation";
+
 /** The backend owns the attempt counter, terminal state and star award. */
 export function proofOutcome(proof: {
   status: string;
@@ -14,13 +16,12 @@ export function proofOutcome(proof: {
   ) {
     return {
       kind: "retake",
-      message: `${proof.aiFeedback || "Bé xem lại việc vừa làm nhé."}\nCòn ${3 - proof.aiAttemptCount} lần đánh giá.`,
+      message: `${proof.aiFeedback || translateCurrent("chores.proofTryAgain")}\n${translateCurrent("chores.aiRemaining", { count: 3 - proof.aiAttemptCount })}`,
     } as const;
   }
   return {
     kind: "retry",
-    message:
-      (proof.aiRoute === "UNAVAILABLE" && proof.aiFeedback) ||
-      "Chưa có kết quả mới. Con thử lại hoặc gửi phụ huynh nhé.",
+    message: translateCurrent(proof.aiRoute === "UNAVAILABLE"
+      ? "chores.aiUnavailable" : "chores.proofUnavailable"),
   } as const;
 }
