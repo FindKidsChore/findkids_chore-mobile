@@ -124,8 +124,7 @@ export default function VerifyOtpScreen() {
         onError: (error: any) => {
           Alert.alert(
             t("common.error"),
-            error?.response?.data?.message ||
-              t("auth.otpInvalid"),
+            error?.response?.data?.message || t("auth.otpInvalid"),
           );
         },
       },

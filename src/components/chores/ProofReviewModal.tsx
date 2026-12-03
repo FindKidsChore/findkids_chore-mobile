@@ -93,7 +93,7 @@ export const ProofReviewModal: React.FC<ProofReviewModalProps> = ({
 
           {isAiReview && (
             <Text style={styles.attemptText}>
-              {t("chores.reviewAttempt")}{" "}{Math.min(aiAttemptCount + 1, 3)}/3
+              {t("chores.reviewAttempt")} {Math.min(aiAttemptCount + 1, 3)}/3
             </Text>
           )}
 
@@ -108,9 +108,7 @@ export const ProofReviewModal: React.FC<ProofReviewModalProps> = ({
 
           {/* Helper hint */}
           <Text style={styles.hintText}>
-            {isSubmitting
-              ? progressLabel
-              : problem || t("chores.proofClear")}
+            {isSubmitting ? progressLabel : problem || t("chores.proofClear")}
           </Text>
 
           {/* Actions */}

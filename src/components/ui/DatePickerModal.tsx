@@ -78,7 +78,9 @@ export function DatePickerModal({
         <TouchableOpacity activeOpacity={1} style={styles.calendarPopup}>
           {/* Year Selector */}
           <View style={styles.yearSelectorHeader}>
-            <Text style={styles.yearSelectorTitle}>{title ?? t("onboarding.chooseYear")}</Text>
+            <Text style={styles.yearSelectorTitle}>
+              {title ?? t("onboarding.chooseYear")}
+            </Text>
             <ScrollView
               horizontal
               showsHorizontalScrollIndicator={false}

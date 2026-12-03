@@ -35,13 +35,19 @@ export function plannedAlarms(tasks: any[], now: Date) {
         "CHORE_WARNING",
         new Date(+due - minutes * 60000),
         translate(language, "notifications.warning"),
-        translate(language, "notifications.warningBody", { minutes, task: taskTitle }),
+        translate(language, "notifications.warningBody", {
+          minutes,
+          task: taskTitle,
+        }),
       );
     add(
       "CHORE_REMINDER",
       due,
       translate(language, "notifications.reminderTitle"),
-      translate(language, "notifications.reminderBody", { task: taskTitle, stars: task.reward || task.starsReward || 0 }),
+      translate(language, "notifications.reminderBody", {
+        task: taskTitle,
+        stars: task.reward || task.starsReward || 0,
+      }),
     );
   }
   return desired;

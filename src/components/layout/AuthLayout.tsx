@@ -1,12 +1,12 @@
 import { useTranslation } from "../../i18n/useTranslation";
-import { HapticTouchableOpacity as TouchableOpacity } from '../../../src/components/ui/HapticTouchableOpacity';
-import React, { useRef } from 'react';
-import { View, Text, StyleSheet, Animated } from 'react-native';
-import { KeyboardAwareScrollView } from 'react-native-keyboard-aware-scroll-view';
-import { useRouter } from 'expo-router';
-import { AntDesign } from '@expo/vector-icons';
-import { useSafeAreaInsets } from 'react-native-safe-area-context';
-import { Typography } from '../../constants/Typography';
+import { HapticTouchableOpacity as TouchableOpacity } from "../../../src/components/ui/HapticTouchableOpacity";
+import React, { useRef } from "react";
+import { View, Text, StyleSheet, Animated } from "react-native";
+import { KeyboardAwareScrollView } from "react-native-keyboard-aware-scroll-view";
+import { useRouter } from "expo-router";
+import { AntDesign } from "@expo/vector-icons";
+import { useSafeAreaInsets } from "react-native-safe-area-context";
+import { Typography } from "../../constants/Typography";
 
 interface AuthLayoutProps {
   title: string;
@@ -21,7 +21,7 @@ export function AuthLayout({
   subtitle,
   extraScrollHeight = 20,
   children,
-  scrollRef
+  scrollRef,
 }: AuthLayoutProps) {
   const { t } = useTranslation();
   const router = useRouter();
@@ -31,49 +31,55 @@ export function AuthLayout({
   const headerTitleOpacity = scrollY.interpolate({
     inputRange: [20, 60],
     outputRange: [0, 1],
-    extrapolate: 'clamp',
+    extrapolate: "clamp",
   });
 
   const headerShadowOpacity = scrollY.interpolate({
     inputRange: [0, 20],
     outputRange: [0, 0.05],
-    extrapolate: 'clamp',
+    extrapolate: "clamp",
   });
 
   const headerBorderOpacity = scrollY.interpolate({
     inputRange: [0, 20],
     outputRange: [0, 1],
-    extrapolate: 'clamp',
+    extrapolate: "clamp",
   });
 
   return (
     <View style={styles.container}>
       {/* Header */}
-      <Animated.View style={[
-        styles.header,
-        {
-          paddingTop: Math.max(insets.top, 16),
-          shadowOpacity: headerShadowOpacity,
-          borderBottomWidth: 1,
-          borderBottomColor: headerBorderOpacity.interpolate({
-            inputRange: [0, 1],
-            outputRange: ['rgba(241, 245, 249, 0)', 'rgba(241, 245, 249, 1)']
-          })
-        }
-      ]}>
-        <Animated.View style={[
-          StyleSheet.absoluteFill,
+      <Animated.View
+        style={[
+          styles.header,
           {
             paddingTop: Math.max(insets.top, 16),
-            paddingBottom: 12,
-            alignItems: 'center',
-            justifyContent: 'center',
-            zIndex: 1,
-            pointerEvents: 'none',
-            opacity: headerTitleOpacity
-          }
-        ]}>
-          <Text style={styles.headerSmallTitle} numberOfLines={1}>{title}</Text>
+            shadowOpacity: headerShadowOpacity,
+            borderBottomWidth: 1,
+            borderBottomColor: headerBorderOpacity.interpolate({
+              inputRange: [0, 1],
+              outputRange: ["rgba(241, 245, 249, 0)", "rgba(241, 245, 249, 1)"],
+            }),
+          },
+        ]}
+      >
+        <Animated.View
+          style={[
+            StyleSheet.absoluteFill,
+            {
+              paddingTop: Math.max(insets.top, 16),
+              paddingBottom: 12,
+              alignItems: "center",
+              justifyContent: "center",
+              zIndex: 1,
+              pointerEvents: "none",
+              opacity: headerTitleOpacity,
+            },
+          ]}
+        >
+          <Text style={styles.headerSmallTitle} numberOfLines={1}>
+            {title}
+          </Text>
         </Animated.View>
 
         <TouchableOpacity
@@ -97,7 +103,7 @@ export function AuthLayout({
         extraScrollHeight={extraScrollHeight}
         onScroll={Animated.event(
           [{ nativeEvent: { contentOffset: { y: scrollY } } }],
-          { useNativeDriver: false }
+          { useNativeDriver: false },
         )}
         scrollEventThrottle={16}
         alwaysBounceVertical={true}
@@ -116,54 +122,54 @@ export function AuthLayout({
 const styles = StyleSheet.create({
   container: {
     flex: 1,
-    backgroundColor: '#FFF',
+    backgroundColor: "#FFF",
   },
   inner: {
     flex: 1,
     paddingHorizontal: 24,
   },
   header: {
-    flexDirection: 'row',
-    alignItems: 'center',
+    flexDirection: "row",
+    alignItems: "center",
     paddingHorizontal: 24,
     paddingBottom: 12,
-    backgroundColor: '#FFF',
-    shadowColor: '#000',
+    backgroundColor: "#FFF",
+    shadowColor: "#000",
     shadowOffset: { width: 0, height: 2 },
     shadowRadius: 4,
     elevation: 2,
   },
   backBtn: {
-    flexDirection: 'row',
-    alignItems: 'center',
+    flexDirection: "row",
+    alignItems: "center",
     paddingVertical: 12,
     marginLeft: -8,
     zIndex: 2,
   },
   backText: {
-    color: '#F59E0B',
+    color: "#F59E0B",
     fontSize: 18,
-    fontWeight: '500',
+    fontWeight: "500",
     marginLeft: 4,
   },
   headerSmallTitle: {
     fontSize: 18,
-    fontWeight: 'bold',
-    color: '#000',
+    fontWeight: "bold",
+    color: "#000",
   },
   largeTitle: {
     ...Typography.h1,
-    color: '#000',
-    fontWeight: 'bold',
-    textAlign: 'center',
+    color: "#000",
+    fontWeight: "bold",
+    textAlign: "center",
     marginBottom: 12,
     lineHeight: 40,
   },
   subtitle: {
     ...Typography.bodyMedium,
-    color: '#94A3B8',
+    color: "#94A3B8",
     marginBottom: 32,
     lineHeight: 24,
-    textAlign: 'center',
-  }
+    textAlign: "center",
+  },
 });

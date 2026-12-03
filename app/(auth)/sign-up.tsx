@@ -123,7 +123,9 @@ export default function SignUpScreen() {
             style={styles.eyeBtn}
             onPress={() => setShowPassword(!showPassword)}
             accessibilityRole="button"
-            accessibilityLabel={showPassword ? t("auth.hidePassword") : t("auth.showPassword")}
+            accessibilityLabel={
+              showPassword ? t("auth.hidePassword") : t("auth.showPassword")
+            }
           >
             <Feather
               name={showPassword ? "eye-off" : "eye"}
@@ -178,7 +180,7 @@ export default function SignUpScreen() {
 
       {/* Footer */}
       <View style={styles.footer}>
-        <Text style={styles.footerText}>{t("auth.alreadyHaveAccount")}{" "}</Text>
+        <Text style={styles.footerText}>{t("auth.alreadyHaveAccount")} </Text>
         <TouchableOpacity
           onPress={() => router.back()}
           accessibilityRole="link"

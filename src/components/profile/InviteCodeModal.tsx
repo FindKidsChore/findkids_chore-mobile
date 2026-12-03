@@ -130,7 +130,9 @@ export function InviteCodeModal({
                   <View style={styles.stepCircle}>
                     <Text style={styles.stepNumber}>3</Text>
                   </View>
-                  <Text style={styles.stepText}>{t("onboarding.enterCode")}</Text>
+                  <Text style={styles.stepText}>
+                    {t("onboarding.enterCode")}
+                  </Text>
                 </View>
               </View>
 

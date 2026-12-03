@@ -402,9 +402,7 @@ export default function RewardsScreen() {
                   }}
                 />
               </TouchableOpacity>
-              <Text style={styles.emptyText}>
-                {t("rewards.subtitle")}
-              </Text>
+              <Text style={styles.emptyText}>{t("rewards.subtitle")}</Text>
             </ScrollView>
           ) : (
             <ScrollView
@@ -516,9 +514,21 @@ export default function RewardsScreen() {
                       "time-outline",
                       anytimeItems,
                     )}
-                    {renderSection(t("chores.everyDay"), "calendar-outline", dailyItems)}
-                    {renderSection(t("chores.everyWeek"), "calendar-outline", weeklyItems)}
-                    {renderSection(t("rewards.recurring"), "repeat-outline", customItems)}
+                    {renderSection(
+                      t("chores.everyDay"),
+                      "calendar-outline",
+                      dailyItems,
+                    )}
+                    {renderSection(
+                      t("chores.everyWeek"),
+                      "calendar-outline",
+                      weeklyItems,
+                    )}
+                    {renderSection(
+                      t("rewards.recurring"),
+                      "repeat-outline",
+                      customItems,
+                    )}
                     {renderSection(
                       t("rewards.once"),
                       "gift-outline",
@@ -554,9 +564,7 @@ export default function RewardsScreen() {
                 loop
                 style={{ width: 240, height: 240 }}
               />
-              <Text style={styles.emptyText}>
-                {t("rewards.pendingEmpty")}
-              </Text>
+              <Text style={styles.emptyText}>{t("rewards.pendingEmpty")}</Text>
             </View>
           </ScrollView>
         ) : (
@@ -700,7 +708,10 @@ export default function RewardsScreen() {
         title={t("rewards.confirmRedeem")}
         message={
           rewardToConfirm
-            ? t("rewards.redeemForChild", { stars: rewardToConfirm.price, name: rewardToConfirm.name })
+            ? t("rewards.redeemForChild", {
+                stars: rewardToConfirm.price,
+                name: rewardToConfirm.name,
+              })
             : ""
         }
         onCancel={() => setRewardToConfirm(null)}

@@ -127,7 +127,10 @@ export function KidProfileHeader({
           </View>
         </View>
       </Modal>
-      <LoadingOverlay visible={isLoggingOut} message={t("settings.loggingOut")} />
+      <LoadingOverlay
+        visible={isLoggingOut}
+        message={t("settings.loggingOut")}
+      />
     </>
   );
 }

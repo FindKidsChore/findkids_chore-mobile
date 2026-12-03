@@ -1,7 +1,10 @@
 import { translate } from "../i18n/useTranslation";
 import type { Language } from "../i18n/locale";
 
-export function formatMessageDate(isoString: string, language: Language): string {
+export function formatMessageDate(
+  isoString: string,
+  language: Language,
+): string {
   if (!isoString) return "";
 
   const date = new Date(isoString);

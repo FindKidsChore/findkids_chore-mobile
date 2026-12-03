@@ -32,7 +32,11 @@ function RootLayoutNav() {
   const router = useRouter();
 
   // Load user info on app startup if token exists
-  const { data: userProfile, dataUpdatedAt, error } = useAuthControllerGetMe({
+  const {
+    data: userProfile,
+    dataUpdatedAt,
+    error,
+  } = useAuthControllerGetMe({
     query: {
       enabled: !!token,
       retry: false, // Do not retry if unauthorized
@@ -130,7 +134,10 @@ function RootLayoutNav() {
       />
       <Stack.Screen name="pin-lock" options={{ presentation: "modal" }} />
       <Stack.Screen name="set-pin" options={{ gestureEnabled: true }} />
-      <Stack.Screen name="language-settings" options={{ animation: "slide_from_right", gestureEnabled: true }} />
+      <Stack.Screen
+        name="language-settings"
+        options={{ animation: "slide_from_right", gestureEnabled: true }}
+      />
       <Stack.Screen
         name="family-settings"
         options={{ animation: "slide_from_right", gestureEnabled: true }}

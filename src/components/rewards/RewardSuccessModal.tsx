@@ -87,9 +87,7 @@ export function RewardSuccessModal({
             )}
           </View>
 
-          <Text style={styles.description}>
-            {t("rewards.keepGoing")}
-          </Text>
+          <Text style={styles.description}>{t("rewards.keepGoing")}</Text>
 
           <TouchableOpacity
             style={styles.doneButton}

@@ -212,20 +212,26 @@ export function CompactTaskCard({
           {status === "REJECTED" && !isDone && (
             <View style={styles.statusBadgeRejected}>
               <Ionicons name="refresh-circle" size={12} color="#DC2626" />
-              <Text style={styles.statusBadgeTextRejected}>{t("chores.needsRedo")}</Text>
+              <Text style={styles.statusBadgeTextRejected}>
+                {t("chores.needsRedo")}
+              </Text>
             </View>
           )}
           {(status === "WAITING_APPROVAL" || status === "SUBMITTED") &&
             !isDone && (
               <View style={styles.statusBadgeWaiting}>
                 <Ionicons name="time-outline" size={12} color="#D97706" />
-                <Text style={styles.statusBadgeTextWaiting}>{t("chores.waitingApproval")}</Text>
+                <Text style={styles.statusBadgeTextWaiting}>
+                  {t("chores.waitingApproval")}
+                </Text>
               </View>
             )}
           {status === "APPROVED" && (
             <View style={styles.statusBadgeApproved}>
               <Ionicons name="checkmark-circle" size={12} color="#15803D" />
-              <Text style={styles.statusBadgeTextApproved}>{t("common.done")}</Text>
+              <Text style={styles.statusBadgeTextApproved}>
+                {t("common.done")}
+              </Text>
             </View>
           )}
           {status === "APPROVED" && reviewSource === "AI" && (
@@ -235,7 +241,9 @@ export function CompactTaskCard({
               accessibilityLabel={t("chores.aiApproved")}
             >
               <Ionicons name="sparkles" size={12} color="#15803D" />
-              <Text style={styles.statusBadgeTextApproved}>{t("chores.aiApproved")}</Text>
+              <Text style={styles.statusBadgeTextApproved}>
+                {t("chores.aiApproved")}
+              </Text>
             </View>
           )}
           <Text style={styles.title} numberOfLines={1}>

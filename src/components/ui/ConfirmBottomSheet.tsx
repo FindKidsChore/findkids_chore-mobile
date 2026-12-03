@@ -64,7 +64,9 @@ export function ConfirmBottomSheet({
                 disabled={busy}
                 accessibilityRole="button"
               >
-                <Text style={styles.cancelText}>{cancelLabel ?? t("common.cancel")}</Text>
+                <Text style={styles.cancelText}>
+                  {cancelLabel ?? t("common.cancel")}
+                </Text>
               </Pressable>
             )}
             <Pressable
@@ -73,7 +75,9 @@ export function ConfirmBottomSheet({
               disabled={busy}
               accessibilityRole="button"
             >
-              <Text style={styles.confirmText}>{confirmLabel ?? t("common.ok")}</Text>
+              <Text style={styles.confirmText}>
+                {confirmLabel ?? t("common.ok")}
+              </Text>
             </Pressable>
           </View>
         </View>

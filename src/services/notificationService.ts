@@ -6,11 +6,21 @@ import { customInstance } from "../api/axios";
 import { useAuthStore } from "../store/useAuthStore";
 import { translateCurrent } from "../i18n/useTranslation";
 
-const choreNoticeTypes = new Set(["CHORE_ASSIGNED", "CHORE_APPROVED", "CHORE_REJECTED", "CHORE_REMINDER"]);
+const choreNoticeTypes = new Set([
+  "CHORE_ASSIGNED",
+  "CHORE_APPROVED",
+  "CHORE_REJECTED",
+  "CHORE_REMINDER",
+]);
 const recentChoreNotices = new Map<string, number>();
 
 export function claimChoreNotice(type: unknown, choreId: unknown) {
-  if (typeof type !== "string" || !choreNoticeTypes.has(type) || typeof choreId !== "string") return true;
+  if (
+    typeof type !== "string" ||
+    !choreNoticeTypes.has(type) ||
+    typeof choreId !== "string"
+  )
+    return true;
   const now = Date.now();
   for (const [key, until] of recentChoreNotices) {
     if (until <= now) recentChoreNotices.delete(key);
@@ -36,9 +46,14 @@ export const registerDevicePushToken = async (token: string) => {
 
 try {
   Notifications.setNotificationHandler({
-    handleNotification: async ({ request: { content: { data } } }) => {
+    handleNotification: async ({
+      request: {
+        content: { data },
+      },
+    }) => {
       const userId = useAuthStore.getState().userId;
-      const show = (!data?.recipientId || data.recipientId === userId) &&
+      const show =
+        (!data?.recipientId || data.recipientId === userId) &&
         claimChoreNotice(data?.type, data?.choreId ?? data?.taskId);
       return {
         shouldShowAlert: show,

@@ -9,7 +9,7 @@ const labels = {
   "Mỗi ngày": "chores.everyDay",
   "Một lần": "chores.once",
   "Ngày cụ thể": "chores.customDays",
-  "Vào những ngày cụ thể": "chores.onSpecificDays"
+  "Vào những ngày cụ thể": "chores.onSpecificDays",
 } as const;
 
 export function choreOptionLabel(language: Language, value: string) {

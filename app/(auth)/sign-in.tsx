@@ -1,13 +1,7 @@
 import { useTranslation } from "../../src/i18n/useTranslation";
 import { HapticTouchableOpacity as TouchableOpacity } from "../../src/components/ui/HapticTouchableOpacity";
 import React, { useState, useRef } from "react";
-import {
-  View,
-  Text,
-  TextInput,
-  StyleSheet,
-  Keyboard,
-} from "react-native";
+import { View, Text, TextInput, StyleSheet, Keyboard } from "react-native";
 import { useRouter, Link } from "expo-router";
 import { Feather } from "@expo/vector-icons";
 import { Typography } from "../../src/constants/Typography";
@@ -60,24 +54,17 @@ export default function SignInScreen() {
         },
         onError: (error: any) => {
           if (!error.response) {
-            Alert.alert(
-              t("auth.connectionError"),
-              t("auth.connectionHelp"),
-            );
+            Alert.alert(t("auth.connectionError"), t("auth.connectionHelp"));
           } else if (error.response?.data?.message === "UNVERIFIED_EMAIL") {
-            Alert.alert(
-              t("auth.unverified"),
-              t("auth.unverifiedDetail"),
-              [
-                {
-                  text: t("auth.verifyNow"),
-                  onPress: () =>
-                    router.push(
-                      `/(auth)/verify-otp?email=${encodeURIComponent(email)}`,
-                    ),
-                },
-              ],
-            );
+            Alert.alert(t("auth.unverified"), t("auth.unverifiedDetail"), [
+              {
+                text: t("auth.verifyNow"),
+                onPress: () =>
+                  router.push(
+                    `/(auth)/verify-otp?email=${encodeURIComponent(email)}`,
+                  ),
+              },
+            ]);
           } else {
             Alert.alert(t("auth.signInError"), t("auth.invalidCredentials"));
           }
@@ -128,7 +115,9 @@ export default function SignInScreen() {
             onPress={() => setShowPassword(!showPassword)}
             style={styles.eyeBtn}
             accessibilityRole="button"
-            accessibilityLabel={showPassword ? t("auth.hidePassword") : t("auth.showPassword")}
+            accessibilityLabel={
+              showPassword ? t("auth.hidePassword") : t("auth.showPassword")
+            }
           >
             <Feather
               name={showPassword ? "eye" : "eye-off"}
@@ -161,7 +150,7 @@ export default function SignInScreen() {
 
       {/* Footer */}
       <View style={styles.footer}>
-        <Text style={styles.footerText}>{t("auth.noAccount")}{" "}</Text>
+        <Text style={styles.footerText}>{t("auth.noAccount")} </Text>
         <Link href="/(auth)/sign-up" asChild>
           <TouchableOpacity
             accessibilityRole="link"

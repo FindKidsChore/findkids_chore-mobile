@@ -10,7 +10,12 @@ export function isLanguage(value: unknown): value is Language {
   return value === "vi" || value === "en";
 }
 
-export function chooseLanguage(locales: readonly { languageCode: string | null; regionCode: string | null }[]): Language {
+export function chooseLanguage(
+  locales: readonly {
+    languageCode: string | null;
+    regionCode: string | null;
+  }[],
+): Language {
   for (const { languageCode } of locales) {
     const code = languageCode?.toLowerCase();
     if (isLanguage(code)) return code;
@@ -24,29 +29,44 @@ const languageFile = () => new File(Paths.document, storageKey);
 
 function loadPreferences(): Preferences {
   try {
-    const raw = Platform.OS === "web"
-      ? globalThis.localStorage?.getItem(storageKey)
-      : languageFile().textSync();
+    const raw =
+      Platform.OS === "web"
+        ? globalThis.localStorage?.getItem(storageKey)
+        : languageFile().textSync();
     const value = JSON.parse(raw ?? "null");
-    const accounts = Object.fromEntries(Object.entries(value?.accounts ?? {}).filter(([, language]) => isLanguage(language))) as Record<string, Language>;
+    const accounts = Object.fromEntries(
+      Object.entries(value?.accounts ?? {}).filter(([, language]) =>
+        isLanguage(language),
+      ),
+    ) as Record<string, Language>;
     return { last: isLanguage(value?.last) ? value.last : undefined, accounts };
   } catch {
     return { accounts: {} };
   }
 }
 
-export const useLanguagePreferences = create<Preferences>(() => loadPreferences());
+export const useLanguagePreferences = create<Preferences>(() =>
+  loadPreferences(),
+);
 
 export function rememberLanguage(accountId: string, language: Language) {
   const { role, userId } = useAuthStore.getState();
   if (role !== APP_ROLES.PARENT || userId !== accountId) return;
   const preferences = useLanguagePreferences.getState();
-  if (preferences.last === language && preferences.accounts[accountId] === language) return;
-  const next = { last: language, accounts: { ...preferences.accounts, [accountId]: language } };
+  if (
+    preferences.last === language &&
+    preferences.accounts[accountId] === language
+  )
+    return;
+  const next = {
+    last: language,
+    accounts: { ...preferences.accounts, [accountId]: language },
+  };
   useLanguagePreferences.setState(next);
   try {
     const raw = JSON.stringify(next);
-    if (Platform.OS === "web") globalThis.localStorage?.setItem(storageKey, raw);
+    if (Platform.OS === "web")
+      globalThis.localStorage?.setItem(storageKey, raw);
     else {
       const file = languageFile();
       if (!file.exists) file.create();
@@ -57,9 +77,17 @@ export function rememberLanguage(accountId: string, language: Language) {
   }
 }
 
-function activeLanguage(role: Role, id: string | null, preferences: Preferences): Language {
+function activeLanguage(
+  role: Role,
+  id: string | null,
+  preferences: Preferences,
+): Language {
   if (role === APP_ROLES.KID) return "vi";
-  return (id ? preferences.accounts[id] : undefined) ?? preferences.last ?? chooseLanguage(getLocales());
+  return (
+    (id ? preferences.accounts[id] : undefined) ??
+    preferences.last ??
+    chooseLanguage(getLocales())
+  );
 }
 
 export function getLanguage() {

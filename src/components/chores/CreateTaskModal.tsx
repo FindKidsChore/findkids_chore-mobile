@@ -183,21 +183,17 @@ export function CreateTaskModal({
 
   const handleClose = () => {
     if (hasChanges) {
-      Alert.alert(
-        t("chores.discard"),
-        t("chores.discardConfirm"),
-        [
-          { text: t("common.cancel"), style: "cancel" },
-          {
-            text: t("chores.cancelChanges"),
-            style: "destructive",
-            onPress: () => {
-              resetForm();
-              onClose();
-            },
+      Alert.alert(t("chores.discard"), t("chores.discardConfirm"), [
+        { text: t("common.cancel"), style: "cancel" },
+        {
+          text: t("chores.cancelChanges"),
+          style: "destructive",
+          onPress: () => {
+            resetForm();
+            onClose();
           },
-        ],
-      );
+        },
+      ]);
     } else {
       resetForm();
       onClose();
@@ -414,7 +410,9 @@ export function CreateTaskModal({
                     size={20}
                     color={Colors.parent.secondary}
                   />
-                  <Text style={styles.templateText}>{t("chores.useTemplate")}</Text>
+                  <Text style={styles.templateText}>
+                    {t("chores.useTemplate")}
+                  </Text>
                 </TouchableOpacity>
               </View>
               <View style={styles.divider} />
@@ -437,9 +435,7 @@ export function CreateTaskModal({
             </View>
 
             {/* Points Section */}
-            <Text style={styles.sectionLabel}>
-              {t("chores.starsAward")}
-            </Text>
+            <Text style={styles.sectionLabel}>{t("chores.starsAward")}</Text>
             <View style={styles.pointsRow}>
               <TouchableOpacity
                 style={styles.pointBtn}
@@ -491,7 +487,9 @@ export function CreateTaskModal({
               >
                 <Text style={styles.rowLabel}>{t("chores.timeOfDay")}</Text>
                 <View style={styles.valueWithIcon}>
-                  <Text style={styles.valueText}>{choreOptionLabel(language, timeOfDay)}</Text>
+                  <Text style={styles.valueText}>
+                    {choreOptionLabel(language, timeOfDay)}
+                  </Text>
                   <Ionicons
                     name="chevron-expand"
                     size={16}
@@ -612,9 +610,7 @@ export function CreateTaskModal({
               )}
             </View>
             {timeOfDay !== "Bất cứ lúc nào" && (
-              <Text style={styles.hintText}>
-                {t("chores.reminderHelp")}
-              </Text>
+              <Text style={styles.hintText}>{t("chores.reminderHelp")}</Text>
             )}
 
             {/* Verification Settings */}
@@ -691,7 +687,10 @@ export function CreateTaskModal({
       <DropdownMenu
         visible={isRepeatMenuVisible}
         onClose={() => setIsRepeatMenuVisible(false)}
-        options={["Mỗi ngày", "Một lần", "Ngày cụ thể"].map((value) => ({ value, label: choreOptionLabel(language, value) }))}
+        options={["Mỗi ngày", "Một lần", "Ngày cụ thể"].map((value) => ({
+          value,
+          label: choreOptionLabel(language, value),
+        }))}
         selectedValue={repeatType}
         onSelect={setRepeatType}
       />
@@ -699,7 +698,9 @@ export function CreateTaskModal({
       <DropdownMenu
         visible={isTimeOfDayMenuVisible}
         onClose={() => setIsTimeOfDayMenuVisible(false)}
-        options={["Bất cứ lúc nào", "Buổi sáng", "Buổi chiều", "Buổi tối"].map((value) => ({ value, label: choreOptionLabel(language, value) }))}
+        options={["Bất cứ lúc nào", "Buổi sáng", "Buổi chiều", "Buổi tối"].map(
+          (value) => ({ value, label: choreOptionLabel(language, value) }),
+        )}
         selectedValue={timeOfDay}
         onSelect={handleTimeOfDayChange}
       />

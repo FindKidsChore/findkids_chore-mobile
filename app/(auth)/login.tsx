@@ -36,10 +36,7 @@ export default function LoginScreen() {
     if (googleInFlight.current) return;
     Keyboard.dismiss();
     if (!googleWebClientId) {
-      Alert.alert(
-        t("auth.googleNotConfigured"),
-        t("auth.googleConfiguration"),
-      );
+      Alert.alert(t("auth.googleNotConfigured"), t("auth.googleConfiguration"));
       return;
     }
 
@@ -53,10 +50,7 @@ export default function LoginScreen() {
         date.toISOString().slice(0, 10) !== value ||
         date > new Date()
       ) {
-        Alert.alert(
-          t("auth.invalidBirthday"),
-          t("auth.birthdayFormat"),
-        );
+        Alert.alert(t("auth.invalidBirthday"), t("auth.birthdayFormat"));
         return;
       }
       birthDate = date.toISOString();
@@ -180,7 +174,9 @@ export default function LoginScreen() {
           onPress={() => router.push("/(auth)/sign-in")}
         >
           <AntDesign name="login" size={20} color="#000" style={styles.icon} />
-          <Text style={[styles.btnText, styles.btnTextLogin]}>{t("auth.signIn")}</Text>
+          <Text style={[styles.btnText, styles.btnTextLogin]}>
+            {t("auth.signIn")}
+          </Text>
         </PrimaryButton>
 
         <View style={styles.dividerContainer}>
@@ -201,7 +197,7 @@ export default function LoginScreen() {
 
         <Text style={styles.footerText}>
           {t("auth.termsIntro")}{" "}
-          <Text style={styles.linkText}>{t("auth.terms")}</Text>{" "}{t("auth.and")}{" "}
+          <Text style={styles.linkText}>{t("auth.terms")}</Text> {t("auth.and")}{" "}
           <Text style={styles.linkText}>{t("auth.privacy")}</Text>
         </Text>
       </View>

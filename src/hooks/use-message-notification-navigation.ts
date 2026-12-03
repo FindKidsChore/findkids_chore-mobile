@@ -13,22 +13,45 @@ export function useMessageNotificationNavigation() {
     if (!userId || !role) return;
     let active = true;
     function navigate(response: Notifications.NotificationResponse | null) {
-      if (!active || useAuthStore.getState().userId !== userId || !response) return;
-      const { identifier, content: { data } } = response.notification.request;
-      if (identifier === lastHandled.current || (data?.recipientId && data.recipientId !== userId)) return;
-      if (data?.type === "CHAT_MESSAGE" && typeof data.threadId === "string" && data.recipientId === userId) {
+      if (!active || useAuthStore.getState().userId !== userId || !response)
+        return;
+      const {
+        identifier,
+        content: { data },
+      } = response.notification.request;
+      if (
+        identifier === lastHandled.current ||
+        (data?.recipientId && data.recipientId !== userId)
+      )
+        return;
+      if (
+        data?.type === "CHAT_MESSAGE" &&
+        typeof data.threadId === "string" &&
+        data.recipientId === userId
+      ) {
         lastHandled.current = identifier;
         router.push({ pathname: "/chat/[id]", params: { id: data.threadId } });
         return;
       }
-      if (typeof data?.type === "string" && data.type.startsWith("CHORE_") &&
-          (typeof data.choreId === "string" || typeof data.taskId === "string")) {
+      if (
+        typeof data?.type === "string" &&
+        data.type.startsWith("CHORE_") &&
+        (typeof data.choreId === "string" || typeof data.taskId === "string")
+      ) {
         lastHandled.current = identifier;
-        router.navigate(role === "KID" ? "/(kid)/chores" : "/(parent)/approval");
+        router.navigate(
+          role === "KID" ? "/(kid)/chores" : "/(parent)/approval",
+        );
       }
     }
-    const subscription = Notifications.addNotificationResponseReceivedListener(navigate);
-    void Notifications.getLastNotificationResponseAsync().then(navigate).catch(() => {});
-    return () => { active = false; subscription.remove(); };
+    const subscription =
+      Notifications.addNotificationResponseReceivedListener(navigate);
+    void Notifications.getLastNotificationResponseAsync()
+      .then(navigate)
+      .catch(() => {});
+    return () => {
+      active = false;
+      subscription.remove();
+    };
   }, [router, userId, role]);
 }

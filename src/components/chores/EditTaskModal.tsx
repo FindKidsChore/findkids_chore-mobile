@@ -245,14 +245,10 @@ export function EditTaskModal({
 
   const handleClose = () => {
     if (hasChanges) {
-      Alert.alert(
-        t("chores.discard"),
-        t("chores.discardConfirm"),
-        [
-          { text: t("common.cancel"), style: "cancel" },
-          { text: t("chores.discard"), style: "destructive", onPress: onClose },
-        ],
-      );
+      Alert.alert(t("chores.discard"), t("chores.discardConfirm"), [
+        { text: t("common.cancel"), style: "cancel" },
+        { text: t("chores.discard"), style: "destructive", onPress: onClose },
+      ]);
     } else {
       onClose();
     }
@@ -353,8 +349,7 @@ export function EditTaskModal({
           onError: (err: any) => {
             Alert.alert(
               t("common.error"),
-              err?.response?.data?.message ||
-                t("chores.updateError"),
+              err?.response?.data?.message || t("chores.updateError"),
             );
             console.error(err);
           },
@@ -401,7 +396,11 @@ export function EditTaskModal({
           : t("chores.deleteSeries"),
       [
         { text: t("common.cancel"), style: "cancel" },
-        { text: t("common.delete"), style: "destructive", onPress: performDelete },
+        {
+          text: t("common.delete"),
+          style: "destructive",
+          onPress: performDelete,
+        },
       ],
     );
   };
@@ -542,9 +541,7 @@ export function EditTaskModal({
           </View>
 
           {/* Points Section */}
-          <Text style={styles.sectionLabel}>
-            {t("chores.starsAward")}
-          </Text>
+          <Text style={styles.sectionLabel}>{t("chores.starsAward")}</Text>
           <View style={styles.pointsRow}>
             <TouchableOpacity
               style={styles.pointBtn}
@@ -590,7 +587,9 @@ export function EditTaskModal({
             >
               <Text style={styles.rowLabel}>{t("chores.timeOfDay")}</Text>
               <View style={styles.valueWithIcon}>
-                <Text style={styles.valueText}>{choreOptionLabel(language, timeOfDay)}</Text>
+                <Text style={styles.valueText}>
+                  {choreOptionLabel(language, timeOfDay)}
+                </Text>
                 <Feather name="chevron-down" size={16} color="#9CA3AF" />
               </View>
             </TouchableOpacity>
@@ -638,9 +637,7 @@ export function EditTaskModal({
             )}
           </View>
           {timeOfDay !== "Bất cứ lúc nào" && (
-            <Text style={styles.hintText}>
-              {t("chores.reminderHelp")}
-            </Text>
+            <Text style={styles.hintText}>{t("chores.reminderHelp")}</Text>
           )}
 
           {/* Verification Section */}
@@ -728,7 +725,10 @@ export function EditTaskModal({
       <DropdownMenu
         visible={isRepeatMenuVisible}
         onClose={() => setIsRepeatMenuVisible(false)}
-        options={["Mỗi ngày", "Một lần", "Ngày cụ thể"].map((value) => ({ value, label: choreOptionLabel(language, value) }))}
+        options={["Mỗi ngày", "Một lần", "Ngày cụ thể"].map((value) => ({
+          value,
+          label: choreOptionLabel(language, value),
+        }))}
         selectedValue={repeatType}
         onSelect={setRepeatType}
       />
@@ -736,7 +736,9 @@ export function EditTaskModal({
       <DropdownMenu
         visible={isTimeOfDayMenuVisible}
         onClose={() => setIsTimeOfDayMenuVisible(false)}
-        options={["Bất cứ lúc nào", "Buổi sáng", "Buổi chiều", "Buổi tối"].map((value) => ({ value, label: choreOptionLabel(language, value) }))}
+        options={["Bất cứ lúc nào", "Buổi sáng", "Buổi chiều", "Buổi tối"].map(
+          (value) => ({ value, label: choreOptionLabel(language, value) }),
+        )}
         selectedValue={timeOfDay}
         onSelect={(selectedVal) => {
           setTimeOfDay(selectedVal);

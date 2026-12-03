@@ -59,7 +59,9 @@ export default function CallHistoryScreen() {
           <Text className="text-xl font-bold text-slate-50">
             {t("call.history")}
           </Text>
-          <Text className="text-sm text-slate-400">{name || t("family.title")}</Text>
+          <Text className="text-sm text-slate-400">
+            {name || t("family.title")}
+          </Text>
         </View>
       </View>
       <FlatList

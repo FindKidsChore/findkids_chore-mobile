@@ -31,12 +31,8 @@ export default function OnboardingStep1Screen() {
       {/* Content */}
       <View style={styles.content}>
         <Text style={styles.stepLabel}>{t("onboarding.step1")}</Text>
-        <Text style={styles.title}>
-          {t("onboarding.notifications")}
-        </Text>
-        <Text style={styles.subtitle}>
-          {t("onboarding.notificationsHelp")}
-        </Text>
+        <Text style={styles.title}>{t("onboarding.notifications")}</Text>
+        <Text style={styles.subtitle}>{t("onboarding.notificationsHelp")}</Text>
 
         {/* Placeholder for image — bạn có thể chèn ảnh ở đây */}
         <View

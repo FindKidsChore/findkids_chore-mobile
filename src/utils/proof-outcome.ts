@@ -21,7 +21,10 @@ export function proofOutcome(proof: {
   }
   return {
     kind: "retry",
-    message: translateCurrent(proof.aiRoute === "UNAVAILABLE"
-      ? "chores.aiUnavailable" : "chores.proofUnavailable"),
+    message: translateCurrent(
+      proof.aiRoute === "UNAVAILABLE"
+        ? "chores.aiUnavailable"
+        : "chores.proofUnavailable",
+    ),
   } as const;
 }

@@ -69,7 +69,9 @@ export function ProfileSwitcherModal({
             ]}
           >
             <View style={styles.header}>
-              <Text style={styles.headerTitle}>{t("profile.childProfiles")}</Text>
+              <Text style={styles.headerTitle}>
+                {t("profile.childProfiles")}
+              </Text>
               <TouchableOpacity style={styles.closeButton} onPress={onClose}>
                 <Feather name="x" size={20} color="#64748B" />
               </TouchableOpacity>

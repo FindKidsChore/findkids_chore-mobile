@@ -1,4 +1,7 @@
-import { translateCurrent, useTranslation } from "../../src/i18n/useTranslation";
+import {
+  translateCurrent,
+  useTranslation,
+} from "../../src/i18n/useTranslation";
 import { assignedChoreTitle } from "../../src/i18n/catalog";
 import { getLanguage } from "../../src/i18n/locale";
 import { choreSections } from "../../src/utils/chore-sections";
@@ -190,14 +193,15 @@ export default function ChoresScreen() {
 
         const notifyMsg = translateCurrent("notifications.taskAssigned", {
           parent: data.parentName || translateCurrent("welcome.parent"),
-          task: data.title ? assignedChoreTitle(getLanguage(), data) : translateCurrent("chores.title"),
+          task: data.title
+            ? assignedChoreTitle(getLanguage(), data)
+            : translateCurrent("chores.title"),
         });
 
         setRealtimeNotify({
           visible: true,
           message: notifyMsg,
         });
-
       }
     };
 
@@ -227,8 +231,12 @@ export default function ChoresScreen() {
 
         if (data.status === "REJECTED") {
           if (!claimChoreNotice("CHORE_REJECTED", data.choreId)) return;
-          const summary = translateCurrent("notifications.taskRejected", { task: assignedChoreTitle(getLanguage(), data) });
-          const notifyMsg = data.feedback ? `${summary}\n${data.feedback}` : summary;
+          const summary = translateCurrent("notifications.taskRejected", {
+            task: assignedChoreTitle(getLanguage(), data),
+          });
+          const notifyMsg = data.feedback
+            ? `${summary}\n${data.feedback}`
+            : summary;
           setRealtimeNotify({
             visible: true,
             message: notifyMsg,
@@ -237,7 +245,8 @@ export default function ChoresScreen() {
           if (!claimChoreNotice("CHORE_APPROVED", data.choreId)) return;
           // Đã await refetchMe() ở trên để UI cộng sao liền
           const notifyMsg = translateCurrent("notifications.taskApproved", {
-            task: assignedChoreTitle(getLanguage(), data), stars: data.starsAwarded || 0,
+            task: assignedChoreTitle(getLanguage(), data),
+            stars: data.starsAwarded || 0,
           });
           setRealtimeNotify({
             visible: true,
@@ -332,10 +341,7 @@ export default function ChoresScreen() {
     try {
       const permission = await ImagePicker.requestCameraPermissionsAsync();
       if (!permission.granted) {
-        Alert.alert(
-          t("chores.cameraPermission"),
-          t("chores.cameraSettings"),
-        );
+        Alert.alert(t("chores.cameraPermission"), t("chores.cameraSettings"));
         closeProofCamera();
         return;
       }
@@ -759,9 +765,7 @@ export default function ChoresScreen() {
                 loop
                 style={{ width: 240, height: 240 }}
               />
-              <Text style={styles.emptyText}>
-                {t("chores.kidEmpty")}
-              </Text>
+              <Text style={styles.emptyText}>{t("chores.kidEmpty")}</Text>
             </View>
           )
         }
@@ -797,7 +801,9 @@ export default function ChoresScreen() {
       {/* Proof Review Modal */}
       <ProofReviewModal
         visible={isReviewModalVisible && !ProofCamera}
-        taskTitle={selectedChore ? assignedChoreTitle(language, selectedChore) : ""}
+        taskTitle={
+          selectedChore ? assignedChoreTitle(language, selectedChore) : ""
+        }
         starsReward={selectedChore?.starsReward || selectedChore?.reward || 0}
         proofUri={proofUri}
         progressLabel={proofStage}

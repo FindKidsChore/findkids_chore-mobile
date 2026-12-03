@@ -3,7 +3,9 @@ import {
   isSuccessResponse,
 } from "@react-native-google-signin/google-signin";
 
-export async function getGoogleIdToken(webClientId: string): Promise<string | null> {
+export async function getGoogleIdToken(
+  webClientId: string,
+): Promise<string | null> {
   GoogleSignin.configure({ webClientId });
   await GoogleSignin.hasPlayServices({ showPlayServicesUpdateDialog: true });
   const result = await GoogleSignin.signIn();

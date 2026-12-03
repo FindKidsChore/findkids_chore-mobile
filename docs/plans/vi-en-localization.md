@@ -65,13 +65,13 @@ Phụ huynh có thể chọn Tiếng Việt (`vi`) hoặc English (`en`). Lựa 
 
 ## 4. Thứ tự triển khai và nghiệm thu
 
-| Bước | Công việc | Tiêu chí nghiệm thu |
-| --- | --- | --- |
-| 1 | Migration, API, Swagger và Orval | Phụ huynh lưu được `vi` hoặc `en`. Hồ sơ Bé trả về `vi`, kể cả khi đã có `en` từ bản thử nghiệm trước đó. |
-| 2 | Từ điển Mobile và màn Ngôn ngữ | Hai dòng hiện đúng. Dấu ✓ cập nhật sau khi lưu. Đổi ngôn ngữ không cần khởi động lại. |
-| 3 | Dịch màn hình, nội dung mẫu, phản hồi AI và giọng đọc | Không thiếu khóa hoặc biến nội suy. Chữ dài vừa màn nhỏ. Trình đọc màn hình và nút loa dùng ngôn ngữ phù hợp. |
-| 4 | Dịch push và email | Hai người nhận có lựa chọn khác nhau nhận đúng nội dung. Job cũ vẫn gửi được. Deep link mở đúng màn. |
-| 5 | Kiểm thử trên thiết bị và cập nhật tài liệu | Kiểm tra mở app lại, mất mạng, chuyển tài khoản, đồng bộ trên thiết bị khác và push khi app mở, chạy nền hoặc đã đóng. |
+| Bước | Công việc                                             | Tiêu chí nghiệm thu                                                                                                    |
+| ---- | ----------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------- |
+| 1    | Migration, API, Swagger và Orval                      | Phụ huynh lưu được `vi` hoặc `en`. Hồ sơ Bé trả về `vi`, kể cả khi đã có `en` từ bản thử nghiệm trước đó.              |
+| 2    | Từ điển Mobile và màn Ngôn ngữ                        | Hai dòng hiện đúng. Dấu ✓ cập nhật sau khi lưu. Đổi ngôn ngữ không cần khởi động lại.                                  |
+| 3    | Dịch màn hình, nội dung mẫu, phản hồi AI và giọng đọc | Không thiếu khóa hoặc biến nội suy. Chữ dài vừa màn nhỏ. Trình đọc màn hình và nút loa dùng ngôn ngữ phù hợp.          |
+| 4    | Dịch push và email                                    | Hai người nhận có lựa chọn khác nhau nhận đúng nội dung. Job cũ vẫn gửi được. Deep link mở đúng màn.                   |
+| 5    | Kiểm thử trên thiết bị và cập nhật tài liệu           | Kiểm tra mở app lại, mất mạng, chuyển tài khoản, đồng bộ trên thiết bị khác và push khi app mở, chạy nền hoặc đã đóng. |
 
 ### Ca kiểm thử xuyên suốt
 

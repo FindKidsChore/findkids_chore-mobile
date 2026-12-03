@@ -351,9 +351,21 @@ export default function StoreScreen() {
                     "time-outline",
                     anytimeItems,
                   )}
-                  {renderSection(t("chores.everyDay"), "calendar-outline", dailyItems)}
-                  {renderSection(t("chores.everyWeek"), "calendar-outline", weeklyItems)}
-                  {renderSection(t("rewards.recurring"), "repeat-outline", customItems)}
+                  {renderSection(
+                    t("chores.everyDay"),
+                    "calendar-outline",
+                    dailyItems,
+                  )}
+                  {renderSection(
+                    t("chores.everyWeek"),
+                    "calendar-outline",
+                    weeklyItems,
+                  )}
+                  {renderSection(
+                    t("rewards.recurring"),
+                    "repeat-outline",
+                    customItems,
+                  )}
                   {renderSection(t("rewards.once"), "gift-outline", noneItems)}
                 </>
               );
@@ -384,7 +396,10 @@ export default function StoreScreen() {
         title={t("rewards.confirmRedeem")}
         message={
           rewardToConfirm
-            ? t("rewards.redeemForSelf", { stars: rewardToConfirm.price, name: rewardToConfirm.name })
+            ? t("rewards.redeemForSelf", {
+                stars: rewardToConfirm.price,
+                name: rewardToConfirm.name,
+              })
             : ""
         }
         onCancel={() => setRewardToConfirm(null)}

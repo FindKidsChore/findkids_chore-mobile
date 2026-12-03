@@ -75,8 +75,7 @@ export default function FamilyScreen() {
       (t) => t.threadId === `FAMILY_${familyData.id}`,
     );
     const isMyLastMessage = groupThread?.lastMessageSenderId === userId;
-    const displayMessage =
-      groupThread?.lastMessage || t("chat.empty");
+    const displayMessage = groupThread?.lastMessage || t("chat.empty");
     const lastMessage = isMyLastMessage
       ? t("chat.you", { message: displayMessage })
       : displayMessage;
@@ -136,8 +135,7 @@ export default function FamilyScreen() {
 
       const isMyLastMessage = thread?.lastMessageSenderId === userId;
       const displayMessage =
-        thread?.lastMessage ||
-        t("chat.greet", { name: displayName });
+        thread?.lastMessage || t("chat.greet", { name: displayName });
       const lastMessage = isMyLastMessage
         ? t("chat.you", { message: displayMessage })
         : displayMessage;
@@ -169,9 +167,7 @@ export default function FamilyScreen() {
           </View>
         ) : isError ? (
           <View className="flex-1 items-center justify-center">
-            <Text className="text-red-500">
-              {t("family.loadError")}
-            </Text>
+            <Text className="text-red-500">{t("family.loadError")}</Text>
           </View>
         ) : (
           <FamilyChatList

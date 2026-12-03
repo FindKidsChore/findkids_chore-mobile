@@ -51,7 +51,9 @@ export function RecurringChoreScopeSheet({
           accessibilityViewIsModal
         >
           <Text style={styles.title}>Bạn muốn {verb} những ngày nào?</Text>
-          <Text style={styles.message}>{t("chores.scopeDate")}{" "}{dateLabel}</Text>
+          <Text style={styles.message}>
+            {t("chores.scopeDate")} {dateLabel}
+          </Text>
           <Pressable
             style={styles.choice}
             onPress={() => onSelect("SINGLE")}
@@ -76,9 +78,7 @@ export function RecurringChoreScopeSheet({
           >
             <Text style={styles.choiceText}>{t("chores.scopeAll")}</Text>
           </Pressable>
-          <Text style={styles.hint}>
-            {t("chores.scopeHelp")}
-          </Text>
+          <Text style={styles.hint}>{t("chores.scopeHelp")}</Text>
           <Pressable
             style={styles.cancel}
             onPress={onCancel}

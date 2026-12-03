@@ -118,7 +118,9 @@ export function PetBubble({
         ]}
         accessible
         accessibilityRole="button"
-        accessibilityLabel={frozen ? t("pet.bubbleFrozen", { name: petName }) : petName}
+        accessibilityLabel={
+          frozen ? t("pet.bubbleFrozen", { name: petName }) : petName
+        }
         accessibilityHint={t("pet.open")}
         accessibilityActions={[{ name: "activate" }]}
         onAccessibilityAction={({ nativeEvent }) => {

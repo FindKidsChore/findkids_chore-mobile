@@ -45,7 +45,11 @@ AXIOS_INSTANCE.interceptors.response.use(
   (response) => {
     const newToken = response.headers["x-token"];
     const token = useAuthStore.getState().token;
-    if (newToken && token && response.config.headers.Authorization === `Bearer ${token}`) {
+    if (
+      newToken &&
+      token &&
+      response.config.headers.Authorization === `Bearer ${token}`
+    ) {
       useAuthStore.getState().updateToken(newToken);
     }
     return response;

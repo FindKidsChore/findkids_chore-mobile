@@ -72,7 +72,8 @@ export function CreateKidProfileModal({
           Haptics.notificationAsync(Haptics.NotificationFeedbackType.Error);
           Alert.alert(
             t("common.error"),
-            error?.response?.data?.message || t("onboarding.createProfileError"),
+            error?.response?.data?.message ||
+              t("onboarding.createProfileError"),
           );
         },
       },
@@ -87,21 +88,17 @@ export function CreateKidProfileModal({
 
   const handleClose = () => {
     if (name || avatarUrl || birthday) {
-      Alert.alert(
-        t("profile.discard"),
-        t("chores.discardConfirm"),
-        [
-          { text: t("common.no"), style: "cancel" },
-          {
-            text: "Thoát",
-            style: "destructive",
-            onPress: () => {
-              resetForm();
-              onClose();
-            },
+      Alert.alert(t("profile.discard"), t("chores.discardConfirm"), [
+        { text: t("common.no"), style: "cancel" },
+        {
+          text: "Thoát",
+          style: "destructive",
+          onPress: () => {
+            resetForm();
+            onClose();
           },
-        ],
-      );
+        },
+      ]);
     } else {
       resetForm();
       onClose();

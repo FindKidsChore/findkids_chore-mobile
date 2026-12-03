@@ -139,11 +139,12 @@ export const TaskDetailModal: React.FC<TaskDetailModalProps> = ({
                     color="#DC2626"
                     style={{ marginRight: 6 }}
                   />
-                  <Text style={styles.rejectTitle}>{t("chores.parentRedo")}</Text>
+                  <Text style={styles.rejectTitle}>
+                    {t("chores.parentRedo")}
+                  </Text>
                 </View>
                 <Text style={styles.rejectMessage}>
-                  {chore.parentFeedback ||
-                    t("chores.tryCarefully")}
+                  {chore.parentFeedback || t("chores.tryCarefully")}
                 </Text>
               </View>
             )}
@@ -177,7 +178,9 @@ export const TaskDetailModal: React.FC<TaskDetailModalProps> = ({
             </View>
 
             {/* Title & Description */}
-            <Text style={styles.title}>{assignedChoreTitle(language, chore)}</Text>
+            <Text style={styles.title}>
+              {assignedChoreTitle(language, chore)}
+            </Text>
             {/* {!!chore.aiFeedback && (
               <Text style={styles.description}>
                 AI (lượt {chore.aiAttemptCount}/3): {chore.aiFeedback}
@@ -207,7 +210,9 @@ export const TaskDetailModal: React.FC<TaskDetailModalProps> = ({
                   color={chore.requireProof ? "#3B82F6" : "#8CC63F"}
                 />
                 <Text style={styles.infoValue}>
-                  {chore.requireProof ? t("chores.photoNeeded") : t("chores.photoNotNeeded")}
+                  {chore.requireProof
+                    ? t("chores.photoNeeded")
+                    : t("chores.photoNotNeeded")}
                 </Text>
               </View>
             </View>
@@ -215,7 +220,9 @@ export const TaskDetailModal: React.FC<TaskDetailModalProps> = ({
             {/* Proof Image Preview if submitted */}
             {chore.proofImageUrl ? (
               <View style={styles.proofContainer}>
-                <Text style={styles.proofTitle}>{t("chores.submittedProof")}</Text>
+                <Text style={styles.proofTitle}>
+                  {t("chores.submittedProof")}
+                </Text>
                 <Image
                   source={{ uri: chore.proofImageUrl }}
                   style={styles.proofImage}
@@ -268,7 +275,9 @@ export const TaskDetailModal: React.FC<TaskDetailModalProps> = ({
                     }}
                     disabled={isProcessing}
                   >
-                    <Text style={styles.secondaryBtnText}>{t("common.back")}</Text>
+                    <Text style={styles.secondaryBtnText}>
+                      {t("common.back")}
+                    </Text>
                   </TouchableOpacity>
 
                   <TouchableOpacity
@@ -369,7 +378,9 @@ export const TaskDetailModal: React.FC<TaskDetailModalProps> = ({
                       color="#DC2626"
                       style={{ marginRight: 4 }}
                     />
-                    <Text style={styles.rejectBtnText}>{t("chores.reject")}</Text>
+                    <Text style={styles.rejectBtnText}>
+                      {t("chores.reject")}
+                    </Text>
                   </TouchableOpacity>
 
                   <TouchableOpacity
@@ -387,7 +398,9 @@ export const TaskDetailModal: React.FC<TaskDetailModalProps> = ({
                           color="#FFF"
                           style={{ marginRight: 4 }}
                         />
-                        <Text style={styles.approveBtnText}>{t("chores.approveNow")}</Text>
+                        <Text style={styles.approveBtnText}>
+                          {t("chores.approveNow")}
+                        </Text>
                       </>
                     )}
                   </TouchableOpacity>
@@ -402,7 +415,9 @@ export const TaskDetailModal: React.FC<TaskDetailModalProps> = ({
                     onClose();
                   }}
                 >
-                  <Text style={styles.secondaryBtnText}>{t("common.close")}</Text>
+                  <Text style={styles.secondaryBtnText}>
+                    {t("common.close")}
+                  </Text>
                 </TouchableOpacity>
               )}
             </View>

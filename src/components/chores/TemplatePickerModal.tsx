@@ -104,7 +104,10 @@ export function TemplatePickerModal({
               style={styles.templateRow}
               onPress={() => handleSelect(template)}
               accessibilityRole="button"
-              accessibilityLabel={t("chores.templateLabel", { name: catalogTitle(language, template.id, template.name), stars: template.points })}
+              accessibilityLabel={t("chores.templateLabel", {
+                name: catalogTitle(language, template.id, template.name),
+                stars: template.points,
+              })}
             >
               <View style={styles.iconCircle}>
                 <Image
@@ -112,7 +115,9 @@ export function TemplatePickerModal({
                   style={styles.templateIcon}
                 />
               </View>
-              <Text style={styles.templateName}>{catalogTitle(language, template.id, template.name)}</Text>
+              <Text style={styles.templateName}>
+                {catalogTitle(language, template.id, template.name)}
+              </Text>
               {template.aiChoreType && (
                 <View style={styles.aiBadge}>
                   <Ionicons name="sparkles" size={12} color="#8B5CF6" />

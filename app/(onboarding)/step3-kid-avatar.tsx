@@ -130,7 +130,8 @@ export default function OnboardingStep3Screen() {
           Haptics.notificationAsync(Haptics.NotificationFeedbackType.Error);
           Alert.alert(
             t("common.error"),
-            error?.response?.data?.message || t("onboarding.createProfileError"),
+            error?.response?.data?.message ||
+              t("onboarding.createProfileError"),
           );
         },
       },
@@ -261,9 +262,7 @@ export default function OnboardingStep3Screen() {
       <View style={styles.topSection}>
         <Text style={styles.stepLabel}>{t("onboarding.step3")}</Text>
         <Text style={styles.title}>{t("onboarding.avatar")}</Text>
-        <Text style={styles.subtitle}>
-          {t("onboarding.avatarHelp")}
-        </Text>
+        <Text style={styles.subtitle}>{t("onboarding.avatarHelp")}</Text>
 
         {/* Preview Avatar */}
         <View style={styles.bigIconContainer}>

@@ -116,10 +116,7 @@ export const ChatInputFooter = ({
     const permissionResult =
       await ImagePicker.requestMediaLibraryPermissionsAsync();
     if (!permissionResult.granted) {
-      Alert.alert(
-        t("common.permission"),
-        t("chat.photoPermission"),
-      );
+      Alert.alert(t("common.permission"), t("chat.photoPermission"));
       return;
     }
 
@@ -140,10 +137,7 @@ export const ChatInputFooter = ({
       );
 
       if (hasOversizedVideo) {
-        Alert.alert(
-          t("chat.videoTooLong"),
-          t("chat.videoLimit"),
-        );
+        Alert.alert(t("chat.videoTooLong"), t("chat.videoLimit"));
         return;
       }
 
@@ -180,10 +174,7 @@ export const ChatInputFooter = ({
         asset.duration &&
         asset.duration > MAX_VIDEO_DURATION_MS + 1000
       ) {
-        Alert.alert(
-          t("chat.videoTooLong"),
-          t("chat.videoRetry"),
-        );
+        Alert.alert(t("chat.videoTooLong"), t("chat.videoRetry"));
         return;
       }
 

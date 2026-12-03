@@ -55,20 +55,16 @@ export default function KidProfileScreen() {
   const [isInviteModalVisible, setIsInviteModalVisible] = useState(false);
 
   const handleDelete = () => {
-    Alert.alert(
-      t("family.deleteProfile"),
-      t("family.deleteConfirm"),
-      [
-        { text: t("common.cancel"), style: "cancel" },
-        {
-          text: t("common.delete"),
-          style: "destructive",
-          onPress: () => {
-            router.back();
-          },
+    Alert.alert(t("family.deleteProfile"), t("family.deleteConfirm"), [
+      { text: t("common.cancel"), style: "cancel" },
+      {
+        text: t("common.delete"),
+        style: "destructive",
+        onPress: () => {
+          router.back();
         },
-      ],
-    );
+      },
+    ]);
   };
 
   return (
@@ -112,7 +108,9 @@ export default function KidProfileScreen() {
           </View>
           {status === "PENDING" && (
             <View style={styles.pendingBadgeLarge}>
-              <Text style={styles.pendingBadgeTextLarge}>{t("family.pendingInvite")}</Text>
+              <Text style={styles.pendingBadgeTextLarge}>
+                {t("family.pendingInvite")}
+              </Text>
             </View>
           )}
         </View>

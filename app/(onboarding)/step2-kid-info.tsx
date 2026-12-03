@@ -103,9 +103,7 @@ export default function OnboardingStep2Screen() {
       >
         <Text style={styles.stepLabel}>{t("onboarding.step2")}</Text>
         <Text style={styles.title}>{t("onboarding.enterDetails")}</Text>
-        <Text style={styles.subtitle}>
-          {t("onboarding.addChild")}
-        </Text>
+        <Text style={styles.subtitle}>{t("onboarding.addChild")}</Text>
 
         {/* Input Group */}
         <View style={styles.inputGroup}>

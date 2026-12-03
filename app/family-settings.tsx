@@ -159,7 +159,9 @@ export default function FamilySettingsScreen() {
                       <Text style={styles.userName}>{kid.name}</Text>
                       {kid.status === "PENDING" && (
                         <View style={styles.pendingBadge}>
-                          <Text style={styles.pendingBadgeText}>{t("family.pending")}</Text>
+                          <Text style={styles.pendingBadgeText}>
+                            {t("family.pending")}
+                          </Text>
                         </View>
                       )}
                     </View>

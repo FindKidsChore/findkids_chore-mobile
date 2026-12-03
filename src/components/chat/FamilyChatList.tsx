@@ -129,10 +129,7 @@ export function FamilyChatList({
         await audioRecorder.prepareToRecordAsync();
         audioRecorder.record();
       } else {
-        Alert.alert(
-          t("common.permission"),
-          t("chat.micPermission"),
-        );
+        Alert.alert(t("common.permission"), t("chat.micPermission"));
       }
     } catch (err) {
       console.error("Failed to start recording", err);
@@ -303,7 +300,9 @@ export function FamilyChatList({
                   color="white"
                   className="mr-2"
                 />
-                <Text className="text-white font-bold text-base">{t("chat.call")}</Text>
+                <Text className="text-white font-bold text-base">
+                  {t("chat.call")}
+                </Text>
               </TouchableOpacity>
             </View>
           </View>

@@ -1,3 +1,5 @@
-export async function getGoogleIdToken(_webClientId: string): Promise<string | null> {
+export async function getGoogleIdToken(
+  _webClientId: string,
+): Promise<string | null> {
   return null;
 }

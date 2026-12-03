@@ -199,7 +199,10 @@ export default function SettingsScreen() {
         onCancel={() => setLogoutConfirmVisible(false)}
         onConfirm={confirmLogout}
       />
-      <LoadingOverlay visible={isLoggingOut} message={t("settings.loggingOut")} />
+      <LoadingOverlay
+        visible={isLoggingOut}
+        message={t("settings.loggingOut")}
+      />
     </ParentScreen>
   );
 }

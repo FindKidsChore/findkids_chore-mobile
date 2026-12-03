@@ -6,7 +6,7 @@ export function choreSections<
     { title: "chores.afternoon", icon: "sun", data: [] as T[] },
     { title: "chores.evening", icon: "moon", data: [] as T[] },
     { title: "chores.anytime", icon: "refresh-ccw", data: [] as T[] },
-] as const;
+  ] as const;
   for (const task of tasks) {
     const hour = Number.parseInt(task.alarmTime ?? "", 10);
     const index =

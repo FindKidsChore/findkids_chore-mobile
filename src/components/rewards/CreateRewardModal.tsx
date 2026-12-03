@@ -92,9 +92,7 @@ export function CreateRewardModal({
             onPress={handleCustomReward}
           >
             <View style={styles.customBtnContent}>
-              <Text style={styles.customBtnText}>
-                {t("rewards.custom")}
-              </Text>
+              <Text style={styles.customBtnText}>{t("rewards.custom")}</Text>
             </View>
           </TouchableOpacity>
 
@@ -130,9 +128,17 @@ export function CreateRewardModal({
               <TouchableOpacity
                 key={item.id}
                 style={styles.card}
-                onPress={() => handleSelect({ ...item, name: catalogTitle(language, item.id, item.name) })}
+                onPress={() =>
+                  handleSelect({
+                    ...item,
+                    name: catalogTitle(language, item.id, item.name),
+                  })
+                }
                 accessibilityRole="button"
-                accessibilityLabel={t("rewards.templateLabel", { name: catalogTitle(language, item.id, item.name), stars: item.defaultPoints })}
+                accessibilityLabel={t("rewards.templateLabel", {
+                  name: catalogTitle(language, item.id, item.name),
+                  stars: item.defaultPoints,
+                })}
               >
                 <Image
                   source={{ uri: item.iconUrl }}

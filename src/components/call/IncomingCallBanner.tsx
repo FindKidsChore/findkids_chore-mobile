@@ -150,7 +150,11 @@ export const IncomingCallBanner = () => {
             {session.callerName}
           </Text>
           <Text className="text-sm text-slate-300">
-            {t(session.callType === "VIDEO" ? "call.incomingVideo" : "call.incomingVoice")}
+            {t(
+              session.callType === "VIDEO"
+                ? "call.incomingVideo"
+                : "call.incomingVoice",
+            )}
           </Text>
         </View>
         <TouchableOpacity

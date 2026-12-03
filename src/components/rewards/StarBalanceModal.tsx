@@ -106,68 +106,60 @@ export function StarBalanceModal({
 
   const handleReset = () => {
     if (!kidId) return;
-    Alert.alert(
-      t("stars.resetBalance"),
-      t("stars.resetConfirm"),
-      [
-        { text: t("common.cancel"), style: "cancel" },
-        {
-          text: t("stars.reset"),
-          style: "destructive",
-          onPress: () => {
-            resetBalanceMutation.mutate(
-              { childId: kidId },
-              {
-                onSuccess: () => {
-                  queryClient.invalidateQueries({
-                    queryKey: ["ledgerControllerGetHistory"],
-                  });
-                  queryClient.invalidateQueries({
-                    queryKey: ["userControllerGetMe"],
-                  });
-                  queryClient.invalidateQueries({
-                    queryKey: ["familyControllerGetMyFamily"],
-                  });
-                  Haptics.notificationAsync(
-                    Haptics.NotificationFeedbackType.Success,
-                  );
-                },
+    Alert.alert(t("stars.resetBalance"), t("stars.resetConfirm"), [
+      { text: t("common.cancel"), style: "cancel" },
+      {
+        text: t("stars.reset"),
+        style: "destructive",
+        onPress: () => {
+          resetBalanceMutation.mutate(
+            { childId: kidId },
+            {
+              onSuccess: () => {
+                queryClient.invalidateQueries({
+                  queryKey: ["ledgerControllerGetHistory"],
+                });
+                queryClient.invalidateQueries({
+                  queryKey: ["userControllerGetMe"],
+                });
+                queryClient.invalidateQueries({
+                  queryKey: ["familyControllerGetMyFamily"],
+                });
+                Haptics.notificationAsync(
+                  Haptics.NotificationFeedbackType.Success,
+                );
               },
-            );
-          },
+            },
+          );
         },
-      ],
-    );
+      },
+    ]);
   };
 
   const handleClearHistory = () => {
     if (!kidId) return;
-    Alert.alert(
-      t("stars.clearHistory"),
-      t("stars.clearConfirm"),
-      [
-        { text: t("common.cancel"), style: "cancel" },
-        {
-          text: t("stars.clear"),
-          style: "destructive",
-          onPress: () => {
-            clearHistoryMutation.mutate(
-              { childId: kidId },
-              {
-                onSuccess: () => {
-                  queryClient.invalidateQueries({
-                    queryKey: ["ledgerControllerGetHistory"],
-                  });
-                  Haptics.notificationAsync(
-                    Haptics.NotificationFeedbackType.Success,
-                  );
-                },
+    Alert.alert(t("stars.clearHistory"), t("stars.clearConfirm"), [
+      { text: t("common.cancel"), style: "cancel" },
+      {
+        text: t("stars.clear"),
+        style: "destructive",
+        onPress: () => {
+          clearHistoryMutation.mutate(
+            { childId: kidId },
+            {
+              onSuccess: () => {
+                queryClient.invalidateQueries({
+                  queryKey: ["ledgerControllerGetHistory"],
+                });
+                Haptics.notificationAsync(
+                  Haptics.NotificationFeedbackType.Success,
+                );
               },
-            );
-          },
+            },
+          );
         },
-      ],
-    );
+      },
+    ]);
   };
 
   const groupedHistory = useMemo(() => {
@@ -177,9 +169,13 @@ export function StarBalanceModal({
     historyData.data.forEach((txn) => {
       if (filterType !== "ALL" && txn.type !== filterType) return;
 
-      const dateStr = new Date(txn.createdAt).toLocaleDateString(language, {
-        weekday: "long", day: "numeric", month: "short",
-      }).toLocaleUpperCase(language);
+      const dateStr = new Date(txn.createdAt)
+        .toLocaleDateString(language, {
+          weekday: "long",
+          day: "numeric",
+          month: "short",
+        })
+        .toLocaleUpperCase(language);
       if (!groups[dateStr]) groups[dateStr] = [];
       groups[dateStr].push(txn);
     });
@@ -382,7 +378,9 @@ export function StarBalanceModal({
                           transform: [{ scale: 1.5 }],
                         }}
                       />
-                      <Text style={styles.emptyText}>{t("stars.noHistory")}</Text>
+                      <Text style={styles.emptyText}>
+                        {t("stars.noHistory")}
+                      </Text>
                     </>
                   )}
                 </View>

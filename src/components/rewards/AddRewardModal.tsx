@@ -149,22 +149,18 @@ export function AddRewardModal({
       selectedIconUrl !== initialIconUrl ||
       targetKidId !== initialKidId
     ) {
-      Alert.alert(
-        t("rewards.discard"),
-        t("rewards.discardConfirm"),
-        [
-          { text: t("common.no"), style: "cancel" },
-          {
-            text: t("common.yes"),
-            style: "destructive",
-            onPress: () => {
-              resetForm();
-              if (onBack) onBack();
-              else onClose();
-            },
+      Alert.alert(t("rewards.discard"), t("rewards.discardConfirm"), [
+        { text: t("common.no"), style: "cancel" },
+        {
+          text: t("common.yes"),
+          style: "destructive",
+          onPress: () => {
+            resetForm();
+            if (onBack) onBack();
+            else onClose();
           },
-        ],
-      );
+        },
+      ]);
     } else {
       resetForm();
       if (onBack) onBack();
@@ -174,49 +170,42 @@ export function AddRewardModal({
 
   const handleDelete = () => {
     if (!editId) return;
-    Alert.alert(
-      t("rewards.delete"),
-      t("rewards.deleteConfirm"),
-      [
-        { text: t("common.cancel"), style: "cancel" },
-        {
-          text: t("common.delete"),
-          style: "destructive",
-          onPress: () => {
-            deleteMutation.mutate(
-              { id: editId },
-              {
-                onSuccess: () => {
-                  Haptics.notificationAsync(
-                    Haptics.NotificationFeedbackType.Success,
-                  );
-                  queryClient.invalidateQueries({
-                    queryKey: getShopControllerGetShopItemsQueryKey(),
-                  });
-                  resetForm();
-                  onClose();
-                  if (onSuccess) onSuccess();
-                },
-                onError: (err: any) => {
-                  Alert.alert(
-                    t("common.error"),
-                    err?.response?.data?.message || t("rewards.deleteError"),
-                  );
-                },
+    Alert.alert(t("rewards.delete"), t("rewards.deleteConfirm"), [
+      { text: t("common.cancel"), style: "cancel" },
+      {
+        text: t("common.delete"),
+        style: "destructive",
+        onPress: () => {
+          deleteMutation.mutate(
+            { id: editId },
+            {
+              onSuccess: () => {
+                Haptics.notificationAsync(
+                  Haptics.NotificationFeedbackType.Success,
+                );
+                queryClient.invalidateQueries({
+                  queryKey: getShopControllerGetShopItemsQueryKey(),
+                });
+                resetForm();
+                onClose();
+                if (onSuccess) onSuccess();
               },
-            );
-          },
+              onError: (err: any) => {
+                Alert.alert(
+                  t("common.error"),
+                  err?.response?.data?.message || t("rewards.deleteError"),
+                );
+              },
+            },
+          );
         },
-      ],
-    );
+      },
+    ]);
   };
 
   const handleCreate = async () => {
     if (!rewardName || points <= 0 || !targetKidId) {
-      Alert.alert(
-        t("common.error"),
-        t("rewards.requiredFields"),
-      );
+      Alert.alert(t("common.error"), t("rewards.requiredFields"));
       return;
     }
 
@@ -470,7 +459,7 @@ export function AddRewardModal({
                 <View style={styles.customDaysContainer}>
                   <View style={styles.customDaysHeader}>
                     <Text style={styles.customDaysHeaderText}>
-                      {customDays}{" "}{t("common.day")}
+                      {customDays} {t("common.day")}
                     </Text>
                   </View>
                   <View style={styles.pickerWrapper}>
@@ -518,7 +507,9 @@ export function AddRewardModal({
                 disabled={deleteMutation.isPending}
               >
                 <Text style={styles.deleteBtnText}>
-                  {deleteMutation.isPending ? t("common.deleting") : t("rewards.delete")}
+                  {deleteMutation.isPending
+                    ? t("common.deleting")
+                    : t("rewards.delete")}
                 </Text>
               </TouchableOpacity>
             )}

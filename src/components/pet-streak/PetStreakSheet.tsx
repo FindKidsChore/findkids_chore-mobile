@@ -144,9 +144,9 @@ export function PetStreakSheet({
         <View style={styles.header}>
           <Pressable
             accessibilityRole="button"
-            accessibilityLabel={
-              t(draftName === null ? "pet.close" : "pet.cancelRename")
-            }
+            accessibilityLabel={t(
+              draftName === null ? "pet.close" : "pet.cancelRename",
+            )}
             accessibilityState={{ disabled: savingName }}
             disabled={savingName}
             onPress={close}
@@ -237,7 +237,11 @@ export function PetStreakSheet({
                 <Text accessibilityRole="alert" style={styles.statusLabel}>
                   {t("pet.loadError")}
                 </Text>
-                <SheetButton icon="refresh" label={t("common.reload")} onPress={onRetry} />
+                <SheetButton
+                  icon="refresh"
+                  label={t("common.reload")}
+                  onPress={onRetry}
+                />
               </View>
             )}
             {status && petState && (
@@ -255,7 +259,9 @@ export function PetStreakSheet({
                   <View
                     style={styles.streak}
                     accessible
-                    accessibilityLabel={t("pet.streak", { count: status.currentStreak })}
+                    accessibilityLabel={t("pet.streak", {
+                      count: status.currentStreak,
+                    })}
                   >
                     <View style={styles.streakCaption}>
                       <Ionicons name="flame" size={22} color="#B45309" />
@@ -267,7 +273,9 @@ export function PetStreakSheet({
                   </View>
                   <View
                     accessible
-                    accessibilityLabel={t("pet.best", { count: status.bestStreak })}
+                    accessibilityLabel={t("pet.best", {
+                      count: status.bestStreak,
+                    })}
                     style={styles.pill}
                   >
                     <Ionicons name="trophy" size={20} color="#92400E" />
@@ -328,9 +336,9 @@ export function PetStreakSheet({
                   style={styles.track}
                   accessible
                   accessibilityRole="progressbar"
-                  accessibilityLabel={
-                    t(isAwaitingFinalPhase ? "pet.progressFinal" : "pet.progress")
-                  }
+                  accessibilityLabel={t(
+                    isAwaitingFinalPhase ? "pet.progressFinal" : "pet.progress",
+                  )}
                   accessibilityValue={{
                     min: 0,
                     max: goal,
@@ -366,12 +374,16 @@ export function PetStreakSheet({
               {isLost && (
                 <View
                   accessible
-                  accessibilityLabel={t("pet.restoreCount", { count: status.restoresRemaining })}
+                  accessibilityLabel={t("pet.restoreCount", {
+                    count: status.restoresRemaining,
+                  })}
                   style={styles.stateBadge}
                 >
                   <Ionicons name="heart" size={20} color={palette.danger} />
                   <Text style={styles.statusLabel}>
-                    {t("pet.restoreRemaining", { count: status.restoresRemaining })}
+                    {t("pet.restoreRemaining", {
+                      count: status.restoresRemaining,
+                    })}
                   </Text>
                 </View>
               )}
@@ -379,9 +391,9 @@ export function PetStreakSheet({
                 <SheetButton
                   icon="heart-outline"
                   label={restoring ? t("pet.restoring") : t("pet.bringBack")}
-                  accessibilityLabel={
-                    t(restoring ? "pet.restoringFull" : "pet.restoreFull")
-                  }
+                  accessibilityLabel={t(
+                    restoring ? "pet.restoringFull" : "pet.restoreFull",
+                  )}
                   busy={restoring}
                   onPress={onRestore}
                   primary

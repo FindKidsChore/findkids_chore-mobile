@@ -211,28 +211,24 @@ export default function ApprovalScreen() {
   const currentKid = kids.find((m: any) => m.id === selectedKidId) || kids[0];
 
   const handleQuickApprove = (id: string, onConfirm: () => void) => {
-    Alert.alert(
-      t("chores.quickApprove"),
-      t("chores.approveConfirm"),
-      [
-        { text: t("common.cancel"), style: "cancel" },
-        {
-          text: t("common.ok"),
-          onPress: () => {
-            onConfirm();
-            Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success);
-            reviewMutation.mutate(
-              { id, data: { status: "APPROVED" } }, // Assuming 'APPROVED' is the status in ReviewChoreDtoStatus
-              {
-                onSuccess: () => {
-                  refreshFamilyChores();
-                },
+    Alert.alert(t("chores.quickApprove"), t("chores.approveConfirm"), [
+      { text: t("common.cancel"), style: "cancel" },
+      {
+        text: t("common.ok"),
+        onPress: () => {
+          onConfirm();
+          Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success);
+          reviewMutation.mutate(
+            { id, data: { status: "APPROVED" } }, // Assuming 'APPROVED' is the status in ReviewChoreDtoStatus
+            {
+              onSuccess: () => {
+                refreshFamilyChores();
               },
-            );
-          },
+            },
+          );
         },
-      ],
-    );
+      },
+    ]);
   };
 
   const handleApproveTask = (chore: any) => {
@@ -264,10 +260,7 @@ export default function ApprovalScreen() {
         onSuccess: () => {
           refreshFamilyChores();
           setDetailModalVisible(false);
-          Alert.alert(
-            t("chores.redoRequested"),
-            t("chores.redoSent"),
-          );
+          Alert.alert(t("chores.redoRequested"), t("chores.redoSent"));
         },
       },
     );
@@ -437,7 +430,11 @@ export default function ApprovalScreen() {
   const parentTabs: TabOption[] = [
     { key: "ALL", title: t("common.all"), count: visibleAllChores.length },
     { key: "PENDING", title: t("chores.title"), count: activeTasks.length },
-    { key: "APPROVAL", title: t("chores.needsApproval"), count: approvalTasks.length },
+    {
+      key: "APPROVAL",
+      title: t("chores.needsApproval"),
+      count: approvalTasks.length,
+    },
   ];
 
   const checkIsOverdue = (
@@ -555,7 +552,11 @@ export default function ApprovalScreen() {
           <Text className="text-black font-bold text-lg">
             {isSameDay(selectedDate, new Date())
               ? `${t("common.today")}, ${selectedDate.toLocaleDateString(language, { day: "numeric", month: "short" })}`
-              : selectedDate.toLocaleDateString(language, { weekday: "short", day: "numeric", month: "short" })}
+              : selectedDate.toLocaleDateString(language, {
+                  weekday: "short",
+                  day: "numeric",
+                  month: "short",
+                })}
           </Text>
         </View>
 

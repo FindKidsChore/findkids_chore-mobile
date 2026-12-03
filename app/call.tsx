@@ -40,7 +40,9 @@ export default function CallScreen() {
               justifyContent: "center",
             }}
           >
-            <Text style={{ color: "white", fontWeight: "700" }}>{t("common.back")}</Text>
+            <Text style={{ color: "white", fontWeight: "700" }}>
+              {t("common.back")}
+            </Text>
           </Pressable>
         </>
       )}

@@ -2,7 +2,13 @@ import { Ionicons } from "@expo/vector-icons";
 import { useQueryClient } from "@tanstack/react-query";
 import { Redirect, useRouter } from "expo-router";
 import { useRef, useState } from "react";
-import { ActivityIndicator, Pressable, StyleSheet, Text, View } from "react-native";
+import {
+  ActivityIndicator,
+  Pressable,
+  StyleSheet,
+  Text,
+  View,
+} from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
 import {
   authControllerUpdateLanguage,
@@ -39,7 +45,9 @@ export default function LanguageSettings() {
       await client.cancelQueries({ queryKey: key, exact: true });
       rememberLanguage(userId, result.language);
       client.setQueryData<AuthUserDto>(key, (profile) =>
-        profile?.id === userId ? { ...profile, language: result.language } : profile,
+        profile?.id === userId
+          ? { ...profile, language: result.language }
+          : profile,
       );
     } catch {
       setFailed(next);
@@ -56,30 +64,49 @@ export default function LanguageSettings() {
   return (
     <SafeAreaView style={styles.screen}>
       <View style={styles.header}>
-        <Pressable style={styles.back} accessibilityRole="button" accessibilityLabel={t("common.back")} onPress={() => router.back()}>
+        <Pressable
+          style={styles.back}
+          accessibilityRole="button"
+          accessibilityLabel={t("common.back")}
+          onPress={() => router.back()}
+        >
           <Ionicons name="chevron-back" size={24} color={palette.text} />
         </Pressable>
-        <Text accessibilityRole="header" style={styles.title}>{t("settings.language")}</Text>
+        <Text accessibilityRole="header" style={styles.title}>
+          {t("settings.language")}
+        </Text>
       </View>
       <View style={styles.card} accessibilityRole="radiogroup">
         {languages.map((value) => (
           <Pressable
             key={value}
             accessibilityRole="radio"
-            accessibilityState={{ checked: language === value, disabled: !userId || pending !== null, busy: pending === value }}
+            accessibilityState={{
+              checked: language === value,
+              disabled: !userId || pending !== null,
+              busy: pending === value,
+            }}
             disabled={!userId || pending !== null}
             style={[styles.row, value === "en" && styles.divider]}
             onPress={() => void save(value)}
           >
             <Text style={styles.label}>{LANGUAGE_LABELS[value]}</Text>
             {pending === value && <ActivityIndicator color={palette.primary} />}
-            {language === value && <Ionicons name="checkmark" size={24} color={palette.text} />}
+            {language === value && (
+              <Ionicons name="checkmark" size={24} color={palette.text} />
+            )}
           </Pressable>
         ))}
       </View>
       {failed && (
-        <Pressable style={styles.retry} accessibilityRole="button" onPress={() => void save(failed)}>
-          <Text accessibilityLiveRegion="polite" style={styles.label}>{t("settings.languageSaveError")}</Text>
+        <Pressable
+          style={styles.retry}
+          accessibilityRole="button"
+          onPress={() => void save(failed)}
+        >
+          <Text accessibilityLiveRegion="polite" style={styles.label}>
+            {t("settings.languageSaveError")}
+          </Text>
         </Pressable>
       )}
     </SafeAreaView>
@@ -87,13 +114,37 @@ export default function LanguageSettings() {
 }
 
 const styles = StyleSheet.create({
-  screen: { flex: 1, backgroundColor: palette.background, paddingHorizontal: 16 },
-  header: { flexDirection: "row", alignItems: "center", gap: 8, paddingVertical: 12 },
-  back: { height: 48, width: 48, alignItems: "center", justifyContent: "center" },
+  screen: {
+    flex: 1,
+    backgroundColor: palette.background,
+    paddingHorizontal: 16,
+  },
+  header: {
+    flexDirection: "row",
+    alignItems: "center",
+    gap: 8,
+    paddingVertical: 12,
+  },
+  back: {
+    height: 48,
+    width: 48,
+    alignItems: "center",
+    justifyContent: "center",
+  },
   title: { color: palette.text, fontWeight: "800", fontSize: 24 },
   card: { backgroundColor: palette.card, borderRadius: 18, overflow: "hidden" },
-  row: { minHeight: 56, flexDirection: "row", alignItems: "center", gap: 12, paddingHorizontal: 20, paddingVertical: 10 },
-  divider: { borderTopWidth: StyleSheet.hairlineWidth, borderColor: palette.border },
+  row: {
+    minHeight: 56,
+    flexDirection: "row",
+    alignItems: "center",
+    gap: 12,
+    paddingHorizontal: 20,
+    paddingVertical: 10,
+  },
+  divider: {
+    borderTopWidth: StyleSheet.hairlineWidth,
+    borderColor: palette.border,
+  },
   label: { flex: 1, color: palette.text, fontSize: 17 },
   retry: { minHeight: 48, justifyContent: "center", padding: 16 },
 });
