@@ -24,7 +24,7 @@ interface ChildProfile {
   avatarEmoji?: string;
   imageUrl?: string;
   points: number;
-  tasksCount: number;
+  tasksCount?: number;
 }
 
 export interface ProfileSwitcherModalProps {
@@ -34,6 +34,7 @@ export interface ProfileSwitcherModalProps {
   selectedChildId?: string;
   onSelectChild: (id: string) => void;
   onAddChild?: () => void;
+  allowAddChild?: boolean;
 }
 
 export function ProfileSwitcherModal({
@@ -42,6 +43,7 @@ export function ProfileSwitcherModal({
   childrenList,
   selectedChildId,
   onSelectChild,
+  allowAddChild = true,
 }: ProfileSwitcherModalProps) {
   const { t } = useTranslation();
   const [isCreateModalVisible, setIsCreateModalVisible] = useState(false);
@@ -102,9 +104,11 @@ export function ProfileSwitcherModal({
                       <Image source={{ uri: avatar }} style={styles.avatar} />
                       <View>
                         <Text style={styles.childName}>{child.name}</Text>
-                        <Text style={styles.childSubtitle}>
-                          {child.tasksCount} Nhiệm vụ Hạn Hôm Nay
-                        </Text>
+                        {child.tasksCount !== undefined && (
+                          <Text style={styles.childSubtitle}>
+                            {child.tasksCount} Nhiệm vụ Hạn Hôm Nay
+                          </Text>
+                        )}
                       </View>
                     </View>
 
@@ -129,15 +133,17 @@ export function ProfileSwitcherModal({
               })}
             </ScrollView>
 
-            <TouchableOpacity
-              style={styles.addButton}
-              onPress={() => setIsCreateModalVisible(true)}
-            >
-              <View style={styles.addIconContainer}>
-                <Feather name="plus" size={20} color="#F59E0B" />
-              </View>
-              <Text style={styles.addText}>{t("profile.addChild")}</Text>
-            </TouchableOpacity>
+            {allowAddChild && (
+              <TouchableOpacity
+                style={styles.addButton}
+                onPress={() => setIsCreateModalVisible(true)}
+              >
+                <View style={styles.addIconContainer}>
+                  <Feather name="plus" size={20} color="#F59E0B" />
+                </View>
+                <Text style={styles.addText}>{t("profile.addChild")}</Text>
+              </TouchableOpacity>
+            )}
           </View>
         </TouchableWithoutFeedback>
       </TouchableOpacity>

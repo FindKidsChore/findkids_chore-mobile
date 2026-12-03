@@ -136,4 +136,4 @@ Khác với giao diện của Bé (sống động, thay đổi theo thời gian)
 ## 4. Tình trạng (TODOs)
 
 - Đã nối luồng AI duyệt ảnh: form tạo tự lấy `aiChoreType` từ mẫu có nhãn AI, form sửa giữ loại AI đã lưu và không cho chọn loại thủ công; chỉ bật AI khi cần ảnh và loại việc được hỗ trợ. `approval.tsx` truyền `reviewSource` vào `CompactTaskCard`; nhãn “AI đã duyệt” chỉ hiện cho `APPROVED` + `reviewSource === AI`, không dựa riêng vào `aiReview`. Cần kiểm thử thêm trên thiết bị và bộ ảnh thật trước khi coi là hoàn tất triển khai.
-- Tích hợp biểu đồ thống kê (Analytics) cho phụ huynh theo dõi tiến độ của bé.
+- **Thống kê từng bé:** Từ **Hồ sơ bé → Xem thống kê** mở màn `kid-statistics.tsx` trong stack điều hướng. Báo cáo mở ở tuần hiện tại của bé, hỗ trợ đổi hồ sơ, kỳ tuần, kỳ 30 ngày, năm và ngày tự chọn. Dữ liệu lấy từ API Analytics theo bé, gồm tỷ lệ hoàn thành, biểu đồ theo ngày trong tuần, tiến độ theo nhiệm vụ và giao dịch sao. Bấm quay lại để trở về hồ sơ ban đầu.

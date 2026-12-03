@@ -172,7 +172,10 @@ export default function KidProfileScreen() {
           <TouchableOpacity
             style={styles.row}
             activeOpacity={0.7}
-            onPress={() => {}}
+            disabled={!kidId}
+            onPress={() =>
+              router.push({ pathname: "/kid-statistics", params: { kidId } })
+            }
           >
             <Text style={styles.rowLabel}>{t("family.viewStats")}</Text>
             <Ionicons name="chevron-forward" size={20} color="#C7C7CC" />

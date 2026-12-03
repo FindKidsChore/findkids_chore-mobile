@@ -4,9 +4,8 @@ Phụ huynh có thể xem tỷ lệ hoàn thành nhiệm vụ, tiến độ theo
 
 ## 1. Điều hướng và chọn hồ sơ bé
 
-- Thêm tab **Thống kê** trước **Cài đặt** trong `app/(parent)/_layout.tsx`. Thanh điều hướng tiếp tục có tab **Gia đình**.
-- Nối nút **Xem thống kê** đã có trong `app/kid-profile.tsx` với màn Thống kê của phụ huynh. Khi nhấn, truyền `kidId` của hồ sơ đang xem và mở kỳ **Tuần hiện tại**, kể cả khi tab Thống kê trước đó đang xem bé khác hoặc kỳ khác.
-- Khi vào từ hồ sơ, thao tác **Quay lại** của ứng dụng hoặc hệ thống đưa phụ huynh về đúng hồ sơ nguồn, kể cả sau khi đổi sang bé khác trên màn Thống kê. Dùng chung nội dung màn hình, bộ lọc và API cho cả hai lối vào.
+- Nút **Xem thống kê** trong `app/kid-profile.tsx` là lối vào màn Thống kê dành cho phụ huynh. Đăng ký màn này trong stack điều hướng ngoài nhóm tab. Khi nhấn nút, truyền `kidId` của hồ sơ đang xem và mở kỳ **Tuần hiện tại**.
+- Đặt nút **Quay lại** trên header. Nút này và thao tác quay lại của hệ thống đều đưa phụ huynh về hồ sơ đã mở màn Thống kê, kể cả sau khi đổi bé trong báo cáo.
 - Dùng lại `ProfileHeader` và `ProfileSwitcherModal`. Khi đổi bé bằng header, giữ kỳ đang xem và tải báo cáo của bé vừa chọn. Avatar, tên, số dư sao và số liệu phải thuộc cùng một hồ sơ, kể cả khi phản hồi của yêu cầu trước đến muộn.
 
 ## 2. Bố cục màn Thống kê
@@ -48,14 +47,14 @@ Kiểm tra cách sinh lượt lặp và giữ dữ liệu khi nhiệm vụ quá 
 
 1. Đối chiếu dữ liệu nhiệm vụ một lần, nhiệm vụ lặp, sửa hoặc xóa lịch, nhiệm vụ bỏ lỡ và giao dịch sao. Chốt quy tắc đếm và phạm vi lịch sử có thể báo cáo.
 2. Bổ sung DTO, truy vấn, phân quyền, Swagger và kiểm thử backend. Build backend rồi sinh lại client Mobile bằng Orval từ Swagger đã cập nhật.
-3. Dựng màn Thống kê, modal ngày tự chọn và nhãn `vi`/`en`. Kết nối cả tab Thống kê lẫn nút **Xem thống kê** từ hồ sơ bé.
+3. Dựng màn Thống kê, modal ngày tự chọn và nhãn `vi`/`en`. Kết nối nút **Xem thống kê** từ hồ sơ bé với màn mới trong stack điều hướng.
 4. Kiểm tra trên Android và iOS với dữ liệu thật, đối chiếu bố cục, hành vi cuộn, trạng thái ngày tự chọn và cách hiển thị số liệu với các ảnh tham khảo.
 
 ## 6. Tiêu chí nghiệm thu
 
-- Chọn bé A trong tab Thống kê, rồi mở hồ sơ Bé Bo và nhấn **Xem thống kê**. Màn hình phải mở đúng Bé Bo ở tuần hiện tại. Bấm **Quay lại** trở về hồ sơ Bé Bo.
+- Mở hồ sơ Bé Bo và nhấn **Xem thống kê**. Báo cáo phải mở đúng Bé Bo ở tuần hiện tại. Đổi sang bé khác trong báo cáo, rồi bấm **Quay lại** để kiểm tra ứng dụng trở về hồ sơ Bé Bo. Mở báo cáo lại phải thấy Bé Bo ở tuần hiện tại.
 - Chuyển bé hoặc kỳ liên tiếp khi mạng chậm. Dữ liệu của yêu cầu cũ không được ghi đè dữ liệu đang xem. Kéo xuống làm mới tải lại đúng bé và kỳ.
 - Kiểm tra các kỳ tuần, 30 ngày, năm và khoảng tự chọn qua hai tháng. Số liệu đúng ở ranh giới ngày theo múi giờ gia đình. Nút điều hướng đúng trạng thái khi chạm giới hạn ngày.
 - Kiểm tra kỳ không có lượt giao, kỳ có 0 lượt hoàn thành, lượt bỏ lỡ, lượt chờ duyệt, lịch sử thiếu và nhiệm vụ lặp. Tổng số lượt trong các nhóm phải khớp thẻ tổng quan.
 - Kiểm tra sao kiếm, sao đổi quà, kỳ không có giao dịch và số dư trên header. Tài khoản bé và phụ huynh của gia đình khác không thể truy cập báo cáo của bé.
-- Cả tiếng Việt và tiếng Anh hiển thị đủ nhãn, khoảng ngày và số liệu. Thẻ cuối cuộn lên được phía trên thanh tab.
+- Cả tiếng Việt và tiếng Anh hiển thị đủ nhãn, khoảng ngày và số liệu. Thẻ cuối cuộn lên được phía trên vùng điều hướng hệ thống.

@@ -140,6 +140,10 @@ function RootLayoutNav() {
         options={{ animation: "slide_from_right", gestureEnabled: true }}
       />
       <Stack.Screen
+        name="kid-statistics"
+        options={{ animation: "slide_from_right", gestureEnabled: true }}
+      />
+      <Stack.Screen
         name="(onboarding)"
         options={{ animation: "slide_from_right", gestureEnabled: false }}
       />
