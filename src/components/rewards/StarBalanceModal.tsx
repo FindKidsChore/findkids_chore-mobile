@@ -19,10 +19,13 @@ import LottieView from "lottie-react-native";
 import { useRef, useState, useMemo } from "react";
 import { useAuthStore } from "../../store/useAuthStore";
 import {
+  getLedgerControllerGetHistoryQueryKey,
   useLedgerControllerGetHistory,
   useLedgerControllerClearHistory,
   useLedgerControllerResetBalance,
 } from "../../api/ledger/ledger";
+import { getAuthControllerGetMeQueryKey } from "../../api/authentication/authentication";
+import { getFamilyControllerGetFamilyDetailsQueryKey } from "../../api/family-management/family-management";
 import { TransactionDto } from "../../api/endpoints.schemas";
 import { AdjustBalanceModal } from "./AdjustBalanceModal";
 import { useQueryClient } from "@tanstack/react-query";
@@ -39,12 +42,12 @@ export interface StarBalanceModalProps {
   avatarUrl?: string;
 }
 
-const FILTER_OPTIONS: Array<{ label: string; value: string }> = [
-  { label: "Tất Cả Bản Ghi", value: "ALL" },
-  { label: "Chỉ Nhiệm Vụ", value: "CHORES" },
-  { label: "Chỉ Phần Thưởng", value: "REWARDS" },
-  { label: "Chỉ Điều Chỉnh Số Dư", value: "MANUAL" },
-];
+const HISTORY_FILTERS = [
+  { label: "stars.filterAll", value: "ALL" },
+  { label: "stars.filterChores", value: "CHORES" },
+  { label: "stars.filterRewards", value: "REWARDS" },
+  { label: "stars.filterManual", value: "MANUAL" },
+] as const;
 
 const isDetailTransaction = (transaction: TransactionDto) =>
   transaction.type === "SPEND" ||
@@ -77,7 +80,12 @@ export function StarBalanceModal({
   const isParent = role === "PARENT";
   const queryClient = useQueryClient();
 
-  const [filterType, setFilterType] = useState("ALL");
+  const [filterType, setFilterType] =
+    useState<(typeof HISTORY_FILTERS)[number]["value"]>("ALL");
+  const filterOptions = HISTORY_FILTERS.map(({ label, value }) => ({
+    label: t(label),
+    value,
+  }));
   const [filterVisible, setFilterVisible] = useState(false);
   const [adjustModalVisible, setAdjustModalVisible] = useState(false);
   const [selectedTransaction, setSelectedTransaction] =
@@ -91,7 +99,7 @@ export function StarBalanceModal({
     refetch,
   } = useLedgerControllerGetHistory(
     kidId || "",
-    { limit: 50 },
+    { limit: 50, ...(filterType === "ALL" ? {} : { type: filterType }) },
     { query: { enabled: !!kidId && visible } },
   );
 
@@ -117,13 +125,13 @@ export function StarBalanceModal({
             {
               onSuccess: () => {
                 queryClient.invalidateQueries({
-                  queryKey: ["ledgerControllerGetHistory"],
+                  queryKey: getLedgerControllerGetHistoryQueryKey(kidId),
                 });
                 queryClient.invalidateQueries({
-                  queryKey: ["userControllerGetMe"],
+                  queryKey: getAuthControllerGetMeQueryKey(),
                 });
                 queryClient.invalidateQueries({
-                  queryKey: ["familyControllerGetMyFamily"],
+                  queryKey: getFamilyControllerGetFamilyDetailsQueryKey(),
                 });
                 Haptics.notificationAsync(
                   Haptics.NotificationFeedbackType.Success,
@@ -149,7 +157,7 @@ export function StarBalanceModal({
             {
               onSuccess: () => {
                 queryClient.invalidateQueries({
-                  queryKey: ["ledgerControllerGetHistory"],
+                  queryKey: getLedgerControllerGetHistoryQueryKey(kidId),
                 });
                 Haptics.notificationAsync(
                   Haptics.NotificationFeedbackType.Success,
@@ -167,8 +175,6 @@ export function StarBalanceModal({
 
     const groups: { [key: string]: TransactionDto[] } = {};
     historyData.data.forEach((txn) => {
-      if (filterType !== "ALL" && txn.type !== filterType) return;
-
       const dateStr = new Date(txn.createdAt)
         .toLocaleDateString(language, {
           weekday: "long",
@@ -184,7 +190,7 @@ export function StarBalanceModal({
       title: date,
       data: groups[date],
     }));
-  }, [historyData, filterType, language]);
+  }, [historyData, language]);
 
   const fallbackAvatar = `https://ui-avatars.com/api/?name=${encodeURIComponent(
     kidName || "Bé",
@@ -331,7 +337,10 @@ export function StarBalanceModal({
                 onPress={() => setFilterVisible(true)}
               >
                 <Text style={styles.filterText}>
-                  {FILTER_OPTIONS.find((o) => o.value === filterType)?.label}
+                  {
+                    filterOptions.find((option) => option.value === filterType)
+                      ?.label
+                  }
                 </Text>
                 <Feather name="chevron-down" size={16} color="#64748B" />
               </TouchableOpacity>
@@ -379,7 +388,11 @@ export function StarBalanceModal({
                         }}
                       />
                       <Text style={styles.emptyText}>
-                        {t("stars.noHistory")}
+                        {t(
+                          filterType === "ALL"
+                            ? "stars.noHistory"
+                            : "stars.noMatchingHistory",
+                        )}
                       </Text>
                     </>
                   )}
@@ -393,9 +406,14 @@ export function StarBalanceModal({
       <DropdownMenu
         visible={filterVisible}
         onClose={() => setFilterVisible(false)}
-        options={FILTER_OPTIONS}
+        options={filterOptions}
         selectedValue={filterType}
-        onSelect={setFilterType}
+        onSelect={(value) => {
+          const option = HISTORY_FILTERS.find(
+            (filter) => filter.value === value,
+          );
+          if (option) setFilterType(option.value);
+        }}
       />
 
       <ConfirmBottomSheet

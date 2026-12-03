@@ -16,7 +16,12 @@ import { HapticTouchableOpacity as TouchableOpacity } from "../ui/HapticTouchabl
 import { Feather, Ionicons } from "@expo/vector-icons";
 import { Typography } from "../../constants/Typography";
 import { Colors } from "../../constants/Colors";
-import { getLedgerControllerCreateManualTransactionMutationOptions } from "../../api/ledger/ledger";
+import {
+  getLedgerControllerCreateManualTransactionMutationOptions,
+  getLedgerControllerGetHistoryQueryKey,
+} from "../../api/ledger/ledger";
+import { getAuthControllerGetMeQueryKey } from "../../api/authentication/authentication";
+import { getFamilyControllerGetFamilyDetailsQueryKey } from "../../api/family-management/family-management";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import * as Haptics from "expo-haptics";
 import Toast from "react-native-toast-message";
@@ -51,12 +56,14 @@ export function AdjustBalanceModal({
       });
       // Invalidate queries to refresh balance and history
       queryClient.invalidateQueries({
-        queryKey: ["ledgerControllerGetHistory"],
+        queryKey: getLedgerControllerGetHistoryQueryKey(kidId),
       });
       queryClient.invalidateQueries({
-        queryKey: ["familyControllerGetMyFamily"],
+        queryKey: getFamilyControllerGetFamilyDetailsQueryKey(),
       });
-      queryClient.invalidateQueries({ queryKey: ["userControllerGetMe"] });
+      queryClient.invalidateQueries({
+        queryKey: getAuthControllerGetMeQueryKey(),
+      });
       queryClient.invalidateQueries({
         queryKey: ["choresControllerGetKidChores"],
       });
