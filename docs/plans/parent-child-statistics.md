@@ -1,5 +1,7 @@
 # Kế hoạch thống kê theo từng bé cho phụ huynh
 
+Màn thống kê đã có trong Mobile. Xem [luồng triển khai hiện tại](../03-Thiet_Ke_Tinh_Nang/UC_ChildStatistics/code_flow.md) để đối chiếu điều hướng, API và bộ lọc.
+
 Phụ huynh có thể xem tỷ lệ hoàn thành nhiệm vụ, tiến độ theo ngày trong tuần và lịch sử kiếm, dùng sao của từng bé. Bố cục và thao tác bám theo ảnh tham khảo, sử dụng màu sắc, icon và các thành phần giao diện của FindKids Chore.
 
 ## 1. Điều hướng và chọn hồ sơ bé

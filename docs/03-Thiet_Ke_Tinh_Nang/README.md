@@ -10,4 +10,7 @@ Mỗi thư mục `UC_*` mô tả một use case ở phía ứng dụng Mobile th
 
 ## Danh sách use case
 
+- [Giao, xác nhận và nộp nhiệm vụ](UC_ChoreManagement/code_flow.md) — Luồng phụ huynh giao cho nhiều bé, xác nhận trực tiếp và luồng bé nghe phản hồi AI.
+- [Thống kê từng bé và lịch sử sao](UC_ChildStatistics/code_flow.md) — Báo cáo theo hồ sơ, lọc kết quả và tải lại.
+
 - [`UC_Chat_VideoCall`](UC_Chat_VideoCall/code_flow.md): gọi thoại/video gia đình bằng Socket.IO, LiveKit và Zustand.

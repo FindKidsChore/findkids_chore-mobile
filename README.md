@@ -1,45 +1,36 @@
 # FindKids Chore - Mobile Application
 
-Chào mừng bạn đến với Repository Frontend của dự án **FindKids Chore**. Ứng dụng chính được xây dựng bằng nền tảng **Expo (React Native)**.
+**FindKids Chore** là ứng dụng Expo và React Native cho phụ huynh và trẻ em quản lý nhiệm vụ, theo dõi tiến độ và đổi sao lấy phần thưởng.
 
 ## 🏗 Kiến trúc Hệ thống (Architecture)
 
-Dự án được thiết kế để kết nối trực tiếp với Backend REST API và đảm bảo trải nghiệm mượt mà, Native-like trên cả hai nền tảng.
+Mobile gọi REST API qua Axios, nhận cập nhật qua Socket.IO và dùng LiveKit cho cuộc gọi gia đình.
+
+Backend dùng **Kiến trúc Lai thực dụng (Pragmatic Hybrid Architecture)**. Mobile kết nối với NestJS Core, nơi các module nghiệp vụ chạy cùng một tiến trình. Core điều phối tác vụ nền qua BullMQ và gọi dịch vụ AI qua gRPC.
 
 ```mermaid
 graph TD
     Client[📱 Mobile App - Expo]
     API[🔌 NestJS Backend API]
     S3[☁️ AWS S3 & CloudFront]
+    Calls[LiveKit SFU]
 
-    Client -->|REST API / JWT| API
+    Client -->|REST API / JWT / Socket.IO| API
     Client -->|Upload / Download Trực tiếp (Direct)| S3
     API -.->|Cấp Presigned URL| Client
+    Client <-->|Thoại / video| Calls
 ```
 
-- Ứng dụng di động chính dành cho cả Phụ huynh (Parent) và Trẻ em (Kid).
-- **Direct Upload AWS**: Tích hợp quy trình lấy Presigned URL từ Backend và đẩy file ảnh/video nặng lên mạng lưới AWS S3 và CDN CloudFront hoàn toàn độc lập, không đi qua máy chủ Node.js.
-- Tích hợp điều hướng dựa trên tệp (File-based Routing) thông qua **Expo Router**.
-- Cấu trúc thư mục chia theo các nhóm tính năng (như `(auth)`, `(parent)`, `(kid)`).
+- **Expo Router** tách các nhóm điều hướng `(auth)`, `(parent)` và `(kid)`.
+- **Zustand** quản lý trạng thái phiên trên ứng dụng. **TanStack Query** quản lý dữ liệu từ API thông qua client TypeScript do **Orval** sinh.
+- Ảnh minh chứng được tải trực tiếp lên S3 bằng presigned URL do Backend cấp.
 
-## 🚀 Công nghệ & Tính năng nổi bật
+## Tính năng
 
-- **Quản lý State (Zustand)**:
-  - Khởi tạo các global stores nhẹ nhàng, linh hoạt như `useAuthStore` để lưu trữ token và trạng thái đăng nhập, có hỗ trợ đồng bộ xuống thiết bị qua AsyncStorage.
-- **Tương tác API (React Query & Orval)**:
-  - Sử dụng **Orval** để đọc cấu trúc `swagger.json` từ Backend và tự động generate ra toàn bộ Custom Hooks của React Query (`useQuery`, `useMutation`) kèm theo Type tĩnh (TypeScript).
-  - Tích hợp **Axios Interceptors** để cấu hình Token mặc định và xử lý lỗi.
-- **Bảo mật & Phiên đăng nhập (Sliding Session)**:
-  - **Stateless JWT**: Frontend không còn sử dụng Refresh Token.
-  - Tự động bắt Header `x-token` trả về từ Backend để gia hạn phiên đăng nhập một cách âm thầm, giúp người dùng không bao giờ bị văng ra ngoài.
-- **UI & UX nâng cao**:
-  - Tùy chỉnh font chữ hiện đại (Fredoka, Inter, và Roboto cho Native UI).
-  - Thiết kế các Components dùng chung như `BouncingButton` (có hiệu ứng nhún với React Native Reanimated và phản hồi Haptic).
-  - Sử dụng `KeyboardAwareScrollView` để tránh bàn phím che khuất Form nhập liệu.
-  - Nâng cấp Modal "Nhiệm vụ mới" với thiết kế Bottom Sheet chuyên nghiệp, tự động căn chỉnh và giới hạn thời gian (Time Snapping) thông minh, cùng tính năng xác thực công việc bằng AI.
-- **Tối ưu Hóa Lưu trữ & Băng thông (AWS S3 & CloudFront)**:
-  - Sử dụng **Presigned URLs** để Upload/Download trực tiếp (Direct Upload) ảnh và video minh chứng công việc từ thiết bị di động lên S3.
-  - Giảm tải tối đa cho Backend và tận dụng mạng lưới phân phối nội dung toàn cầu (CDN) của AWS CloudFront để tăng tốc độ tải ảnh mượt mà cho app.
+- **Phụ huynh** — Giao nhiệm vụ một lần hoặc lặp lại cho nhiều bé, xem minh chứng và xác nhận hoàn thành trực tiếp. Form báo kết quả giao bằng bảng dưới màn hình. Ô tích có icon camera khi nhiệm vụ yêu cầu ảnh. [Luồng nhiệm vụ](docs/03-Thiet_Ke_Tinh_Nang/UC_ChoreManagement/code_flow.md)
+- **Bé** — Xem và nộp nhiệm vụ, chụp ảnh minh chứng, nghe phản hồi AI khi bật Lồng tiếng, tích sao đổi quà và theo dõi thú cưng.
+- **Thống kê và lịch sử sao** — Phụ huynh mở báo cáo từ **Hồ sơ bé → Xem thống kê**. Cả hai giao diện có bộ lọc lịch sử theo nhiệm vụ, phần thưởng và điều chỉnh số dư. [Luồng thống kê và lịch sử sao](docs/03-Thiet_Ke_Tinh_Nang/UC_ChildStatistics/code_flow.md)
+- **Gia đình và ngôn ngữ** — Gọi thoại và video giữa các thành viên. Tính năng chat hiện đang khóa. Phụ huynh có thể chọn tiếng Việt hoặc tiếng Anh. Giao diện của bé dùng tiếng Việt. [Luồng gọi điện](docs/03-Thiet_Ke_Tinh_Nang/UC_Chat_VideoCall/code_flow.md)
 
 ## 📂 Cấu trúc thư mục
 
@@ -85,11 +76,12 @@ _(Lưu ý: Nếu dùng Windows PowerShell bị lỗi chặn script, hãy dùng *
 
 ```env
 EXPO_PUBLIC_API_URL=http://10.0.2.2:3000
+EXPO_PUBLIC_DEVICE_PROFILE=emulator
 ```
 
 ### 3. Khởi chạy Ứng dụng (Custom Development Client)
 
-Dự án này có sử dụng một số thư viện chứa mã native (như `expo-image-picker`, `react-native-maps`). Vì vậy thay vì dùng ứng dụng Expo Go thông thường, bạn cần build ứng dụng native trên máy trước:
+Dùng development build cho các tích hợp native như Google Sign-In và LiveKit. [Hướng dẫn thiết lập Mobile](docs/onboarding/01-setup-and-run.md)
 
 - **Chạy trên Android**:
   ```bash
@@ -104,10 +96,20 @@ _(Lệnh này sẽ tiến hành biên dịch mã native và khởi chạy ứng 
 
 ### 4. Cập nhật lại API Client (Khi Backend thay đổi)
 
-Mỗi khi Backend thêm mới hoặc thay đổi cấu trúc API (Swagger), bạn chỉ cần chạy lệnh sau tại thư mục gốc:
+Chạy từ thư mục gốc Mobile. Lệnh tổng quát đọc Swagger của Core đang chạy tại `http://localhost:3000/api/docs-json`.
 
 ```bash
 npm run generate:api
 ```
 
-Lệnh này sẽ tự động tải file Swagger mới nhất từ server và cập nhật lại toàn bộ React Query hooks của dự án.
+Các client chuyên biệt đọc file OpenAPI từ repo Backend đặt cạnh repo Mobile. Sau khi xuất hợp đồng ở Backend, chạy lệnh phù hợp với phần API đã đổi.
+
+```bash
+npm run generate:api:chores
+npx orval --config orval.child-statistics.config.js
+npx orval --config orval.language.config.js
+npm run generate:api:pet-streak
+npm run generate:api:reward-templates
+```
+
+Xem [mục lục tài liệu Mobile](docs/README.md) để tra cứu kiến trúc và luồng triển khai.

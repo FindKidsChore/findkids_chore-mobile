@@ -12,6 +12,11 @@ Chào mừng bạn đến với hệ thống tài liệu dành cho Frontend Mobi
 - `presentations/`: Các kịch bản báo cáo cũ về hiệu năng UI và UX Gatekeeper.
 - `code-flows/`: Các code flow cũ; tài liệu mới ưu tiên cấu trúc `03-Thiet_Ke_Tinh_Nang`.
 
+## Nhiệm vụ, thống kê và sao
+
+- [Giao, xác nhận và nộp nhiệm vụ](03-Thiet_Ke_Tinh_Nang/UC_ChoreManagement/code_flow.md) — Giao cho nhiều bé, xác nhận hoàn thành và nghe phản hồi AI.
+- [Thống kê từng bé và lịch sử sao](03-Thiet_Ke_Tinh_Nang/UC_ChildStatistics/code_flow.md) — Báo cáo theo hồ sơ và các bộ lọc giao dịch.
+
 ## Tài liệu Chat và Video Call
 
 - [`04-Bao_Cao_Chuyen_Sau/12-module-chat-livekit-mobile.md`](04-Bao_Cao_Chuyen_Sau/12-module-chat-livekit-mobile.md): Báo cáo chuyên sâu, kiến trúc, giải pháp và kịch bản trình bày.
