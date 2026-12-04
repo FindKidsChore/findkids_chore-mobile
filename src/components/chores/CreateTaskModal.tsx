@@ -2,7 +2,7 @@ import { useTranslation } from "../../i18n/useTranslation";
 import { choreOptionLabel } from "../../i18n/choreOptions";
 import { catalogTitle } from "../../i18n/catalog";
 import { HapticTouchableOpacity as TouchableOpacity } from "../../../src/components/ui/HapticTouchableOpacity";
-import React, { useState } from "react";
+import React, { useRef, useState } from "react";
 import {
   View,
   Text,
@@ -14,6 +14,7 @@ import {
   Image,
   Platform,
   Alert,
+  Keyboard,
   ActionSheetIOS,
   KeyboardAvoidingView,
 } from "react-native";
@@ -22,7 +23,7 @@ import { Ionicons, Feather, Entypo } from "@expo/vector-icons";
 import { Typography } from "../../constants/Typography";
 import { Colors } from "../../constants/Colors";
 import {
-  useChoreControllerCreateChore,
+  useChoreControllerCreateChoreBatch,
   getChoreControllerGetFamilyChoresQueryKey,
 } from "../../api/chores-management/chores-management";
 import { useFamilyControllerGetFamilyDetails } from "../../api/family-management/family-management";
@@ -38,12 +39,18 @@ import { CalendarModal } from "../ui/CalendarModal";
 import DateTimePicker from "@react-native-community/datetimepicker";
 import { ensureUploadedUrl } from "../../api/upload";
 import { format } from "date-fns";
-import type { AiChoreType } from "../../api/chores-management/schemas";
+import { uuid } from "expo-modules-core";
+import type {
+  AiChoreType,
+  CreateChoreBatchDto,
+} from "../../api/chores-management/schemas";
+
+const MAX_ASSIGNMENT_RECIPIENTS = 50;
 
 export interface CreateTaskModalProps {
   visible: boolean;
   onClose: () => void;
-  onSuccess?: () => void;
+  onSuccess?: (assignedCount: number) => void;
   initialKidId?: string | null;
 }
 
@@ -81,22 +88,32 @@ export function CreateTaskModal({
 
   const queryClient = useQueryClient();
   const { data: family } = useFamilyControllerGetFamilyDetails();
-  const createMutation = useChoreControllerCreateChore();
+  const createMutation = useChoreControllerCreateChoreBatch();
   const insets = useSafeAreaInsets();
   const [isUploading, setIsUploading] = useState(false);
 
   const kids = family?.members?.filter((m) => m.role === APP_ROLES.KID) || [];
-  const [selectedKidId, setSelectedKidId] = useState<string | null>(null);
-
-  React.useEffect(() => {
-    if (visible) {
-      if (initialKidId) {
-        setSelectedKidId(initialKidId);
-      } else if (kids.length > 0) {
-        setSelectedKidId(kids[0].id);
-      }
-    }
-  }, [visible]);
+  const defaultKidId =
+    kids.find((kid) => kid.id === initialKidId)?.id ?? kids[0]?.id;
+  const [selection, setSelection] = useState<string[] | null>(null);
+  const selectedKidIds =
+    selection === null
+      ? defaultKidId
+        ? [defaultKidId]
+        : []
+      : selection.filter((id) => kids.some((kid) => kid.id === id));
+  const inFlight = useRef(false);
+  const pendingSuccess = useRef<number | null>(null);
+  const previousRequest = useRef<{
+    signature: string;
+    data: CreateChoreBatchDto;
+  } | null>(null);
+  const isBusy = isUploading || createMutation.isPending;
+  const canSubmit =
+    taskName.trim().length >= 2 &&
+    selectedKidIds.length > 0 &&
+    points > 0 &&
+    !isBusy;
 
   const isCurrentTaskAiReviewable = aiChoreType !== null;
 
@@ -122,13 +139,8 @@ export function CreateTaskModal({
     setTimeOfDay("Bất cứ lúc nào");
     setSelectedTime(new Date());
     setIsUploading(false);
-    if (initialKidId) {
-      setSelectedKidId(initialKidId);
-    } else if (kids.length > 0) {
-      setSelectedKidId(kids[0].id);
-    } else {
-      setSelectedKidId(null);
-    }
+    setSelection(null);
+    previousRequest.current = null;
   };
 
   const handleIncrementPoints = () => {
@@ -178,10 +190,12 @@ export function CreateTaskModal({
     hasTime !== false ||
     timeOfDay !== "Bất cứ lúc nào" ||
     repeatType !== "Mỗi ngày" ||
-    selectedDays.length > 0,
+    selectedDays.length > 0 ||
+    selection !== null,
   );
 
   const handleClose = () => {
+    if (inFlight.current) return;
     if (hasChanges) {
       Alert.alert(t("chores.discard"), t("chores.discardConfirm"), [
         { text: t("common.cancel"), style: "cancel" },
@@ -201,17 +215,11 @@ export function CreateTaskModal({
   };
 
   const handleCreate = async () => {
-    if (!taskName || !selectedKidId || points <= 0) {
-      Alert.alert(t("common.error"), t("chores.requiredFields"));
-      return;
-    }
+    if (!canSubmit || inFlight.current) return;
+    inFlight.current = true;
+    Keyboard.dismiss();
 
     try {
-      setIsUploading(true);
-      const finalIconUrl = await ensureUploadedUrl(selectedIconUrl, "chores", {
-        category: "chore_icon",
-      });
-
       // Map timeOfDay
       let timeOfDayEnum: "MORNING" | "AFTERNOON" | "EVENING" | "ANYTIME" =
         "ANYTIME";
@@ -255,50 +263,55 @@ export function CreateTaskModal({
         mappedDays = selectedDays.map((d) => DAY_MAPPING[d]);
       }
 
-      createMutation.mutate(
-        {
+      const settings = {
+        title: catalogTitle("vi", catalogTemplateId, taskName.trim()),
+        catalogTemplateId,
+        kidIds: [...selectedKidIds].sort(),
+        starsReward: points,
+        dueDate: new Date(startDate).toISOString(),
+        timeOfDay: timeOfDayEnum,
+        alarmTime: alarmTimeStr,
+        requireProof: requirePhoto,
+        aiReview: requirePhoto && requireAI && !!aiChoreType,
+        aiChoreType,
+        description: notes.trim() || undefined,
+        repeatSchedule: mappedDays,
+      };
+      const signature = JSON.stringify([settings, selectedIconUrl]);
+      if (previousRequest.current?.signature !== signature) {
+        setIsUploading(true);
+        const finalIconUrl = await ensureUploadedUrl(
+          selectedIconUrl,
+          "chores",
+          { category: "chore_icon" },
+        );
+        previousRequest.current = {
+          signature,
           data: {
-            title: catalogTitle("vi", catalogTemplateId, taskName.trim()),
-            catalogTemplateId,
-            kidId: selectedKidId,
-            starsReward: points,
-            dueDate: new Date(startDate).toISOString(),
-            timeOfDay: timeOfDayEnum,
-            alarmTime: alarmTimeStr,
-            requireProof: requirePhoto,
-            aiReview: requirePhoto && requireAI && !!aiChoreType,
-            aiChoreType,
-            description: notes.trim() || undefined,
+            ...settings,
+            requestId: uuid.v4(),
             imageUrl: finalIconUrl || undefined,
-            repeatSchedule: mappedDays,
           },
-        },
-        {
-          onSuccess: () => {
-            Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success);
-            queryClient.invalidateQueries({
-              queryKey: getChoreControllerGetFamilyChoresQueryKey(),
-            });
-            resetForm();
-            onClose();
-            if (onSuccess) onSuccess();
-          },
-          onError: (err: any) => {
-            Alert.alert(
-              t("common.error"),
-              err?.response?.data?.message || t("chores.createError"),
-            );
-            console.error(err);
-          },
-        },
-      );
-    } catch (error: any) {
-      Alert.alert(
-        t("common.photoError"),
-        error?.message || t("common.uploadError"),
-      );
+        };
+        setIsUploading(false);
+      }
+
+      const result = await createMutation.mutateAsync({
+        data: previousRequest.current.data,
+      });
+      void Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success);
+      void queryClient.invalidateQueries({
+        queryKey: getChoreControllerGetFamilyChoresQueryKey(),
+      });
+      resetForm();
+      if (Platform.OS === "ios") pendingSuccess.current = result.assignedCount;
+      onClose();
+      if (Platform.OS !== "ios") onSuccess?.(result.assignedCount);
+    } catch {
+      Alert.alert(t("common.error"), t("chores.createError"));
     } finally {
       setIsUploading(false);
+      inFlight.current = false;
     }
   };
 
@@ -308,6 +321,11 @@ export function CreateTaskModal({
       animationType="slide"
       presentationStyle="pageSheet"
       onRequestClose={handleClose}
+      onDismiss={() => {
+        const assignedCount = pendingSuccess.current;
+        pendingSuccess.current = null;
+        if (assignedCount !== null) onSuccess?.(assignedCount);
+      }}
     >
       <KeyboardAvoidingView
         behavior={Platform.OS === "ios" ? "padding" : undefined}
@@ -321,34 +339,38 @@ export function CreateTaskModal({
               { paddingTop: Math.max(insets.top, 16) },
             ]}
           >
-            <TouchableOpacity onPress={handleClose} style={styles.headerBtn}>
+            <TouchableOpacity
+              onPress={handleClose}
+              disabled={isBusy}
+              style={styles.headerBtn}
+            >
               <Text style={styles.cancelText}>{t("common.cancel")}</Text>
             </TouchableOpacity>
             <Text style={styles.modalTitle}>{t("chores.new")}</Text>
             <TouchableOpacity
               style={styles.headerBtn}
-              disabled={!taskName || createMutation.isPending || isUploading}
+              disabled={!canSubmit}
               onPress={handleCreate}
             >
               <Text
-                style={[
-                  styles.addText,
-                  taskName && !createMutation.isPending && !isUploading
-                    ? styles.addTextActive
-                    : {},
-                ]}
+                style={[styles.addText, canSubmit ? styles.addTextActive : {}]}
               >
                 {isUploading
                   ? t("common.uploading")
                   : createMutation.isPending
                     ? t("common.creating")
-                    : t("common.add")}
+                    : selectedKidIds.length > 1
+                      ? t("chores.assignToMany", {
+                          count: selectedKidIds.length,
+                        })
+                      : t("common.add")}
               </Text>
             </TouchableOpacity>
           </View>
 
           <ScrollView
             style={styles.modalScroll}
+            pointerEvents={isBusy ? "none" : "auto"}
             contentContainerStyle={[
               styles.modalContent,
               { paddingBottom: Math.max(insets.bottom + 16, 40) },
@@ -428,9 +450,26 @@ export function CreateTaskModal({
               {/* Chọn bé */}
               <KidSelector
                 kids={kids}
-                selectedKidId={selectedKidId}
-                initialKidId={initialKidId}
-                onSelectKid={setSelectedKidId}
+                selectedKidIds={selectedKidIds}
+                initialKidId={defaultKidId}
+                disabled={isBusy}
+                onSelectKid={(id) => {
+                  if (selectedKidIds.includes(id)) {
+                    setSelection(
+                      selectedKidIds.filter((kidId) => kidId !== id),
+                    );
+                  } else if (
+                    selectedKidIds.length < MAX_ASSIGNMENT_RECIPIENTS
+                  ) {
+                    setSelection([...selectedKidIds, id]);
+                  } else {
+                    Alert.alert(
+                      t("chores.assignmentLimit", {
+                        count: MAX_ASSIGNMENT_RECIPIENTS,
+                      }),
+                    );
+                  }
+                }}
               />
             </View>
 
@@ -738,6 +777,7 @@ const styles = StyleSheet.create({
   headerBtn: {
     padding: 8,
     minWidth: 60,
+    maxWidth: "40%",
   },
   cancelText: {
     ...Typography.bodyLarge,
@@ -757,6 +797,8 @@ const styles = StyleSheet.create({
     color: Colors.parent.text,
     fontSize: 18,
     fontWeight: "bold",
+    flexShrink: 1,
+    textAlign: "center",
   },
   modalScroll: {
     flex: 1,

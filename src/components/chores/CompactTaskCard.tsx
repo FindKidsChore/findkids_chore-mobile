@@ -32,6 +32,8 @@ export interface CompactTaskCardProps {
   requireProof?: boolean;
   isVoiceOverEnabled?: boolean;
   onSelect?: (onConfirm: () => void) => void;
+  onPressCheck?: () => void;
+  checkAccessibilityLabel?: string;
   onPress?: () => void;
   onDelete?: () => void;
 }
@@ -49,6 +51,8 @@ export function CompactTaskCard({
   requireProof = false,
   isVoiceOverEnabled = false,
   onSelect,
+  onPressCheck,
+  checkAccessibilityLabel,
   onPress,
 }: CompactTaskCardProps) {
   const { t } = useTranslation();
@@ -128,16 +132,23 @@ export function CompactTaskCard({
 
   return (
     <View style={styles.container}>
-      {(selectable || isDone) && (
+      {(selectable || isDone || onPressCheck) && (
         <TouchableOpacity
           ref={checkBtnRef}
           style={styles.checkButton}
           onPress={() => {
             Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
-            handleSelect();
+            if (onPressCheck) onPressCheck();
+            else void handleSelect();
           }}
           onLayout={handleLayout}
-          disabled={isDone || !onSelect}
+          disabled={!onPressCheck && (isDone || !onSelect)}
+          accessibilityRole="checkbox"
+          accessibilityLabel={checkAccessibilityLabel || title}
+          accessibilityState={{
+            checked: isDone,
+            disabled: !onPressCheck && (isDone || !onSelect),
+          }}
         >
           <View
             style={[
@@ -218,7 +229,7 @@ export function CompactTaskCard({
             </View>
           )}
           {(status === "WAITING_APPROVAL" || status === "SUBMITTED") &&
-            !isDone && (
+            (!isDone || !!onPressCheck) && (
               <View style={styles.statusBadgeWaiting}>
                 <Ionicons name="time-outline" size={12} color="#D97706" />
                 <Text style={styles.statusBadgeTextWaiting}>
@@ -230,7 +241,11 @@ export function CompactTaskCard({
             <View style={styles.statusBadgeApproved}>
               <Ionicons name="checkmark-circle" size={12} color="#15803D" />
               <Text style={styles.statusBadgeTextApproved}>
-                {t("common.done")}
+                {t(
+                  reviewSource === "PARENT"
+                    ? "chores.parentApproved"
+                    : "common.done",
+                )}
               </Text>
             </View>
           )}

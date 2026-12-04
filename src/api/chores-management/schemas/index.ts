@@ -31,3 +31,8 @@ export * from "./updateChoreDto";
 export * from "./updateChoreDtoAiChoreType";
 export * from "./updateChoreDtoRepeatScheduleItem";
 export * from "./updateChoreDtoTimeOfDay";
+export * from "./choreBatchResultDto";
+export * from "./createChoreBatchDto";
+export * from "./createChoreBatchDtoAiChoreType";
+export * from "./createChoreBatchDtoRepeatScheduleItem";
+export * from "./createChoreBatchDtoTimeOfDay";

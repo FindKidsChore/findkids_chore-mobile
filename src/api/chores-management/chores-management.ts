@@ -21,12 +21,14 @@ import type {
 } from "@tanstack/react-query";
 
 import type {
+  ChoreBatchResultDto,
   ChoreControllerDeleteChoreParams,
   ChoreControllerGetFamilyChoresParams,
   ChoreControllerGetKidChoresParams,
   ChoreControllerUpdateChoreParams,
   ChoreDto,
   ChoreTemplateDto,
+  CreateChoreBatchDto,
   CreateChoreDto,
   ReviewChoreDto,
   SubmitChoreDto,
@@ -117,6 +119,94 @@ export const useChoreControllerCreateChore = <
   TContext
 > => {
   const mutationOptions = getChoreControllerCreateChoreMutationOptions(options);
+
+  return useMutation(mutationOptions, queryClient);
+};
+
+/**
+ * @summary Assign a chore to multiple children (Parent only)
+ */
+export const choreControllerCreateChoreBatch = (
+  createChoreBatchDto: CreateChoreBatchDto,
+  signal?: AbortSignal,
+) => {
+  return customInstance<ChoreBatchResultDto>({
+    url: `/api/v1/chores/batch`,
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    data: createChoreBatchDto,
+    signal,
+  });
+};
+
+export const getChoreControllerCreateChoreBatchMutationOptions = <
+  TError = void | void | void | void,
+  TContext = unknown,
+>(options?: {
+  mutation?: UseMutationOptions<
+    Awaited<ReturnType<typeof choreControllerCreateChoreBatch>>,
+    TError,
+    { data: CreateChoreBatchDto },
+    TContext
+  >;
+}): UseMutationOptions<
+  Awaited<ReturnType<typeof choreControllerCreateChoreBatch>>,
+  TError,
+  { data: CreateChoreBatchDto },
+  TContext
+> => {
+  const mutationKey = ["choreControllerCreateChoreBatch"];
+  const { mutation: mutationOptions } = options
+    ? options.mutation &&
+      "mutationKey" in options.mutation &&
+      options.mutation.mutationKey
+      ? options
+      : { ...options, mutation: { ...options.mutation, mutationKey } }
+    : { mutation: { mutationKey } };
+
+  const mutationFn: MutationFunction<
+    Awaited<ReturnType<typeof choreControllerCreateChoreBatch>>,
+    { data: CreateChoreBatchDto }
+  > = (props) => {
+    const { data } = props ?? {};
+
+    return choreControllerCreateChoreBatch(data);
+  };
+
+  return { mutationFn, ...mutationOptions };
+};
+
+export type ChoreControllerCreateChoreBatchMutationResult = NonNullable<
+  Awaited<ReturnType<typeof choreControllerCreateChoreBatch>>
+>;
+export type ChoreControllerCreateChoreBatchMutationBody = CreateChoreBatchDto;
+export type ChoreControllerCreateChoreBatchMutationError =
+  void | void | void | void;
+
+/**
+ * @summary Assign a chore to multiple children (Parent only)
+ */
+export const useChoreControllerCreateChoreBatch = <
+  TError = void | void | void | void,
+  TContext = unknown,
+>(
+  options?: {
+    mutation?: UseMutationOptions<
+      Awaited<ReturnType<typeof choreControllerCreateChoreBatch>>,
+      TError,
+      { data: CreateChoreBatchDto },
+      TContext
+    >;
+  },
+  queryClient?: QueryClient,
+): UseMutationResult<
+  Awaited<ReturnType<typeof choreControllerCreateChoreBatch>>,
+  TError,
+  { data: CreateChoreBatchDto },
+  TContext
+> => {
+  const mutationOptions =
+    getChoreControllerCreateChoreBatchMutationOptions(options);
 
   return useMutation(mutationOptions, queryClient);
 };

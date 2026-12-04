@@ -7,7 +7,7 @@ import {
   useChoreToday,
 } from "../../src/hooks/use-chore-day";
 import { HapticTouchableOpacity as TouchableOpacity } from "../../src/components/ui/HapticTouchableOpacity";
-import React, { useState } from "react";
+import React, { useRef, useState } from "react";
 import {
   View,
   Text,
@@ -16,6 +16,7 @@ import {
   SectionList,
   Alert,
   BackHandler,
+  Platform,
 } from "react-native";
 import { ParentScreen } from "../../src/components/layout/ParentScreen";
 import LottieView from "lottie-react-native";
@@ -33,7 +34,8 @@ import {
 import { findChoreTemplateIcon } from "../../src/constants/ChoreTemplate";
 import * as Haptics from "expo-haptics";
 import { WeekCalendarStrip } from "../../src/components/chores/WeekCalendarStrip";
-import { isSameDay, isBefore, startOfDay } from "date-fns";
+import { format, isSameDay, isBefore, startOfDay } from "date-fns";
+import type { ChoreDto } from "../../src/api/chores-management/schemas";
 import { useFocusEffect } from "expo-router";
 import {
   useFamilyControllerGetFamilyDetails,
@@ -41,6 +43,7 @@ import {
 } from "../../src/api/family-management/family-management";
 import { APP_ROLES } from "../../src/store/useAuthStore";
 import { CreateTaskModal } from "../../src/components/chores/CreateTaskModal";
+import { ConfirmBottomSheet } from "../../src/components/ui/ConfirmBottomSheet";
 import { EditTaskModal } from "../../src/components/chores/EditTaskModal";
 import { TaskDetailModal } from "../../src/components/chores/TaskDetailModal";
 import { OnboardingInviteModal } from "../../src/components/onboarding/OnboardingInviteModal";
@@ -80,6 +83,8 @@ export default function ApprovalScreen() {
   const deleteMutation = useChoreControllerDeleteChore();
 
   const [modalVisible, setModalVisible] = useState(false);
+  const [assignedCount, setAssignedCount] = useState<number | null>(null);
+  const closeAssignmentSuccess = () => setAssignedCount(null);
   const [activeTab, setActiveTab] = useState<"PENDING" | "APPROVAL" | "ALL">(
     "ALL",
   );
@@ -100,6 +105,22 @@ export default function ApprovalScreen() {
   // Modal chi tiết nhiệm vụ
   const [detailModalVisible, setDetailModalVisible] = useState(false);
   const [detailChore, setDetailChore] = useState<any>(null);
+  const afterDetailDismiss = useRef<(() => void) | null>(null);
+  const completionInFlight = useRef(false);
+  const [completion, setCompletion] = useState<{
+    id: string;
+    kidName: string;
+    title: string;
+    stars: number;
+    targetDate: string;
+  } | null>(null);
+  const [completionError, setCompletionError] = useState(false);
+
+  const closeDetailThen = (action: () => void) => {
+    if (Platform.OS === "ios") afterDetailDismiss.current = action;
+    setDetailModalVisible(false);
+    if (Platform.OS !== "ios") action();
+  };
 
   const { socket } = useSocket();
 
@@ -210,34 +231,15 @@ export default function ApprovalScreen() {
 
   const currentKid = kids.find((m: any) => m.id === selectedKidId) || kids[0];
 
-  const handleQuickApprove = (id: string, onConfirm: () => void) => {
-    Alert.alert(t("chores.quickApprove"), t("chores.approveConfirm"), [
-      { text: t("common.cancel"), style: "cancel" },
-      {
-        text: t("common.ok"),
-        onPress: () => {
-          onConfirm();
-          Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success);
-          reviewMutation.mutate(
-            { id, data: { status: "APPROVED" } }, // Assuming 'APPROVED' is the status in ReviewChoreDtoStatus
-            {
-              onSuccess: () => {
-                refreshFamilyChores();
-              },
-            },
-          );
-        },
-      },
-    ]);
-  };
-
   const handleApproveTask = (chore: any) => {
     if (!chore) return;
-    Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success);
     reviewMutation.mutate(
       { id: chore.id, data: { status: "APPROVED" } },
       {
         onSuccess: () => {
+          void Haptics.notificationAsync(
+            Haptics.NotificationFeedbackType.Success,
+          );
           refreshFamilyChores();
           setDetailModalVisible(false);
         },
@@ -463,8 +465,11 @@ export default function ApprovalScreen() {
       task.status === "WAITING_APPROVAL" || task.status === "SUBMITTED";
     const isOverdue = checkIsOverdue(task.dueDate, task.alarmTime);
 
-    const isPending = task.status === "PENDING";
-    const canEdit = isPending;
+    const canConfirm = canConfirmTask(task);
+    const openDetails = () => {
+      setDetailChore(task);
+      setDetailModalVisible(true);
+    };
 
     return (
       <CompactTaskCard
@@ -478,35 +483,79 @@ export default function ApprovalScreen() {
         }
         status={task.status}
         reviewSource={task.reviewSource}
-        isCompleted={task.status === "APPROVED"}
+        isCompleted={task.status === "APPROVED" || needsApproval}
+        selectable={task.status === "PENDING" || task.status === "REJECTED"}
         requireProof={!!task.requireProof}
         isVoiceOverEnabled={!!(currentKid as any)?.isVoiceOver}
-        selectable={needsApproval && activeTab === "APPROVAL"}
-        onSelect={
-          needsApproval
-            ? (onConfirm) => handleQuickApprove(task.id, onConfirm)
-            : undefined
+        checkAccessibilityLabel={
+          canConfirm ? t("chores.confirmCompletion") : undefined
         }
-        onPress={() => {
-          if (needsApproval || !canEdit) {
-            setDetailChore(task);
-            setDetailModalVisible(true);
-          } else {
-            const template = task.baseChoreId
-              ? chores?.find(
-                  (candidate: any) => candidate.id === task.baseChoreId,
-                )
-              : null;
-            setSelectedTaskForEdit(
-              template
-                ? { ...task, repeatSchedule: template.repeatSchedule }
-                : task,
-            );
-            setIsEditModalVisible(true);
-          }
-        }}
+        onPressCheck={
+          needsApproval
+            ? openDetails
+            : canConfirm
+              ? () => openCompletion(task)
+              : undefined
+        }
+        onPress={openDetails}
       />
     );
+  };
+
+  const canConfirmTask = (task: ChoreDto) =>
+    (task.status === "PENDING" || task.status === "REJECTED") &&
+    !isBefore(startOfDay(today), startOfDay(selectedDate));
+
+  const openCompletion = (task: ChoreDto) => {
+    setCompletionError(false);
+    setCompletion({
+      id: task.id,
+      kidName:
+        allMembers.find(
+          (member: { id: string; name: string }) => member.id === task.kidId,
+        )?.name ??
+        currentKid?.name ??
+        "",
+      title: assignedChoreTitle(language, task),
+      stars: task.starsReward,
+      targetDate: format(selectedDate, "yyyy-MM-dd"),
+    });
+  };
+
+  const submitCompletion = async () => {
+    if (!completion || completionInFlight.current || reviewMutation.isPending)
+      return;
+    completionInFlight.current = true;
+    setCompletionError(false);
+    try {
+      await reviewMutation.mutateAsync({
+        id: completion.id,
+        data: {
+          status: "APPROVED",
+          confirmCompletion: true,
+          targetDate: completion.targetDate,
+        },
+      });
+      setCompletion(null);
+      void Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success);
+    } catch {
+      setCompletionError(true);
+    } finally {
+      refreshFamilyChores();
+      completionInFlight.current = false;
+    }
+  };
+
+  const openEditFromDetail = (task: ChoreDto) => {
+    const template = task.baseChoreId
+      ? chores?.find((candidate) => candidate.id === task.baseChoreId)
+      : null;
+    closeDetailThen(() => {
+      setSelectedTaskForEdit(
+        template ? { ...task, repeatSchedule: template.repeatSchedule } : task,
+      );
+      setIsEditModalVisible(true);
+    });
   };
 
   return (
@@ -645,10 +694,25 @@ export default function ApprovalScreen() {
       <CreateTaskModal
         visible={modalVisible}
         initialKidId={currentKid?.id}
+        onSuccess={setAssignedCount}
         onClose={() => {
           setModalVisible(false);
           refreshFamilyChores(); // Refresh list after adding
         }}
+      />
+
+      <ConfirmBottomSheet
+        visible={!modalVisible && assignedCount !== null}
+        title={t("common.success")}
+        message={
+          assignedCount === 1
+            ? t("chores.assignedToOne")
+            : t("chores.assignedToMany", { count: assignedCount ?? 0 })
+        }
+        confirmLabel={t("common.close")}
+        confirmOnly
+        onCancel={closeAssignmentSuccess}
+        onConfirm={closeAssignmentSuccess}
       />
 
       <EditTaskModal
@@ -667,13 +731,49 @@ export default function ApprovalScreen() {
         visible={detailModalVisible}
         chore={detailChore}
         role="PARENT"
+        onDismiss={() => {
+          const action = afterDetailDismiss.current;
+          afterDetailDismiss.current = null;
+          action?.();
+        }}
         onClose={() => {
           setDetailModalVisible(false);
           setDetailChore(null);
         }}
         onApprove={() => handleApproveTask(detailChore)}
+        onConfirmCompletion={
+          detailChore && canConfirmTask(detailChore)
+            ? () => closeDetailThen(() => openCompletion(detailChore))
+            : undefined
+        }
+        onEdit={
+          detailChore?.status === "PENDING"
+            ? () => openEditFromDetail(detailChore)
+            : undefined
+        }
         onReject={(feedback) => handleRejectTask(detailChore, feedback)}
         isProcessing={reviewMutation.isPending}
+      />
+
+      <ConfirmBottomSheet
+        visible={!!completion}
+        title={t("chores.confirmCompletion")}
+        message={
+          completion && (
+            <>
+              {t("chores.confirmCompletionMessage", completion)}
+              {completionError
+                ? `\n\n${t("chores.confirmCompletionError")}`
+                : null}
+            </>
+          )
+        }
+        onConfirm={() => void submitCompletion()}
+        onCancel={() => {
+          if (!completionInFlight.current) setCompletion(null);
+        }}
+        confirmLabel={t("common.ok")}
+        busy={reviewMutation.isPending}
       />
 
       <ProfileSwitcherModal

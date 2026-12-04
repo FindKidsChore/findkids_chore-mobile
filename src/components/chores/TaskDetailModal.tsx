@@ -27,6 +27,9 @@ interface TaskDetailModalProps {
   onClose: () => void;
   onComplete?: () => void;
   onApprove?: () => void;
+  onConfirmCompletion?: () => void;
+  onEdit?: () => void;
+  onDismiss?: () => void;
   onReject?: (feedback?: string) => void;
   isProcessing?: boolean;
 }
@@ -38,6 +41,9 @@ export const TaskDetailModal: React.FC<TaskDetailModalProps> = ({
   onClose,
   onComplete,
   onApprove,
+  onConfirmCompletion,
+  onEdit,
+  onDismiss,
   onReject,
   isProcessing = false,
 }) => {
@@ -95,6 +101,7 @@ export const TaskDetailModal: React.FC<TaskDetailModalProps> = ({
       visible={visible}
       animationType="slide"
       presentationStyle="pageSheet"
+      onDismiss={onDismiss}
       onRequestClose={() => {
         Keyboard.dismiss();
         onClose();
@@ -408,17 +415,31 @@ export const TaskDetailModal: React.FC<TaskDetailModalProps> = ({
               )}
 
               {role === "PARENT" && !isWaitingApproval && (
-                <TouchableOpacity
-                  style={styles.secondaryBtn}
-                  onPress={() => {
-                    Keyboard.dismiss();
-                    onClose();
-                  }}
-                >
-                  <Text style={styles.secondaryBtnText}>
-                    {t("common.close")}
-                  </Text>
-                </TouchableOpacity>
+                <>
+                  {onConfirmCompletion && (
+                    <TouchableOpacity
+                      style={styles.primaryBtn}
+                      onPress={onConfirmCompletion}
+                      disabled={isProcessing}
+                    >
+                      <Text style={styles.primaryBtnText}>
+                        {t("chores.confirmCompletion")}
+                      </Text>
+                    </TouchableOpacity>
+                  )}
+                  <TouchableOpacity
+                    style={styles.secondaryBtn}
+                    onPress={() => {
+                      Keyboard.dismiss();
+                      if (onEdit) onEdit();
+                      else onClose();
+                    }}
+                  >
+                    <Text style={styles.secondaryBtnText}>
+                      {t(onEdit ? "chores.edit" : "common.close")}
+                    </Text>
+                  </TouchableOpacity>
+                </>
               )}
             </View>
           )}

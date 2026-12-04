@@ -135,5 +135,9 @@ Khác với giao diện của Bé (sống động, thay đổi theo thời gian)
 
 ## 4. Tình trạng (TODOs)
 
+- **Giao nhiệm vụ cho nhiều bé:** Trong màn **Thêm nhiệm vụ**, bé đang xem được chọn sẵn. Chạm vào các tên để chọn hoặc bỏ chọn. Tất cả tab đã chọn dùng màu xanh hiện tại. Form gửi danh sách bé trong một yêu cầu cùng khóa chống giao trùng. Màn **Sửa nhiệm vụ** vẫn chỉnh từng nhiệm vụ.
+  - Khi giao thành công cho một hoặc nhiều bé, màn **Thêm nhiệm vụ** đóng trước. Màn **Nhiệm vụ** sau đó mở `ConfirmBottomSheet` với thông báo **Đã giao nhiệm vụ cho N bé** và nút **Đóng**. Số bé lấy từ phản hồi API. Trên iOS, thông báo mở sau khi hiệu ứng đóng form hoàn tất.
+- **Phụ huynh xác nhận hoàn thành:** Ô tích trên danh sách dùng chung giao diện với màn bé. Với nhiệm vụ chưa nộp hoặc cần làm lại, ô tích và nút trong Chi tiết đều mở bảng xác nhận với tên bé, tên nhiệm vụ và số sao. Nhiệm vụ đã nộp mở Chi tiết để duyệt minh chứng. Nhiệm vụ ngày tương lai chỉ có ô tích vô hiệu hóa. Lịch lặp chỉ xác nhận lượt của ngày đang xem. Mở **Chi tiết → Chỉnh sửa nhiệm vụ** để chỉnh nhiệm vụ đang chờ làm.
+
 - Đã nối luồng AI duyệt ảnh: form tạo tự lấy `aiChoreType` từ mẫu có nhãn AI, form sửa giữ loại AI đã lưu và không cho chọn loại thủ công; chỉ bật AI khi cần ảnh và loại việc được hỗ trợ. `approval.tsx` truyền `reviewSource` vào `CompactTaskCard`; nhãn “AI đã duyệt” chỉ hiện cho `APPROVED` + `reviewSource === AI`, không dựa riêng vào `aiReview`. Cần kiểm thử thêm trên thiết bị và bộ ảnh thật trước khi coi là hoàn tất triển khai.
 - **Thống kê từng bé:** Từ **Hồ sơ bé → Xem thống kê** mở màn `kid-statistics.tsx` trong stack điều hướng. Báo cáo mở ở tuần hiện tại của bé, hỗ trợ đổi hồ sơ, kỳ tuần, kỳ 30 ngày, năm và ngày tự chọn. Dữ liệu lấy từ API Analytics theo bé, gồm tỷ lệ hoàn thành, biểu đồ theo ngày trong tuần, tiến độ theo nhiệm vụ và giao dịch sao. Bấm quay lại để trở về hồ sơ ban đầu.
