@@ -9,10 +9,13 @@ import {
   format,
 } from "date-fns";
 import * as Haptics from "expo-haptics";
+import { useTranslation } from "../../i18n/useTranslation";
+import type { WeekStart } from "../../store/weekStartPreferences";
 
 interface WeekCalendarStripProps {
   selectedDate: Date;
   onSelectDate: (date: Date) => void;
+  weekStartsOn: WeekStart;
 }
 
 const dayNamesShort = ["CN", "TH 2", "TH 3", "TH 4", "TH 5", "TH 6", "TH 7"];
@@ -20,21 +23,23 @@ const dayNamesShort = ["CN", "TH 2", "TH 3", "TH 4", "TH 5", "TH 6", "TH 7"];
 export function WeekCalendarStrip({
   selectedDate,
   onSelectDate,
+  weekStartsOn,
 }: WeekCalendarStripProps) {
+  const { language } = useTranslation();
   const screenWidth = Dimensions.get("window").width;
 
   // Focus week start date
   const [currentWeekStart, setCurrentWeekStart] = useState<Date>(() => {
-    return startOfWeek(selectedDate, { weekStartsOn: 0 });
+    return startOfWeek(selectedDate, { weekStartsOn });
   });
 
   // Sync currentWeekStart when selectedDate changes externally
   useEffect(() => {
-    const selectedWeekStart = startOfWeek(selectedDate, { weekStartsOn: 0 });
-    if (!isSameDay(selectedWeekStart, currentWeekStart)) {
-      setCurrentWeekStart(selectedWeekStart);
-    }
-  }, [selectedDate]);
+    const selectedWeekStart = startOfWeek(selectedDate, { weekStartsOn });
+    setCurrentWeekStart((current) =>
+      isSameDay(selectedWeekStart, current) ? current : selectedWeekStart,
+    );
+  }, [selectedDate, weekStartsOn]);
 
   // Generate 3 consecutive weeks: [prevWeek, currentWeek, nextWeek]
   const prevWeekDays = useMemo(() => {
@@ -77,10 +82,15 @@ export function WeekCalendarStrip({
     <View className="w-full">
       {/* FIXED Static Header for Day Names */}
       <View className="flex-row justify-between pt-2 pb-2 px-2 bg-transparent">
-        {dayNamesShort.map((dayName, idx) => (
-          <View key={idx} className="items-center justify-center flex-1">
+        {currentWeekDays.map((date) => (
+          <View
+            key={date.getDay()}
+            className="items-center justify-center flex-1"
+          >
             <Text className="text-[12px] font-semibold uppercase text-gray-800">
-              {dayName}
+              {language === "vi"
+                ? dayNamesShort[date.getDay()]
+                : format(date, "EEE")}
             </Text>
           </View>
         ))}

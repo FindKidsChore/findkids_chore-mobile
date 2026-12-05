@@ -34,6 +34,7 @@ import {
 import { findChoreTemplateIcon } from "../../src/constants/ChoreTemplate";
 import * as Haptics from "expo-haptics";
 import { WeekCalendarStrip } from "../../src/components/chores/WeekCalendarStrip";
+import { useWeekStart } from "../../src/store/weekStartPreferences";
 import { format, isSameDay, isBefore, startOfDay } from "date-fns";
 import type { ChoreDto } from "../../src/api/chores-management/schemas";
 import { useFocusEffect } from "expo-router";
@@ -61,6 +62,7 @@ import { useSafeAreaInsets } from "react-native-safe-area-context";
 
 export default function ApprovalScreen() {
   const { t, language } = useTranslation();
+  const weekStart = useWeekStart();
   const insets = useSafeAreaInsets();
   const today = useChoreToday();
   const [selectedDate, setSelectedDate] = useState(new Date());
@@ -614,6 +616,7 @@ export default function ApprovalScreen() {
           <WeekCalendarStrip
             selectedDate={selectedDate}
             onSelectDate={setSelectedDate}
+            weekStartsOn={weekStart}
           />
         </View>
 

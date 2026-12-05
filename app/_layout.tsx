@@ -139,6 +139,14 @@ function RootLayoutNav() {
         options={{ animation: "slide_from_right", gestureEnabled: true }}
       />
       <Stack.Screen
+        name="week-start-settings"
+        options={{ animation: "slide_from_right", gestureEnabled: true }}
+      />
+      <Stack.Screen
+        name="notification-settings"
+        options={{ animation: "slide_from_right", gestureEnabled: true }}
+      />
+      <Stack.Screen
         name="family-settings"
         options={{ animation: "slide_from_right", gestureEnabled: true }}
       />

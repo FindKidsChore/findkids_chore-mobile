@@ -5,10 +5,7 @@
  * The FindKids Chore API documentation
  * OpenAPI spec version: 1.0
  */
-import {
-  useMutation,
-  useQuery
-} from '@tanstack/react-query';
+import { useMutation, useQuery } from "@tanstack/react-query";
 import type {
   DataTag,
   DefinedInitialDataOptions,
@@ -21,8 +18,8 @@ import type {
   UseMutationOptions,
   UseMutationResult,
   UseQueryOptions,
-  UseQueryResult
-} from '@tanstack/react-query';
+  UseQueryResult,
+} from "@tanstack/react-query";
 
 import type {
   CreateFamilyMemberDto,
@@ -30,417 +27,570 @@ import type {
   FamilyMemberDto,
   SuccessResponseDto,
   UpdateFamilyDto,
-  UpdateKidProfileDto
-} from '../endpoints.schemas';
+  UpdateKidProfileDto,
+} from "../endpoints.schemas";
 
-import { customInstance } from '.././axios';
-
-
-
+import { customInstance } from ".././axios";
 
 /**
  * @summary Get family space details and members
  */
-export const familyControllerGetFamilyDetails = (
-    
- signal?: AbortSignal
-) => {
-      
-      
-      return customInstance<FamilyDetailsResponseDto>(
-      {url: `/api/v1/family`, method: 'GET', signal
-    },
-      );
-    }
-  
-
-
+export const familyControllerGetFamilyDetails = (signal?: AbortSignal) => {
+  return customInstance<FamilyDetailsResponseDto>({
+    url: `/api/v1/family`,
+    method: "GET",
+    signal,
+  });
+};
 
 export const getFamilyControllerGetFamilyDetailsQueryKey = () => {
-    return [
-    `/api/v1/family`
-    ] as const;
-    }
+  return [`/api/v1/family`] as const;
+};
 
-    
-export const getFamilyControllerGetFamilyDetailsQueryOptions = <TData = Awaited<ReturnType<typeof familyControllerGetFamilyDetails>>, TError = void>( options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof familyControllerGetFamilyDetails>>, TError, TData>>, }
-) => {
+export const getFamilyControllerGetFamilyDetailsQueryOptions = <
+  TData = Awaited<ReturnType<typeof familyControllerGetFamilyDetails>>,
+  TError = void,
+>(options?: {
+  query?: Partial<
+    UseQueryOptions<
+      Awaited<ReturnType<typeof familyControllerGetFamilyDetails>>,
+      TError,
+      TData
+    >
+  >;
+}) => {
+  const { query: queryOptions } = options ?? {};
 
-const {query: queryOptions} = options ?? {};
+  const queryKey =
+    queryOptions?.queryKey ?? getFamilyControllerGetFamilyDetailsQueryKey();
 
-  const queryKey =  queryOptions?.queryKey ?? getFamilyControllerGetFamilyDetailsQueryKey();
+  const queryFn: QueryFunction<
+    Awaited<ReturnType<typeof familyControllerGetFamilyDetails>>
+  > = ({ signal }) => familyControllerGetFamilyDetails(signal);
 
-  
+  return { queryKey, queryFn, ...queryOptions } as UseQueryOptions<
+    Awaited<ReturnType<typeof familyControllerGetFamilyDetails>>,
+    TError,
+    TData
+  > & { queryKey: DataTag<QueryKey, TData, TError> };
+};
 
-    const queryFn: QueryFunction<Awaited<ReturnType<typeof familyControllerGetFamilyDetails>>> = ({ signal }) => familyControllerGetFamilyDetails(signal);
+export type FamilyControllerGetFamilyDetailsQueryResult = NonNullable<
+  Awaited<ReturnType<typeof familyControllerGetFamilyDetails>>
+>;
+export type FamilyControllerGetFamilyDetailsQueryError = void;
 
-      
-
-      
-
-   return  { queryKey, queryFn, ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof familyControllerGetFamilyDetails>>, TError, TData> & { queryKey: DataTag<QueryKey, TData, TError> }
-}
-
-export type FamilyControllerGetFamilyDetailsQueryResult = NonNullable<Awaited<ReturnType<typeof familyControllerGetFamilyDetails>>>
-export type FamilyControllerGetFamilyDetailsQueryError = void
-
-
-export function useFamilyControllerGetFamilyDetails<TData = Awaited<ReturnType<typeof familyControllerGetFamilyDetails>>, TError = void>(
-  options: { query:Partial<UseQueryOptions<Awaited<ReturnType<typeof familyControllerGetFamilyDetails>>, TError, TData>> & Pick<
+export function useFamilyControllerGetFamilyDetails<
+  TData = Awaited<ReturnType<typeof familyControllerGetFamilyDetails>>,
+  TError = void,
+>(
+  options: {
+    query: Partial<
+      UseQueryOptions<
+        Awaited<ReturnType<typeof familyControllerGetFamilyDetails>>,
+        TError,
+        TData
+      >
+    > &
+      Pick<
         DefinedInitialDataOptions<
           Awaited<ReturnType<typeof familyControllerGetFamilyDetails>>,
           TError,
           Awaited<ReturnType<typeof familyControllerGetFamilyDetails>>
-        > , 'initialData'
-      >, }
- , queryClient?: QueryClient
-  ):  DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
-export function useFamilyControllerGetFamilyDetails<TData = Awaited<ReturnType<typeof familyControllerGetFamilyDetails>>, TError = void>(
-  options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof familyControllerGetFamilyDetails>>, TError, TData>> & Pick<
+        >,
+        "initialData"
+      >;
+  },
+  queryClient?: QueryClient,
+): DefinedUseQueryResult<TData, TError> & {
+  queryKey: DataTag<QueryKey, TData, TError>;
+};
+export function useFamilyControllerGetFamilyDetails<
+  TData = Awaited<ReturnType<typeof familyControllerGetFamilyDetails>>,
+  TError = void,
+>(
+  options?: {
+    query?: Partial<
+      UseQueryOptions<
+        Awaited<ReturnType<typeof familyControllerGetFamilyDetails>>,
+        TError,
+        TData
+      >
+    > &
+      Pick<
         UndefinedInitialDataOptions<
           Awaited<ReturnType<typeof familyControllerGetFamilyDetails>>,
           TError,
           Awaited<ReturnType<typeof familyControllerGetFamilyDetails>>
-        > , 'initialData'
-      >, }
- , queryClient?: QueryClient
-  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
-export function useFamilyControllerGetFamilyDetails<TData = Awaited<ReturnType<typeof familyControllerGetFamilyDetails>>, TError = void>(
-  options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof familyControllerGetFamilyDetails>>, TError, TData>>, }
- , queryClient?: QueryClient
-  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+        >,
+        "initialData"
+      >;
+  },
+  queryClient?: QueryClient,
+): UseQueryResult<TData, TError> & {
+  queryKey: DataTag<QueryKey, TData, TError>;
+};
+export function useFamilyControllerGetFamilyDetails<
+  TData = Awaited<ReturnType<typeof familyControllerGetFamilyDetails>>,
+  TError = void,
+>(
+  options?: {
+    query?: Partial<
+      UseQueryOptions<
+        Awaited<ReturnType<typeof familyControllerGetFamilyDetails>>,
+        TError,
+        TData
+      >
+    >;
+  },
+  queryClient?: QueryClient,
+): UseQueryResult<TData, TError> & {
+  queryKey: DataTag<QueryKey, TData, TError>;
+};
 /**
  * @summary Get family space details and members
  */
 
-export function useFamilyControllerGetFamilyDetails<TData = Awaited<ReturnType<typeof familyControllerGetFamilyDetails>>, TError = void>(
-  options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof familyControllerGetFamilyDetails>>, TError, TData>>, }
- , queryClient?: QueryClient 
- ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> } {
+export function useFamilyControllerGetFamilyDetails<
+  TData = Awaited<ReturnType<typeof familyControllerGetFamilyDetails>>,
+  TError = void,
+>(
+  options?: {
+    query?: Partial<
+      UseQueryOptions<
+        Awaited<ReturnType<typeof familyControllerGetFamilyDetails>>,
+        TError,
+        TData
+      >
+    >;
+  },
+  queryClient?: QueryClient,
+): UseQueryResult<TData, TError> & {
+  queryKey: DataTag<QueryKey, TData, TError>;
+} {
+  const queryOptions = getFamilyControllerGetFamilyDetailsQueryOptions(options);
 
-  const queryOptions = getFamilyControllerGetFamilyDetailsQueryOptions(options)
+  const query = useQuery(queryOptions, queryClient) as UseQueryResult<
+    TData,
+    TError
+  > & { queryKey: DataTag<QueryKey, TData, TError> };
 
-  const query = useQuery(queryOptions, queryClient) as  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
-
-  query.queryKey = queryOptions.queryKey ;
+  query.queryKey = queryOptions.queryKey;
 
   return query;
 }
-
-
 
 /**
  * @summary Update family settings (name, etc) - Parent only
  */
 export const familyControllerUpdateFamilyDetails = (
-    updateFamilyDto: UpdateFamilyDto,
- ) => {
-      
-      
-      return customInstance<SuccessResponseDto>(
-      {url: `/api/v1/family`, method: 'PATCH',
-      headers: {'Content-Type': 'application/json', },
-      data: updateFamilyDto
-    },
-      );
-    }
-  
+  updateFamilyDto: UpdateFamilyDto,
+) => {
+  return customInstance<SuccessResponseDto>({
+    url: `/api/v1/family`,
+    method: "PATCH",
+    headers: { "Content-Type": "application/json" },
+    data: updateFamilyDto,
+  });
+};
 
+export const getFamilyControllerUpdateFamilyDetailsMutationOptions = <
+  TError = void | void,
+  TContext = unknown,
+>(options?: {
+  mutation?: UseMutationOptions<
+    Awaited<ReturnType<typeof familyControllerUpdateFamilyDetails>>,
+    TError,
+    { data: UpdateFamilyDto },
+    TContext
+  >;
+}): UseMutationOptions<
+  Awaited<ReturnType<typeof familyControllerUpdateFamilyDetails>>,
+  TError,
+  { data: UpdateFamilyDto },
+  TContext
+> => {
+  const mutationKey = ["familyControllerUpdateFamilyDetails"];
+  const { mutation: mutationOptions } = options
+    ? options.mutation &&
+      "mutationKey" in options.mutation &&
+      options.mutation.mutationKey
+      ? options
+      : { ...options, mutation: { ...options.mutation, mutationKey } }
+    : { mutation: { mutationKey } };
 
-export const getFamilyControllerUpdateFamilyDetailsMutationOptions = <TError = void | void,
-    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof familyControllerUpdateFamilyDetails>>, TError,{data: UpdateFamilyDto}, TContext>, }
-): UseMutationOptions<Awaited<ReturnType<typeof familyControllerUpdateFamilyDetails>>, TError,{data: UpdateFamilyDto}, TContext> => {
+  const mutationFn: MutationFunction<
+    Awaited<ReturnType<typeof familyControllerUpdateFamilyDetails>>,
+    { data: UpdateFamilyDto }
+  > = (props) => {
+    const { data } = props ?? {};
 
-const mutationKey = ['familyControllerUpdateFamilyDetails'];
-const {mutation: mutationOptions} = options ?
-      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
-      options
-      : {...options, mutation: {...options.mutation, mutationKey}}
-      : {mutation: { mutationKey, }};
+    return familyControllerUpdateFamilyDetails(data);
+  };
 
-      
+  return { mutationFn, ...mutationOptions };
+};
 
+export type FamilyControllerUpdateFamilyDetailsMutationResult = NonNullable<
+  Awaited<ReturnType<typeof familyControllerUpdateFamilyDetails>>
+>;
+export type FamilyControllerUpdateFamilyDetailsMutationBody = UpdateFamilyDto;
+export type FamilyControllerUpdateFamilyDetailsMutationError = void | void;
 
-      const mutationFn: MutationFunction<Awaited<ReturnType<typeof familyControllerUpdateFamilyDetails>>, {data: UpdateFamilyDto}> = (props) => {
-          const {data} = props ?? {};
-
-          return  familyControllerUpdateFamilyDetails(data,)
-        }
-
-        
-
-
-  return  { mutationFn, ...mutationOptions }}
-
-    export type FamilyControllerUpdateFamilyDetailsMutationResult = NonNullable<Awaited<ReturnType<typeof familyControllerUpdateFamilyDetails>>>
-    export type FamilyControllerUpdateFamilyDetailsMutationBody = UpdateFamilyDto
-    export type FamilyControllerUpdateFamilyDetailsMutationError = void | void
-
-    /**
+/**
  * @summary Update family settings (name, etc) - Parent only
  */
-export const useFamilyControllerUpdateFamilyDetails = <TError = void | void,
-    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof familyControllerUpdateFamilyDetails>>, TError,{data: UpdateFamilyDto}, TContext>, }
- , queryClient?: QueryClient): UseMutationResult<
-        Awaited<ReturnType<typeof familyControllerUpdateFamilyDetails>>,
-        TError,
-        {data: UpdateFamilyDto},
-        TContext
-      > => {
+export const useFamilyControllerUpdateFamilyDetails = <
+  TError = void | void,
+  TContext = unknown,
+>(
+  options?: {
+    mutation?: UseMutationOptions<
+      Awaited<ReturnType<typeof familyControllerUpdateFamilyDetails>>,
+      TError,
+      { data: UpdateFamilyDto },
+      TContext
+    >;
+  },
+  queryClient?: QueryClient,
+): UseMutationResult<
+  Awaited<ReturnType<typeof familyControllerUpdateFamilyDetails>>,
+  TError,
+  { data: UpdateFamilyDto },
+  TContext
+> => {
+  const mutationOptions =
+    getFamilyControllerUpdateFamilyDetailsMutationOptions(options);
 
-      const mutationOptions = getFamilyControllerUpdateFamilyDetailsMutationOptions(options);
-
-      return useMutation(mutationOptions, queryClient);
-    }
-    /**
+  return useMutation(mutationOptions, queryClient);
+};
+/**
  * @summary Create a new family member profile
  */
 export const familyControllerCreateFamilyMember = (
-    createFamilyMemberDto: CreateFamilyMemberDto,
- signal?: AbortSignal
+  createFamilyMemberDto: CreateFamilyMemberDto,
+  signal?: AbortSignal,
 ) => {
-      
-      
-      return customInstance<FamilyMemberDto>(
-      {url: `/api/v1/family/members`, method: 'POST',
-      headers: {'Content-Type': 'application/json', },
-      data: createFamilyMemberDto, signal
-    },
-      );
-    }
-  
+  return customInstance<FamilyMemberDto>({
+    url: `/api/v1/family/members`,
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    data: createFamilyMemberDto,
+    signal,
+  });
+};
 
+export const getFamilyControllerCreateFamilyMemberMutationOptions = <
+  TError = void | void,
+  TContext = unknown,
+>(options?: {
+  mutation?: UseMutationOptions<
+    Awaited<ReturnType<typeof familyControllerCreateFamilyMember>>,
+    TError,
+    { data: CreateFamilyMemberDto },
+    TContext
+  >;
+}): UseMutationOptions<
+  Awaited<ReturnType<typeof familyControllerCreateFamilyMember>>,
+  TError,
+  { data: CreateFamilyMemberDto },
+  TContext
+> => {
+  const mutationKey = ["familyControllerCreateFamilyMember"];
+  const { mutation: mutationOptions } = options
+    ? options.mutation &&
+      "mutationKey" in options.mutation &&
+      options.mutation.mutationKey
+      ? options
+      : { ...options, mutation: { ...options.mutation, mutationKey } }
+    : { mutation: { mutationKey } };
 
-export const getFamilyControllerCreateFamilyMemberMutationOptions = <TError = void | void,
-    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof familyControllerCreateFamilyMember>>, TError,{data: CreateFamilyMemberDto}, TContext>, }
-): UseMutationOptions<Awaited<ReturnType<typeof familyControllerCreateFamilyMember>>, TError,{data: CreateFamilyMemberDto}, TContext> => {
+  const mutationFn: MutationFunction<
+    Awaited<ReturnType<typeof familyControllerCreateFamilyMember>>,
+    { data: CreateFamilyMemberDto }
+  > = (props) => {
+    const { data } = props ?? {};
 
-const mutationKey = ['familyControllerCreateFamilyMember'];
-const {mutation: mutationOptions} = options ?
-      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
-      options
-      : {...options, mutation: {...options.mutation, mutationKey}}
-      : {mutation: { mutationKey, }};
+    return familyControllerCreateFamilyMember(data);
+  };
 
-      
+  return { mutationFn, ...mutationOptions };
+};
 
+export type FamilyControllerCreateFamilyMemberMutationResult = NonNullable<
+  Awaited<ReturnType<typeof familyControllerCreateFamilyMember>>
+>;
+export type FamilyControllerCreateFamilyMemberMutationBody =
+  CreateFamilyMemberDto;
+export type FamilyControllerCreateFamilyMemberMutationError = void | void;
 
-      const mutationFn: MutationFunction<Awaited<ReturnType<typeof familyControllerCreateFamilyMember>>, {data: CreateFamilyMemberDto}> = (props) => {
-          const {data} = props ?? {};
-
-          return  familyControllerCreateFamilyMember(data,)
-        }
-
-        
-
-
-  return  { mutationFn, ...mutationOptions }}
-
-    export type FamilyControllerCreateFamilyMemberMutationResult = NonNullable<Awaited<ReturnType<typeof familyControllerCreateFamilyMember>>>
-    export type FamilyControllerCreateFamilyMemberMutationBody = CreateFamilyMemberDto
-    export type FamilyControllerCreateFamilyMemberMutationError = void | void
-
-    /**
+/**
  * @summary Create a new family member profile
  */
-export const useFamilyControllerCreateFamilyMember = <TError = void | void,
-    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof familyControllerCreateFamilyMember>>, TError,{data: CreateFamilyMemberDto}, TContext>, }
- , queryClient?: QueryClient): UseMutationResult<
-        Awaited<ReturnType<typeof familyControllerCreateFamilyMember>>,
-        TError,
-        {data: CreateFamilyMemberDto},
-        TContext
-      > => {
+export const useFamilyControllerCreateFamilyMember = <
+  TError = void | void,
+  TContext = unknown,
+>(
+  options?: {
+    mutation?: UseMutationOptions<
+      Awaited<ReturnType<typeof familyControllerCreateFamilyMember>>,
+      TError,
+      { data: CreateFamilyMemberDto },
+      TContext
+    >;
+  },
+  queryClient?: QueryClient,
+): UseMutationResult<
+  Awaited<ReturnType<typeof familyControllerCreateFamilyMember>>,
+  TError,
+  { data: CreateFamilyMemberDto },
+  TContext
+> => {
+  const mutationOptions =
+    getFamilyControllerCreateFamilyMemberMutationOptions(options);
 
-      const mutationOptions = getFamilyControllerCreateFamilyMemberMutationOptions(options);
-
-      return useMutation(mutationOptions, queryClient);
-    }
-    /**
+  return useMutation(mutationOptions, queryClient);
+};
+/**
  * @summary Update kid profile (Parent only)
  */
 export const familyControllerUpdateKidProfile = (
-    childId: string,
-    updateKidProfileDto: UpdateKidProfileDto,
- ) => {
-      
-      
-      return customInstance<SuccessResponseDto>(
-      {url: `/api/v1/family/members/${childId}`, method: 'PUT',
-      headers: {'Content-Type': 'application/json', },
-      data: updateKidProfileDto
-    },
-      );
-    }
-  
+  childId: string,
+  updateKidProfileDto: UpdateKidProfileDto,
+) => {
+  return customInstance<SuccessResponseDto>({
+    url: `/api/v1/family/members/${childId}`,
+    method: "PUT",
+    headers: { "Content-Type": "application/json" },
+    data: updateKidProfileDto,
+  });
+};
 
+export const getFamilyControllerUpdateKidProfileMutationOptions = <
+  TError = void | void | void,
+  TContext = unknown,
+>(options?: {
+  mutation?: UseMutationOptions<
+    Awaited<ReturnType<typeof familyControllerUpdateKidProfile>>,
+    TError,
+    { childId: string; data: UpdateKidProfileDto },
+    TContext
+  >;
+}): UseMutationOptions<
+  Awaited<ReturnType<typeof familyControllerUpdateKidProfile>>,
+  TError,
+  { childId: string; data: UpdateKidProfileDto },
+  TContext
+> => {
+  const mutationKey = ["familyControllerUpdateKidProfile"];
+  const { mutation: mutationOptions } = options
+    ? options.mutation &&
+      "mutationKey" in options.mutation &&
+      options.mutation.mutationKey
+      ? options
+      : { ...options, mutation: { ...options.mutation, mutationKey } }
+    : { mutation: { mutationKey } };
 
-export const getFamilyControllerUpdateKidProfileMutationOptions = <TError = void | void | void,
-    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof familyControllerUpdateKidProfile>>, TError,{childId: string;data: UpdateKidProfileDto}, TContext>, }
-): UseMutationOptions<Awaited<ReturnType<typeof familyControllerUpdateKidProfile>>, TError,{childId: string;data: UpdateKidProfileDto}, TContext> => {
+  const mutationFn: MutationFunction<
+    Awaited<ReturnType<typeof familyControllerUpdateKidProfile>>,
+    { childId: string; data: UpdateKidProfileDto }
+  > = (props) => {
+    const { childId, data } = props ?? {};
 
-const mutationKey = ['familyControllerUpdateKidProfile'];
-const {mutation: mutationOptions} = options ?
-      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
-      options
-      : {...options, mutation: {...options.mutation, mutationKey}}
-      : {mutation: { mutationKey, }};
+    return familyControllerUpdateKidProfile(childId, data);
+  };
 
-      
+  return { mutationFn, ...mutationOptions };
+};
 
+export type FamilyControllerUpdateKidProfileMutationResult = NonNullable<
+  Awaited<ReturnType<typeof familyControllerUpdateKidProfile>>
+>;
+export type FamilyControllerUpdateKidProfileMutationBody = UpdateKidProfileDto;
+export type FamilyControllerUpdateKidProfileMutationError = void | void | void;
 
-      const mutationFn: MutationFunction<Awaited<ReturnType<typeof familyControllerUpdateKidProfile>>, {childId: string;data: UpdateKidProfileDto}> = (props) => {
-          const {childId,data} = props ?? {};
-
-          return  familyControllerUpdateKidProfile(childId,data,)
-        }
-
-        
-
-
-  return  { mutationFn, ...mutationOptions }}
-
-    export type FamilyControllerUpdateKidProfileMutationResult = NonNullable<Awaited<ReturnType<typeof familyControllerUpdateKidProfile>>>
-    export type FamilyControllerUpdateKidProfileMutationBody = UpdateKidProfileDto
-    export type FamilyControllerUpdateKidProfileMutationError = void | void | void
-
-    /**
+/**
  * @summary Update kid profile (Parent only)
  */
-export const useFamilyControllerUpdateKidProfile = <TError = void | void | void,
-    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof familyControllerUpdateKidProfile>>, TError,{childId: string;data: UpdateKidProfileDto}, TContext>, }
- , queryClient?: QueryClient): UseMutationResult<
-        Awaited<ReturnType<typeof familyControllerUpdateKidProfile>>,
-        TError,
-        {childId: string;data: UpdateKidProfileDto},
-        TContext
-      > => {
+export const useFamilyControllerUpdateKidProfile = <
+  TError = void | void | void,
+  TContext = unknown,
+>(
+  options?: {
+    mutation?: UseMutationOptions<
+      Awaited<ReturnType<typeof familyControllerUpdateKidProfile>>,
+      TError,
+      { childId: string; data: UpdateKidProfileDto },
+      TContext
+    >;
+  },
+  queryClient?: QueryClient,
+): UseMutationResult<
+  Awaited<ReturnType<typeof familyControllerUpdateKidProfile>>,
+  TError,
+  { childId: string; data: UpdateKidProfileDto },
+  TContext
+> => {
+  const mutationOptions =
+    getFamilyControllerUpdateKidProfileMutationOptions(options);
 
-      const mutationOptions = getFamilyControllerUpdateKidProfileMutationOptions(options);
-
-      return useMutation(mutationOptions, queryClient);
-    }
-    /**
- * @summary Remove a kid from the family (Parent only)
+  return useMutation(mutationOptions, queryClient);
+};
+/**
+ * @summary Delete a kid profile (Family owner only)
  */
-export const familyControllerRemoveKid = (
-    childId: string,
- ) => {
-      
-      
-      return customInstance<SuccessResponseDto>(
-      {url: `/api/v1/family/members/${childId}`, method: 'DELETE'
-    },
-      );
-    }
-  
+export const familyControllerRemoveKid = (childId: string) => {
+  return customInstance<SuccessResponseDto>({
+    url: `/api/v1/family/members/${childId}`,
+    method: "DELETE",
+  });
+};
 
+export const getFamilyControllerRemoveKidMutationOptions = <
+  TError = void | void | void,
+  TContext = unknown,
+>(options?: {
+  mutation?: UseMutationOptions<
+    Awaited<ReturnType<typeof familyControllerRemoveKid>>,
+    TError,
+    { childId: string },
+    TContext
+  >;
+}): UseMutationOptions<
+  Awaited<ReturnType<typeof familyControllerRemoveKid>>,
+  TError,
+  { childId: string },
+  TContext
+> => {
+  const mutationKey = ["familyControllerRemoveKid"];
+  const { mutation: mutationOptions } = options
+    ? options.mutation &&
+      "mutationKey" in options.mutation &&
+      options.mutation.mutationKey
+      ? options
+      : { ...options, mutation: { ...options.mutation, mutationKey } }
+    : { mutation: { mutationKey } };
 
-export const getFamilyControllerRemoveKidMutationOptions = <TError = void | void,
-    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof familyControllerRemoveKid>>, TError,{childId: string}, TContext>, }
-): UseMutationOptions<Awaited<ReturnType<typeof familyControllerRemoveKid>>, TError,{childId: string}, TContext> => {
+  const mutationFn: MutationFunction<
+    Awaited<ReturnType<typeof familyControllerRemoveKid>>,
+    { childId: string }
+  > = (props) => {
+    const { childId } = props ?? {};
 
-const mutationKey = ['familyControllerRemoveKid'];
-const {mutation: mutationOptions} = options ?
-      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
-      options
-      : {...options, mutation: {...options.mutation, mutationKey}}
-      : {mutation: { mutationKey, }};
+    return familyControllerRemoveKid(childId);
+  };
 
-      
+  return { mutationFn, ...mutationOptions };
+};
 
+export type FamilyControllerRemoveKidMutationResult = NonNullable<
+  Awaited<ReturnType<typeof familyControllerRemoveKid>>
+>;
 
-      const mutationFn: MutationFunction<Awaited<ReturnType<typeof familyControllerRemoveKid>>, {childId: string}> = (props) => {
-          const {childId} = props ?? {};
+export type FamilyControllerRemoveKidMutationError = void | void | void;
 
-          return  familyControllerRemoveKid(childId,)
-        }
-
-        
-
-
-  return  { mutationFn, ...mutationOptions }}
-
-    export type FamilyControllerRemoveKidMutationResult = NonNullable<Awaited<ReturnType<typeof familyControllerRemoveKid>>>
-    
-    export type FamilyControllerRemoveKidMutationError = void | void
-
-    /**
- * @summary Remove a kid from the family (Parent only)
+/**
+ * @summary Delete a kid profile (Family owner only)
  */
-export const useFamilyControllerRemoveKid = <TError = void | void,
-    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof familyControllerRemoveKid>>, TError,{childId: string}, TContext>, }
- , queryClient?: QueryClient): UseMutationResult<
-        Awaited<ReturnType<typeof familyControllerRemoveKid>>,
-        TError,
-        {childId: string},
-        TContext
-      > => {
+export const useFamilyControllerRemoveKid = <
+  TError = void | void | void,
+  TContext = unknown,
+>(
+  options?: {
+    mutation?: UseMutationOptions<
+      Awaited<ReturnType<typeof familyControllerRemoveKid>>,
+      TError,
+      { childId: string },
+      TContext
+    >;
+  },
+  queryClient?: QueryClient,
+): UseMutationResult<
+  Awaited<ReturnType<typeof familyControllerRemoveKid>>,
+  TError,
+  { childId: string },
+  TContext
+> => {
+  const mutationOptions = getFamilyControllerRemoveKidMutationOptions(options);
 
-      const mutationOptions = getFamilyControllerRemoveKidMutationOptions(options);
-
-      return useMutation(mutationOptions, queryClient);
-    }
-    /**
+  return useMutation(mutationOptions, queryClient);
+};
+/**
  * @summary Leave the family and transfer chores (Parent only)
  */
-export const familyControllerLeaveFamily = (
-    
- signal?: AbortSignal
-) => {
-      
-      
-      return customInstance<SuccessResponseDto>(
-      {url: `/api/v1/family/leave`, method: 'POST', signal
-    },
-      );
-    }
-  
+export const familyControllerLeaveFamily = (signal?: AbortSignal) => {
+  return customInstance<SuccessResponseDto>({
+    url: `/api/v1/family/leave`,
+    method: "POST",
+    signal,
+  });
+};
 
+export const getFamilyControllerLeaveFamilyMutationOptions = <
+  TError = void | void,
+  TContext = unknown,
+>(options?: {
+  mutation?: UseMutationOptions<
+    Awaited<ReturnType<typeof familyControllerLeaveFamily>>,
+    TError,
+    void,
+    TContext
+  >;
+}): UseMutationOptions<
+  Awaited<ReturnType<typeof familyControllerLeaveFamily>>,
+  TError,
+  void,
+  TContext
+> => {
+  const mutationKey = ["familyControllerLeaveFamily"];
+  const { mutation: mutationOptions } = options
+    ? options.mutation &&
+      "mutationKey" in options.mutation &&
+      options.mutation.mutationKey
+      ? options
+      : { ...options, mutation: { ...options.mutation, mutationKey } }
+    : { mutation: { mutationKey } };
 
-export const getFamilyControllerLeaveFamilyMutationOptions = <TError = void | void,
-    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof familyControllerLeaveFamily>>, TError,void, TContext>, }
-): UseMutationOptions<Awaited<ReturnType<typeof familyControllerLeaveFamily>>, TError,void, TContext> => {
+  const mutationFn: MutationFunction<
+    Awaited<ReturnType<typeof familyControllerLeaveFamily>>,
+    void
+  > = () => {
+    return familyControllerLeaveFamily();
+  };
 
-const mutationKey = ['familyControllerLeaveFamily'];
-const {mutation: mutationOptions} = options ?
-      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
-      options
-      : {...options, mutation: {...options.mutation, mutationKey}}
-      : {mutation: { mutationKey, }};
+  return { mutationFn, ...mutationOptions };
+};
 
-      
+export type FamilyControllerLeaveFamilyMutationResult = NonNullable<
+  Awaited<ReturnType<typeof familyControllerLeaveFamily>>
+>;
 
+export type FamilyControllerLeaveFamilyMutationError = void | void;
 
-      const mutationFn: MutationFunction<Awaited<ReturnType<typeof familyControllerLeaveFamily>>, void> = () => {
-          
-
-          return  familyControllerLeaveFamily()
-        }
-
-        
-
-
-  return  { mutationFn, ...mutationOptions }}
-
-    export type FamilyControllerLeaveFamilyMutationResult = NonNullable<Awaited<ReturnType<typeof familyControllerLeaveFamily>>>
-    
-    export type FamilyControllerLeaveFamilyMutationError = void | void
-
-    /**
+/**
  * @summary Leave the family and transfer chores (Parent only)
  */
-export const useFamilyControllerLeaveFamily = <TError = void | void,
-    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof familyControllerLeaveFamily>>, TError,void, TContext>, }
- , queryClient?: QueryClient): UseMutationResult<
-        Awaited<ReturnType<typeof familyControllerLeaveFamily>>,
-        TError,
-        void,
-        TContext
-      > => {
+export const useFamilyControllerLeaveFamily = <
+  TError = void | void,
+  TContext = unknown,
+>(
+  options?: {
+    mutation?: UseMutationOptions<
+      Awaited<ReturnType<typeof familyControllerLeaveFamily>>,
+      TError,
+      void,
+      TContext
+    >;
+  },
+  queryClient?: QueryClient,
+): UseMutationResult<
+  Awaited<ReturnType<typeof familyControllerLeaveFamily>>,
+  TError,
+  void,
+  TContext
+> => {
+  const mutationOptions =
+    getFamilyControllerLeaveFamilyMutationOptions(options);
 
-      const mutationOptions = getFamilyControllerLeaveFamilyMutationOptions(options);
-
-      return useMutation(mutationOptions, queryClient);
-    }
-    
+  return useMutation(mutationOptions, queryClient);
+};

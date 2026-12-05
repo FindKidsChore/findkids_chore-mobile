@@ -155,6 +155,7 @@ function ProfileFields({
     showInvite && !!profile?.canInvite,
   );
   const [deleteOpen, setDeleteOpen] = useState(false);
+  const deleteInFlight = useRef(false);
   const [deleteError, setDeleteError] = useState<
     "profile.deleteNeedsParent" | "profile.deleteError"
   >();
@@ -222,7 +223,8 @@ function ProfileFields({
   };
 
   const deleteProfile = async () => {
-    if (!profile || busy) return;
+    if (!profile?.canDelete || busy || deleteInFlight.current) return;
+    deleteInFlight.current = true;
     setDeleteError(undefined);
     try {
       await remove.mutateAsync({ parentId: profile.id });
@@ -244,6 +246,8 @@ function ProfileFields({
           ? "profile.deleteNeedsParent"
           : "profile.deleteError",
       );
+    } finally {
+      deleteInFlight.current = false;
     }
   };
 
@@ -442,14 +446,14 @@ function ProfileFields({
           deleteError ??
             (self
               ? "profile.deleteSelfConfirm"
-              : "profile.deletePendingConfirm"),
+              : "profile.deleteParentConfirm"),
           { name: profile?.name ?? "" },
         )}
         busy={remove.isPending}
         confirmLabel={t("common.delete")}
         onConfirm={() => void deleteProfile()}
         onCancel={() => {
-          if (!remove.isPending) setDeleteOpen(false);
+          if (!deleteInFlight.current) setDeleteOpen(false);
         }}
       />
     </>

@@ -4,7 +4,9 @@ import { View, Text, StyleSheet, Image } from "react-native";
 import { Ionicons } from "@expo/vector-icons";
 import { ParentScreen } from "../../src/components/layout/ParentScreen";
 import { useAuthStore } from "../../src/store/useAuthStore";
+import { useWeekStart } from "../../src/store/weekStartPreferences";
 import { useLogout } from "../../src/hooks/useAuthQueries";
+import { usePushPreferences } from "../../src/hooks/use-push-preferences";
 import { LoadingOverlay } from "../../src/components/ui/LoadingOverlay";
 import { ConfirmBottomSheet } from "../../src/components/ui/ConfirmBottomSheet";
 
@@ -14,6 +16,8 @@ import LottieView from "lottie-react-native";
 
 export default function SettingsScreen() {
   const { t, language } = useTranslation();
+  const weekStart = useWeekStart();
+  const { data: pushPreferences } = usePushPreferences();
   const { logout, name, userId, avatarUrl } = useAuthStore();
   const { mutate: logoutApi, isPending: isLoggingOut } = useLogout();
   const router = useRouter();
@@ -151,8 +155,8 @@ export default function SettingsScreen() {
           iconName="calendar"
           iconBgColor="#5184f9"
           title={t("settings.weekStart")}
-          value={t("settings.sunday")}
-          onPress={() => {}}
+          value={t(weekStart === 0 ? "settings.sunday" : "settings.monday")}
+          onPress={() => router.push("/week-start-settings")}
         />
         <View style={styles.divider} />
         <SettingItem
@@ -167,8 +171,11 @@ export default function SettingsScreen() {
           iconName="notifications"
           iconBgColor="#ff7347"
           title={t("settings.notifications")}
-          value={t("settings.off")}
-          onPress={() => {}}
+          value={
+            pushPreferences &&
+            t(pushPreferences.enabled ? "settings.on" : "settings.off")
+          }
+          onPress={() => router.push("/notification-settings")}
         />
       </View>
 

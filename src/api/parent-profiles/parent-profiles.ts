@@ -284,7 +284,7 @@ export const useFamilyControllerUpdateParentProfile = <
 };
 
 /**
- * @summary Delete a parent profile and preserve family chore history
+ * @summary Delete a parent profile and preserve family chore history (Family owner only)
  */
 export const familyControllerDeleteParentProfile = (parentId: string) => {
   return customInstance<SuccessResponseDto>({
@@ -294,7 +294,7 @@ export const familyControllerDeleteParentProfile = (parentId: string) => {
 };
 
 export const getFamilyControllerDeleteParentProfileMutationOptions = <
-  TError = void,
+  TError = void | void,
   TContext = unknown,
 >(options?: {
   mutation?: UseMutationOptions<
@@ -334,13 +334,13 @@ export type FamilyControllerDeleteParentProfileMutationResult = NonNullable<
   Awaited<ReturnType<typeof familyControllerDeleteParentProfile>>
 >;
 
-export type FamilyControllerDeleteParentProfileMutationError = void;
+export type FamilyControllerDeleteParentProfileMutationError = void | void;
 
 /**
- * @summary Delete a parent profile and preserve family chore history
+ * @summary Delete a parent profile and preserve family chore history (Family owner only)
  */
 export const useFamilyControllerDeleteParentProfile = <
-  TError = void,
+  TError = void | void,
   TContext = unknown,
 >(
   options?: {

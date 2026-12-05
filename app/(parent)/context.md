@@ -10,6 +10,10 @@ Lịch sử giao dịch sao dùng chung cho Phụ huynh và Bé trong `StarBalan
 
 Màn **Cài đặt** của Phụ huynh gồm nhóm hồ sơ và **Gia đình**, nhóm **Bắt đầu tuần vào**, **Ngôn ngữ**, **Thông báo**, và nhóm **Về chúng tôi**, **Đăng xuất**. Đã bỏ các mục **Giao diện**, **Mã PIN bảo mật** và **Câu hỏi thường gặp** khỏi danh sách. **Về chúng tôi** thay tên mục liên hệ cũ và hiện chưa có màn chi tiết.
 
+**Bắt đầu tuần vào** mở màn chọn **Chủ nhật** hoặc **Thứ hai**. Mặc định là **Chủ nhật**. Lựa chọn được lưu theo tài khoản phụ huynh trên thiết bị và áp dụng ngay cho dải lịch của tab **Nhiệm vụ**, giữ ngày đang chọn khi đổi thứ tự.
+
+**Thông báo** mở màn chọn **Bật** hoặc **Tắt**. Mặc định là **Bật**. Backend lưu theo tài khoản và bỏ qua gửi push đến mọi thiết bị của tài khoản khi tắt. Dấu ✓ cập nhật sau khi Backend lưu thành công.
+
 Mục **Ngôn ngữ** mở màn `/language-settings`. Dấu ✓ theo lựa chọn trong hồ sơ Phụ huynh và chuyển sau khi Backend xác nhận lưu. Thiết bị ghi nhớ lựa chọn gần nhất cho màn trước đăng nhập. Quy tắc ưu tiên và ca kiểm thử nằm trong [kế hoạch bản địa hóa](../../docs/plans/vi-en-localization.md).
 
 ## 1. Thiết kế UI/UX & Cấu trúc Component
@@ -76,7 +80,7 @@ Khác với giao diện của Bé (sống động, thay đổi theo thời gian)
     - Thêm hộp thoại xác nhận hủy bỏ (ActionSheet trên iOS / Alert trên Android) khi người dùng đang nhập dở dữ liệu.
     - Công tắc "Sử dụng AI kiểm tra" chỉ hiện khi bật "Ảnh xác minh" và nhiệm vụ có loại AI từ mẫu gắn nhãn AI. Form không còn cho chọn loại AI thủ công; sửa tên nhiệm vụ sau khi chọn mẫu sẽ bỏ liên kết AI để tránh dùng sai loại ảnh. Form sửa giữ loại AI đã lưu nhưng không cho đổi loại bằng tay.
 - **Gia đình (`family.tsx`)**
-  - Màn hình giao tiếp trung tâm (Tổ Ấm Yêu Thương) với giao diện danh sách Chat ngộ nghĩnh (Candy-style UI).
+  - Tạm ẩn toàn bộ khối **Tổ Ấm Yêu Thương**, gồm phần xem trước và nút gọi nhóm. Tiêu đề **Người thân** cũng được ẩn. Danh sách thành viên có khoảng đệm 16 ở phía trên và hai bên, mỗi thành viên vẫn có nút gọi riêng.
   - Hỗ trợ xem danh sách các thành viên, tin nhắn gần nhất và lối tắt gửi tin nhắn thoại/reaction. Tự động hiển thị tiền tố "Bạn: " vào nội dung tin nhắn cuối cùng (dựa trên `lastMessageSenderId`) nếu phụ huynh là người gửi để tạo cảm giác quen thuộc như Zalo.
   - Sử dụng chung component `FamilyChatList` với phân hệ bé để đảm bảo tính đồng bộ về mặt UI/UX.
 - **Phần thưởng (`rewards.tsx`)**
@@ -136,7 +140,8 @@ Khác với giao diện của Bé (sống động, thay đổi theo thời gian)
 
 ## 4. Tình trạng (TODOs)
 
-- **Hồ sơ phụ huynh:** Mở từ hàng tài khoản trong **Cài đặt** hoặc từ danh sách người lớn trong **Gia đình**. Màn hình dùng chung bố cục với **Hồ sơ bé**, có họ tên, ngày sinh và **Bé gọi bạn là**. Nút bút chì mở bộ chọn avatar dùng trong luồng tạo hồ sơ bé. Ảnh được lưu khi nhấn **Lưu**. Chủ gia đình có thể tạo hồ sơ phụ huynh và cấp mã cho hồ sơ đăng nhập bằng mã qua cùng bảng **Mã mời** của Hồ sơ bé. Chỉ người dùng hiện tại hoặc chủ gia đình quản lý hồ sơ chưa tham gia mới được sửa và xóa hồ sơ tương ứng.
+- **Hồ sơ phụ huynh:** Mở từ hàng tài khoản trong **Cài đặt** hoặc từ danh sách người lớn trong **Gia đình**. Màn hình dùng chung bố cục với **Hồ sơ bé**, có họ tên, ngày sinh và **Bé gọi bạn là**. Nút bút chì mở bộ chọn avatar dùng trong luồng tạo hồ sơ bé. Ảnh được lưu khi nhấn **Lưu**. Chủ gia đình có thể tạo hồ sơ phụ huynh và cấp mã cho hồ sơ đăng nhập bằng mã qua cùng bảng **Mã mời** của Hồ sơ bé. Phụ huynh có thể sửa hồ sơ của mình. Chủ gia đình có thể sửa hồ sơ phụ huynh chưa tham gia và chưa có email.
+- Chỉ **Chủ gia đình** thấy nút **Xóa hồ sơ** trong hồ sơ bé và phụ huynh cùng gia đình. Bảng xác nhận hiển thị tên người được xóa. Sau khi API xác nhận, ứng dụng tải lại danh sách; nếu xóa hồ sơ của chính mình, chủ gia đình được đăng xuất.
 - Trong **Gia đình**, nút **Thêm** mở bảng chọn **Phụ huynh** hoặc **Con cái**. Lựa chọn **Phụ huynh** dành cho chủ gia đình. Lưu hồ sơ phụ huynh mới sẽ tự mở bảng **Mã mời**. Khi mở bảng trên hồ sơ không có quyền cấp mã, bảng chỉ đường đến luồng tạo hồ sơ mới.
 
 - **Giao nhiệm vụ cho nhiều bé:** Trong màn **Thêm nhiệm vụ**, bé đang xem được chọn sẵn. Chạm vào các tên để chọn hoặc bỏ chọn. Tất cả tab đã chọn dùng màu xanh hiện tại. Form gửi danh sách bé trong một yêu cầu cùng khóa chống giao trùng. Màn **Sửa nhiệm vụ** vẫn chỉnh từng nhiệm vụ.

@@ -23,12 +23,12 @@ import {
 } from "expo-audio";
 import { ChatListItem, ChatListItemProps } from "./ChatListItem";
 import { HapticTouchableOpacity as TouchableOpacity } from "../ui/HapticTouchableOpacity";
-import { ChatPreviewModal } from "./ChatPreviewModal";
+// import { ChatPreviewModal } from "./ChatPreviewModal";
 import { useSocket } from "../../hooks/useSocket";
 import { useStartCall } from "../../hooks/use-start-call";
 import { useCallStore } from "../../store/useCallStore";
-import { AvatarImage } from "../ui/AvatarImage";
-import { useKidPetBlock } from "../pet-streak/KidPetContext";
+// import { AvatarImage } from "../ui/AvatarImage";
+// import { useKidPetBlock } from "../pet-streak/KidPetContext";
 
 if (
   Platform.OS === "android" &&
@@ -46,7 +46,7 @@ export interface FamilyChatListProps {
 
 export function FamilyChatList({
   conversations,
-  groupConversation,
+  // groupConversation,
   refreshing = false,
   onRefresh,
 }: FamilyChatListProps) {
@@ -57,10 +57,10 @@ export function FamilyChatList({
   const callStatus = useCallStore((state) => state.status);
   const [isExpanded, setIsExpanded] = useState(true);
   const [isRecording, setIsRecording] = useState(false);
-  const [isPreviewVisible, setIsPreviewVisible] = useState(false);
-  useKidPetBlock(isPreviewVisible);
-  const visibleMembers = conversations.slice(0, 3);
-  const remainingMembers = conversations.length - visibleMembers.length;
+  // const [isPreviewVisible, setIsPreviewVisible] = useState(false);
+  // useKidPetBlock(isPreviewVisible);
+  // const visibleMembers = conversations.slice(0, 3);
+  // const remainingMembers = conversations.length - visibleMembers.length;
 
   const audioRecorder = useAudioRecorder(RecordingPresets.HIGH_QUALITY);
 
@@ -174,12 +174,11 @@ export function FamilyChatList({
           ) : undefined
         }
       >
-        {/* Top Banner */}
+        {/* Tổ Ấm Yêu Thương is temporarily hidden while group calling is disabled.
         <View
           className="mx-4 mt-2 rounded-3xl p-5 overflow-hidden relative"
           style={{ backgroundColor: "#FFD166" }}
         >
-          {/* Simulated Gradient Background */}
           <View className="absolute inset-0 bg-gradient-to-br from-amber-400 to-lime-500 opacity-90" />
 
           <View className="relative z-10">
@@ -211,7 +210,6 @@ export function FamilyChatList({
               </View>
             </View>
 
-            {/* Overlapping Avatars & Latest Message */}
             <TouchableOpacity
               onLongPress={() => setIsPreviewVisible(true)}
               delayLongPress={300}
@@ -274,7 +272,6 @@ export function FamilyChatList({
               </View>
             </TouchableOpacity>
 
-            {/* Action Buttons */}
             <View className="flex-row gap-3">
               <TouchableOpacity
                 className="flex-1 flex-row items-center justify-center bg-lime-500 py-4 rounded-full shadow-sm"
@@ -307,8 +304,9 @@ export function FamilyChatList({
             </View>
           </View>
         </View>
+        */}
 
-        {/* List Section Header */}
+        {/* Người thân
         <View className="flex-row justify-between items-center px-4 mt-6 mb-4">
           <View className="flex-row items-center">
             <Ionicons
@@ -321,15 +319,11 @@ export function FamilyChatList({
               {t("chat.relatives")}
             </Text>
           </View>
-          {/* <View className="bg-orange-100 px-3 py-1 rounded-full">
-            <Text className="text-orange-600 text-sm font-bold">
-              5 hội thoại
-            </Text>
-          </View> */}
         </View>
+        */}
 
         {/* Chat List */}
-        <View className="px-4">
+        <View style={{ paddingHorizontal: 16, paddingTop: 0 }}>
           {conversations.length > 0 &&
             conversations.map((item) => (
               <ChatListItem
@@ -349,7 +343,7 @@ export function FamilyChatList({
         </View>
       </ScrollView>
 
-      {/* Chat Preview Modal */}
+      {/* Tổ Ấm Yêu Thương preview
       <ChatPreviewModal
         visible={isPreviewVisible}
         onClose={() => setIsPreviewVisible(false)}
@@ -405,6 +399,7 @@ export function FamilyChatList({
           },
         ]}
       />
+      */}
     </View>
   );
 }

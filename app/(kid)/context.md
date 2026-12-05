@@ -57,8 +57,8 @@ Quy tắc và ma trận kiểm thử nằm trong [kế hoạch streak thú cưng
   - Bổ sung chức năng chi tiết phần thưởng (`KidRewardDetailModal`) với hiệu ứng Lottie khi bé chạm vào thẻ.
   - **Real-time Socket:** Cắm các sự kiện (`reward_created`, `reward_redeemed`...) để tự động làm mới danh sách khi Phụ huynh thực hiện thao tác thêm/sửa/xoá/trao phần thưởng, giúp trải nghiệm liền mạch không độ trễ.
 - **Giao diện Gia đình (family.tsx):**
-  - Màn hình giao tiếp trung tâm (Tổ Ấm Yêu Thương) được thiết kế bằng NativeWind v4 với giao diện danh sách Chat ngộ nghĩnh (Candy-style UI).
-  - Khối danh sách "Người thân của con" hiển thị danh sách các thành viên, tin nhắn gần nhất và các nút gửi tin nhắn nhanh. Tự động hiển thị tiền tố "Bạn: " vào nội dung tin nhắn cuối cùng (dựa trên `lastMessageSenderId`) nếu bé là người gửi để tạo cảm giác quen thuộc như Zalo.
+  - Tạm ẩn toàn bộ khối **Tổ Ấm Yêu Thương**, gồm phần xem trước và nút gọi nhóm. Tiêu đề **Người thân** cũng được ẩn.
+  - Danh sách thành viên có khoảng đệm 16 ở phía trên và hai bên. Mỗi thành viên vẫn có nút gọi riêng và thông tin tin nhắn gần nhất. Nếu bé là người gửi, tin nhắn cuối có tiền tố "Bạn: " dựa trên `lastMessageSenderId`.
   - Sử dụng chung component `FamilyChatList` với phân hệ phụ huynh để đảm bảo tính đồng bộ về mặt UI/UX.
 
 ## 3. Những lưu ý kỹ thuật (Gotchas)

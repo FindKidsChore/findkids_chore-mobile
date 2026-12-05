@@ -146,6 +146,7 @@ export interface FamilyMemberDto {
   stars?: number;
   status?: string;
   isVoiceOver?: boolean;
+  isOwner?: boolean;
   /**
    * Child birthday available to parents in the family
    * @nullable

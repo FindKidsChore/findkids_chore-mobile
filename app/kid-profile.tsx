@@ -5,7 +5,6 @@ import {
   Text,
   ScrollView,
   Switch,
-  Alert,
   TextInput,
   StyleSheet,
   ActivityIndicator,
@@ -23,6 +22,9 @@ import { InviteCodeModal } from "../src/components/profile/InviteCodeModal";
 import { profileScreenStyles as styles } from "../src/components/profile/profileScreenStyles";
 import { AvatarImage } from "../src/components/ui/AvatarImage";
 import { DatePickerModal } from "../src/components/ui/DatePickerModal";
+import { ConfirmBottomSheet } from "../src/components/ui/ConfirmBottomSheet";
+import { useAuthStore } from "../src/store/useAuthStore";
+import { getChoreControllerGetFamilyChoresQueryKey } from "../src/api/chores-management/chores-management";
 import { IconPickerModal } from "../src/components/chores/IconPickerModal";
 import { MockAvatars } from "../src/constants/MockAvatars";
 import { ensureUploadedUrl } from "../src/api/upload";
@@ -33,6 +35,7 @@ import type {
 import {
   getFamilyControllerGetFamilyDetailsQueryKey,
   useFamilyControllerGetFamilyDetails,
+  useFamilyControllerRemoveKid,
   useFamilyControllerUpdateKidProfile,
 } from "../src/api/family-management/family-management";
 
@@ -43,12 +46,14 @@ export default function KidProfileScreen() {
   const params = useLocalSearchParams();
   const kidId = (params.kidId as string) || (params.id as string) || "";
   const queryClient = useQueryClient();
+  const userId = useAuthStore((state) => state.userId);
   const {
     data: familyData,
     refetch,
     isPending,
   } = useFamilyControllerGetFamilyDetails();
   const updateKidMutation = useFamilyControllerUpdateKidProfile();
+  const removeKid = useFamilyControllerRemoveKid();
   const currentKid = familyData?.members.find(
     (member) => member.id === kidId && member.role === "KID",
   );
@@ -67,7 +72,7 @@ export default function KidProfileScreen() {
   const birthday = draft.birthday ?? currentKid?.birthday;
   const status = currentKid?.status ?? params.status;
   const isVoiceOverEnabled = currentKid?.isVoiceOver ?? false;
-  const busy = isSaving || updateKidMutation.isPending;
+  const busy = isSaving || updateKidMutation.isPending || removeKid.isPending;
   const canEdit = !!currentKid && !busy;
   const hasDraft = Object.keys(draft).length > 0;
 
@@ -134,18 +139,36 @@ export default function KidProfileScreen() {
   };
 
   const [isInviteModalVisible, setIsInviteModalVisible] = useState(false);
+  const [deleteOpen, setDeleteOpen] = useState(false);
+  const [deleteError, setDeleteError] = useState(false);
+  const deleteInFlight = useRef(false);
+  const canDelete =
+    !!currentKid &&
+    !!familyData?.members.some(
+      (member) =>
+        member.id === userId &&
+        member.role === "PARENT" &&
+        member.isOwner === true,
+    );
 
-  const handleDelete = () => {
-    Alert.alert(t("family.deleteProfile"), t("family.deleteConfirm"), [
-      { text: t("common.cancel"), style: "cancel" },
-      {
-        text: t("common.delete"),
-        style: "destructive",
-        onPress: () => {
-          router.back();
-        },
-      },
-    ]);
+  const handleDelete = async () => {
+    if (!canDelete || busy || deleteInFlight.current) return;
+    deleteInFlight.current = true;
+    setDeleteError(false);
+    try {
+      await removeKid.mutateAsync({ childId: kidId });
+      void queryClient.invalidateQueries({
+        queryKey: getFamilyControllerGetFamilyDetailsQueryKey(),
+      });
+      void queryClient.invalidateQueries({
+        queryKey: getChoreControllerGetFamilyChoresQueryKey(),
+      });
+      router.back();
+    } catch {
+      setDeleteError(true);
+    } finally {
+      deleteInFlight.current = false;
+    }
   };
 
   return (
@@ -329,17 +352,39 @@ export default function KidProfileScreen() {
           </TouchableOpacity>
         </View>
 
-        <View style={{ height: 40 }} />
-
-        {/* Delete Button */}
-        <TouchableOpacity
-          style={styles.deleteBtn}
-          activeOpacity={0.8}
-          onPress={handleDelete}
-        >
-          <Text style={styles.deleteBtnText}>{t("family.deleteChild")}</Text>
-        </TouchableOpacity>
+        {canDelete && (
+          <>
+            <View style={{ height: 40 }} />
+            <TouchableOpacity
+              style={styles.deleteBtn}
+              accessibilityRole="button"
+              disabled={busy}
+              onPress={() => {
+                setDeleteError(false);
+                setDeleteOpen(true);
+              }}
+            >
+              <Text style={styles.deleteBtnText}>
+                {t("family.deleteChild")}
+              </Text>
+            </TouchableOpacity>
+          </>
+        )}
       </ScrollView>
+      <ConfirmBottomSheet
+        visible={deleteOpen}
+        title={t("family.deleteChild")}
+        message={t(
+          deleteError ? "profile.deleteError" : "family.deleteConfirm",
+          { name: kidName },
+        )}
+        confirmLabel={t("common.delete")}
+        busy={removeKid.isPending}
+        onConfirm={() => void handleDelete()}
+        onCancel={() => {
+          if (!deleteInFlight.current) setDeleteOpen(false);
+        }}
+      />
 
       <IconPickerModal
         visible={avatarPickerOpen}
