@@ -1,6 +1,6 @@
 import { useTranslation } from "../src/i18n/useTranslation";
 import { HapticTouchableOpacity as TouchableOpacity } from "../src/components/ui/HapticTouchableOpacity";
-import React, { useState } from "react";
+import React, { useRef, useState } from "react";
 import {
   View,
   Text,
@@ -8,6 +8,8 @@ import {
   ScrollView,
   Platform,
   RefreshControl,
+  Modal,
+  Pressable,
 } from "react-native";
 import { useRouter, Stack } from "expo-router";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
@@ -24,8 +26,26 @@ export default function FamilySettingsScreen() {
   const router = useRouter();
   const insets = useSafeAreaInsets();
   const [isCreateModalVisible, setIsCreateModalVisible] = useState(false);
+  const [isAddMenuVisible, setIsAddMenuVisible] = useState(false);
+  const openAfterDismiss = useRef<(() => void) | null>(null);
+
+  const finishAddSelection = () => {
+    const open = openAfterDismiss.current;
+    openAfterDismiss.current = null;
+    open?.();
+  };
+
+  const selectMember = (role: "PARENT" | "KID") => {
+    openAfterDismiss.current = () => {
+      if (role === "PARENT") router.push("/parent-profile");
+      else setIsCreateModalVisible(true);
+    };
+    setIsAddMenuVisible(false);
+    if (Platform.OS !== "ios") finishAddSelection();
+  };
   const {
     name: authName,
+    userId,
     parentAlias,
     avatarUrl: authAvatarUrl,
   } = useAuthStore();
@@ -40,13 +60,17 @@ export default function FamilySettingsScreen() {
     (familyData as any)?.users || (familyData as any)?.members || [];
   const adults = allMembers.filter((m: any) => m.role === "PARENT");
   const kids = allMembers.filter((m: any) => m.role === "KID");
+  const canAddParent = adults.some(
+    (adult: { id: string; isOwner?: boolean }) =>
+      adult.id === userId && adult.isOwner,
+  );
 
   const displayAdults =
     adults.length > 0
       ? adults
       : [
           {
-            id: "me",
+            id: userId,
             name: parentAlias || authName || "User",
             avatarUrl: authAvatarUrl,
             role: "PARENT",
@@ -75,7 +99,8 @@ export default function FamilySettingsScreen() {
 
         <TouchableOpacity
           style={styles.headerBtnRight}
-          onPress={() => setIsCreateModalVisible(true)}
+          accessibilityRole="button"
+          onPress={() => setIsAddMenuVisible(true)}
         >
           <Text style={styles.addText}>{t("common.add")}</Text>
         </TouchableOpacity>
@@ -97,7 +122,18 @@ export default function FamilySettingsScreen() {
         <View style={styles.card}>
           {displayAdults.map((adult: any, index: number) => (
             <React.Fragment key={adult.id}>
-              <TouchableOpacity style={styles.userRow} activeOpacity={0.7}>
+              <TouchableOpacity
+                style={styles.userRow}
+                activeOpacity={0.7}
+                accessibilityRole="button"
+                disabled={!adult.id}
+                onPress={() =>
+                  router.push({
+                    pathname: "/parent-profile",
+                    params: { parentId: adult.id },
+                  })
+                }
+              >
                 <View style={styles.avatarPlaceholder}>
                   <AvatarImage
                     uri={adult.avatarUrl}
@@ -110,11 +146,17 @@ export default function FamilySettingsScreen() {
                   <Text style={styles.userName}>
                     {adult.displayName ?? adult.name}
                   </Text>
-                  <Text style={styles.userRole}>
-                    {(adult.isOwner ?? index === 0)
-                      ? "Chủ sở hữu"
-                      : "Thành viên"}
-                  </Text>
+                  {adult.isOwner === true ? (
+                    <View style={styles.ownerBadge}>
+                      <Text style={styles.ownerBadgeText}>
+                        {t("profile.familyOwner")}
+                      </Text>
+                    </View>
+                  ) : adult.isOwner === false ? (
+                    <Text style={styles.userRole}>
+                      {t("profile.familyMember")}
+                    </Text>
+                  ) : null}
                 </View>
               </TouchableOpacity>
               {index < displayAdults.length - 1 && (
@@ -185,6 +227,61 @@ export default function FamilySettingsScreen() {
         </View>
       </ScrollView>
 
+      <Modal
+        visible={isAddMenuVisible}
+        transparent
+        animationType="slide"
+        onRequestClose={() => setIsAddMenuVisible(false)}
+        onDismiss={finishAddSelection}
+      >
+        <View style={styles.overlay}>
+          <Pressable
+            style={StyleSheet.absoluteFill}
+            accessibilityRole="button"
+            accessibilityLabel={t("common.close")}
+            onPress={() => setIsAddMenuVisible(false)}
+          />
+          <View
+            accessibilityViewIsModal
+            style={[
+              styles.sheet,
+              { paddingBottom: Math.max(insets.bottom + 16, 32) },
+            ]}
+          >
+            <Text accessibilityRole="header" style={styles.sheetTitle}>
+              {t("family.addMember")}
+            </Text>
+            {canAddParent && (
+              <TouchableOpacity
+                style={styles.choice}
+                accessibilityRole="button"
+                onPress={() => selectMember("PARENT")}
+              >
+                <Ionicons
+                  name="person-outline"
+                  size={22}
+                  color={Colors.parent.secondary}
+                />
+                <Text style={styles.userName}>
+                  {t("family.addMemberParent")}
+                </Text>
+              </TouchableOpacity>
+            )}
+            <TouchableOpacity
+              style={styles.choice}
+              accessibilityRole="button"
+              onPress={() => selectMember("KID")}
+            >
+              <Ionicons
+                name="happy-outline"
+                size={22}
+                color={Colors.parent.secondary}
+              />
+              <Text style={styles.userName}>{t("family.addMemberKid")}</Text>
+            </TouchableOpacity>
+          </View>
+        </View>
+      </Modal>
       <CreateKidProfileModal
         visible={isCreateModalVisible}
         onClose={() => setIsCreateModalVisible(false)}
@@ -213,6 +310,7 @@ const styles = StyleSheet.create({
   },
   headerBtnRight: {
     minWidth: 80,
+    minHeight: 44,
     alignItems: "flex-end",
     justifyContent: "center",
   },
@@ -304,9 +402,48 @@ const styles = StyleSheet.create({
     color: "#8E8E93",
     fontFamily: "Roboto_400Regular",
   },
+  ownerBadge: {
+    alignSelf: "flex-start",
+    backgroundColor: "#FFF3D6",
+    borderRadius: 12,
+    paddingHorizontal: 8,
+    paddingVertical: 3,
+  },
+  ownerBadgeText: {
+    color: "#854D0E",
+    fontSize: 13,
+    fontWeight: "600",
+  },
   divider: {
     height: StyleSheet.hairlineWidth,
     backgroundColor: "#c7c7cc",
     marginLeft: 76,
+  },
+  overlay: {
+    flex: 1,
+    justifyContent: "flex-end",
+    backgroundColor: "rgba(0,0,0,0.4)",
+  },
+  sheet: {
+    backgroundColor: "#fff",
+    borderTopLeftRadius: 24,
+    borderTopRightRadius: 24,
+    padding: 20,
+    gap: 8,
+  },
+  sheetTitle: {
+    fontSize: 20,
+    fontWeight: "700",
+    color: "#000",
+    marginBottom: 4,
+  },
+  choice: {
+    flexDirection: "row",
+    alignItems: "center",
+    gap: 12,
+    minHeight: 52,
+    paddingHorizontal: 12,
+    backgroundColor: "#F2F2F7",
+    borderRadius: 12,
   },
 });

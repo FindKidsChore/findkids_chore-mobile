@@ -1,50 +1,131 @@
 import { useTranslation } from "../src/i18n/useTranslation";
-import React, { useState } from "react";
+import React, { useRef, useState } from "react";
 import {
   View,
   Text,
-  StyleSheet,
   ScrollView,
-  Image,
   Switch,
   Alert,
+  TextInput,
+  StyleSheet,
+  ActivityIndicator,
+  KeyboardAvoidingView,
+  Platform,
 } from "react-native";
+import { parseISO } from "date-fns";
+import { useQueryClient } from "@tanstack/react-query";
 import { HapticTouchableOpacity as TouchableOpacity } from "../src/components/ui/HapticTouchableOpacity";
 import { useLocalSearchParams, useRouter } from "expo-router";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { Ionicons, Feather } from "@expo/vector-icons";
 import { Colors } from "../src/constants/Colors";
 import { InviteCodeModal } from "../src/components/profile/InviteCodeModal";
+import { profileScreenStyles as styles } from "../src/components/profile/profileScreenStyles";
+import { AvatarImage } from "../src/components/ui/AvatarImage";
+import { DatePickerModal } from "../src/components/ui/DatePickerModal";
+import { IconPickerModal } from "../src/components/chores/IconPickerModal";
+import { MockAvatars } from "../src/constants/MockAvatars";
+import { ensureUploadedUrl } from "../src/api/upload";
+import type {
+  FamilyDetailsResponseDto,
+  UpdateKidProfileDto,
+} from "../src/api/endpoints.schemas";
 import {
+  getFamilyControllerGetFamilyDetailsQueryKey,
   useFamilyControllerGetFamilyDetails,
   useFamilyControllerUpdateKidProfile,
 } from "../src/api/family-management/family-management";
 
 export default function KidProfileScreen() {
-  const { t } = useTranslation();
+  const { t, language } = useTranslation();
   const router = useRouter();
   const insets = useSafeAreaInsets();
   const params = useLocalSearchParams();
   const kidId = (params.kidId as string) || (params.id as string) || "";
-  const kidName = (params.name as string) || "Bé Bo";
-  const avatarUrl =
-    (params.avatarUrl as string) || "https://ui-avatars.com/api/?name=Bé+Bo";
-  const status = (params.status as string) || "PENDING";
-
-  const { data: familyData, refetch } = useFamilyControllerGetFamilyDetails();
+  const queryClient = useQueryClient();
+  const {
+    data: familyData,
+    refetch,
+    isPending,
+  } = useFamilyControllerGetFamilyDetails();
   const updateKidMutation = useFamilyControllerUpdateKidProfile();
-
-  const allMembers =
-    (familyData as any)?.users || (familyData as any)?.members || [];
-  const currentKid = allMembers.find((m: any) => m.id === kidId);
+  const currentKid = familyData?.members.find(
+    (member) => member.id === kidId && member.role === "KID",
+  );
+  const [draft, setDraft] = useState<UpdateKidProfileDto>({});
+  const [isSaving, setIsSaving] = useState(false);
+  const [saveFailed, setSaveFailed] = useState(false);
+  const [avatarPickerOpen, setAvatarPickerOpen] = useState(false);
+  const [datePickerOpen, setDatePickerOpen] = useState(false);
+  const saveInFlight = useRef(false);
+  const nameInput = useRef<TextInput>(null);
+  const kidName = currentKid?.name ?? (params.name as string | undefined) ?? "";
+  const avatarUrl =
+    draft.avatarUrl ??
+    currentKid?.avatarUrl ??
+    (currentKid ? undefined : (params.avatarUrl as string | undefined));
+  const birthday = draft.birthday ?? currentKid?.birthday;
+  const status = currentKid?.status ?? params.status;
   const isVoiceOverEnabled = currentKid?.isVoiceOver ?? false;
+  const busy = isSaving || updateKidMutation.isPending;
+  const canEdit = !!currentKid && !busy;
+  const hasDraft = Object.keys(draft).length > 0;
+
+  const saveProfile = async () => {
+    if (
+      !canEdit ||
+      saveInFlight.current ||
+      !hasDraft ||
+      !(draft.fullName ?? kidName).trim()
+    )
+      return;
+    saveInFlight.current = true;
+    setIsSaving(true);
+    setSaveFailed(false);
+    try {
+      const avatar = await ensureUploadedUrl(draft.avatarUrl, "avatars", {
+        category: "avatar",
+        targetUserId: kidId,
+      });
+      if (avatar) setDraft((value) => ({ ...value, avatarUrl: avatar }));
+      const fullName = draft.fullName?.trim();
+      await updateKidMutation.mutateAsync({
+        childId: kidId,
+        data: { ...draft, fullName, avatarUrl: avatar },
+      });
+      const queryKey = getFamilyControllerGetFamilyDetailsQueryKey();
+      await queryClient.cancelQueries({ queryKey });
+      queryClient.setQueryData<FamilyDetailsResponseDto>(queryKey, (family) => {
+        if (!family) return family;
+        const members = family.members.map((member) =>
+          member.id === kidId
+            ? {
+                ...member,
+                name: fullName ?? member.name,
+                displayName: fullName ?? member.displayName,
+                avatarUrl: avatar ?? member.avatarUrl,
+                birthday: draft.birthday ?? member.birthday,
+              }
+            : member,
+        );
+        return { ...family, members, users: members };
+      });
+      void queryClient.invalidateQueries({ queryKey });
+      setDraft({});
+    } catch {
+      setSaveFailed(true);
+    } finally {
+      saveInFlight.current = false;
+      setIsSaving(false);
+    }
+  };
 
   const handleToggleVoiceOver = (val: boolean) => {
-    if (!kidId) return;
+    if (!canEdit || saveInFlight.current) return;
     updateKidMutation.mutate(
       {
         childId: kidId,
-        data: { isVoiceOver: val } as any,
+        data: { isVoiceOver: val },
       },
       {
         onSuccess: () => refetch(),
@@ -68,7 +149,10 @@ export default function KidProfileScreen() {
   };
 
   return (
-    <View style={styles.container}>
+    <KeyboardAvoidingView
+      style={styles.container}
+      behavior={Platform.OS === "ios" ? "padding" : undefined}
+    >
       {/* Header */}
       <View
         style={[styles.header, { paddingTop: Math.max(insets.top, 16) + 12 }]}
@@ -96,13 +180,27 @@ export default function KidProfileScreen() {
 
       <ScrollView
         showsVerticalScrollIndicator={false}
+        keyboardShouldPersistTaps="handled"
         contentContainerStyle={styles.scrollContent}
       >
         {/* Avatar Section */}
         <View style={styles.avatarSection}>
           <View style={styles.avatarWrapper}>
-            <Image source={{ uri: avatarUrl }} style={styles.avatarImage} />
-            <TouchableOpacity style={styles.editAvatarBtn} activeOpacity={0.8}>
+            <View style={[styles.avatarImage, editStyles.avatar]}>
+              <AvatarImage
+                uri={avatarUrl}
+                fallback={<Ionicons name="person" size={48} color="#d1d1d6" />}
+              />
+            </View>
+            <TouchableOpacity
+              style={styles.editAvatarBtn}
+              activeOpacity={0.8}
+              accessibilityRole="button"
+              accessibilityLabel={t("profile.chooseAvatar")}
+              hitSlop={8}
+              disabled={!canEdit}
+              onPress={() => setAvatarPickerOpen(true)}
+            >
               <Ionicons name="pencil" size={14} color="#FFF" />
             </TouchableOpacity>
           </View>
@@ -117,40 +215,82 @@ export default function KidProfileScreen() {
 
         {/* Info Card */}
         <View style={styles.card}>
-          <TouchableOpacity
-            style={styles.row}
-            activeOpacity={0.7}
-            onPress={() =>
-              Alert.alert(
-                t("settings.notifications"),
-                t("family.nameComingSoon"),
-              )
-            }
-          >
+          <View style={styles.row}>
             <Text style={styles.rowLabel}>{t("family.childName")}</Text>
-            <View style={styles.rowRight}>
-              <Text style={styles.rowValue}>{kidName}</Text>
+            <TextInput
+              ref={nameInput}
+              style={[styles.rowValue, editStyles.nameInput]}
+              accessibilityLabel={t("family.childName")}
+              value={draft.fullName ?? kidName}
+              maxLength={100}
+              editable={canEdit}
+              onChangeText={(fullName) =>
+                setDraft((value) => ({ ...value, fullName }))
+              }
+            />
+            <TouchableOpacity
+              accessibilityRole="button"
+              accessibilityLabel={t("family.childName")}
+              hitSlop={8}
+              disabled={!canEdit}
+              onPress={() => nameInput.current?.focus()}
+            >
               <Feather name="edit-2" size={16} color="#C7C7CC" />
-            </View>
-          </TouchableOpacity>
+            </TouchableOpacity>
+          </View>
           <View style={styles.divider} />
           <TouchableOpacity
             style={styles.row}
             activeOpacity={0.7}
-            onPress={() =>
-              Alert.alert(
-                t("settings.notifications"),
-                t("family.birthdayComingSoon"),
-              )
-            }
+            accessibilityRole="button"
+            disabled={!canEdit}
+            onPress={() => setDatePickerOpen(true)}
           >
             <Text style={styles.rowLabel}>{t("common.birthday")}</Text>
             <View style={styles.rowRight}>
-              <Text style={styles.rowValue}>15/08/2015</Text>
+              <Text style={styles.rowValue}>
+                {birthday
+                  ? new Intl.DateTimeFormat(language, {
+                      dateStyle: "short",
+                      timeZone: "UTC",
+                    }).format(new Date(birthday))
+                  : t("profile.chooseBirthday")}
+              </Text>
               <Feather name="edit-2" size={16} color="#C7C7CC" />
             </View>
           </TouchableOpacity>
         </View>
+        {isPending && <ActivityIndicator color={Colors.parent.primary} />}
+        {!isPending && !currentKid && (
+          <TouchableOpacity
+            accessibilityRole="button"
+            onPress={() => void refetch()}
+            style={editStyles.message}
+          >
+            <Text>
+              {t("profile.profileLoadError")} {t("common.retry")}
+            </Text>
+          </TouchableOpacity>
+        )}
+        {hasDraft && (
+          <TouchableOpacity
+            accessibilityRole="button"
+            style={editStyles.save}
+            disabled={!canEdit || !(draft.fullName ?? kidName).trim()}
+            onPress={() => void saveProfile()}
+          >
+            {isSaving ? (
+              <ActivityIndicator color="#fff" />
+            ) : (
+              <Text style={editStyles.saveText}>{t("common.save")}</Text>
+            )}
+          </TouchableOpacity>
+        )}
+        {saveFailed && (
+          <Text style={editStyles.message} accessibilityLiveRegion="polite">
+            {t("profile.saveError")}
+          </Text>
+        )}
 
         {/* Settings Card */}
         <View style={styles.card}>
@@ -160,6 +300,7 @@ export default function KidProfileScreen() {
               <Switch
                 value={isVoiceOverEnabled}
                 onValueChange={handleToggleVoiceOver}
+                disabled={!canEdit}
                 trackColor={{ false: "#E5E5EA", true: Colors.parent.primary }}
                 thumbColor="#FFF"
                 style={{ alignSelf: "center" }}
@@ -200,146 +341,57 @@ export default function KidProfileScreen() {
         </TouchableOpacity>
       </ScrollView>
 
+      <IconPickerModal
+        visible={avatarPickerOpen}
+        onClose={() => setAvatarPickerOpen(false)}
+        selectedIconUrl={avatarUrl ?? null}
+        customIcons={MockAvatars}
+        onSelectIcon={(uri) =>
+          setDraft((value) => ({ ...value, avatarUrl: uri }))
+        }
+      />
+      <DatePickerModal
+        visible={datePickerOpen}
+        onClose={() => setDatePickerOpen(false)}
+        selectedDate={birthday ? parseISO(birthday) : null}
+        onSelectDate={(date) =>
+          setDraft((value) => ({
+            ...value,
+            birthday: date.toISOString().slice(0, 10),
+          }))
+        }
+      />
       <InviteCodeModal
         visible={isInviteModalVisible}
         onClose={() => setIsInviteModalVisible(false)}
         kidName={kidName}
         kidId={kidId}
       />
-    </View>
+    </KeyboardAvoidingView>
   );
 }
 
-const styles = StyleSheet.create({
-  container: {
-    flex: 1,
+const editStyles = StyleSheet.create({
+  avatar: {
+    overflow: "hidden",
+    alignItems: "center",
+    justifyContent: "center",
     backgroundColor: "#F2F2F7",
   },
-  header: {
-    flexDirection: "row",
-    alignItems: "center",
-    justifyContent: "space-between",
-    paddingHorizontal: 16,
-    paddingBottom: 16,
-  },
-  headerLeft: {
+  nameInput: {
     flex: 1,
-    flexDirection: "row",
-    alignItems: "center",
+    minHeight: 48,
+    paddingHorizontal: 8,
+    textAlign: "right",
   },
-  headerBtnText: {
-    fontSize: 16,
-    fontWeight: "500",
-    marginLeft: -4,
-  },
-  headerTitle: {
-    flex: 2,
-    textAlign: "center",
-    fontSize: 17,
-    fontWeight: "600",
-    color: "#000",
-  },
-  headerRight: {
-    flex: 1,
-  },
-  scrollContent: {
-    paddingHorizontal: 16,
-    paddingTop: 32,
-    paddingBottom: 60,
-  },
-  avatarSection: {
-    alignItems: "center",
-    marginBottom: 32,
-  },
-  avatarWrapper: {
-    position: "relative",
-    padding: 4,
-    borderRadius: 60,
-    backgroundColor: "#FFF",
-    shadowColor: "#000",
-    shadowOffset: { width: 0, height: 2 },
-    shadowOpacity: 0.05,
-    shadowRadius: 8,
-    elevation: 2,
-  },
-  avatarImage: {
-    width: 100,
-    height: 100,
-    borderRadius: 50,
-  },
-  editAvatarBtn: {
-    position: "absolute",
-    bottom: 0,
-    right: 0,
-    backgroundColor: "#8DC63F",
-    width: 28,
-    height: 28,
-    borderRadius: 14,
+  save: {
+    minHeight: 48,
     alignItems: "center",
     justifyContent: "center",
-    borderWidth: 2,
-    borderColor: "#FFF",
-  },
-  pendingBadgeLarge: {
-    backgroundColor: "#FF7A00",
-    paddingHorizontal: 16,
-    paddingVertical: 6,
-    borderRadius: 16,
-    marginTop: 12,
-  },
-  pendingBadgeTextLarge: {
-    color: "#FFFFFF",
-    fontSize: 12,
-    fontWeight: "bold",
-    letterSpacing: 0.5,
-  },
-  card: {
-    backgroundColor: "#FFF",
     borderRadius: 12,
+    backgroundColor: Colors.parent.primary,
     marginBottom: 24,
-    overflow: "hidden",
   },
-  row: {
-    flexDirection: "row",
-    alignItems: "center",
-    justifyContent: "space-between",
-    paddingHorizontal: 16,
-    minHeight: 52,
-  },
-  rowLabel: {
-    fontSize: 16,
-    color: "#000",
-    fontWeight: "500",
-  },
-  rowRight: {
-    flexDirection: "row",
-    alignItems: "center",
-  },
-  rowValue: {
-    fontSize: 16,
-    color: "#8E8E93",
-    marginRight: 8,
-  },
-  divider: {
-    height: StyleSheet.hairlineWidth,
-    backgroundColor: "#E5E5EA",
-    marginLeft: 16,
-  },
-  deleteBtn: {
-    backgroundColor: "#FFF",
-    borderRadius: 12,
-    minHeight: 56,
-    alignItems: "center",
-    justifyContent: "center",
-    shadowColor: "#000",
-    shadowOffset: { width: 0, height: 1 },
-    shadowOpacity: 0.05,
-    shadowRadius: 2,
-    elevation: 1,
-  },
-  deleteBtnText: {
-    fontSize: 16,
-    color: "#FF3B30",
-    fontWeight: "500",
-  },
+  saveText: { color: "#fff", fontSize: 16, fontWeight: "600" },
+  message: { textAlign: "center", color: "#B91C1C", marginBottom: 16 },
 });

@@ -7,7 +7,6 @@ import { useAuthStore } from "../../src/store/useAuthStore";
 import { useLogout } from "../../src/hooks/useAuthQueries";
 import { LoadingOverlay } from "../../src/components/ui/LoadingOverlay";
 import { ConfirmBottomSheet } from "../../src/components/ui/ConfirmBottomSheet";
-import { EditParentProfileModal } from "../../src/components/profile/EditParentProfileModal";
 
 import { useFocusEffect, useRouter } from "expo-router";
 import { useCallback, useRef, useState } from "react";
@@ -15,11 +14,10 @@ import LottieView from "lottie-react-native";
 
 export default function SettingsScreen() {
   const { t, language } = useTranslation();
-  const { logout, name, parentAlias, avatarUrl } = useAuthStore();
+  const { logout, name, userId, avatarUrl } = useAuthStore();
   const { mutate: logoutApi, isPending: isLoggingOut } = useLogout();
   const router = useRouter();
   const [logoutConfirmVisible, setLogoutConfirmVisible] = useState(false);
-  const [profileModalVisible, setProfileModalVisible] = useState(false);
   const logoutStartedRef = useRef(false);
 
   const userName = name || "User";
@@ -115,7 +113,14 @@ export default function SettingsScreen() {
           style={styles.settingItem}
           accessibilityRole="button"
           accessibilityLabel={t("settings.editParent")}
-          onPress={() => setProfileModalVisible(true)}
+          disabled={!userId}
+          onPress={() => {
+            if (userId)
+              router.push({
+                pathname: "/parent-profile",
+                params: { parentId: userId },
+              });
+          }}
         >
           <View style={styles.settingItemLeft}>
             {avatarUrl ? (
@@ -185,13 +190,6 @@ export default function SettingsScreen() {
         />
       </View>
 
-      {profileModalVisible && (
-        <EditParentProfileModal
-          name={name ?? ""}
-          parentAlias={parentAlias ?? ""}
-          onClose={() => setProfileModalVisible(false)}
-        />
-      )}
       <ConfirmBottomSheet
         visible={logoutConfirmVisible}
         title={t("settings.logout")}

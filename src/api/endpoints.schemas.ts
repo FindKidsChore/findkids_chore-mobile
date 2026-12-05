@@ -146,6 +146,11 @@ export interface FamilyMemberDto {
   stars?: number;
   status?: string;
   isVoiceOver?: boolean;
+  /**
+   * Child birthday available to parents in the family
+   * @nullable
+   */
+  birthday?: string | null;
 }
 
 export interface FamilyDetailsResponseDto {
@@ -178,8 +183,13 @@ export interface CreateFamilyMemberDto {
 }
 
 export interface UpdateKidProfileDto {
+  /**
+   * @minLength 1
+   * @maxLength 100
+   */
   fullName?: string;
   avatarUrl?: string;
+  birthday?: string;
   isVoiceOver?: boolean;
 }
 

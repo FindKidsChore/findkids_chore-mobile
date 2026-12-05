@@ -106,6 +106,7 @@ Khác với giao diện của Bé (sống động, thay đổi theo thời gian)
     - **Cơ chế Upload Trì hoãn (Lazy Upload on Submit)**: Khi chụp/chọn ảnh từ `IconPickerModal`, hệ thống chỉ lưu tạm đường dẫn xem trước cục bộ (Preview UI). Chỉ khi người dùng bấm nút **"Thêm"**, `ensureUploadedUrl` mới kích hoạt upload ảnh lên S3. Nếu bấm "Hủy", không có bất kỳ file rác nào bị gửi lên S3.
     - **Sửa triệt để UI Bo tròn Avatar**: Đã đồng bộ icon cây bút (`edit`), bổ sung `overflow: 'hidden'`, `resizeMode: 'cover'` và `borderRadius` 100% cho cả khung xem trước lớn lẫn danh sách Avatar mẫu, loại bỏ hoàn toàn viền vuông bị lòi ra ngoài.
 - **Cài đặt Gia đình & Hồ sơ Bé (`family-settings.tsx`, `kid-profile.tsx`)**
+  - Từ **Gia đình → Hồ sơ bé**, phụ huynh có thể sửa tên, ngày sinh và ảnh đại diện rồi bấm **Lưu**. Màn hình đọc ngày sinh từ API và cập nhật danh sách Gia đình sau khi lưu.
   - Giao diện danh sách (List) các thành viên người lớn và em bé trong gia đình. Tích hợp `RefreshControl` để kéo làm mới danh sách dữ liệu thực tế từ Backend.
   - **Quản lý Trạng thái Tài khoản Bé (`status`)**:
     - **`PENDING`**: Bé mới tạo hồ sơ, chưa từng dùng mã mời. **Cài đặt gia đình** hiển thị nhãn **ĐANG CHỜ** và màn **Hồ sơ bé** có thẻ **LỜI MỜI ĐANG CHỜ**. Tab **Gia đình** hiện hồ sơ bé sau khi trạng thái chuyển sang `ACTIVE` và danh sách được tải lại.
@@ -134,6 +135,9 @@ Khác với giao diện của Bé (sống động, thay đổi theo thời gian)
   - **Lồng tiếng (TTS):** Gắn kết tuỳ chọn `isVoiceOver` của bé đang được chọn vào `RewardCard`, giúp loa phát âm tên món quà đồng bộ với cài đặt riêng của từng bé.
 
 ## 4. Tình trạng (TODOs)
+
+- **Hồ sơ phụ huynh:** Mở từ hàng tài khoản trong **Cài đặt** hoặc từ danh sách người lớn trong **Gia đình**. Màn hình dùng chung bố cục với **Hồ sơ bé**, có họ tên, ngày sinh và **Bé gọi bạn là**. Nút bút chì mở bộ chọn avatar dùng trong luồng tạo hồ sơ bé. Ảnh được lưu khi nhấn **Lưu**. Chủ gia đình có thể tạo hồ sơ phụ huynh và cấp mã cho hồ sơ đăng nhập bằng mã qua cùng bảng **Mã mời** của Hồ sơ bé. Chỉ người dùng hiện tại hoặc chủ gia đình quản lý hồ sơ chưa tham gia mới được sửa và xóa hồ sơ tương ứng.
+- Trong **Gia đình**, nút **Thêm** mở bảng chọn **Phụ huynh** hoặc **Con cái**. Lựa chọn **Phụ huynh** dành cho chủ gia đình. Lưu hồ sơ phụ huynh mới sẽ tự mở bảng **Mã mời**. Khi mở bảng trên hồ sơ không có quyền cấp mã, bảng chỉ đường đến luồng tạo hồ sơ mới.
 
 - **Giao nhiệm vụ cho nhiều bé:** Trong màn **Thêm nhiệm vụ**, bé đang xem được chọn sẵn. Chạm vào các tên để chọn hoặc bỏ chọn. Tất cả tab đã chọn dùng màu xanh hiện tại. Form gửi danh sách bé trong một yêu cầu cùng khóa chống giao trùng. Màn **Sửa nhiệm vụ** vẫn chỉnh từng nhiệm vụ.
   - Khi giao thành công cho một hoặc nhiều bé, màn **Thêm nhiệm vụ** đóng trước. Màn **Nhiệm vụ** sau đó mở `ConfirmBottomSheet` với thông báo **Đã giao nhiệm vụ cho N bé** và nút **Đóng**. Số bé lấy từ phản hồi API. Trên iOS, thông báo mở sau khi hiệu ứng đóng form hoàn tất.
