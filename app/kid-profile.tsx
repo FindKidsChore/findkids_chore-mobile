@@ -31,13 +31,13 @@ import { ensureUploadedUrl } from "../src/api/upload";
 import type {
   FamilyDetailsResponseDto,
   UpdateKidProfileDto,
-} from "../src/api/endpoints.schemas";
+} from "../src/api/profile-settings/schemas";
 import {
   getFamilyControllerGetFamilyDetailsQueryKey,
   useFamilyControllerGetFamilyDetails,
-  useFamilyControllerRemoveKid,
   useFamilyControllerUpdateKidProfile,
-} from "../src/api/family-management/family-management";
+} from "../src/api/profile-settings/profile-settings";
+import { useFamilyControllerRemoveKid } from "../src/api/family-management/family-management";
 
 export default function KidProfileScreen() {
   const { t, language } = useTranslation();
@@ -60,6 +60,7 @@ export default function KidProfileScreen() {
   const [draft, setDraft] = useState<UpdateKidProfileDto>({});
   const [isSaving, setIsSaving] = useState(false);
   const [saveFailed, setSaveFailed] = useState(false);
+  const [proofSettingFailed, setProofSettingFailed] = useState(false);
   const [avatarPickerOpen, setAvatarPickerOpen] = useState(false);
   const [datePickerOpen, setDatePickerOpen] = useState(false);
   const saveInFlight = useRef(false);
@@ -72,6 +73,7 @@ export default function KidProfileScreen() {
   const birthday = draft.birthday ?? currentKid?.birthday;
   const status = currentKid?.status ?? params.status;
   const isVoiceOverEnabled = currentKid?.isVoiceOver ?? false;
+  const allowProofPhotoUpload = currentKid?.allowProofPhotoUpload ?? false;
   const busy = isSaving || updateKidMutation.isPending || removeKid.isPending;
   const canEdit = !!currentKid && !busy;
   const hasDraft = Object.keys(draft).length > 0;
@@ -136,6 +138,34 @@ export default function KidProfileScreen() {
         onSuccess: () => refetch(),
       },
     );
+  };
+
+  const handleToggleProofPhotoUpload = async (value: boolean) => {
+    if (!canEdit || saveInFlight.current) return;
+    saveInFlight.current = true;
+    setProofSettingFailed(false);
+    try {
+      await updateKidMutation.mutateAsync({
+        childId: kidId,
+        data: { allowProofPhotoUpload: value },
+      });
+      const queryKey = getFamilyControllerGetFamilyDetailsQueryKey();
+      await queryClient.cancelQueries({ queryKey });
+      queryClient.setQueryData<FamilyDetailsResponseDto>(queryKey, (family) => {
+        if (!family) return family;
+        const members = family.members.map((member) =>
+          member.id === kidId
+            ? { ...member, allowProofPhotoUpload: value }
+            : member,
+        );
+        return { ...family, members, users: members };
+      });
+      void queryClient.invalidateQueries({ queryKey });
+    } catch {
+      setProofSettingFailed(true);
+    } finally {
+      saveInFlight.current = false;
+    }
   };
 
   const [isInviteModalVisible, setIsInviteModalVisible] = useState(false);
@@ -331,6 +361,33 @@ export default function KidProfileScreen() {
             </View>
           </View>
           <View style={styles.divider} />
+          <View style={[styles.row, editStyles.proofSettingRow]}>
+            <View style={editStyles.settingCopy}>
+              <Text style={styles.rowLabel}>
+                {t("family.allowProofPhotoUpload")}
+              </Text>
+              <Text style={editStyles.settingHint}>
+                {t("family.allowProofPhotoUploadHint")}
+              </Text>
+            </View>
+            <Switch
+              accessibilityLabel={t("family.allowProofPhotoUpload")}
+              accessibilityHint={t("family.allowProofPhotoUploadHint")}
+              value={allowProofPhotoUpload}
+              onValueChange={(value) =>
+                void handleToggleProofPhotoUpload(value)
+              }
+              disabled={!canEdit}
+              trackColor={{ false: "#E5E5EA", true: Colors.parent.primary }}
+              thumbColor="#FFF"
+            />
+          </View>
+          {proofSettingFailed && (
+            <Text style={editStyles.message} accessibilityLiveRegion="polite">
+              {t("profile.saveError")}
+            </Text>
+          )}
+          <View style={styles.divider} />
           <TouchableOpacity
             style={styles.row}
             activeOpacity={0.7}
@@ -417,6 +474,9 @@ export default function KidProfileScreen() {
 }
 
 const editStyles = StyleSheet.create({
+  proofSettingRow: { paddingVertical: 12, gap: 12 },
+  settingCopy: { flex: 1 },
+  settingHint: { fontSize: 13, lineHeight: 18, color: "#6B7280", marginTop: 4 },
   avatar: {
     overflow: "hidden",
     alignItems: "center",

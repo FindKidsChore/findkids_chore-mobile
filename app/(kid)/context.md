@@ -4,6 +4,14 @@ AI Vision v2: khả năng đánh giá do Core trả theo loại việc. Mỗi �
 
 Tài liệu này ghi lại các quyết định thiết kế và tính năng cốt lõi cho phần giao diện của Bé (thư mục `(kid)`).
 
+## Ảnh minh chứng từ thư viện
+
+- Phụ huynh bật **Cho phép tải ảnh minh chứng** ngay dưới **Lồng tiếng** trong hồ sơ từng bé. Cấu hình `allowProofPhotoUpload` lưu trên backend, mặc định tắt; Mobile lấy lại qua API hồ sơ khi vào màn nhiệm vụ và quay lại ứng dụng.
+- Khi bật, nhiệm vụ yêu cầu ảnh cho chọn **Chụp ngay** hoặc **Chọn từ thư viện**. Màn xem trước có nút **Đổi ảnh**; hủy chọn lại giữ ảnh cũ. Khi tắt, chỉ dùng camera như trước. Không thay đổi nhiệm vụ không yêu cầu ảnh.
+- Ảnh thư viện được chuyển thành JPEG trước khi tải; ảnh lớn thu nhỏ cạnh dài tối đa 1600px. Mỗi ảnh mới đặt lại submission ID, lỗi kỹ thuật giữ nguyên ID để thử lại. AI/phụ huynh vẫn dùng luồng duyệt hiện có.
+- Hợp đồng sinh từ `export-profile-settings-openapi.cjs`, client sinh bằng `npm run generate:api:profile-settings`; query key dùng cùng đường dẫn API hiện có.
+- Cần kiểm tra development build Android/iOS: cấu hình riêng hai bé, mở lại app; toggle tắt/bật; camera/thư viện và quyền ảnh giới hạn/từ chối; chọn một ảnh JPEG/PNG/HEIC lớn, hủy chọn/đổi ảnh, Android Back; lỗi mạng/thử lại; AI yêu cầu ảnh mới và phụ huynh duyệt. Chưa xác nhận các ca này trên thiết bị thật.
+
 Đã xóa màn/tab Hồ sơ của Bé cùng UI Kho đồ và level. Cụm avatar/tên trên header Nhiệm vụ và Cửa hàng mở bottom sheet tài khoản chỉ có avatar, tên và nút Đăng xuất màu đỏ. Nút này chuyển sang bước xác nhận Hủy/Đồng ý trong cùng sheet trước khi gọi API đăng xuất.
 
 Giao diện, giọng đọc và thông báo của Bé dùng Tiếng Việt. Khi chuyển từ tài khoản Phụ huynh dùng English sang Bé trên cùng máy, app hiển thị Tiếng Việt ngay. Lựa chọn ngôn ngữ của Phụ huynh vẫn được dùng ở màn trước đăng nhập.
