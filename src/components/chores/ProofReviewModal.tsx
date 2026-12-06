@@ -26,6 +26,7 @@ interface ProofReviewModalProps {
   problem?: string;
   onParentReview?: () => void;
   onRetake: () => void;
+  canChooseFromLibrary?: boolean;
   onSubmit: () => void;
   onClose: () => void;
 }
@@ -42,6 +43,7 @@ export const ProofReviewModal: React.FC<ProofReviewModalProps> = ({
   onParentReview,
   progressLabel,
   onRetake,
+  canChooseFromLibrary = false,
   onSubmit,
   onClose,
 }) => {
@@ -118,8 +120,20 @@ export const ProofReviewModal: React.FC<ProofReviewModalProps> = ({
               onPress={onRetake}
               disabled={isSubmitting}
             >
-              <Ionicons name="camera-reverse" size={20} color="#475569" />
-              <Text style={styles.retakeBtnText}>{t("chores.retake")}</Text>
+              <Ionicons
+                name={
+                  canChooseFromLibrary ? "images-outline" : "camera-reverse"
+                }
+                size={20}
+                color="#475569"
+              />
+              <Text style={styles.retakeBtnText}>
+                {t(
+                  canChooseFromLibrary
+                    ? "chores.changeProofPhoto"
+                    : "chores.retake",
+                )}
+              </Text>
             </TouchableOpacity>
 
             <TouchableOpacity

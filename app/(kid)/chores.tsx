@@ -6,7 +6,7 @@ import { assignedChoreTitle } from "../../src/i18n/catalog";
 import { getLanguage } from "../../src/i18n/locale";
 import { choreSections } from "../../src/utils/chore-sections";
 import { proofOutcome } from "../../src/utils/proof-outcome";
-import { getAuthControllerGetMeQueryKey } from "../../src/api/authentication/authentication";
+import { useAuthControllerGetMe } from "../../src/api/profile-settings/profile-settings";
 import {
   choreWindow,
   instanceIds,
@@ -21,6 +21,7 @@ import {
   SectionList,
   ActivityIndicator,
   Alert,
+  AppState,
   Platform,
 } from "react-native";
 import { Feather, Ionicons } from "@expo/vector-icons";
@@ -31,7 +32,6 @@ import {
   useChoreControllerSubmitChore,
 } from "../../src/api/chores-management/chores-management";
 import { findChoreTemplateIcon } from "../../src/constants/ChoreTemplate";
-import { useAuthControllerGetMe } from "../../src/api/authentication/authentication";
 import { useAuthStore } from "../../src/store/useAuthStore";
 import { CompactTaskCard } from "../../src/components/chores/CompactTaskCard";
 import { CustomRefreshControl } from "../../src/components/ui/CustomRefreshControl";
@@ -44,6 +44,7 @@ import { KidProfileHeader } from "../../src/components/profile/KidProfileHeader"
 import { ensureUploadedUrl } from "../../src/api/upload";
 import { Colors } from "../../src/constants/Colors";
 import { ProofReviewModal } from "../../src/components/chores/ProofReviewModal";
+import { ProofSourceSheet } from "../../src/components/chores/ProofSourceSheet";
 import type { ProofPhoto } from "../../src/components/chores/ProofCameraModal";
 import { useFocusEffect } from "expo-router";
 import { TaskDetailModal } from "../../src/components/chores/TaskDetailModal";
@@ -102,15 +103,24 @@ export default function ChoresScreen() {
       };
       if (stale(getChoreControllerGetKidChoresQueryKey(userId, dayParams)))
         void refetchChores();
-      if (stale(getAuthControllerGetMeQueryKey())) void refetchMe();
+      void refetchMe({ cancelRefetch: false });
     }, [userId, queryClient, dayParams, refetchChores, refetchMe]),
   );
+
+  useEffect(() => {
+    const subscription = AppState.addEventListener("change", (state) => {
+      if (state === "active" && userId)
+        void refetchMe({ cancelRefetch: false });
+    });
+    return () => subscription.remove();
+  }, [userId, refetchMe]);
 
   const [refreshing, setRefreshing] = useState(false);
   const [selectedChore, setSelectedChore] = useState<any>(null);
   const [proofUri, setProofUri] = useState<string | null>(null);
   const [isReviewModalVisible, setIsReviewModalVisible] = useState(false);
   const [isProofPromptVisible, setIsProofPromptVisible] = useState(false);
+  const [isPickingProof, setIsPickingProof] = useState(false);
   const [ProofCamera, setProofCamera] = useState<
     | typeof import("../../src/components/chores/ProofCameraModal").ProofCameraModal
     | null
@@ -134,6 +144,7 @@ export default function ChoresScreen() {
   useKidPetBlock(
     detailModalVisible ||
       isProofPromptVisible ||
+      isPickingProof ||
       isReviewModalVisible ||
       !!ProofCamera ||
       !!retryAdvice ||
@@ -314,20 +325,27 @@ export default function ChoresScreen() {
   }, [refetchMe, refetchChores]);
 
   const userObj = (meProfile as any)?.data || meProfile;
+  const allowProofPhotoUpload = userObj?.allowProofPhotoUpload === true;
   const kidName = userObj?.name || userObj?.fullName || authName || "Bé";
   const kidPoints =
     userObj?.starBalance ?? userObj?.stars ?? userObj?.points ?? 0;
   const kidAvatar = userObj?.avatarUrl || authAvatarUrl || undefined;
 
   const proofSize = useRef({ width: 0, height: 0 });
-  const cameraOpening = useRef(false);
+  const proofFromLibrary = useRef(false);
+  const proofPickerOpening = useRef(false);
   const closeProofCamera = () => {
     setProofCamera(null);
-    if (!isReviewModalVisible) setSelectedChore(null);
+    if (proofUri) setTimeout(() => setIsReviewModalVisible(true), 350);
+    else setSelectedChore(null);
   };
 
-  const acceptProofPhoto = ({ uri, width, height }: ProofPhoto) => {
+  const acceptProofPhoto = (
+    { uri, width, height }: ProofPhoto,
+    fromLibrary = false,
+  ) => {
     proofSize.current = { width, height };
+    proofFromLibrary.current = fromLibrary;
     submission.current = null;
     setAiProblem("");
     setProofUri(uri);
@@ -335,10 +353,43 @@ export default function ChoresScreen() {
     setIsReviewModalVisible(true);
   };
 
-  const handleLaunchCamera = async () => {
-    if (cameraOpening.current || ProofCamera) return;
-    cameraOpening.current = true;
+  const handleLaunchProof = async (source: "camera" | "library") => {
+    if (
+      proofPickerOpening.current ||
+      ProofCamera ||
+      isSubmittingProof ||
+      !selectedChore
+    )
+      return;
+    if (source === "library" && !allowProofPhotoUpload) return;
+    proofPickerOpening.current = true;
+    setIsProofPromptVisible(false);
+    setIsPickingProof(true);
     try {
+      // Close the React Native sheet before opening a native picker, including retakes.
+      await new Promise((resolve) => setTimeout(resolve, 350));
+      if (source === "library") {
+        const permission =
+          await ImagePicker.requestMediaLibraryPermissionsAsync();
+        if (!permission.granted) {
+          Alert.alert(
+            t("chores.libraryPermission"),
+            t("chores.librarySettings"),
+          );
+          closeProofCamera();
+          return;
+        }
+        const result = await ImagePicker.launchImageLibraryAsync({
+          mediaTypes: ["images"],
+          allowsMultipleSelection: false,
+          allowsEditing: true,
+          quality: 0.5,
+        });
+        const photo = result.assets?.[0];
+        if (!result.canceled && photo?.uri) acceptProofPhoto(photo, true);
+        else closeProofCamera();
+        return;
+      }
       const permission = await ImagePicker.requestCameraPermissionsAsync();
       if (!permission.granted) {
         Alert.alert(t("chores.cameraPermission"), t("chores.cameraSettings"));
@@ -366,9 +417,17 @@ export default function ChoresScreen() {
       else closeProofCamera();
     } catch {
       closeProofCamera();
-      Alert.alert(t("chores.openCameraError"), t("chores.kidRetry"));
+      Alert.alert(
+        t(
+          source === "library"
+            ? "chores.openLibraryError"
+            : "chores.openCameraError",
+        ),
+        t("chores.kidRetry"),
+      );
     } finally {
-      cameraOpening.current = false;
+      proofPickerOpening.current = false;
+      setIsPickingProof(false);
     }
   };
 
@@ -410,9 +469,25 @@ export default function ChoresScreen() {
 
   const handleConfirmProof = () => {
     setRetryAdvice("");
+    if (allowProofPhotoUpload) {
+      // This handler also closes the AI advice sheet before choosing a replacement.
+      setTimeout(() => setIsProofPromptVisible(true), 350);
+    } else {
+      void handleLaunchProof("camera");
+    }
+  };
+
+  const handleRetakeProof = () => {
+    if (allowProofPhotoUpload) {
+      setIsReviewModalVisible(false);
+      setTimeout(() => setIsProofPromptVisible(true), 350);
+    } else void handleLaunchProof("camera");
+  };
+
+  const handleCloseProofPrompt = () => {
     setIsProofPromptVisible(false);
-    // Đợi sheet đóng trước khi mở camera native.
-    setTimeout(() => void handleLaunchCamera(), 350);
+    if (proofUri) setTimeout(() => setIsReviewModalVisible(true), 350);
+    else setSelectedChore(null);
   };
 
   const proofInFlight = useRef(false);
@@ -428,13 +503,16 @@ export default function ChoresScreen() {
       if (!attempt.url) {
         let uploadUri = proofUri;
         const { width, height } = proofSize.current;
-        if (Math.max(width, height) > 1600) {
+        if (proofFromLibrary.current || Math.max(width, height) > 1600) {
           setProofStage("Đang chuẩn bị ảnh…");
           const { ImageManipulator, SaveFormat } =
             await import("expo-image-manipulator");
           const image = ImageManipulator.manipulate(proofUri);
           try {
-            image.resize(width >= height ? { width: 1600 } : { height: 1600 });
+            if (Math.max(width, height) > 1600)
+              image.resize(
+                width >= height ? { width: 1600 } : { height: 1600 },
+              );
             const resized = await image.renderAsync();
             try {
               uploadUri = (
@@ -786,21 +864,30 @@ export default function ChoresScreen() {
 
       {/* Proof confirmation */}
       <ConfirmBottomSheet
-        visible={isProofPromptVisible}
+        visible={isProofPromptVisible && !allowProofPhotoUpload}
         title={t("chores.proofRequired")}
         message={t("chores.proofPrompt")}
         cancelLabel={t("chores.later")}
         confirmLabel={t("chores.captureNow")}
-        onCancel={() => {
-          setIsProofPromptVisible(false);
-          setSelectedChore(null);
-        }}
+        onCancel={handleCloseProofPrompt}
         onConfirm={handleConfirmProof}
+      />
+
+      <ProofSourceSheet
+        visible={isProofPromptVisible && allowProofPhotoUpload}
+        onCamera={() => void handleLaunchProof("camera")}
+        onLibrary={() => void handleLaunchProof("library")}
+        onClose={handleCloseProofPrompt}
       />
 
       {/* Proof Review Modal */}
       <ProofReviewModal
-        visible={isReviewModalVisible && !ProofCamera}
+        visible={
+          isReviewModalVisible &&
+          !ProofCamera &&
+          !isProofPromptVisible &&
+          !isPickingProof
+        }
         taskTitle={
           selectedChore ? assignedChoreTitle(language, selectedChore) : ""
         }
@@ -814,7 +901,8 @@ export default function ChoresScreen() {
           !!selectedChore?.aiChoreType
         }
         aiAttemptCount={selectedChore?.aiAttemptCount ?? 0}
-        onRetake={() => void handleLaunchCamera()}
+        canChooseFromLibrary={allowProofPhotoUpload}
+        onRetake={handleRetakeProof}
         problem={aiProblem}
         onParentReview={() => void handleSubmitProof(true)}
         onSubmit={() => void handleSubmitProof()}
@@ -834,7 +922,11 @@ export default function ChoresScreen() {
         title={t("chores.retakingHint")}
         message={retryAdvice}
         readMessageAloud={!!userObj?.isVoiceOver}
-        confirmLabel={t("chores.retakePhoto")}
+        confirmLabel={t(
+          allowProofPhotoUpload
+            ? "chores.changeProofPhoto"
+            : "chores.retakePhoto",
+        )}
         cancelLabel={t("chores.later")}
         onConfirm={handleConfirmProof}
         onCancel={() => {
