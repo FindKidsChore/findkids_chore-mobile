@@ -22,6 +22,7 @@ import { Colors } from "../../constants/Colors";
 import { Typography } from "../../constants/Typography";
 import { Feather, Ionicons } from "@expo/vector-icons";
 import { format } from "date-fns";
+import { choreStartIso } from "../../utils/chore-day";
 import { IconPickerModal } from "./IconPickerModal";
 import { DateRepeatSection } from "./DateRepeatSection";
 import { DropdownMenu } from "../ui/DropdownMenu";
@@ -327,7 +328,7 @@ export function EditTaskModal({
             title: taskName.trim(),
             kidId: selectedKidId || undefined,
             starsReward: points,
-            dueDate: new Date(startDate).toISOString(),
+            dueDate: choreStartIso(startDate),
             timeOfDay: timeOfDayEnum,
             alarmTime: alarmTimeStr,
             requireProof: requirePhoto,

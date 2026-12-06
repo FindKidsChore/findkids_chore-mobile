@@ -40,6 +40,7 @@ import DateTimePicker from "@react-native-community/datetimepicker";
 import { ensureUploadedUrl } from "../../api/upload";
 import { format } from "date-fns";
 import { uuid } from "expo-modules-core";
+import { choreStartIso } from "../../utils/chore-day";
 import type {
   AiChoreType,
   CreateChoreBatchDto,
@@ -268,7 +269,7 @@ export function CreateTaskModal({
         catalogTemplateId,
         kidIds: [...selectedKidIds].sort(),
         starsReward: points,
-        dueDate: new Date(startDate).toISOString(),
+        dueDate: choreStartIso(startDate),
         timeOfDay: timeOfDayEnum,
         alarmTime: alarmTimeStr,
         requireProof: requirePhoto,
