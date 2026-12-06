@@ -1,6 +1,6 @@
-import { HapticTouchableOpacity as TouchableOpacity } from '../../../src/components/ui/HapticTouchableOpacity';
-import React, { useRef, useEffect } from 'react';
-import { View, Text, TextInput, StyleSheet, Keyboard } from 'react-native';
+import { HapticTouchableOpacity as TouchableOpacity } from "../../../src/components/ui/HapticTouchableOpacity";
+import React, { useRef, useEffect } from "react";
+import { View, Text, TextInput, StyleSheet } from "react-native";
 
 interface OtpInputProps {
   code: string;
@@ -9,7 +9,12 @@ interface OtpInputProps {
   autoFocus?: boolean;
 }
 
-export function OtpInput({ code, setCode, length = 6, autoFocus = true }: OtpInputProps) {
+export function OtpInput({
+  code,
+  setCode,
+  length = 6,
+  autoFocus = true,
+}: OtpInputProps) {
   const inputRef = useRef<TextInput>(null);
 
   useEffect(() => {
@@ -36,10 +41,7 @@ export function OtpInput({ code, setCode, length = 6, autoFocus = true }: OtpInp
           return (
             <View
               key={i}
-              style={[
-                styles.otpBox,
-                isActive && styles.otpBoxActive
-              ]}
+              style={[styles.otpBox, isActive && styles.otpBoxActive]}
             >
               {isFilled ? (
                 <Text style={styles.otpText}>{code[i]}</Text>
@@ -52,13 +54,19 @@ export function OtpInput({ code, setCode, length = 6, autoFocus = true }: OtpInp
       </TouchableOpacity>
 
       <TextInput
+        cssInterop={false}
         ref={inputRef}
         value={code}
-        onChangeText={(text) => setCode(text.replace(/[^0-9]/g, '').slice(0, length))}
+        onChangeText={(text) =>
+          setCode(text.replace(/[^0-9]/g, "").slice(0, length))
+        }
         keyboardType="number-pad"
         style={styles.hiddenInput}
         maxLength={length}
         caretHidden={true}
+        selectionColor="transparent"
+        underlineColorAndroid="transparent"
+        autoCorrect={false}
         autoFocus={autoFocus}
       />
     </View>
@@ -67,45 +75,47 @@ export function OtpInput({ code, setCode, length = 6, autoFocus = true }: OtpInp
 
 const styles = StyleSheet.create({
   otpSection: {
-    alignItems: 'center',
+    alignItems: "center",
     marginBottom: 32,
   },
   otpContainer: {
-    flexDirection: 'row',
-    justifyContent: 'space-between',
-    width: '100%',
+    flexDirection: "row",
+    justifyContent: "space-between",
+    width: "100%",
     gap: 8,
   },
   otpBox: {
     flex: 1,
     aspectRatio: 3 / 4,
-    backgroundColor: '#E2E8F0',
+    backgroundColor: "#E2E8F0",
     borderRadius: 12,
-    alignItems: 'center',
-    justifyContent: 'center',
+    alignItems: "center",
+    justifyContent: "center",
     borderWidth: 2,
-    borderColor: 'transparent',
+    borderColor: "transparent",
   },
   otpBoxActive: {
-    borderColor: '#F59E0B',
-    backgroundColor: '#FFF',
+    borderColor: "#F59E0B",
+    backgroundColor: "#FFF",
   },
   otpText: {
     fontSize: 28,
-    fontWeight: 'bold',
-    color: '#000',
+    fontWeight: "bold",
+    color: "#000",
   },
   cursor: {
     width: 2,
     height: 32,
-    backgroundColor: '#000',
+    backgroundColor: "#000",
   },
   hiddenInput: {
-    position: 'absolute',
-    width: '100%',
-    height: '100%',
-    opacity: 1,
-    color: 'transparent',
-    backgroundColor: 'transparent',
+    position: "absolute",
+    top: 0,
+    left: 0,
+    width: "100%",
+    height: "100%",
+    opacity: 0,
+    color: "transparent",
+    backgroundColor: "transparent",
   },
 });

@@ -120,10 +120,7 @@ export function PetStreakSheet({
   const reduceMotion = useReducedMotion();
   // The Lottie canvas includes transparent margins around the character.
   const canvasSize = Math.min(480, width * 1.15);
-  const artwork =
-    status && status.state !== "LOST"
-      ? getPetArtwork(status, canvasSize)
-      : undefined;
+  const artwork = status ? getPetArtwork(status, canvasSize) : undefined;
   const petState = status && PET_STATES[status.state];
   const isLost = status?.state === "LOST";
   const canRestore = isLost && status.restoresRemaining > 0;
@@ -312,7 +309,7 @@ export function PetStreakSheet({
                 ) : (
                   <View style={styles.restIcon}>
                     <Ionicons
-                      name="home-outline"
+                      name={petState.icon ?? "paw-outline"}
                       size={42}
                       color={palette.textMuted}
                     />
@@ -331,6 +328,11 @@ export function PetStreakSheet({
                     />
                     <Text style={styles.statusLabel}>{t(petState.label)}</Text>
                   </View>
+                )}
+                {status.state === "LOCKED" && (
+                  <Text style={styles.statusDescription}>
+                    {t("pet.unlockHint")}
+                  </Text>
                 )}
                 <View
                   style={styles.track}
@@ -425,12 +427,14 @@ export function PetStreakSheet({
                   setDraftName(status?.name ?? preferences?.name ?? "");
                 }}
               />
-              <SheetButton
-                icon={preferences?.hidden ? "eye-outline" : "eye-off-outline"}
-                label={preferences?.hidden ? t("pet.show") : t("pet.hide")}
-                disabled={!preferences}
-                onPress={onToggleHidden}
-              />
+              {status && status.state !== "LOCKED" && status.phase > 0 && (
+                <SheetButton
+                  icon={preferences?.hidden ? "eye-outline" : "eye-off-outline"}
+                  label={preferences?.hidden ? t("pet.show") : t("pet.hide")}
+                  disabled={!preferences}
+                  onPress={onToggleHidden}
+                />
+              )}
             </View>
           </ScrollView>
         )}
@@ -571,6 +575,12 @@ const styles = StyleSheet.create({
     alignSelf: "center",
   },
   statusLabel: { color: palette.text, fontSize: 15, fontWeight: "700" },
+  statusDescription: {
+    color: palette.textMuted,
+    fontSize: 14,
+    lineHeight: 22,
+    textAlign: "center",
+  },
   actions: { gap: 12 },
   nameInput: {
     minHeight: 56,

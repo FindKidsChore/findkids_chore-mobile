@@ -1,5 +1,5 @@
 import { useTranslation } from "../../src/i18n/useTranslation";
-import React, { useState, useRef, useEffect } from "react";
+import React, { useState, useEffect } from "react";
 import { View, StyleSheet, Text, Keyboard } from "react-native";
 import { useRouter } from "expo-router";
 import { AntDesign } from "@expo/vector-icons";
@@ -15,25 +15,9 @@ import { Alert } from "react-native";
 export default function JoinScreen() {
   const { t } = useTranslation();
   const router = useRouter();
-  const { setAuth, role: currentRole, token } = useAuthStore();
+  const { setAuth } = useAuthStore();
 
   const [code, setCode] = useState("");
-  const [isLoading, setIsLoading] = useState(false);
-  const scrollRef = useRef<any>(null);
-
-  // Listen to keyboard to push scroll up specifically for form
-  // useEffect(() => {
-  //   const showSub = Keyboard.addListener('keyboardDidShow', () => {
-  //     // Small delay to let keyboard appear
-  //     setTimeout(() => {
-  //       scrollRef.current?.scrollToEnd(true);
-  //     }, 100);
-  //   });
-  //   return () => {
-  //     showSub.remove();
-  //   };
-  // }, []);
-
   const joinMutation = useAuthControllerJoinFamily();
 
   const isCodeComplete = code.length === 6;
@@ -94,10 +78,29 @@ export default function JoinScreen() {
     <AuthLayout
       title={t("auth.join")}
       subtitle={t("auth.enterInvite")}
-      // extraScrollHeight={120}
-      scrollRef={scrollRef}
+      footer={
+        <PrimaryButton
+          title={
+            joinMutation.isPending ? t("auth.processingUpper") : t("auth.join")
+          }
+          style={[styles.joinBtn, isCodeComplete && styles.joinBtnActive]}
+          textStyle={[
+            styles.joinBtnText,
+            isCodeComplete && styles.joinBtnTextActive,
+          ]}
+          onPress={handleJoin}
+          disabled={!isCodeComplete || joinMutation.isPending}
+          accessibilityRole="button"
+          accessibilityState={{
+            disabled: !isCodeComplete || joinMutation.isPending,
+            busy: joinMutation.isPending,
+          }}
+        />
+      }
     >
       <View style={styles.form}>
+        <OtpInput code={code} setCode={setCode} length={6} autoFocus={true} />
+
         <Text style={styles.instructionTitle}>{t("auth.findCode")}</Text>
 
         <View style={styles.instructionList}>
@@ -115,23 +118,6 @@ export default function JoinScreen() {
           <StepItem number="3" text={t("auth.selectChild")} />
           <StepItem number="4" text={t("auth.copyOrShare")} />
         </View>
-
-        {/* OTP Input */}
-        <OtpInput code={code} setCode={setCode} length={6} autoFocus={true} />
-
-        {/* Submit Button */}
-        <PrimaryButton
-          title={
-            joinMutation.isPending ? t("auth.processingUpper") : "THAM GIA"
-          }
-          style={[styles.joinBtn, isCodeComplete && styles.joinBtnActive]}
-          textStyle={[
-            styles.joinBtnText,
-            isCodeComplete && styles.joinBtnTextActive,
-          ]}
-          onPress={handleJoin}
-          disabled={!isCodeComplete || joinMutation.isPending}
-        />
       </View>
     </AuthLayout>
   );
@@ -171,6 +157,7 @@ const styles = StyleSheet.create({
     alignItems: "center",
   },
   stepCircle: {
+    flexShrink: 0,
     width: 28,
     height: 28,
     borderRadius: 14,
@@ -185,16 +172,16 @@ const styles = StyleSheet.create({
     fontSize: 14,
   },
   stepText: {
+    flex: 1,
     ...Typography.bodyMedium,
     color: "#000",
   },
   joinBtn: {
     backgroundColor: "#E2E8F0", // Disabled gray
-    height: 56,
+    minHeight: 56,
     borderRadius: 16,
     justifyContent: "center",
     alignItems: "center",
-    marginTop: 32,
   },
   joinBtnActive: {
     backgroundColor: "#8DC63F", // Green when active

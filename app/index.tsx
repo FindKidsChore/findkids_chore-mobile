@@ -1,5 +1,5 @@
 import { useTranslation } from "../src/i18n/useTranslation";
-import React, { useState, useRef, useEffect } from "react";
+import React, { useState, useRef, useEffect, useCallback } from "react";
 import {
   View,
   StyleSheet,
@@ -8,12 +8,13 @@ import {
   ScrollView,
   NativeSyntheticEvent,
   NativeScrollEvent,
+  Pressable,
 } from "react-native";
 import {
   SafeAreaView,
   useSafeAreaInsets,
 } from "react-native-safe-area-context";
-import { useRouter } from "expo-router";
+import { useFocusEffect, useRouter } from "expo-router";
 import { LinearGradient } from "expo-linear-gradient";
 import { Typography } from "../src/constants/Typography";
 import { PrimaryButton } from "../src/components/ui/PrimaryButton";
@@ -24,47 +25,49 @@ export default function WelcomeScreen() {
   const router = useRouter();
   const { width } = useWindowDimensions();
   const insets = useSafeAreaInsets();
+  const pageWidth = Math.max(1, width - insets.left - insets.right);
+  const [isFocused, setIsFocused] = useState(false);
   const [activeIndex, setActiveIndex] = useState(0);
+  const [autoPlay, setAutoPlay] = useState(true);
   const scrollViewRef = useRef<ScrollView>(null);
 
+  useFocusEffect(
+    useCallback(() => {
+      setIsFocused(true);
+      return () => setIsFocused(false);
+    }, []),
+  );
+
   useEffect(() => {
-    const interval = setInterval(() => {
-      let currentIdx = activeIndex;
+    setActiveIndex(0);
+  }, [pageWidth]);
 
-      if (currentIdx === 3) {
-        scrollViewRef.current?.scrollTo({ x: 0, animated: false });
-        currentIdx = 0;
-      }
-
-      const nextIndex = currentIdx + 1;
-      scrollViewRef.current?.scrollTo({ x: nextIndex * width, animated: true });
-
-      if (nextIndex === 3) {
-        setTimeout(() => {
-          scrollViewRef.current?.scrollTo({ x: 0, animated: false });
-          setActiveIndex(0);
-        }, 500);
-      }
-    }, 3000);
-
-    return () => clearInterval(interval);
-  }, [activeIndex, width]);
+  useEffect(() => {
+    if (!isFocused || !autoPlay) return;
+    const timeout = setTimeout(() => {
+      const nextIndex = (activeIndex + 1) % 3;
+      scrollViewRef.current?.scrollTo({
+        x: nextIndex * pageWidth,
+        animated: nextIndex !== 0,
+      });
+    }, 6000);
+    return () => clearTimeout(timeout);
+  }, [activeIndex, pageWidth, isFocused, autoPlay]);
 
   const onScroll = (event: NativeSyntheticEvent<NativeScrollEvent>) => {
     const slideSize = event.nativeEvent.layoutMeasurement.width;
     const index = event.nativeEvent.contentOffset.x / slideSize;
-    const roundIndex = Math.round(index);
+    const roundIndex = Math.max(0, Math.min(2, Math.round(index)));
     if (roundIndex !== activeIndex) {
       setActiveIndex(roundIndex);
     }
   };
 
   const baseSlides = [
-    <Slide1 key="1" width={width} />,
-    <Slide2 key="2" width={width} />,
-    <Slide3 key="3" width={width} />,
+    <Slide1 key="1" width={pageWidth} />,
+    <Slide2 key="2" width={pageWidth} />,
+    <Slide3 key="3" width={pageWidth} />,
   ];
-  const slides = [...baseSlides, <Slide1 key="clone" width={width} />];
 
   return (
     <View style={styles.root}>
@@ -79,35 +82,55 @@ export default function WelcomeScreen() {
       />
       <SafeAreaView style={styles.safeArea} edges={["top", "left", "right"]}>
         <ScrollView
+          // NativeWind's wrapper drops refs on React Native's function ScrollView.
+          // This view uses StyleSheet only; keep its native ref for paging.
+          cssInterop={false}
+          key={pageWidth}
           ref={scrollViewRef}
           horizontal
           pagingEnabled
           showsHorizontalScrollIndicator={false}
           onScroll={onScroll}
+          onScrollBeginDrag={() => setAutoPlay(false)}
           scrollEventThrottle={16}
           style={styles.scrollView}
         >
-          {slides}
+          {baseSlides}
         </ScrollView>
 
         <View style={styles.pagination}>
           {baseSlides.map((_, i) => (
-            <View
+            <Pressable
               key={i}
-              style={[
-                styles.dot,
-                activeIndex % baseSlides.length === i
-                  ? styles.dotActive
-                  : styles.dotInactive,
-              ]}
-            />
+              style={styles.dotButton}
+              accessibilityRole="button"
+              accessibilityLabel={t("welcome.slide", {
+                index: i + 1,
+                count: baseSlides.length,
+              })}
+              accessibilityState={{ selected: activeIndex === i }}
+              onPress={() => {
+                setAutoPlay(false);
+                scrollViewRef.current?.scrollTo({
+                  x: i * pageWidth,
+                  animated: true,
+                });
+              }}
+            >
+              <View
+                style={[
+                  styles.dot,
+                  activeIndex === i ? styles.dotActive : styles.dotInactive,
+                ]}
+              />
+            </Pressable>
           ))}
         </View>
 
         <View
           style={[
             styles.bottomBar,
-            { paddingBottom: Math.max(insets.bottom + 32, 40) },
+            { paddingBottom: Math.max(insets.bottom + 16, 24) },
           ]}
         >
           <PrimaryButton
@@ -115,12 +138,14 @@ export default function WelcomeScreen() {
             onPress={() => router.push("/(auth)/login")}
             style={styles.btnParent}
             textStyle={styles.btnParentText}
+            accessibilityRole="button"
           />
           <PrimaryButton
             title={t("welcome.kid")}
             onPress={() => router.push("/(auth)/join")}
             style={styles.btnKid}
             textStyle={styles.btnKidText}
+            accessibilityRole="button"
           />
         </View>
       </SafeAreaView>
@@ -131,7 +156,12 @@ export default function WelcomeScreen() {
 const Slide1 = ({ width }: { width: number }) => {
   const { t } = useTranslation();
   return (
-    <View style={[styles.slide, { width }]}>
+    <ScrollView
+      style={{ width }}
+      contentContainerStyle={styles.slide}
+      showsVerticalScrollIndicator={false}
+      nestedScrollEnabled
+    >
       <Text style={styles.title}>
         {t("welcome.smallTasks")}
         {"\n"}
@@ -142,14 +172,19 @@ const Slide1 = ({ width }: { width: number }) => {
         <Card icon="👕" title={t("welcome.foldClothes")} reward="1" />
         <Card icon="🧺" title={t("welcome.doLaundry")} completed />
       </View>
-    </View>
+    </ScrollView>
   );
 };
 
 const Slide2 = ({ width }: { width: number }) => {
   const { t } = useTranslation();
   return (
-    <View style={[styles.slide, { width }]}>
+    <ScrollView
+      style={{ width }}
+      contentContainerStyle={styles.slide}
+      showsVerticalScrollIndicator={false}
+      nestedScrollEnabled
+    >
       <Text style={styles.title}>{t("welcome.familyFocus")}</Text>
       <View style={styles.slideContent}>
         <View style={styles.familyGraphic}>
@@ -168,14 +203,19 @@ const Slide2 = ({ width }: { width: number }) => {
           avatar="👦"
         />
       </View>
-    </View>
+    </ScrollView>
   );
 };
 
 const Slide3 = ({ width }: { width: number }) => {
   const { t } = useTranslation();
   return (
-    <View style={[styles.slide, { width }]}>
+    <ScrollView
+      style={{ width }}
+      contentContainerStyle={styles.slide}
+      showsVerticalScrollIndicator={false}
+      nestedScrollEnabled
+    >
       <Text style={styles.title}>{t("welcome.rewardFocus")}</Text>
       <View style={[styles.slideContent, styles.grid]}>
         <SquareCard icon="📺" title={t("welcome.watchFilm")} reward="2" />
@@ -184,7 +224,7 @@ const Slide3 = ({ width }: { width: number }) => {
         <SquareCard icon="🍽️" title={t("welcome.specialDinner")} reward="2" />
         <SquareCard icon="💵" title={t("welcome.money")} reward="20" />
       </View>
-    </View>
+    </ScrollView>
   );
 };
 
@@ -251,8 +291,16 @@ const styles = StyleSheet.create({
   root: { flex: 1 },
   safeArea: { flex: 1 },
   scrollView: { flex: 1 },
-  slide: { flex: 1, padding: 20, paddingTop: 20 },
+  slide: {
+    flexGrow: 1,
+    padding: 20,
+    paddingVertical: 24,
+    justifyContent: "center",
+    alignItems: "center",
+  },
   title: {
+    width: "100%",
+    maxWidth: 480,
     ...Typography.h1,
     fontWeight: "900",
     color: "#000",
@@ -261,15 +309,21 @@ const styles = StyleSheet.create({
     fontSize: 30,
     lineHeight: 40,
   },
-  slideContent: { flex: 1, alignItems: "center", width: "100%" },
+  slideContent: { alignItems: "center", width: "100%", maxWidth: 480 },
   familyGraphic: { marginBottom: 20 },
 
   // Pagination
   pagination: {
     flexDirection: "row",
     justifyContent: "center",
-    marginBottom: 30,
-    gap: 8,
+    marginBottom: 8,
+    paddingVertical: 8,
+  },
+  dotButton: {
+    width: 44,
+    height: 44,
+    alignItems: "center",
+    justifyContent: "center",
   },
   dot: { width: 16, height: 6, borderRadius: 3 },
   dotActive: { backgroundColor: "#8DC63F", width: 24 },
@@ -280,10 +334,10 @@ const styles = StyleSheet.create({
     backgroundColor: "#F8FAFC",
     borderTopLeftRadius: 32,
     borderTopRightRadius: 32,
-    padding: 24,
+    padding: 20,
     paddingBottom: 40,
     flexDirection: "row",
-    gap: 16,
+    gap: 12,
     shadowColor: "#000",
     shadowOffset: { width: 0, height: -10 },
     shadowOpacity: 0.05,
@@ -291,13 +345,17 @@ const styles = StyleSheet.create({
     elevation: 20,
   },
   btnParent: {
+    minHeight: 56,
+    paddingHorizontal: 12,
     flex: 1,
     backgroundColor: "#8DC63F",
     paddingVertical: 18,
     borderRadius: 16,
   },
-  btnParentText: { color: "#FFF", fontWeight: "600" },
+  btnParentText: { color: "#1A2E05", fontWeight: "700" },
   btnKid: {
+    minHeight: 56,
+    paddingHorizontal: 12,
     flex: 1,
     backgroundColor: "#D9E88B",
     paddingVertical: 18,
@@ -342,8 +400,15 @@ const styles = StyleSheet.create({
     shadowRadius: 10,
     elevation: 3,
   },
-  cardLeft: { flexDirection: "row", alignItems: "center", flex: 1 },
+  cardLeft: {
+    flexDirection: "row",
+    alignItems: "center",
+    flex: 1,
+    minWidth: 0,
+    marginRight: 12,
+  },
   iconBox: {
+    flexShrink: 0,
     width: 48,
     height: 48,
     borderRadius: 24,
@@ -355,7 +420,12 @@ const styles = StyleSheet.create({
     borderColor: "#F1F5F9",
   },
   icon: { fontSize: 24 },
-  cardTitle: { ...Typography.bodyMedium, color: "#000", fontWeight: "bold" },
+  cardTitle: {
+    ...Typography.bodyMedium,
+    color: "#000",
+    fontWeight: "bold",
+    flexShrink: 1,
+  },
   rewardText: { ...Typography.h2, color: "#F59E0B" },
 
   // Profile Card
@@ -386,7 +456,7 @@ const styles = StyleSheet.create({
   },
   profileInfo: { flex: 1 },
   profileName: { ...Typography.h3, fontWeight: "bold", color: "#000" },
-  profileTask: { ...Typography.bodySmall, color: "#94A3B8", marginTop: 4 },
+  profileTask: { ...Typography.bodySmall, color: "#64748B", marginTop: 4 },
 
   // Square Card Grid
   grid: {
@@ -412,7 +482,7 @@ const styles = StyleSheet.create({
     ...Typography.bodySmall,
     textAlign: "center",
     marginBottom: 6,
-    height: 36,
+    minHeight: 36,
     fontWeight: "bold",
     color: "#334155",
   },

@@ -773,6 +773,7 @@ export default function ChoresScreen() {
         }
         status={task.status}
         reviewSource={task.reviewSource}
+        aiReview={!!task.aiReview}
         isCompleted={isCompleted}
         requireProof={!!task.requireProof}
         isVoiceOverEnabled={!!userObj?.isVoiceOver}

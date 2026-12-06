@@ -1,5 +1,6 @@
 import React from "react";
-import { View, ActivityIndicator, StyleSheet, Text } from "react-native";
+import { View, ActivityIndicator, Modal, StyleSheet, Text } from "react-native";
+import { Colors } from "../../constants/Colors";
 
 interface LoadingOverlayProps {
   visible: boolean;
@@ -12,30 +13,44 @@ export const LoadingOverlay = ({
 }: LoadingOverlayProps) => {
   if (!visible) return null;
 
+  // Header callers must not constrain the loading overlay to their own bounds.
   return (
-    <View style={styles.overlay}>
-      <View style={styles.container}>
-        <ActivityIndicator size="large" color="#00b9e8" />
-        {message ? <Text style={styles.text}>{message}</Text> : null}
+    <Modal
+      visible
+      transparent
+      animationType="fade"
+      statusBarTranslucent
+      navigationBarTranslucent
+      onRequestClose={() => {}}
+    >
+      <View style={styles.overlay}>
+        <View
+          style={styles.container}
+          accessible
+          accessibilityViewIsModal
+          accessibilityRole="progressbar"
+          accessibilityLabel={message}
+          accessibilityState={{ busy: true }}
+        >
+          <ActivityIndicator size="large" color={Colors.parent.primary} />
+          {message ? <Text style={styles.text}>{message}</Text> : null}
+        </View>
       </View>
-    </View>
+    </Modal>
   );
 };
 
 const styles = StyleSheet.create({
   overlay: {
-    position: "absolute",
-    top: 0,
-    left: 0,
-    right: 0,
-    bottom: 0,
+    flex: 1,
+    padding: 24,
     backgroundColor: "rgba(0, 0, 0, 0.4)",
     justifyContent: "center",
     alignItems: "center",
-    zIndex: 9999,
-    elevation: 9999,
   },
   container: {
+    width: "100%",
+    maxWidth: 320,
     backgroundColor: "white",
     padding: 24,
     borderRadius: 16,
@@ -55,5 +70,6 @@ const styles = StyleSheet.create({
     fontSize: 16,
     fontWeight: "600",
     color: "#333",
+    textAlign: "center",
   },
 });

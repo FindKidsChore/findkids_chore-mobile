@@ -9,7 +9,6 @@ import { useKidPetBlock } from "../pet-streak/KidPetContext";
 export interface ChatListItemProps {
   id: string;
   name: string;
-  roleEmoji: string;
   avatarUrl?: string;
   isOnline?: boolean;
   lastMessage?: string;
@@ -23,7 +22,6 @@ export interface ChatListItemProps {
 
 export function ChatListItem({
   name,
-  roleEmoji,
   avatarUrl,
   isOnline = false,
   lastMessage,
@@ -85,10 +83,13 @@ export function ChatListItem({
       </View>
 
       {/* Content Section */}
-      <View className="flex-1 justify-center">
+      <View className="flex-1 min-w-0 justify-center">
         <View className="flex-row items-center justify-between mb-1">
-          <Text className="text-xl font-bold text-slate-800" numberOfLines={1}>
-            {name} {roleEmoji}
+          <Text
+            className="flex-1 text-xl font-bold text-slate-800"
+            numberOfLines={2}
+          >
+            {name}
           </Text>
           {/* <Text className="text-sm text-slate-500 font-medium">{time}</Text> */}
         </View>

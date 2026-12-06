@@ -51,6 +51,7 @@ import { OnboardingInviteModal } from "../../src/components/onboarding/Onboardin
 import { useSocket } from "../../src/hooks/useSocket";
 import { useQueryClient } from "@tanstack/react-query";
 import { ProfileHeader } from "../../src/components/profile/ProfileHeader";
+import { getStarBalance } from "../../src/utils/star-balance";
 import { useFamilyStore } from "../../src/store/useFamilyStore";
 import { ProfileSwitcherModal } from "../../src/components/profile/ProfileSwitcherModal";
 import {
@@ -425,7 +426,7 @@ export default function ApprovalScreen() {
     return {
       id: k.id,
       name: k.name || "Bé",
-      points: k.starBalance || k.points || 0,
+      points: getStarBalance(k),
       tasksCount: count,
       imageUrl: k.avatarUrl,
     };
@@ -485,6 +486,7 @@ export default function ApprovalScreen() {
         }
         status={task.status}
         reviewSource={task.reviewSource}
+        aiReview={!!task.aiReview}
         isCompleted={task.status === "APPROVED" || needsApproval}
         selectable={task.status === "PENDING" || task.status === "REJECTED"}
         requireProof={!!task.requireProof}
@@ -566,7 +568,7 @@ export default function ApprovalScreen() {
         <ProfileHeader
           kidId={currentKid?.id}
           name={currentKid?.name || "Bé Bo"}
-          points={currentKid?.starBalance || currentKid?.points || 0}
+          points={getStarBalance(currentKid)}
           imageUrl={currentKid?.avatarUrl}
           onPressProfile={() => setIsProfileModalVisible(true)}
           theme={{ pillBg: "#FFF", textColor: "#000", iconColor: "#000" }}

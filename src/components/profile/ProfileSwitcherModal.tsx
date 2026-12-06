@@ -6,8 +6,8 @@ import {
   Text,
   StyleSheet,
   Modal,
-  TouchableWithoutFeedback,
-  Dimensions,
+  Pressable,
+  useWindowDimensions,
   Image,
   ScrollView,
 } from "react-native";
@@ -45,9 +45,10 @@ export function ProfileSwitcherModal({
   onSelectChild,
   allowAddChild = true,
 }: ProfileSwitcherModalProps) {
-  const { t } = useTranslation();
+  const { t, language } = useTranslation();
   const [isCreateModalVisible, setIsCreateModalVisible] = useState(false);
   const insets = useSafeAreaInsets();
+  const { height } = useWindowDimensions();
 
   return (
     <Modal
@@ -56,99 +57,113 @@ export function ProfileSwitcherModal({
       animationType="slide"
       onRequestClose={onClose}
     >
-      <TouchableOpacity
-        style={styles.overlay}
-        activeOpacity={1}
-        onPress={onClose}
-      >
-        <TouchableWithoutFeedback>
-          <View
-            style={[
-              styles.modalContainer,
-              { paddingBottom: Math.max(insets.bottom + 20, 40) },
-            ]}
-          >
-            <View style={styles.header}>
-              <Text style={styles.headerTitle}>
-                {t("profile.childProfiles")}
-              </Text>
-              <TouchableOpacity style={styles.closeButton} onPress={onClose}>
-                <Feather name="x" size={20} color="#64748B" />
-              </TouchableOpacity>
-            </View>
-
-            <ScrollView
-              style={{ maxHeight: 360 }}
-              contentContainerStyle={styles.listContainer}
-              showsVerticalScrollIndicator={true}
+      <View style={styles.overlay}>
+        <Pressable
+          style={StyleSheet.absoluteFill}
+          onPress={onClose}
+          accessibilityRole="button"
+          accessibilityLabel={t("common.close")}
+        />
+        <View
+          style={[
+            styles.modalContainer,
+            { paddingBottom: Math.max(insets.bottom + 20, 40) },
+          ]}
+        >
+          <View style={styles.header}>
+            <Text style={styles.headerTitle}>{t("profile.childProfiles")}</Text>
+            <TouchableOpacity
+              style={styles.closeButton}
+              onPress={onClose}
+              accessibilityRole="button"
+              accessibilityLabel={t("common.close")}
             >
-              {(childrenList || []).map((child, index) => {
-                const isSelected = child.id === selectedChildId;
-                const defaultAvatar =
-                  MockAvatars[index % MockAvatars.length].url;
-                const avatar =
-                  child.imageUrl && child.imageUrl.startsWith("http")
-                    ? child.imageUrl
-                    : defaultAvatar;
-                return (
-                  <TouchableOpacity
-                    key={child.id}
-                    style={[
-                      styles.childCard,
-                      isSelected && styles.childCardSelected,
-                    ]}
-                    onPress={() => {
-                      onSelectChild(child.id);
-                      onClose();
-                    }}
-                  >
-                    <View style={styles.childInfo}>
-                      <Image source={{ uri: avatar }} style={styles.avatar} />
-                      <View>
-                        <Text style={styles.childName}>{child.name}</Text>
-                        {child.tasksCount !== undefined && (
-                          <Text style={styles.childSubtitle}>
-                            {child.tasksCount} Nhiệm vụ Hạn Hôm Nay
-                          </Text>
-                        )}
-                      </View>
-                    </View>
-
-                    <View style={styles.childRight}>
-                      <Text style={[styles.pointsText, { marginRight: 4 }]}>
-                        {child.points}
-                      </Text>
-                      <Ionicons
-                        name="star"
-                        size={16}
-                        color={Colors.parent.warning}
-                      />
-                      <Feather
-                        name="chevron-right"
-                        size={20}
-                        color="#CBD5E1"
-                        style={{ marginLeft: 4 }}
-                      />
-                    </View>
-                  </TouchableOpacity>
-                );
-              })}
-            </ScrollView>
-
-            {allowAddChild && (
-              <TouchableOpacity
-                style={styles.addButton}
-                onPress={() => setIsCreateModalVisible(true)}
-              >
-                <View style={styles.addIconContainer}>
-                  <Feather name="plus" size={20} color="#F59E0B" />
-                </View>
-                <Text style={styles.addText}>{t("profile.addChild")}</Text>
-              </TouchableOpacity>
-            )}
+              <Feather name="x" size={20} color="#64748B" />
+            </TouchableOpacity>
           </View>
-        </TouchableWithoutFeedback>
-      </TouchableOpacity>
+
+          <ScrollView
+            style={{ maxHeight: Math.min(360, height * 0.45) }}
+            contentContainerStyle={styles.listContainer}
+            showsVerticalScrollIndicator={true}
+          >
+            {(childrenList || []).map((child, index) => {
+              const isSelected = child.id === selectedChildId;
+              const defaultAvatar = MockAvatars[index % MockAvatars.length].url;
+              const avatar =
+                child.imageUrl && child.imageUrl.startsWith("http")
+                  ? child.imageUrl
+                  : defaultAvatar;
+              return (
+                <TouchableOpacity
+                  key={child.id}
+                  style={[
+                    styles.childCard,
+                    isSelected && styles.childCardSelected,
+                  ]}
+                  onPress={() => {
+                    onSelectChild(child.id);
+                    onClose();
+                  }}
+                  accessibilityRole="button"
+                  accessibilityState={{ selected: isSelected }}
+                >
+                  <View style={styles.childInfo}>
+                    <Image source={{ uri: avatar }} style={styles.avatar} />
+                    <View style={styles.childCopy}>
+                      <Text style={styles.childName} numberOfLines={2}>
+                        {child.name}
+                      </Text>
+                      {child.tasksCount !== undefined && (
+                        <Text style={styles.childSubtitle}>
+                          {t("profile.tasksDueToday", {
+                            count: child.tasksCount,
+                          })}
+                        </Text>
+                      )}
+                    </View>
+                  </View>
+
+                  <View style={styles.childRight}>
+                    <Text
+                      style={[styles.pointsText, { marginRight: 4 }]}
+                      numberOfLines={1}
+                      adjustsFontSizeToFit
+                      minimumFontScale={0.7}
+                    >
+                      {new Intl.NumberFormat(language).format(child.points)}
+                    </Text>
+                    <Ionicons
+                      name="star"
+                      size={16}
+                      color={Colors.parent.warning}
+                    />
+                    <Feather
+                      name={isSelected ? "check-circle" : "chevron-right"}
+                      size={20}
+                      color={isSelected ? "#F59E0B" : "#CBD5E1"}
+                      style={{ marginLeft: 4 }}
+                    />
+                  </View>
+                </TouchableOpacity>
+              );
+            })}
+          </ScrollView>
+
+          {allowAddChild && (
+            <TouchableOpacity
+              style={styles.addButton}
+              accessibilityRole="button"
+              onPress={() => setIsCreateModalVisible(true)}
+            >
+              <View style={styles.addIconContainer}>
+                <Feather name="plus" size={20} color="#F59E0B" />
+              </View>
+              <Text style={styles.addText}>{t("profile.addChild")}</Text>
+            </TouchableOpacity>
+          )}
+        </View>
+      </View>
 
       <CreateKidProfileModal
         visible={isCreateModalVisible}
@@ -177,9 +192,12 @@ const styles = StyleSheet.create({
     justifyContent: "center",
     alignItems: "center",
     position: "relative",
-    marginBottom: 24,
+    marginBottom: 16,
+    minHeight: 44,
+    paddingHorizontal: 48,
   },
   headerTitle: {
+    textAlign: "center",
     ...Typography.bodyLarge,
     fontWeight: "bold",
     color: "#0F172A",
@@ -187,9 +205,9 @@ const styles = StyleSheet.create({
   closeButton: {
     position: "absolute",
     right: 0,
-    width: 32,
-    height: 32,
-    borderRadius: 16,
+    width: 44,
+    height: 44,
+    borderRadius: 22,
     backgroundColor: "#E2E8F0",
     justifyContent: "center",
     alignItems: "center",
@@ -213,15 +231,23 @@ const styles = StyleSheet.create({
     backgroundColor: "#FFFBEB",
   },
   childInfo: {
+    flex: 1,
+    minWidth: 0,
+    marginRight: 12,
     flexDirection: "row",
     alignItems: "center",
     gap: 12,
   },
   avatar: {
+    flexShrink: 0,
     width: 48,
     height: 48,
     borderRadius: 24,
     backgroundColor: "#F1F5F9",
+  },
+  childCopy: {
+    flex: 1,
+    minWidth: 0,
   },
   childName: {
     ...Typography.bodyLarge,
@@ -234,10 +260,13 @@ const styles = StyleSheet.create({
     color: "#64748B",
   },
   childRight: {
+    flexShrink: 0,
+    maxWidth: "40%",
     flexDirection: "row",
     alignItems: "center",
   },
   pointsText: {
+    flexShrink: 1,
     ...Typography.bodyLarge,
     fontWeight: "bold",
     color: "#0F172A",
@@ -264,6 +293,8 @@ const styles = StyleSheet.create({
     alignItems: "center",
   },
   addText: {
+    flexShrink: 1,
+    textAlign: "center",
     ...Typography.bodyMedium,
     fontWeight: "bold",
     color: "#F59E0B",

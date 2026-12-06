@@ -18,9 +18,338 @@ import type {
   UseQueryResult,
 } from "@tanstack/react-query";
 
-import type { CallControllerGetTokenParams } from "../endpoints.schemas";
+import type {
+  CallControllerGetHistoryParams,
+  CallControllerGetToken429,
+  CallControllerGetToken503,
+  CallControllerGetTokenParams,
+} from "../endpoints.schemas";
 
 import { customInstance } from ".././axios";
+
+/**
+ * @summary Khôi phục trạng thái một phiên cuộc gọi
+ */
+export const callControllerGetSession = (
+  callId: string,
+  signal?: AbortSignal,
+) => {
+  return customInstance<void>({
+    url: `/chat/call/session/${callId}`,
+    method: "GET",
+    signal,
+  });
+};
+
+export const getCallControllerGetSessionQueryKey = (callId?: string) => {
+  return [`/chat/call/session/${callId}`] as const;
+};
+
+export const getCallControllerGetSessionQueryOptions = <
+  TData = Awaited<ReturnType<typeof callControllerGetSession>>,
+  TError = unknown,
+>(
+  callId: string,
+  options?: {
+    query?: Partial<
+      UseQueryOptions<
+        Awaited<ReturnType<typeof callControllerGetSession>>,
+        TError,
+        TData
+      >
+    >;
+  },
+) => {
+  const { query: queryOptions } = options ?? {};
+
+  const queryKey =
+    queryOptions?.queryKey ?? getCallControllerGetSessionQueryKey(callId);
+
+  const queryFn: QueryFunction<
+    Awaited<ReturnType<typeof callControllerGetSession>>
+  > = ({ signal }) => callControllerGetSession(callId, signal);
+
+  return {
+    queryKey,
+    queryFn,
+    enabled: !!callId,
+    ...queryOptions,
+  } as UseQueryOptions<
+    Awaited<ReturnType<typeof callControllerGetSession>>,
+    TError,
+    TData
+  > & { queryKey: DataTag<QueryKey, TData, TError> };
+};
+
+export type CallControllerGetSessionQueryResult = NonNullable<
+  Awaited<ReturnType<typeof callControllerGetSession>>
+>;
+export type CallControllerGetSessionQueryError = unknown;
+
+export function useCallControllerGetSession<
+  TData = Awaited<ReturnType<typeof callControllerGetSession>>,
+  TError = unknown,
+>(
+  callId: string,
+  options: {
+    query: Partial<
+      UseQueryOptions<
+        Awaited<ReturnType<typeof callControllerGetSession>>,
+        TError,
+        TData
+      >
+    > &
+      Pick<
+        DefinedInitialDataOptions<
+          Awaited<ReturnType<typeof callControllerGetSession>>,
+          TError,
+          Awaited<ReturnType<typeof callControllerGetSession>>
+        >,
+        "initialData"
+      >;
+  },
+  queryClient?: QueryClient,
+): DefinedUseQueryResult<TData, TError> & {
+  queryKey: DataTag<QueryKey, TData, TError>;
+};
+export function useCallControllerGetSession<
+  TData = Awaited<ReturnType<typeof callControllerGetSession>>,
+  TError = unknown,
+>(
+  callId: string,
+  options?: {
+    query?: Partial<
+      UseQueryOptions<
+        Awaited<ReturnType<typeof callControllerGetSession>>,
+        TError,
+        TData
+      >
+    > &
+      Pick<
+        UndefinedInitialDataOptions<
+          Awaited<ReturnType<typeof callControllerGetSession>>,
+          TError,
+          Awaited<ReturnType<typeof callControllerGetSession>>
+        >,
+        "initialData"
+      >;
+  },
+  queryClient?: QueryClient,
+): UseQueryResult<TData, TError> & {
+  queryKey: DataTag<QueryKey, TData, TError>;
+};
+export function useCallControllerGetSession<
+  TData = Awaited<ReturnType<typeof callControllerGetSession>>,
+  TError = unknown,
+>(
+  callId: string,
+  options?: {
+    query?: Partial<
+      UseQueryOptions<
+        Awaited<ReturnType<typeof callControllerGetSession>>,
+        TError,
+        TData
+      >
+    >;
+  },
+  queryClient?: QueryClient,
+): UseQueryResult<TData, TError> & {
+  queryKey: DataTag<QueryKey, TData, TError>;
+};
+/**
+ * @summary Khôi phục trạng thái một phiên cuộc gọi
+ */
+
+export function useCallControllerGetSession<
+  TData = Awaited<ReturnType<typeof callControllerGetSession>>,
+  TError = unknown,
+>(
+  callId: string,
+  options?: {
+    query?: Partial<
+      UseQueryOptions<
+        Awaited<ReturnType<typeof callControllerGetSession>>,
+        TError,
+        TData
+      >
+    >;
+  },
+  queryClient?: QueryClient,
+): UseQueryResult<TData, TError> & {
+  queryKey: DataTag<QueryKey, TData, TError>;
+} {
+  const queryOptions = getCallControllerGetSessionQueryOptions(callId, options);
+
+  const query = useQuery(queryOptions, queryClient) as UseQueryResult<
+    TData,
+    TError
+  > & { queryKey: DataTag<QueryKey, TData, TError> };
+
+  query.queryKey = queryOptions.queryKey;
+
+  return query;
+}
+
+/**
+ * @summary Lấy lịch sử cuộc gọi của người dùng hiện tại
+ */
+export const callControllerGetHistory = (
+  params: CallControllerGetHistoryParams,
+  signal?: AbortSignal,
+) => {
+  return customInstance<void>({
+    url: `/chat/call/history`,
+    method: "GET",
+    params,
+    signal,
+  });
+};
+
+export const getCallControllerGetHistoryQueryKey = (
+  params?: CallControllerGetHistoryParams,
+) => {
+  return [`/chat/call/history`, ...(params ? [params] : [])] as const;
+};
+
+export const getCallControllerGetHistoryQueryOptions = <
+  TData = Awaited<ReturnType<typeof callControllerGetHistory>>,
+  TError = unknown,
+>(
+  params: CallControllerGetHistoryParams,
+  options?: {
+    query?: Partial<
+      UseQueryOptions<
+        Awaited<ReturnType<typeof callControllerGetHistory>>,
+        TError,
+        TData
+      >
+    >;
+  },
+) => {
+  const { query: queryOptions } = options ?? {};
+
+  const queryKey =
+    queryOptions?.queryKey ?? getCallControllerGetHistoryQueryKey(params);
+
+  const queryFn: QueryFunction<
+    Awaited<ReturnType<typeof callControllerGetHistory>>
+  > = ({ signal }) => callControllerGetHistory(params, signal);
+
+  return { queryKey, queryFn, ...queryOptions } as UseQueryOptions<
+    Awaited<ReturnType<typeof callControllerGetHistory>>,
+    TError,
+    TData
+  > & { queryKey: DataTag<QueryKey, TData, TError> };
+};
+
+export type CallControllerGetHistoryQueryResult = NonNullable<
+  Awaited<ReturnType<typeof callControllerGetHistory>>
+>;
+export type CallControllerGetHistoryQueryError = unknown;
+
+export function useCallControllerGetHistory<
+  TData = Awaited<ReturnType<typeof callControllerGetHistory>>,
+  TError = unknown,
+>(
+  params: CallControllerGetHistoryParams,
+  options: {
+    query: Partial<
+      UseQueryOptions<
+        Awaited<ReturnType<typeof callControllerGetHistory>>,
+        TError,
+        TData
+      >
+    > &
+      Pick<
+        DefinedInitialDataOptions<
+          Awaited<ReturnType<typeof callControllerGetHistory>>,
+          TError,
+          Awaited<ReturnType<typeof callControllerGetHistory>>
+        >,
+        "initialData"
+      >;
+  },
+  queryClient?: QueryClient,
+): DefinedUseQueryResult<TData, TError> & {
+  queryKey: DataTag<QueryKey, TData, TError>;
+};
+export function useCallControllerGetHistory<
+  TData = Awaited<ReturnType<typeof callControllerGetHistory>>,
+  TError = unknown,
+>(
+  params: CallControllerGetHistoryParams,
+  options?: {
+    query?: Partial<
+      UseQueryOptions<
+        Awaited<ReturnType<typeof callControllerGetHistory>>,
+        TError,
+        TData
+      >
+    > &
+      Pick<
+        UndefinedInitialDataOptions<
+          Awaited<ReturnType<typeof callControllerGetHistory>>,
+          TError,
+          Awaited<ReturnType<typeof callControllerGetHistory>>
+        >,
+        "initialData"
+      >;
+  },
+  queryClient?: QueryClient,
+): UseQueryResult<TData, TError> & {
+  queryKey: DataTag<QueryKey, TData, TError>;
+};
+export function useCallControllerGetHistory<
+  TData = Awaited<ReturnType<typeof callControllerGetHistory>>,
+  TError = unknown,
+>(
+  params: CallControllerGetHistoryParams,
+  options?: {
+    query?: Partial<
+      UseQueryOptions<
+        Awaited<ReturnType<typeof callControllerGetHistory>>,
+        TError,
+        TData
+      >
+    >;
+  },
+  queryClient?: QueryClient,
+): UseQueryResult<TData, TError> & {
+  queryKey: DataTag<QueryKey, TData, TError>;
+};
+/**
+ * @summary Lấy lịch sử cuộc gọi của người dùng hiện tại
+ */
+
+export function useCallControllerGetHistory<
+  TData = Awaited<ReturnType<typeof callControllerGetHistory>>,
+  TError = unknown,
+>(
+  params: CallControllerGetHistoryParams,
+  options?: {
+    query?: Partial<
+      UseQueryOptions<
+        Awaited<ReturnType<typeof callControllerGetHistory>>,
+        TError,
+        TData
+      >
+    >;
+  },
+  queryClient?: QueryClient,
+): UseQueryResult<TData, TError> & {
+  queryKey: DataTag<QueryKey, TData, TError>;
+} {
+  const queryOptions = getCallControllerGetHistoryQueryOptions(params, options);
+
+  const query = useQuery(queryOptions, queryClient) as UseQueryResult<
+    TData,
+    TError
+  > & { queryKey: DataTag<QueryKey, TData, TError> };
+
+  query.queryKey = queryOptions.queryKey;
+
+  return query;
+}
 
 /**
  * @summary Lấy Access Token để tham gia phòng gọi Video/Audio qua LiveKit
@@ -45,7 +374,7 @@ export const getCallControllerGetTokenQueryKey = (
 
 export const getCallControllerGetTokenQueryOptions = <
   TData = Awaited<ReturnType<typeof callControllerGetToken>>,
-  TError = unknown,
+  TError = CallControllerGetToken429 | CallControllerGetToken503,
 >(
   params: CallControllerGetTokenParams,
   options?: {
@@ -77,11 +406,12 @@ export const getCallControllerGetTokenQueryOptions = <
 export type CallControllerGetTokenQueryResult = NonNullable<
   Awaited<ReturnType<typeof callControllerGetToken>>
 >;
-export type CallControllerGetTokenQueryError = unknown;
+export type CallControllerGetTokenQueryError =
+  CallControllerGetToken429 | CallControllerGetToken503;
 
 export function useCallControllerGetToken<
   TData = Awaited<ReturnType<typeof callControllerGetToken>>,
-  TError = unknown,
+  TError = CallControllerGetToken429 | CallControllerGetToken503,
 >(
   params: CallControllerGetTokenParams,
   options: {
@@ -107,7 +437,7 @@ export function useCallControllerGetToken<
 };
 export function useCallControllerGetToken<
   TData = Awaited<ReturnType<typeof callControllerGetToken>>,
-  TError = unknown,
+  TError = CallControllerGetToken429 | CallControllerGetToken503,
 >(
   params: CallControllerGetTokenParams,
   options?: {
@@ -133,7 +463,7 @@ export function useCallControllerGetToken<
 };
 export function useCallControllerGetToken<
   TData = Awaited<ReturnType<typeof callControllerGetToken>>,
-  TError = unknown,
+  TError = CallControllerGetToken429 | CallControllerGetToken503,
 >(
   params: CallControllerGetTokenParams,
   options?: {
@@ -155,7 +485,7 @@ export function useCallControllerGetToken<
 
 export function useCallControllerGetToken<
   TData = Awaited<ReturnType<typeof callControllerGetToken>>,
-  TError = unknown,
+  TError = CallControllerGetToken429 | CallControllerGetToken503,
 >(
   params: CallControllerGetTokenParams,
   options?: {

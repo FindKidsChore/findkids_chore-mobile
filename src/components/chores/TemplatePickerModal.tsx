@@ -17,6 +17,7 @@ import { Colors } from "../../constants/Colors";
 import * as Haptics from "expo-haptics";
 import { ChoreTemplate, toChoreTemplate } from "../../constants/ChoreTemplate";
 import { useChoreControllerGetTemplates } from "../../api/chores-management/chores-management";
+import { ChoreAiBadge } from "./ChoreAiBadge";
 
 interface TemplatePickerModalProps {
   visible: boolean;
@@ -57,13 +58,17 @@ export function TemplatePickerModal({
         <View
           style={[styles.modalHeader, { paddingTop: Math.max(insets.top, 16) }]}
         >
-          <TouchableOpacity onPress={onClose} style={styles.headerBtn}>
+          <TouchableOpacity
+            onPress={onClose}
+            style={styles.headerBtn}
+            accessibilityRole="button"
+            accessibilityLabel={t("common.back")}
+          >
             <Ionicons
               name="chevron-back"
               size={24}
               color={Colors.parent.secondary}
             />
-            <Text style={styles.backText}>{t("common.back")}</Text>
           </TouchableOpacity>
           <Text style={styles.modalTitle}>{t("chores.templates")}</Text>
           <View style={styles.headerRight} />
@@ -119,10 +124,7 @@ export function TemplatePickerModal({
                 {catalogTitle(language, template.id, template.name)}
               </Text>
               {template.aiChoreType && (
-                <View style={styles.aiBadge}>
-                  <Ionicons name="sparkles" size={12} color="#8B5CF6" />
-                  <Text style={styles.aiBadgeText}>AI</Text>
-                </View>
+                <ChoreAiBadge style={styles.aiBadgeSpacing} />
               )}
               <View style={styles.pointsBadge}>
                 <Text style={styles.pointsText}>{template.points}</Text>
@@ -158,22 +160,20 @@ const styles = StyleSheet.create({
     flexDirection: "row",
     alignItems: "center",
     padding: 8,
-    minWidth: 80,
-    marginLeft: -8,
-  },
-  backText: {
-    ...Typography.bodyLarge,
-    color: Colors.parent.secondary, // Orange
-    fontFamily: "Roboto_400Regular",
+    width: 44,
+    height: 44,
+    justifyContent: "center",
   },
   modalTitle: {
+    flex: 1,
+    textAlign: "center",
     ...Typography.h3,
     color: Colors.parent.text,
     fontSize: 16,
     fontFamily: "Roboto_700Bold",
   },
   headerRight: {
-    minWidth: 80,
+    width: 44,
   },
   modalScroll: {
     flex: 1,
@@ -243,19 +243,7 @@ const styles = StyleSheet.create({
     color: Colors.parent.secondary,
     fontWeight: "bold",
   },
-  aiBadge: {
-    flexDirection: "row",
-    alignItems: "center",
-    backgroundColor: "#EDE9FE",
-    paddingHorizontal: 6,
-    paddingVertical: 2,
-    borderRadius: 8,
+  aiBadgeSpacing: {
     marginRight: 8,
-    gap: 2,
-  },
-  aiBadgeText: {
-    fontSize: 10,
-    fontWeight: "bold",
-    color: "#8B5CF6",
   },
 });

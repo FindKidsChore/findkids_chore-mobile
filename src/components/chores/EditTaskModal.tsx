@@ -432,7 +432,7 @@ export function EditTaskModal({
     >
       <KeyboardAvoidingView
         style={styles.modalContainer}
-        behavior={Platform.OS === "ios" ? "padding" : undefined}
+        behavior={Platform.OS === "ios" ? "padding" : "height"}
       >
         {/* Header */}
         <View
@@ -464,7 +464,7 @@ export function EditTaskModal({
                 ? t("common.loading")
                 : updateMutation.isPending
                   ? t("common.saving")
-                  : "Xong"}
+                  : t("common.save")}
             </Text>
           </TouchableOpacity>
         </View>
@@ -476,12 +476,18 @@ export function EditTaskModal({
             { paddingBottom: Math.max(insets.bottom + 16, 40) },
           ]}
           showsVerticalScrollIndicator={false}
+          keyboardShouldPersistTaps="handled"
+          keyboardDismissMode={
+            Platform.OS === "ios" ? "interactive" : "on-drag"
+          }
         >
           {/* Icon Selection */}
           <View style={styles.iconSelection}>
             <TouchableOpacity
               style={styles.iconCircle}
               onPress={() => setIsIconPickerVisible(true)}
+              accessibilityRole="button"
+              accessibilityLabel={t("chores.changeTaskIcon")}
             >
               {selectedIconUrl ? (
                 <Image
@@ -511,6 +517,7 @@ export function EditTaskModal({
             <View style={styles.inputRow}>
               <TextInput
                 style={[styles.textInput, { fontWeight: "500" }]}
+                accessibilityLabel={t("chores.name")}
                 placeholder={t("chores.name")}
                 placeholderTextColor={Colors.parent.textMuted}
                 value={taskName}
@@ -526,7 +533,9 @@ export function EditTaskModal({
             <View style={styles.divider} />
             <View style={styles.inputRow}>
               <TextInput
-                style={styles.textInput}
+                style={[styles.textInput, styles.notesInput]}
+                accessibilityLabel={t("chores.notes")}
+                multiline
                 placeholder={t("chores.notes")}
                 placeholderTextColor={Colors.parent.textMuted}
                 value={notes}
@@ -547,6 +556,8 @@ export function EditTaskModal({
             <TouchableOpacity
               style={styles.pointBtn}
               onPress={() => setPoints(Math.max(1, points - 1))}
+              accessibilityRole="button"
+              accessibilityLabel={t("chores.decreaseStars")}
             >
               <Feather name="minus" size={24} color={Colors.parent.success} />
             </TouchableOpacity>
@@ -559,6 +570,8 @@ export function EditTaskModal({
             <TouchableOpacity
               style={styles.pointBtn}
               onPress={() => setPoints(Math.min(10, points + 1))}
+              accessibilityRole="button"
+              accessibilityLabel={t("chores.increaseStars")}
             >
               <Feather name="plus" size={24} color={Colors.parent.success} />
             </TouchableOpacity>
@@ -644,10 +657,14 @@ export function EditTaskModal({
           {/* Verification Section */}
           <View style={styles.inputGroup}>
             <View style={styles.inputRow}>
-              <Text style={styles.rowLabel}>{t("chores.proofPhoto")}</Text>
+              <View style={styles.settingLabel}>
+                <Ionicons name="camera-outline" size={20} color="#64748B" />
+                <Text style={styles.rowLabel}>{t("chores.proofPhoto")}</Text>
+              </View>
               <View style={{ height: 32, justifyContent: "center" }}>
                 <Switch
                   value={requirePhoto}
+                  accessibilityLabel={t("chores.proofPhoto")}
                   onValueChange={(val) => {
                     setRequirePhoto(val);
                     if (!val) setRequireAI(false);
@@ -663,10 +680,14 @@ export function EditTaskModal({
               <>
                 <View style={styles.divider} />
                 <View style={styles.inputRow}>
-                  <Text style={styles.rowLabel}>{t("chores.useAi")}</Text>
+                  <View style={styles.settingLabel}>
+                    <Ionicons name="sparkles" size={18} color="#8B5CF6" />
+                    <Text style={styles.rowLabel}>{t("chores.useAi")}</Text>
+                  </View>
                   <View style={{ height: 32, justifyContent: "center" }}>
                     <Switch
                       value={requireAI}
+                      accessibilityLabel={t("chores.useAi")}
                       onValueChange={setRequireAI}
                       trackColor={{
                         false: "#E2E8F0",
@@ -785,6 +806,7 @@ const styles = StyleSheet.create({
     backgroundColor: "#F3F4F6",
   },
   modalHeader: {
+    flexShrink: 0,
     flexDirection: "row",
     justifyContent: "space-between",
     alignItems: "center",
@@ -795,6 +817,9 @@ const styles = StyleSheet.create({
   headerBtn: {
     padding: 8,
     minWidth: 60,
+    minHeight: 44,
+    maxWidth: "32%",
+    justifyContent: "center",
   },
   cancelText: {
     ...Typography.bodyLarge,
@@ -810,6 +835,8 @@ const styles = StyleSheet.create({
     color: Colors.parent.secondary,
   },
   modalTitle: {
+    flex: 1,
+    textAlign: "center",
     ...Typography.h3,
     color: Colors.parent.text,
     fontSize: 18,
@@ -864,7 +891,9 @@ const styles = StyleSheet.create({
     alignItems: "center",
     justifyContent: "space-between",
     paddingHorizontal: 16,
-    height: 56,
+    minHeight: 56,
+    paddingVertical: 8,
+    gap: 12,
   },
   divider: {
     height: 1,
@@ -875,11 +904,17 @@ const styles = StyleSheet.create({
     flex: 1,
     ...Typography.bodyMedium,
     color: Colors.parent.text,
-    height: "100%",
+    minHeight: 40,
+    paddingVertical: 8,
+  },
+  notesInput: {
+    minHeight: 56,
+    maxHeight: 120,
+    textAlignVertical: "top",
   },
   sectionLabel: {
     ...Typography.bodySmall,
-    color: "#9CA3AF",
+    color: "#64748B",
     marginBottom: 8,
     marginLeft: 8,
     textTransform: "uppercase",
@@ -915,17 +950,27 @@ const styles = StyleSheet.create({
     fontWeight: "bold",
   },
   rowLabel: {
+    flexShrink: 1,
     ...Typography.bodyMedium,
     color: Colors.parent.text,
   },
   valueWithIcon: {
+    flexShrink: 1,
+    maxWidth: "52%",
     flexDirection: "row",
     alignItems: "center",
     gap: 4,
   },
   valueText: {
+    flexShrink: 1,
     ...Typography.bodyMedium,
-    color: "#9CA3AF",
+    color: "#64748B",
+  },
+  settingLabel: {
+    flex: 1,
+    flexDirection: "row",
+    alignItems: "center",
+    gap: 10,
   },
   hintText: {
     ...Typography.bodySmall,
