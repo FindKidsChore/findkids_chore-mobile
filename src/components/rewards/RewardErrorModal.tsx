@@ -1,3 +1,4 @@
+import { useTranslation } from "../../i18n/useTranslation";
 import React from "react";
 import { View, Text, StyleSheet, Modal, TouchableOpacity } from "react-native";
 import { Ionicons } from "@expo/vector-icons";
@@ -17,6 +18,7 @@ export function RewardErrorModal({
   title = "Rất tiếc! 😢",
   message,
 }: RewardErrorModalProps) {
+  const { t } = useTranslation();
   const insets = useSafeAreaInsets();
 
   return (
@@ -55,7 +57,7 @@ export function RewardErrorModal({
             onPress={onClose}
             activeOpacity={0.7}
           >
-            <Text style={styles.doneButtonText}>Đóng</Text>
+            <Text style={styles.doneButtonText}>{t("common.close")}</Text>
           </TouchableOpacity>
         </View>
       </View>

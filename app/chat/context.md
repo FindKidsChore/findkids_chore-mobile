@@ -5,6 +5,8 @@ Thư mục `app/chat` chứa các màn hình và logic liên quan đến tính n
 ## Cấu trúc
 
 - `[id].tsx`: Màn hình phòng chat chính. Tự động thay đổi giao diện (UI) dựa trên Role (Kid hoặc Parent) lấy từ `useAuthStore`. Đã được refactor gọn gàng, chỉ chứa logic cốt lõi (Query, Socket, FlatList).
+- Tab **Gia đình** của Phụ huynh và Bé ẩn hồ sơ bé `PENDING` khỏi danh sách Người thân và cụm avatar nhóm. Danh sách tải lại khi mở tab hoặc kéo xuống để nhận trạng thái `ACTIVE` sau khi bé dùng mã mời. **Cài đặt gia đình** vẫn hiện hồ sơ đang chờ để phụ huynh quản lý lời mời.
+- Danh sách Người thân, cụm avatar nhóm và màn xem trước hội thoại dùng ảnh hồ sơ của thành viên. Avatar bé chọn từ bộ ảnh có sẵn cũng được lưu vào `avatarUrl`. Khi thiếu ảnh hoặc tải lỗi, hiển thị biểu tượng `person` kích thước 20, màu `#d1d1d6` trên nền tròn. Cụm avatar lấy tối đa ba người từ danh sách Người thân đang hiển thị; số `+N` là số người còn lại.
 - Các thành phần UI được tách biệt tại `src/components/chat/`:
   - `ChatHeader`: Quản lý thanh tiêu đề, nút Back, và hiển thị Avatar/Tên (có hỗ trợ nhóm/cá nhân).
   - `ChatInputFooter`: Khung nhập liệu chat, quản lý chuyển đổi giữa nhập Text và Audio, tích hợp bàn phím và LayoutAnimation.
@@ -13,6 +15,8 @@ Thư mục `app/chat` chứa các màn hình và logic liên quan đến tính n
   - `FamilyChatList`: Khung chứa toàn bộ danh sách liên hệ.
 
 ## Tích Hợp API (API Integration)
+
+- **Bong bóng lịch sử cuộc gọi:** phòng chat ghép các bản ghi kết thúc từ `GET /chat/call/history` theo `threadId` vào timeline, dùng `callId` làm định danh để không lặp khi tải lại. Cuộc gọi đi/đến đã kết nối hiển thị thời lượng ở dòng riêng (giờ/phút/giây); giờ bên dưới bong bóng chỉ hiển thị giờ:phút như tin nhắn thường. Cuộc gọi hủy, nhỡ/từ chối được gắn nhãn tương ứng. Lịch sử được tải lại khi quay về màn chat; sự kiện đang reo/đang kết nối không hiện thành tin hoàn tất. API hiện giới hạn 100 cuộc gọi gần nhất của người dùng nên bong bóng cũ hơn chưa được phân trang.
 
 - Mọi API Call liên quan đến Chat (lấy danh sách `threads`, gửi `messages`) được tự động sinh bằng Orval thông qua lệnh `npm run generate:api`.
 - Các hook của Orval (như `useChatControllerGetThreads`) được cấu hình để dùng `customInstance` (Axios) và TanStack Query.
@@ -49,11 +53,19 @@ Thư mục `app/chat` chứa các màn hình và logic liên quan đến tính n
 - **Optimistic Updates:** Khi người dùng gửi tin nhắn Text hoặc Audio (gửi nhanh), hệ thống ngay lập tức tạo một tin nhắn giả (với ID `temp-...`) và đẩy vào cache của TanStack Query qua `queryClient.setQueryData`. Đồng thời update cả thuộc tính `lastMessageSenderId` vào query danh sách `threads` để bên ngoài danh sách hội thoại hiển thị ngay tiền tố "Bạn: " mà không đợi reload.
   - Giúp tin nhắn hiện lên màn hình ngay lập tức mà không cần chờ API phản hồi (Audio sẽ tạm hiển thị text "[Tin nhắn thoại]").
   - Có cơ chế rollback (trả lại data cũ) nếu gọi API lỗi.
+- **Gửi Media Đa Luồng (Ảnh & Video):**
+  - Hỗ trợ chọn nhiều ảnh/video cùng lúc qua `expo-image-picker`. Các tệp được tạo tin nhắn ảo đồng loạt theo đúng thứ tự chọn.
+  - Sử dụng kích thước gốc (`width`, `height`) để cấp phát sẵn khung hiển thị (placeholder) trong `MessageBubble`, chống giật/nhảy giao diện (layout shift).
+  - Khi đang tải (Background Upload), ảnh sẽ bị làm mờ (sử dụng `blurRadius` của `expo-image`), video sẽ bị phủ lớp đen mờ. Đảm bảo trạng thái tải lên thân thiện và trực quan. Việc gửi diễn ra đồng thời bằng `Promise.allSettled`.
 - **Giao diện & Gom cụm tin nhắn (Message Bubble & Grouping):**
   - **Thẩm mỹ (Aesthetics):** Tin nhắn của bản thân (isMe) dùng màu nền xanh lime nhạt (`bg-lime-500/50`), chữ tối màu (`text-slate-800`) và icon check màu primary, tạo cảm giác hiện đại, dễ đọc, không bị gắt. Tin nhắn đối phương giữ nền trắng viền nhạt.
   - **Gom cụm (Grouping):** Các tin nhắn liên tiếp do cùng một người gửi trong vòng 60 giây được gom lại thành cụm.
   - Chỉ tin nhắn cuối cùng mới có "đuôi" (tail) và hiển thị Avatar.
   - Tên người gửi chỉ hiện ở tin nhắn đầu tiên (trong group chat).
+  - Cụm media (nhiều ảnh/video gửi cùng lúc) được ghép liền mạch nhờ cơ chế gom cụm này, không bị rời rạc.
+  - **Lưới hiển thị Media nhóm (MediaGroupMessage):**
+    - Quy chuẩn hiển thị nhóm ảnh/video: 2 media (chia đôi 50/50), 3 media (1 ảnh lớn trên + 2 ảnh dưới 50/50), từ 4 media trở lên (lưới 2x2 cân xứng với ô thứ 4 hiển thị overlay `+N`).
+    - **Fix lỗi hình ảnh không tràn hết bóng chat:** Trong React Native Flexbox (Yoga), nếu truyền `flex` là các số lẻ nhỏ hơn 1 (ví dụ tỉ lệ aspect ratio `0.45`), tổng `flexGrow < 1` sẽ khiến engine không phân bổ 100% chiều ngang hàng, chừa lại khoảng trống bên phải làm lộ nền bóng chat. Khắc phục triệt để bằng cách luôn đặt `flex: 1` cho các item trên từng hàng cùng với `width: "100%"` và `height: "100%"`, giúp media luôn phủ kín 100% khung bóng chat (`containerWidth = 260`), đường chia giữa các ô luôn thẳng hàng và ngay ngắn.
   - Khoảng cách giữa các tin nhắn trong cùng cụm nhỏ hơn (`mb-1`) so với khoảng cách giữa các cụm (`mb-4`). Xử lý margin này được đặt ở thẻ `<View>` ngoài cùng để không làm lệch layout của phần Read Receipts bên dưới.
 - **Smooth Animations:**
   - Thay vì dùng `Animated` mặc định của React Native (gây lỗi trong suốt/biến mất trên Android khi kết hợp với transformOrigin), đã chuyển hoàn toàn sang **`react-native-reanimated`** (với `useSharedValue`, `withTiming`).
@@ -89,3 +101,54 @@ Thư mục `app/chat` chứa các màn hình và logic liên quan đến tính n
 - **TanStack Query v5 vs Orval:** Quá trình generate API của Orval cho `useInfiniteQuery` có thể gây lỗi `TypeError: Cannot read property 'length' of undefined` do cấu trúc mảng Query Key không tương thích ở phiên bản hiện tại.
   - **Giải pháp:** Đã hardcode thủ công mảng khoá `queryKey: ['chatControllerGetMessages', chatId]` để vượt qua lỗi này.
   - **⚠️ CẢNH BÁO QUAN TRỌNG VỀ QUERY KEY:** Toàn bộ các luồng thao tác như **Invalidate Cache** (`socket.on('receive_message')`) hay **Optimistic Update** (`onMutate`) tại `app/chat/[id].tsx` BẮT BUỘC phải dùng chung đúng cái mảng cứng `['chatControllerGetMessages', chatId]`. Tuyệt đối không gọi ngược lại hàm `getChatControllerGetMessagesQueryKey` của Orval vì nó sẽ trả về mảng lệch pha, khiến UI không cập nhật tin nhắn mới mặc dù gọi API đã thành công.
+
+## Cuộc gọi Thoại & Video (LiveKit)
+
+- **Kiến trúc:** Chuyển đổi từ WebRTC thuần P2P sang sử dụng **LiveKit Server/Cloud** để cải thiện độ ổn định mạng, vượt tường lửa (TURN/STUN) tự động. Sử dụng package `@livekit/react-native`.
+- **Cơ chế hoạt động:**
+  - `ChatHeader` chỉ hiển thị nút gọi thoại và lịch sử cuộc gọi; nút gọi video đã được gỡ khỏi giao diện trò chuyện gia đình.
+  - Khi ấn Gọi: Gọi API `GET /chat/call/token` từ BE để lấy LiveKit Token và WebSocket URL của LiveKit server. Đồng thời emit sự kiện `call_initiate` qua Socket.IO nội bộ để "báo chuông" cho đối phương.
+  - **IncomingCallBanner:** Được đặt ở cấp độ Root (`app/_layout.tsx`) luôn lắng nghe `call_incoming` từ Socket.IO. Khi có chuông sẽ thả thẻ banner xuống (sử dụng Reanimated) kèm rung Haptic. Nếu bấm "Nghe", gọi API lấy Token và tham gia cùng một Room (chính là threadId).
+  - **State Management:** Dùng `src/store/useCallStore.ts` (Zustand) để quản lý cờ `isIncoming`, `isCalling`, `callType`, và đóng/mở banner.
+  - **Giao diện cuộc gọi (`app/call.tsx`):**
+    - Sử dụng Component `<LiveKitRoom>` để bọc.
+    - Component `<CallView>` lấy danh sách track (Camera, Mic) thông qua hooks `useTracks` từ LiveKit.
+    - Hiển thị Remote Camera (người kia) tràn viền, Local Camera (bản thân) góc trên phải (PiP).
+    - **Custom UI Controls:** Do LiveKit trên React Native chưa hỗ trợ sẵn các UI Component như web (`TrackToggle`, `DisconnectButton`), toàn bộ nút điều khiển (Tắt/Bật Mic, Camera, Cúp máy) được custom thủ công bằng các hook `useLocalParticipant` (chứa hàm `setMicrophoneEnabled`, `setCameraEnabled`) và `useRoomContext` (để gọi `room.disconnect()`).
+  - **Lưu ý định danh cuộc gọi:** Để xác định người gọi là ai khi gửi sự kiện `call_initiate` qua Socket, thay vì dùng `memberMap` nội bộ (gây lỗi null), hệ thống truy xuất trực tiếp `name` từ `useAuthStore()` để đảm bảo dữ liệu luôn khả dụng.
+  - **Optional Chaining trong Props Callback:** Các nút chức năng mở rộng (như nút gọi trong `ChatHeader`) truyền hàm callback dưới dạng tuỳ chọn (`onCall?: (type) => void`). Do đó, luồng bắt buộc sử dụng Optional Chaining (`onCall?.("AUDIO")`) để tránh sập app (crash) trong trường hợp prop này bị `undefined`.
+
+### Hoàn thiện Call Lifecycle & Native Media (Mới nhất)
+
+- `registerGlobals()` được gọi đúng một lần ở Root Layout; `AudioSession` được start/stop theo vòng đời màn hình gọi.
+- Mobile xin quyền microphone/camera trước khi xin token và phát chuông, ngăn cuộc gọi ma khi thiết bị không đủ quyền.
+- `useCallStore` dùng state machine rõ ràng (`OUTGOING_RINGING`, `INCOMING_RINGING`, `CONNECTING`, `CONNECTED`, các terminal states) thay cho các boolean rời rạc.
+- LiveKit token chỉ lưu tạm trong Zustand, không truyền qua URL/navigation history.
+- Socket signaling hỗ trợ đầy đủ initiate, accept, reject, cancel, end, busy, error. Người gọi tự hủy và đánh dấu `MISSED` sau 60 giây chưa được nhận; máy nhận có thêm 5 giây dự phòng để tín hiệu hủy tới trước khi tự dọn banner.
+- Màn hình gọi tự publish microphone; video call publish thêm camera, có remote video, local PiP và cleanup khi rời phòng.
+
+### Tối ưu UI/UX cuộc gọi
+
+- Bổ sung trạng thái `PREPARING` để khóa thao tác trong lúc xin quyền và lấy LiveKit token, tránh double tap tạo nhiều phiên gọi.
+- Phiên gọi đi lưu riêng `displayName`/`displayAvatarUrl` của người đối diện; màn hình không còn hiển thị nhầm tên người gọi.
+- `CallScreen` được tách thành `CallRoom`, `CallStage`, `CallControls`, `CallStatus`, `ParticipantAvatar` và các hook timer/signaling; mỗi component giữ một trách nhiệm và dưới 200 dòng.
+- Call surface sử dụng dark theme, gradient/scrim, status bar sáng, avatar pulse khi đổ chuông và đồng hồ thời lượng sau khi kết nối.
+- Điều khiển hỗ trợ mic, camera, đổi camera trước/sau, trạng thái disabled, touch target tối thiểu 48px, accessibility label/state và haptic feedback.
+- Incoming banner tính vị trí bằng safe-area inset, hiển thị avatar thật và khóa nút kèm spinner trong lúc nhận cuộc gọi.
+- `ChatHeader` hỗ trợ light/dark mode, bỏ avatar/số thành viên/trạng thái online giả và chuẩn hóa vùng chạm cho các nút gọi.
+- Chưa thêm nút loa ngoài vì dependency LiveKit/Expo hiện tại không cung cấp API audio-route đa nền tảng đủ ổn định; tránh tạo điều khiển chỉ thay đổi hình thức mà không đổi đầu ra âm thanh thật.
+
+### Audit Call Lifecycle
+
+- `CallRoom` giữ status/socket mới nhất bằng refs và phát `call_cancel` hoặc `call_end` trong cleanup khi người dùng thoát bằng back gesture, hardware back hoặc navigation thay vì nút cúp máy.
+- Giao diện gọi thoại dùng avatar/trạng thái ở giữa trên nền chuyển màu và ba nút lớn Loa, Tắt tiếng, Kết thúc ở cạnh dưới. Avatar chỉ hiển thị ở kích thước của khung. Nút Loa chọn đầu ra âm thanh qua `AudioSession`; cuộc gọi video vẫn giữ các điều khiển camera riêng. `CallOverlay` giữ `LiveKitRoom` ở Root Layout; nút thu nhỏ quay về app và để lại bubble nổi. Kéo bubble bằng vùng avatar/tên trong vùng màn hình an toàn; hai nút mở rộng/kết thúc là `Pressable` độc lập ngoài gesture kéo để chạm ngắn không bị nuốt. Các lớp nền và thanh điều khiển dùng định vị React Native trực tiếp để tránh lệch trên Android.
+- Avatar trên màn gọi, tiêu đề chat cá nhân và cạnh tin nhắn dùng biểu tượng người khi thiếu ảnh hoặc tải lỗi. Kiểm tra trên development build với cuộc gọi đi/đến có avatar nhỏ, avatar lỗi và không có avatar, cùng cuộc gọi video để xác nhận lớp video vẫn hiển thị đúng.
+- `useOutgoingRingback` được mount trong `CallRoom`, chỉ phát WAV đóng gói khi màn gọi thật đã hiển thị trạng thái `OUTGOING_RINGING`; màn fallback "Đang chuẩn bị cuộc gọi" không phát âm. Chuông vẫn phát khi cuộc gọi ở bubble nổi và player được giải phóng khi đối phương nghe máy, từ chối, hết thời gian, người gọi hủy hoặc component unmount. Không chỉnh global audio mode để tránh ghi đè audio route của LiveKit.
+- Nút kết thúc luôn yêu cầu `room.disconnect()` và đóng overlay ngay, không chờ riêng `RoomEvent.Disconnected` (event có thể không đến khi đang kết nối). Cả kết thúc do timeout/đối phương cũng đi qua đường dọn phòng này; callback đóng overlay có chặn gọi lặp. `AudioSession` được stop khi unmount, kể cả nếu start vừa hoàn tất muộn.
+- `livekit-client@2.22.3` được ghim phiên bản và vá qua `patch-package` sau cài đặt: xử lý `AbortSignal.reason` rỗng và môi trường React Native thiếu global `Event` trong luồng hủy kết nối. Xóa bản vá khi nâng lên phiên bản SDK đã sửa upstream.
+- Cờ `didSignalEndRef` ngăn emit kết thúc hai lần khi người dùng đã bấm nút đỏ; terminal state từ phía đối phương cũng không phát ngược một sự kiện kết thúc dư thừa.
+- Các thao tác mic/camera/camera flip chạy qua `useMediaDeviceAction`, khóa control trong lúc SDK xử lý và chuyển lỗi native thành cảnh báo thân thiện thay vì unhandled Promise rejection.
+
+### Đồng bộ tin nhắn theo thread
+
+Backend phải được cập nhật trước Mobile: room gia đình là `thread:FAMILY_<id>`; sự kiện tin nhắn, typing và read receipt mang `threadId`. Màn chat chỉ nhận đúng thread, ghép theo `messageId` vào các trang cache và đối chiếu lại lịch sử khi reconnect. Xác nhận từ REST xóa đúng tin tạm của lượt gửi, không rollback toàn bộ trang chứa tin khác.

@@ -1,4 +1,6 @@
-import { useEffect, useState, useRef, useMemo } from "react";
+import { useTranslation } from "../../src/i18n/useTranslation";
+import { mergeChatMessage } from "../../src/utils/chat-pages";
+import { useEffect, useState, useRef, useMemo, useCallback } from "react";
 import {
   View,
   Text,
@@ -6,19 +8,31 @@ import {
   KeyboardAvoidingView,
   Platform,
   LayoutAnimation,
+  Alert,
 } from "react-native";
 import {
   MessageBubble,
   Message,
+  MediaAsset,
 } from "../../src/components/chat/MessageBubble";
 import { ChatHeader } from "../../src/components/chat/ChatHeader";
 import { ChatInputFooter } from "../../src/components/chat/ChatInputFooter";
 import { QuickReplies } from "../../src/components/chat/QuickReplies";
-import { useLocalSearchParams, useRouter } from "expo-router";
+import {
+  MediaGalleryViewer,
+  GalleryMediaItem,
+} from "../../src/components/chat/MediaGalleryViewer";
+import { useFocusEffect, useLocalSearchParams, useRouter } from "expo-router";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import * as Haptics from "expo-haptics";
 import LottieView from "lottie-react-native";
-import { useQueryClient, useInfiniteQuery } from "@tanstack/react-query";
+import {
+  useQueryClient,
+  useInfiniteQuery,
+  useQuery,
+} from "@tanstack/react-query";
+import { getCallHistory } from "../../src/services/callHistoryService";
+import { callToChatMessage } from "../../src/utils/call-chat-messages";
 import { useAuthStore, APP_ROLES } from "../../src/store/useAuthStore";
 
 const formatTimeDivider = (dateString: string) => {
@@ -73,23 +87,35 @@ import {
   getChatControllerGetThreadsQueryKey,
 } from "../../src/api/chat/chat";
 import { useUploadControllerGetPresignedUrls } from "../../src/api/upload/upload";
+import { ensureUploadedUrl } from "../../src/api/upload";
 import { useFamilyControllerGetFamilyDetails } from "../../src/api/family-management/family-management";
 import { ActivityIndicator } from "react-native";
 import { TypingIndicator } from "../../src/components/chat/TypingIndicator";
+import { useCallStore } from "../../src/store/useCallStore";
+import { useStartCall } from "../../src/hooks/use-start-call";
 
 export default function ChatRoomScreen() {
+  const { t } = useTranslation();
   const router = useRouter();
   const insets = useSafeAreaInsets();
   const params = useLocalSearchParams();
 
   const chatId = params.id as string;
-  const chatName = (params.name as string) || "Chat";
-  const chatAvatar = params.avatar as string;
   const isGroup = params.isGroup === "true";
 
   const [message, setMessage] = useState("");
   const [isMenuExpanded, setIsMenuExpanded] = useState(true);
   const { role, userId } = useAuthStore();
+  const { data: familyData } = useFamilyControllerGetFamilyDetails();
+  const peerId = isGroup
+    ? undefined
+    : chatId.split("_").find((id) => id !== userId);
+  const peer = familyData?.members.find((member) => member.id === peerId);
+  const chatAvatar = peer
+    ? peer.avatarUrl
+    : (params.avatar as string | undefined);
+  const chatName =
+    peer?.displayName ?? peer?.name ?? ((params.name as string) || "Chat");
   const [isAudioMode, setIsAudioMode] = useState(role === APP_ROLES.KID);
   const [isRecording, setIsRecording] = useState(false);
 
@@ -106,7 +132,31 @@ export default function ChatRoomScreen() {
     setIsMenuExpanded(expanded);
   };
 
+  const callStatus = useCallStore((state) => state.status);
+  const { socket } = useSocket();
+  const startCall = useStartCall(socket);
+
+  const handleCall = async (type: "AUDIO" | "VIDEO") => {
+    await startCall({
+      threadId: chatId,
+      displayName: chatName,
+      displayAvatarUrl: chatAvatar,
+      callType: type,
+    });
+  };
+
   const queryClient = useQueryClient();
+  const callHistoryKey = ["callHistory"];
+  const { data: callHistory } = useQuery({
+    queryKey: callHistoryKey,
+    queryFn: getCallHistory,
+    enabled: !!chatId,
+  });
+  useFocusEffect(
+    useCallback(() => {
+      void queryClient.invalidateQueries({ queryKey: callHistoryKey });
+    }, [queryClient]),
+  );
   const {
     data: messagesResponse,
     isLoading,
@@ -126,15 +176,12 @@ export default function ChatRoomScreen() {
     enabled: !!chatId,
   });
 
-  const { socket } = useSocket();
-
   // Local map cache cho thông tin user
-  const { data: familyData } = useFamilyControllerGetFamilyDetails();
   const memberMap = useMemo(() => {
     const map: Record<string, { name: string; avatarUrl?: string }> = {};
     if (familyData?.members) {
       familyData.members.forEach((m) => {
-        map[m.id] = { name: m.name, avatarUrl: m.avatarUrl };
+        map[m.id] = { name: m.displayName ?? m.name, avatarUrl: m.avatarUrl };
       });
     }
     return map;
@@ -147,8 +194,9 @@ export default function ChatRoomScreen() {
   useEffect(() => {
     if (!socket) return;
 
-    const handleNewMessage = (newMessage: any) => {
-      if (newMessage && newMessage.senderId) {
+    const handleNewMessage = async (newMessage: any) => {
+      if (newMessage?.threadId !== chatId || !newMessage.messageId) return;
+      if (newMessage.senderId) {
         setTypingUsers((prev) => {
           const next = new Set(prev);
           next.delete(newMessage.senderId);
@@ -156,23 +204,36 @@ export default function ChatRoomScreen() {
         });
       }
 
-      // Invalidate messages for this thread and the threads list
-      queryClient.invalidateQueries({
-        queryKey: ["chatControllerGetMessages", chatId],
-      });
-      queryClient.invalidateQueries({
+      const key = ["chatControllerGetMessages", chatId];
+      if (queryClient.isFetching({ queryKey: key, exact: true })) {
+        // Join the existing fetch; applying the event first could let an older response overwrite it.
+        await queryClient.refetchQueries(
+          { queryKey: key, exact: true, type: "active" },
+          { cancelRefetch: false },
+        );
+      }
+      if (!queryClient.getQueryData(key)) {
+        void queryClient.invalidateQueries({ queryKey: key });
+      } else {
+        queryClient.setQueryData(key, (old: any) =>
+          mergeChatMessage(old, newMessage),
+        );
+      }
+      void queryClient.invalidateQueries({
         queryKey: getChatControllerGetThreadsQueryKey(),
       });
-      // Optionally scroll to bottom here
     };
 
     const handleUserTyping = ({
+      threadId,
       userId: typingUserId,
       isTyping,
     }: {
+      threadId: string;
       userId: string;
       isTyping: boolean;
     }) => {
+      if (threadId !== chatId) return;
       setTypingUsers((prev) => {
         const next = new Set(prev);
         if (isTyping) next.add(typingUserId);
@@ -182,7 +243,7 @@ export default function ChatRoomScreen() {
     };
 
     const handleMessageStatusUpdate = (data: any) => {
-      console.log("===> Received message_status_update", data);
+      if (data?.threadId !== chatId) return;
       queryClient.setQueryData(
         ["chatControllerGetMessages", chatId],
         (oldData: any) => {
@@ -193,6 +254,20 @@ export default function ChatRoomScreen() {
           const firstPage = newPages[0];
 
           if (!Array.isArray(firstPage)) {
+            const previous = firstPage.readReceipts?.[data.userId];
+            if (previous === data.messageId) return oldData;
+            if (previous) {
+              const rows = oldData.pages.flatMap((p: any) =>
+                Array.isArray(p) ? p : p.messages,
+              );
+              const prevIndex = rows.findIndex(
+                (m: any) => m.messageId === previous,
+              );
+              const nextIndex = rows.findIndex(
+                (m: any) => m.messageId === data.messageId,
+              );
+              if (prevIndex >= 0 && nextIndex > prevIndex) return oldData;
+            }
             newPages[0] = {
               ...firstPage,
               readReceipts: {
@@ -210,18 +285,35 @@ export default function ChatRoomScreen() {
       );
     };
 
+    const reconcile = () => {
+      void queryClient.invalidateQueries({
+        queryKey: ["chatControllerGetMessages", chatId],
+      });
+    };
+    socket.on("connect", reconcile);
     socket.on("receive_message", handleNewMessage);
     socket.on("user_typing", handleUserTyping);
     socket.on("message_status_update", handleMessageStatusUpdate);
 
     return () => {
+      socket.off("connect", reconcile);
       socket.off("receive_message", handleNewMessage);
       socket.off("user_typing", handleUserTyping);
       socket.off("message_status_update", handleMessageStatusUpdate);
     };
-  }, [socket, chatId, queryClient]);
+  }, [socket, chatId, queryClient, userId]);
 
-  const { mutate: sendMessageAPI } = useChatControllerSendMessage();
+  const { mutateAsync: sendMediaMessage } = useChatControllerSendMessage();
+  // Per-call promises settle even if another send starts before this one completes.
+  const sendMessageAPI = (
+    args: Parameters<typeof sendMediaMessage>[0],
+    handlers: {
+      onSuccess: (saved: Awaited<ReturnType<typeof sendMediaMessage>>) => void;
+      onError: () => void;
+    },
+  ) => {
+    void sendMediaMessage(args).then(handlers.onSuccess, handlers.onError);
+  };
   const { mutate: markAsRead } = useChatControllerMarkAsRead();
   const { mutateAsync: getPresignedUrls } =
     useUploadControllerGetPresignedUrls();
@@ -257,11 +349,12 @@ export default function ChatRoomScreen() {
       const senderInfo = memberMap[msg.senderId];
 
       let senderName = chatName;
-      let avatar = isMe ? undefined : chatAvatar;
+      const avatar = isMe
+        ? undefined
+        : senderInfo?.avatarUrl || (isGroup ? undefined : chatAvatar);
 
       if (senderInfo) {
         senderName = isMe ? "Mình" : senderInfo.name;
-        avatar = isMe ? undefined : senderInfo.avatarUrl || avatar;
       } else if (isMe) {
         senderName = "Mình";
       }
@@ -293,13 +386,79 @@ export default function ChatRoomScreen() {
         createdAt: msg.createdAt, // Tạm giữ lại để so sánh nếu cần
         isRead,
         readByAvatars,
+        mediaWidth: msg.mediaWidth,
+        mediaHeight: msg.mediaHeight,
+        isUploading: msg.isUploading,
       };
     });
 
-    for (let i = 0; i < parsedMessages.length; i++) {
+    const groupedMessages: Message[] = [];
+    let i = 0;
+    while (i < parsedMessages.length) {
       const currentMsg = parsedMessages[i];
-      const nextMsg = parsedMessages[i + 1]; // older message (visually ABOVE)
-      const prevMsg = parsedMessages[i - 1]; // newer message (visually BELOW)
+
+      if (currentMsg.type === "image" || currentMsg.type === "video") {
+        const mediaAssets: MediaAsset[] = [
+          {
+            id: currentMsg.id,
+            type: currentMsg.type as "image" | "video",
+            url: currentMsg.content,
+            width: currentMsg.mediaWidth,
+            height: currentMsg.mediaHeight,
+            isUploading: currentMsg.isUploading,
+          },
+        ];
+
+        let j = i + 1;
+        while (j < parsedMessages.length) {
+          const nextMsg = parsedMessages[j];
+          if (
+            (nextMsg.type === "image" || nextMsg.type === "video") &&
+            nextMsg.isMe === currentMsg.isMe &&
+            nextMsg.sender === currentMsg.sender
+          ) {
+            const timeDiff =
+              new Date(parsedMessages[j - 1].createdAt as string).getTime() -
+              new Date(nextMsg.createdAt as string).getTime();
+            if (timeDiff < 2000) {
+              // Threshold 2s cho multi upload
+              mediaAssets.push({
+                id: nextMsg.id,
+                type: nextMsg.type as "image" | "video",
+                url: nextMsg.content,
+                width: nextMsg.mediaWidth,
+                height: nextMsg.mediaHeight,
+                isUploading: nextMsg.isUploading,
+              });
+              j++;
+            } else {
+              break;
+            }
+          } else {
+            break;
+          }
+        }
+
+        if (mediaAssets.length > 1) {
+          const groupMsg: Message = {
+            ...currentMsg,
+            type: "media_group",
+            mediaAssets: mediaAssets.reverse(), // Đảo ngược để ảnh cũ nhất render trước trên lưới
+          };
+          groupedMessages.push(groupMsg);
+          i = j;
+          continue;
+        }
+      }
+
+      groupedMessages.push(currentMsg);
+      i++;
+    }
+
+    for (let i = 0; i < groupedMessages.length; i++) {
+      const currentMsg = groupedMessages[i];
+      const nextMsg = groupedMessages[i + 1]; // older message (visually ABOVE)
+      const prevMsg = groupedMessages[i - 1]; // newer message (visually BELOW)
 
       const isSameSenderAsOlder =
         nextMsg &&
@@ -346,14 +505,14 @@ export default function ChatRoomScreen() {
     }
 
     if (isInitialLoad.current) {
-      parsedMessages.forEach((p: any) => seenMessageIds.current.add(p.id));
+      groupedMessages.forEach((p: any) => seenMessageIds.current.add(p.id));
       isInitialLoad.current = false;
-      return parsedMessages.map((p: any) => ({ ...p, isNew: false }));
+      return groupedMessages.map((p: any) => ({ ...p, isNew: false }));
     }
 
     // Các lần load sau: nếu id chưa từng thấy VÀ tin nhắn nằm ở trên cùng (mới nhất), thì đánh dấu isNew = true
     // Để tránh tin nhắn cũ load thêm lúc cuộn trang cũng bị animate
-    return parsedMessages.map((p: any, index: number) => {
+    return groupedMessages.map((p: any, index: number) => {
       const isUnseen = !seenMessageIds.current.has(p.id);
 
       // Ngăn chặn hiệu ứng nảy 2 lần: Bản thân tin nhắn giả (temp-) đã nhảy rồi,
@@ -368,7 +527,26 @@ export default function ChatRoomScreen() {
       }
       return { ...p, isNew };
     });
-  }, [messagesResponse, userId, chatName]);
+  }, [messagesResponse, userId, chatName, chatAvatar, isGroup, memberMap]);
+
+  const timelineMessages = useMemo(() => {
+    const calls = (callHistory || [])
+      .filter((call) => call.threadId === chatId)
+      .map((call) =>
+        callToChatMessage(
+          call,
+          userId || "",
+          memberMap[call.callerId]?.name || chatName,
+          memberMap[call.callerId]?.avatarUrl || chatAvatar,
+        ),
+      )
+      .filter((call): call is Message => call !== null);
+    return [...messages, ...calls].sort(
+      (a, b) =>
+        new Date(b.createdAt || 0).getTime() -
+        new Date(a.createdAt || 0).getTime(),
+    );
+  }, [messages, callHistory, chatId, userId, memberMap, chatName, chatAvatar]);
 
   useEffect(() => {
     if (messages.length > 0) {
@@ -399,7 +577,48 @@ export default function ChatRoomScreen() {
         );
       }
     }
-  }, [messages[0]?.id, chatId, queryClient, markAsRead]);
+  }, [messagesResponse, userId, chatName, chatAvatar, memberMap]);
+
+  const allMedia = useMemo(() => {
+    const flatMedia: GalleryMediaItem[] = [];
+    // Mảng messages bị đảo ngược (mới nhất ở đầu),
+    // duyệt ngược mảng để Gallery sắp xếp theo thứ tự thời gian từ cũ tới mới
+    for (let i = messages.length - 1; i >= 0; i--) {
+      const msg = messages[i];
+      if (msg.type === "image" || msg.type === "video") {
+        flatMedia.push({
+          id: msg.id,
+          type: msg.type as "image" | "video",
+          url: msg.content,
+          width: msg.mediaWidth,
+          height: msg.mediaHeight,
+          isUploading: msg.isUploading,
+          timestamp: msg.timestamp,
+          isMe: msg.isMe,
+        });
+      } else if (msg.type === "media_group" && msg.mediaAssets) {
+        msg.mediaAssets.forEach((asset) => {
+          flatMedia.push({
+            ...asset,
+            timestamp: msg.timestamp,
+            isMe: msg.isMe,
+          });
+        });
+      }
+    }
+    return flatMedia;
+  }, [messages]);
+
+  const [viewerInitialIndex, setViewerInitialIndex] = useState<number | null>(
+    null,
+  );
+
+  const handlePressMedia = (assetId: string) => {
+    const index = allMedia.findIndex((m) => m.id === assetId);
+    if (index !== -1) {
+      setViewerInitialIndex(index);
+    }
+  };
 
   const handleSend = (overrideText?: string | any) => {
     const actualOverride =
@@ -419,7 +638,6 @@ export default function ChatRoomScreen() {
 
     // --- OPTIMISTIC UPDATE ---
     const queryKey = ["chatControllerGetMessages", chatId];
-    const previousData = queryClient.getQueryData(queryKey);
 
     const optimisticMessage = {
       messageId: `temp-${Date.now()}`,
@@ -478,19 +696,19 @@ export default function ChatRoomScreen() {
         },
       },
       {
-        onSuccess: () => {
-          queryClient.invalidateQueries({
-            queryKey,
-          });
+        onSuccess: (saved) => {
+          queryClient.setQueryData(queryKey, (old: any) =>
+            mergeChatMessage(old, saved, optimisticMessage.messageId),
+          );
           queryClient.invalidateQueries({
             queryKey: getChatControllerGetThreadsQueryKey(),
           });
         },
         onError: () => {
           // Rollback nếu lỗi
-          if (previousData) {
-            queryClient.setQueryData(queryKey, previousData);
-          }
+          queryClient.setQueryData(queryKey, (old: any) =>
+            mergeChatMessage(old, undefined, optimisticMessage.messageId),
+          );
         },
       },
     );
@@ -501,7 +719,6 @@ export default function ChatRoomScreen() {
 
     // --- OPTIMISTIC UPDATE ---
     const queryKey = ["chatControllerGetMessages", chatId];
-    const previousData = queryClient.getQueryData(queryKey);
 
     const optimisticMessage = {
       messageId: `temp-${Date.now()}`,
@@ -560,18 +777,18 @@ export default function ChatRoomScreen() {
         },
       },
       {
-        onSuccess: () => {
-          queryClient.invalidateQueries({
-            queryKey,
-          });
+        onSuccess: (saved) => {
+          queryClient.setQueryData(queryKey, (old: any) =>
+            mergeChatMessage(old, saved, optimisticMessage.messageId),
+          );
           queryClient.invalidateQueries({
             queryKey: getChatControllerGetThreadsQueryKey(),
           });
         },
         onError: () => {
-          if (previousData) {
-            queryClient.setQueryData(queryKey, previousData);
-          }
+          queryClient.setQueryData(queryKey, (old: any) =>
+            mergeChatMessage(old, undefined, optimisticMessage.messageId),
+          );
         },
       },
     );
@@ -665,8 +882,10 @@ export default function ChatRoomScreen() {
           },
         },
         {
-          onSuccess: () => {
-            queryClient.invalidateQueries({ queryKey });
+          onSuccess: (saved) => {
+            queryClient.setQueryData(queryKey, (old: any) =>
+              mergeChatMessage(old, saved, optimisticMessage.messageId),
+            );
             queryClient.invalidateQueries({
               queryKey: getChatControllerGetThreadsQueryKey(),
             });
@@ -683,6 +902,117 @@ export default function ChatRoomScreen() {
     }
   };
 
+  const handleSendMedia = async (
+    mediaAssets: {
+      uri: string;
+      type: "image" | "video";
+      width: number;
+      height: number;
+    }[],
+  ) => {
+    if (!mediaAssets || mediaAssets.length === 0) return;
+
+    Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Medium);
+
+    const queryKey = ["chatControllerGetMessages", chatId];
+    const now = Date.now();
+
+    // 1. Khởi tạo mảng tin nhắn ảo theo đúng thứ tự mảng mediaAssets
+    const optimisticMessages = mediaAssets.map((asset, index) => ({
+      messageId: `temp-${now}-${index}`,
+      senderId: userId,
+      content: asset.uri,
+      type: asset.type === "video" ? "VIDEO" : "IMAGE",
+      status: "SENDING",
+      createdAt: new Date(now + index * 10).toISOString(),
+      mediaWidth: asset.width,
+      mediaHeight: asset.height,
+      isUploading: true, // Sẽ kích hoạt blur UI
+    }));
+
+    // 2. Chèn tất cả tin nhắn ảo vào đầu danh sách (danh sách trên UI bị đảo ngược nên chèn vào đầu)
+    queryClient.setQueryData(queryKey, (oldData: any) => {
+      // Vì FlatList inverted=true, các tin nhắn hiển thị MỚI NHẤT sẽ ở ĐẦU mảng.
+      // Khi chèn 1 lúc nhiều tin nhắn: [Msg3, Msg2, Msg1, ...oldMessages]
+      // Nên ta cần reverse mảng optimisticMessages trước khi chèn vào.
+      const reversedOptimistic = [...optimisticMessages].reverse();
+
+      if (!oldData || !oldData.pages)
+        return { pages: [reversedOptimistic], pageParams: [undefined] };
+
+      const newPages = [...oldData.pages];
+      if (newPages.length > 0) {
+        const firstPage = newPages[0];
+        if (Array.isArray(firstPage)) {
+          newPages[0] = [...reversedOptimistic, ...firstPage];
+        } else {
+          newPages[0] = {
+            ...firstPage,
+            messages: [...reversedOptimistic, ...(firstPage.messages || [])],
+          };
+        }
+      } else {
+        newPages.push(reversedOptimistic);
+      }
+      return { ...oldData, pages: newPages };
+    });
+
+    // Cập nhật Optimistic cho màn hình danh sách Chat
+    const threadsQueryKey = getChatControllerGetThreadsQueryKey();
+    queryClient.setQueryData(threadsQueryKey, (oldThreads: any) => {
+      if (!oldThreads) return oldThreads;
+      return oldThreads.map((thread: any) => {
+        if (thread.threadId === chatId) {
+          return {
+            ...thread,
+            lastMessage: `[${
+              mediaAssets[mediaAssets.length - 1].type === "video"
+                ? "Video"
+                : "Hình ảnh"
+            }]`,
+            lastMessageSenderId: userId,
+            lastMessageAt:
+              optimisticMessages[optimisticMessages.length - 1].createdAt,
+          };
+        }
+        return thread;
+      });
+    });
+
+    // 3. Upload từng file đồng thời
+    const uploadPromises = mediaAssets.map(async (asset, index) => {
+      try {
+        const cdnUrl = await ensureUploadedUrl(asset.uri, "chat_media", {
+          category: asset.type === "video" ? "chat_video" : "chat_image",
+          threadId: chatId,
+        });
+
+        if (cdnUrl) {
+          // Gửi message chính thức qua socket (via API)
+          const saved = await sendMediaMessage({
+            threadId: chatId,
+            data: {
+              type: asset.type === "video" ? "VIDEO" : "IMAGE",
+              content: cdnUrl,
+            },
+          });
+          queryClient.setQueryData(queryKey, (old: any) =>
+            mergeChatMessage(old, saved, optimisticMessages[index].messageId),
+          );
+        }
+      } catch (e) {
+        queryClient.setQueryData(queryKey, (old: any) =>
+          mergeChatMessage(old, undefined, optimisticMessages[index].messageId),
+        );
+        console.warn("Không gửi được media");
+      }
+    });
+
+    await Promise.allSettled(uploadPromises);
+
+    queryClient.invalidateQueries({ queryKey: threadsQueryKey });
+  };
+
   return (
     <KeyboardAvoidingView
       className="flex-1 bg-slate-50"
@@ -694,10 +1024,18 @@ export default function ChatRoomScreen() {
         chatAvatar={chatAvatar}
         isGroup={isGroup}
         insets={insets}
+        onCall={handleCall}
+        isCallDisabled={callStatus !== "IDLE"}
+        onOpenCallHistory={() =>
+          router.push({
+            pathname: "/call-history",
+            params: { threadId: chatId, name: chatName },
+          })
+        }
       />
 
       <FlatList
-        data={messages}
+        data={timelineMessages}
         inverted
         showsVerticalScrollIndicator={false}
         keyExtractor={(item) => item.id}
@@ -732,10 +1070,10 @@ export default function ChatRoomScreen() {
                 }}
               />
               <Text className="text-gray-500 mt-4 font-medium text-center">
-                Chưa có tin nhắn nào
+                {t("chat.empty")}
               </Text>
               <Text className="text-gray-400 mt-1 text-sm text-center">
-                Hãy vẫy tay chào nhé!
+                {t("chat.sayHi")}
               </Text>
             </View>
           ) : (
@@ -764,7 +1102,11 @@ export default function ChatRoomScreen() {
           ) : null
         }
         renderItem={({ item: msg }) => (
-          <MessageBubble msg={msg} isGroup={isGroup} />
+          <MessageBubble
+            msg={msg}
+            isGroup={isGroup}
+            onPressMedia={handlePressMedia}
+          />
         )}
       />
 
@@ -782,6 +1124,7 @@ export default function ChatRoomScreen() {
         handleSend={handleSend}
         handleSendHeart={handleSendHeart}
         handleSendAudio={handleSendAudio}
+        handleSendMedia={handleSendMedia}
         insets={insets}
         onTyping={() => {
           socket?.emit("typing", { threadId: chatId, isTyping: true });
@@ -795,6 +1138,13 @@ export default function ChatRoomScreen() {
           }, 2000);
         }}
       />
+      {viewerInitialIndex !== null && (
+        <MediaGalleryViewer
+          media={allMedia}
+          initialIndex={viewerInitialIndex}
+          onClose={() => setViewerInitialIndex(null)}
+        />
+      )}
     </KeyboardAvoidingView>
   );
 }

@@ -1,0 +1,50 @@
+diff --git a/node_modules/livekit-client/dist/livekit-client.esm.mjs b/node_modules/livekit-client/dist/livekit-client.esm.mjs
+index 6cae7d0..9ee8a8c 100644
+--- a/node_modules/livekit-client/dist/livekit-client.esm.mjs
++++ b/node_modules/livekit-client/dist/livekit-client.esm.mjs
+@@ -14943,7 +14943,7 @@ function getAbortReasonAsString(signal) {
+     case 'object':
+       return reason instanceof Error ? reason.message : defaultMessage;
+     default:
+-      return 'toString' in reason ? reason.toString() : defaultMessage;
++      return reason == null ? defaultMessage : String(reason);
+   }
+ }
+ function getErrorDescription(error, errorCategory) {
+@@ -18584,7 +18584,7 @@ class SignalClient {
+                 return;
+               }
+               alreadyAborted = true;
+-              const target = eventOrError instanceof Event ? eventOrError.currentTarget : eventOrError;
++              const target = typeof Event !== 'undefined' && eventOrError instanceof Event ? eventOrError.currentTarget : eventOrError;
+               const reason = getAbortReasonAsString(target, 'Abort handler called');
+               // send leave if we have an active stream writer (connection is open)
+               if (this.streamWriter && !this.isDisconnected) {
+diff --git a/node_modules/livekit-client/src/api/SignalClient.ts b/node_modules/livekit-client/src/api/SignalClient.ts
+index 72f58d6..9f1e9e1 100644
+--- a/node_modules/livekit-client/src/api/SignalClient.ts
++++ b/node_modules/livekit-client/src/api/SignalClient.ts
+@@ -450,7 +450,10 @@ export class SignalClient {
+             return;
+           }
+           alreadyAborted = true;
+-          const target = eventOrError instanceof Event ? eventOrError.currentTarget : eventOrError;
++          const target =
++            typeof Event !== 'undefined' && eventOrError instanceof Event
++              ? eventOrError.currentTarget
++              : eventOrError;
+           const reason = getAbortReasonAsString(target, 'Abort handler called');
+           // send leave if we have an active stream writer (connection is open)
+           if (this.streamWriter && !this.isDisconnected) {
+diff --git a/node_modules/livekit-client/src/api/utils.ts b/node_modules/livekit-client/src/api/utils.ts
+index c3549a0..941a55b 100644
+--- a/node_modules/livekit-client/src/api/utils.ts
++++ b/node_modules/livekit-client/src/api/utils.ts
+@@ -60,6 +60,6 @@ export function getAbortReasonAsString(
+     case 'object':
+       return reason instanceof Error ? reason.message : defaultMessage;
+     default:
+-      return 'toString' in reason ? reason.toString() : defaultMessage;
++      return reason == null ? defaultMessage : String(reason);
+   }
+ }

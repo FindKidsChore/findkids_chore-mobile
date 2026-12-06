@@ -1,20 +1,8 @@
-# QUY TẮC TỔ CHỨC THƯ MỤC (FOLDER STRUCTURE RULES)
+# Folder Structure
 
-AI bắt buộc phải đặt file đúng vị trí trong kiến trúc Turborepo:
+- `app/`: Expo Router routes/layouts; dùng group `(auth)`, `(parent)`, `(kid)` theo vai trò hiện tại.
+- `src/components/`: UI dùng lại theo domain `call`, `chat`, `chores`, `rewards`, `profile`, `layout`, `ui`.
+- `src/hooks/`: logic React dùng lại; `src/services/`: tích hợp thiết bị hoặc nghiệp vụ ngoài UI.
+- `src/store/`: Zustand client state; `src/api/`: Orval + Axios; `src/constants/`: token/dữ liệu tĩnh; `src/utils/`: hàm thuần.
 
-## 1. Môi trường Gói Chung (packages/ts-types)
-
-- BẤT KỲ định nghĩa TypeScript (`interface`, `type`) nào dùng chung cho cả Web và Mobile đều phải được tạo tại đây.
-- Khai báo Schema của `Zod` (VD: `choreSchema`) cũng phải đặt ở đây để Web và Mobile có thể import dùng chung cho tính năng kiểm tra lỗi form.
-
-## 2. Môi trường Web (apps/web)
-
-- `src/app/(marketing)`: Chỉ chứa các trang tĩnh, Landing page, Bảng giá.
-- `src/app/(parent)`: Chứa các giao diện nội bộ yêu cầu đăng nhập (Dashboard).
-- `src/components`: Chứa các linh kiện UI. Chia thư mục theo tính năng (VD: `components/Dashboard/`, `components/Gamification/`).
-
-## 3. Môi trường Mobile (apps/mobile)
-
-- `src/screens`: Chỉ chứa các màn hình lớn (VD: `LocketScreen.tsx`, `DressingRoomScreen.tsx`). Không viết code logic dông dài ở đây.
-- `src/components`: Chứa các cục UI nhỏ (VD: `ChoreCard.tsx`, `ChatBubble.tsx`).
-- `src/store`: Đặt toàn bộ các file `use...Store.ts` của Zustand tại đây.
+Đặt code gần domain sở hữu nó. Chỉ tạo abstraction dùng chung khi có nhu cầu dùng lại thực tế hoặc ranh giới trách nhiệm rõ ràng.

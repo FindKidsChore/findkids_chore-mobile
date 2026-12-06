@@ -1,13 +1,8 @@
-import {
-  View,
-  Text,
-  Modal,
-  FlatList,
-  TouchableOpacity,
-  Image,
-} from "react-native";
+import { useTranslation } from "../../i18n/useTranslation";
+import { View, Text, Modal, FlatList, TouchableOpacity } from "react-native";
 import { Ionicons } from "@expo/vector-icons";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
+import { AvatarImage } from "../ui/AvatarImage";
 
 export interface ChatPreviewModalProps {
   visible: boolean;
@@ -28,6 +23,7 @@ export function ChatPreviewModal({
   title,
   messages,
 }: ChatPreviewModalProps) {
+  const { t } = useTranslation();
   const insets = useSafeAreaInsets();
 
   return (
@@ -78,7 +74,7 @@ export function ChatPreviewModal({
                         <View className="flex-row items-center my-2 opacity-80">
                           <View className="h-[1px] flex-1 bg-slate-300" />
                           <Text className="text-[11px] font-medium text-slate-500 mx-3">
-                            Tin nhắn mới
+                            {t("chat.newMessage")}
                           </Text>
                           <View className="h-[1px] flex-1 bg-slate-300" />
                         </View>
@@ -87,15 +83,18 @@ export function ChatPreviewModal({
                         className={`flex-row ${msg.isMe ? "justify-end" : "justify-start"} items-end w-full`}
                       >
                         {!msg.isMe && (
-                          <Image
-                            source={{
-                              uri:
-                                msg.avatar ||
-                                "https://i.pravatar.cc/100?img=" +
-                                  parseInt(msg.id) * 3,
-                            }}
-                            className="w-7 h-7 rounded-full mr-2 mb-1 bg-slate-200"
-                          />
+                          <View className="mr-2 mb-1 h-7 w-7 items-center justify-center overflow-hidden rounded-full bg-[#f2f2f7]">
+                            <AvatarImage
+                              uri={msg.avatar}
+                              fallback={
+                                <Ionicons
+                                  name="person"
+                                  size={20}
+                                  color="#d1d1d6"
+                                />
+                              }
+                            />
+                          </View>
                         )}
                         <View
                           className={`max-w-[75%] px-4 py-2.5 rounded-3xl ${

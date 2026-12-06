@@ -1,20 +1,37 @@
 # Bối cảnh & UI/UX - Phân hệ Bé (Kid)
 
+AI Vision v2: khả năng đánh giá do Core trả theo loại việc. Mỗi ảnh mới có một submissionId; thử lại do lỗi kỹ thuật giữ ảnh và ID. Modal xem ảnh hiển thị lượt đánh giá hiện tại 1/3–3/3 khi Core bật AI cho loại việc đó. Hai lượt chưa đạt đầu hiển thị lời khuyên và nút chụp lại; lượt ba chưa đạt hiển thị đã chuyển phụ huynh. Lỗi kỹ thuật/kết quả chưa chắc chắn không tiêu lượt và vẫn cho thử lại hoặc chủ động gửi phụ huynh. Chỉ hiển thị ăn mừng cho ảnh ở trạng thái APPROVED. Không tự tăng lượt hoặc cộng sao. Kiểm tra camera và giao nhận push trên hai thiết bị thật khi bật thử.
+
 Tài liệu này ghi lại các quyết định thiết kế và tính năng cốt lõi cho phần giao diện của Bé (thư mục `(kid)`).
+
+Đã xóa màn/tab Hồ sơ của Bé cùng UI Kho đồ và level. Cụm avatar/tên trên header Nhiệm vụ và Cửa hàng mở bottom sheet tài khoản chỉ có avatar, tên và nút Đăng xuất màu đỏ. Nút này chuyển sang bước xác nhận Hủy/Đồng ý trong cùng sheet trước khi gọi API đăng xuất.
+
+Giao diện, giọng đọc và thông báo của Bé dùng Tiếng Việt. Khi chuyển từ tài khoản Phụ huynh dùng English sang Bé trên cùng máy, app hiển thị Tiếng Việt ngay. Lựa chọn ngôn ngữ của Phụ huynh vẫn được dùng ở màn trước đăng nhập.
+
+## Thú cưng
+
+Thú cưng có thể kéo thả trên ba tab. Chạm vào thú cưng hoặc mục **Thú cưng** ở tab **Nhiệm vụ** để mở màn chi tiết. Hoạt ảnh, số ngày chuỗi, biểu tượng cúp và thanh tiến độ như `3/30` nằm trong cùng khung. Màn chi tiết vẫn mở được khi hình thú cưng đang ẩn hoặc thú cưng chưa mở khóa.
+
+- **Tên dùng chung trên các thiết bị.** **Đổi tên** gọi `PATCH /api/v1/pet-streak/name`. Tên lấy từ backend khi mở màn thú cưng và khi quay lại ứng dụng. Lưu tên trống sẽ dùng lại **Thú cưng**. Nếu hồ sơ chưa từng lưu tên trên backend, ô **Đổi tên** điền sẵn tên cũ của thiết bị nếu có, để bé có thể bấm **Lưu** và dùng tên đó trên các thiết bị khác.
+- **Tùy chọn trên thiết bị.** **Ẩn thú cưng** và **Hiện thú cưng** chỉ áp dụng cho hình kéo thả trên các tab. Trạng thái ẩn và vị trí kéo thả được lưu theo hồ sơ Bé và riêng trên từng thiết bị bằng `pet-preferences.ts`.
+- **Dữ liệu từ backend.** `GET /api/v1/pet-streak` trả về tên, chuỗi hiện tại, kỷ lục, giai đoạn, trạng thái và số lượt khôi phục còn lại. Nút **Đón về** gọi `POST /api/v1/pet-streak/restore`.
+
+Quy tắc và ma trận kiểm thử nằm trong [kế hoạch streak thú cưng](../../docs/plans/be-bong-pet-streak.md).
 
 ## 1. Cấu trúc hiện tại
 
-- **Điều hướng (Tabs):** Giữ nguyên 4 tabs cơ bản: Nhiệm vụ (`chores`), Cửa hàng/Phần thưởng (`store`), Gia đình (`family`), và Hồ sơ (`profile`).
+- **Điều hướng (Tabs):** Chỉ còn ba tab: Nhiệm vụ (`chores`), Cửa hàng/Phần thưởng (`store`), Gia đình (`family`). Route `profile` đã xóa hẳn.
 - **Màn hình Nhiệm vụ của Bé (`chores.tsx`):**
   - **Dynamic Theme (Đổi màu theo thời gian thực):** Sử dụng hàm `new Date().getHours()` để tự động đổi màu sắc giao diện theo thời gian thiết bị (Local Time), tự động tương thích với mọi múi giờ trên thế giới.
     - Sáng (06:00 - 11:59): Gradient xanh trong trẻo, Đồ hoạ: ☀️ 😎.
     - Chiều (12:00 - 17:59): Gradient hoàng hôn cam vàng, Đồ hoạ: 🌇 ☁️.
     - Tối/Đêm (18:00 - 05:59): Gradient đêm tĩnh mịch (Tím thẫm), Đồ hoạ: 🌙 😴. Màu chữ được "đảo pha" thành trắng để dễ đọc.
   - **Placeholder Đồ hoạ:** Sử dụng **Lottie Animations** (`lottie-react-native`) để mang lại trải nghiệm vector động bắt mắt thay cho trạng thái trống.
-  - **Quản lý công việc (Submit Chore):** Khi chạm vào một nhiệm vụ đang `pending`, một Modal hiện lên cho phép bé chụp ảnh thành quả bằng `expo-image-picker` và nộp lên Backend. Nếu gửi thành công sẽ có hiệu ứng Lottie chúc mừng.
+  - **Quản lý công việc (Submit Chore):** Bé xác nhận “Yêu cầu minh chứng” trước khi mở camera sau để chụp hoặc chụp lại. Android dùng `ProofCameraModal` với `expo-camera` để chọn ống kính trực tiếp; ảnh được đưa thẳng sang màn xem lại. iOS chọn camera sau qua `expo-image-picker` và vẫn dùng bước cắt ảnh hệ thống. Nếu gửi thành công sẽ có hiệu ứng Lottie chúc mừng.
+    - Kiểm tra trên development build và thiết bị thật: chụp lần đầu, đổi sang camera trước rồi mở lại để xác nhận camera sau được chọn, chụp lại hoặc hủy từ màn xem ảnh, và xử lý khi chưa cấp quyền camera.
   - **Nhắc nhở Nhiệm vụ khi đến giờ (Dual-Layer Alarm Reminders):**
     - **Tầng 1 (Client - Offline First):** Khi danh sách nhiệm vụ được tải hoặc cập nhật, ứng dụng tự động gọi `syncDailyChoreAlarms(chores)` trong `notificationService.ts` để hủy lịch báo cũ và hẹn giờ nội bộ (`Notifications.scheduleNotificationAsync`) cho tất cả các việc ở trạng thái `PENDING` có cài `alarmTime` (HH:mm) trong ngày. Bảo đảm đúng giờ điện thoại vẫn reo chuông ngay cả khi offline hoặc app ở chế độ nền.
-    - **Push Notifications (Báo thức Tương lai & Báo trước):** Sử dụng `expo-notifications` kết hợp `scheduleChoreAlarmNotification` (tại Tầng 1: Client) để lập lịch báo thức.
+    - **Push Notifications (Báo thức Tương lai & Báo trước):** Sử dụng `expo-notifications` kết hợp `syncDailyChoreAlarms` (tại Tầng 1: Client) để lập lịch báo thức.
   - Hệ thống hỗ trợ **Thông báo báo trước (Warning Notification)**. Mặc định sẽ báo trước 10 phút (có thể cấu hình động qua trường `reminderOffset` của DTO).
   - Hệ thống cũng báo chính xác vào giờ đặt alarm.
   - **Tầng 2 (Server - Realtime Socket & Push):** Lắng nghe sự kiện socket `'chore_alarm'` để tự động làm mới danh sách và hiển thị thông báo ngay trên app nếu bé đang mở ứng dụng.
@@ -32,20 +49,16 @@ Tài liệu này ghi lại các quyết định thiết kế và tính năng c�
 ## 2. Các Màn hình Chức năng
 
 - **Cửa hàng Đổi thưởng (store.tsx):**
+  - Xác nhận đổi thưởng dùng `ConfirmBottomSheet` chung với Parent; hai nút Hủy/Đồng ý nằm ngang, chỉ gọi API sau khi đồng ý. Modal thành công/lỗi vẫn hiển thị kết quả như trước.
   - Xây dựng giao diện "Candy-style UI" cho phép trẻ em mua quà bằng số sao tích lũy.
   - Sử dụng Component `RewardCard` (thiết kế theo dạng List dọc) để hiển thị vật phẩm, tối ưu không gian hiển thị tên quà và số sao với nút Đổi thưởng nhỏ gọn màu cam. Hỗ trợ hiển thị icon Loa phát âm bằng `isVoiceOver` của bé.
   - Gọi API `useShopControllerGetShopItems` (truyền tham số `{ kidId: userId }`) và `useShopControllerBuyItem` để lấy đúng phần thưởng được giao cho bé và xử lý giao dịch.
   - Tích hợp các Modal trạng thái giao dịch (`RewardSuccessModal`, `RewardErrorModal`) bo tròn, hiển thị thông điệp khích lệ thay vì Alert cục mịch của hệ thống.
   - Bổ sung chức năng chi tiết phần thưởng (`KidRewardDetailModal`) với hiệu ứng Lottie khi bé chạm vào thẻ.
   - **Real-time Socket:** Cắm các sự kiện (`reward_created`, `reward_redeemed`...) để tự động làm mới danh sách khi Phụ huynh thực hiện thao tác thêm/sửa/xoá/trao phần thưởng, giúp trải nghiệm liền mạch không độ trễ.
-- **Hồ sơ của Bé (profile.tsx):**
-  - Hiển thị Avatar (với Component `AvatarBadge`), tiến trình cấp độ.
-  - Hiển thị "Kho đồ của bạn" (Inventory) dạng Grid bằng cách fetch từ `useShopControllerGetInventory`.
-  - **Lọc thông minh (Deduplication/Filtering):** Kho đồ được xử lý lọc chỉ hiển thị các phần thưởng là vật phẩm ảo (Avatar - `type !== 'REAL_REWARD'`). Quà thực tế sau khi đổi sẽ bay thẳng vào tab "Chờ duyệt" của bố mẹ để tránh gây nhiễu cho bé.
-  - Hỗ trợ Mặc/Tháo vật phẩm ảo bằng `useShopControllerEquipItem`.
 - **Giao diện Gia đình (family.tsx):**
-  - Màn hình giao tiếp trung tâm (Tổ Ấm Yêu Thương) được thiết kế bằng NativeWind v4 với giao diện danh sách Chat ngộ nghĩnh (Candy-style UI).
-  - Khối danh sách "Người thân của con" hiển thị danh sách các thành viên, tin nhắn gần nhất và các nút gửi tin nhắn nhanh. Tự động hiển thị tiền tố "Bạn: " vào nội dung tin nhắn cuối cùng (dựa trên `lastMessageSenderId`) nếu bé là người gửi để tạo cảm giác quen thuộc như Zalo.
+  - Tạm ẩn toàn bộ khối **Tổ Ấm Yêu Thương**, gồm phần xem trước và nút gọi nhóm. Tiêu đề **Người thân** cũng được ẩn.
+  - Danh sách thành viên có khoảng đệm 16 ở phía trên và hai bên. Mỗi thành viên vẫn có nút gọi riêng và thông tin tin nhắn gần nhất. Nếu bé là người gửi, tin nhắn cuối có tiền tố "Bạn: " dựa trên `lastMessageSenderId`.
   - Sử dụng chung component `FamilyChatList` với phân hệ phụ huynh để đảm bảo tính đồng bộ về mặt UI/UX.
 
 ## 3. Những lưu ý kỹ thuật (Gotchas)
@@ -53,15 +66,19 @@ Tài liệu này ghi lại các quyết định thiết kế và tính năng c�
 - **Hệ thống Design & Styling (NativeWind v4):** Toàn bộ dự án đã được chuyển sang sử dụng NativeWind v4 (Tailwind CSS). Không còn sử dụng `StyleSheet` truyền thống. Các thuộc tính giao diện, layout (như `absoluteFill`), và màu sắc phải được khai báo qua class của Tailwind (ví dụ `className="absolute inset-0 bg-primary"`). Điều này giúp UI đồng bộ với Web và dễ bảo trì hơn.
 - **Tích hợp API và TypeScript:** Phân hệ của Bé gọi rất nhiều API liên quan đến Nhiệm vụ và Cửa hàng. Các đối tượng trả về từ Orval (như `ChoreDtoKid`) có thể không xác định rõ kiểu (ví dụ `{ [key: string]: unknown }`). Phải hết sức cẩn thận ép kiểu (Type Assertion) khi render các prop tĩnh vào Component để tránh lỗi TypeScript `Type '{}' is not assignable to type...`.
 - **Lỗi Cấu trúc Dữ liệu API (Data Path):** Khi truy cập vào các response data từ custom hook của Orval (ví dụ: `familyData`), cần kiểm tra kỹ API scheme hoặc file interface để đảm bảo đường dẫn đúng. Điển hình là lỗi truy cập `familyData?.data.members` thay vì `familyData?.members` khi sử dụng `FamilyDetailsResponseDto`.
-- **Xử lý Vùng an toàn (SafeArea) trên Android & iOS (Defensive Programming):**
-  - Giống với phân hệ Phụ huynh, việc xử lý UI trên Android yêu cầu sự cẩn trọng cao độ. Đối với các Header tùy biến như ở tab `store.tsx` và `profile.tsx`, không được tin tưởng hoàn toàn vào `insets.top` vì có thể trả về `0` hoặc không đủ bù đắp cho camera notch.
-  - **Luôn dùng công thức Fallback:** `const statusBarHeight = Platform.OS === 'android' ? (StatusBar.currentHeight || 24) : 0;` kết hợp với khoảng đệm tối thiểu an toàn (`safeTop + 28` cho Android) để Header không bị dí sát lên mép màn hình.
+- **Khoảng cách phía trên header hồ sơ.** Cụm avatar, tên và số sao ở tab **Nhiệm vụ** và **Cửa hàng** dùng `KidProfileHeader` bọc `ProfileHeader` chung với Phụ huynh. `ProfileHeader` tính khoảng đệm trên bằng `safeTop + 28` dp trên Android và `safeTop + 12` dp trên iOS. Khi vùng an toàn phía trên bằng 0 trên Android, component dùng `StatusBar.currentHeight` hoặc 24 dp. Hai màn của Bé dùng trực tiếp khoảng đệm trên từ component chung và đặt khoảng đệm dưới là 8 dp.
 
 - **Hiệu ứng Cộng Sao & Thông Báo (Real-time Sync):** Khi nhận sự kiện socket báo nhiệm vụ được duyệt (`handleChoreReviewed`), bắt buộc phải sử dụng hàm bất đồng bộ (`async/await`) để gọi `await refetchMe()` (cập nhật số lượng sao mới nhất từ Server) TRƯỚC KHI hiển thị push notification hoặc In-app banner. Việc này đảm bảo tính Data Consistency: giao diện (số sao) cập nhật liền mạch ngay trước khi thông báo "Được duyệt" nổ ra, tránh việc bé thấy thông báo nhưng số sao chưa nhảy.
 
 ## 4. Tình trạng (TODOs)
 
+- Phạm vi AI hai tầng thử nghiệm với YOLOv8n + Gemini: `MAKE_BED`, `CLEAN_DESK`, `WASH_DISHES`. Bốn mẫu `CLEAN_ROOM`, `FEED_PET`, `FOLD_CLOTHES`, `TAKE_OUT_TRASH` vẫn giữ nhưng phụ huynh duyệt. Backend trả `aiAssessmentAvailable=false` cho bốn mã này, kể cả việc AI đã tạo trước đó; không xóa lịch sử.
+
 - Đã tích hợp API lấy danh sách nhiệm vụ và nộp ảnh báo cáo thành công.
+- Khi bé nộp ảnh cho nhiệm vụ có AI, Backend có thể tự duyệt nếu mô hình xác nhận đủ tin cậy; nếu không, nhiệm vụ ở `WAITING_APPROVAL` để phụ huynh xét. `chores.tsx` chuyển `reviewSource` tới `CompactTaskCard`, chỉ hiện “AI đã duyệt” khi trạng thái thật là `APPROVED` và nguồn duyệt là `AI`. Màn bé không tự quyết định kết quả AI hoặc cộng sao.
+- Với nhiệm vụ yêu cầu ảnh và bật AI, nút nộp minh chứng hiển thị “Đánh giá”. Sau khi API trả `WAITING_APPROVAL`, màn Bé mở bottom sheet một nút “Đóng” màu xanh để báo ảnh đã chuyển cho phụ huynh; chỉ dùng kết quả API, không tự suy đoán chất lượng ảnh.
+- Khi API trả `APPROVED` sau khi AI duyệt, màn Bé cập nhật cache nhiệm vụ ngay để thẻ chuyển sang trạng thái “Hoàn thành” cùng nhãn “AI đã duyệt”, rồi tải lại dữ liệu từ server. Không tự gán `APPROVED` nếu API chưa xác nhận.
+- Khi hồ sơ bé bật **Lồng tiếng**, hộp thoại hướng dẫn chụp lại có nút loa giống thẻ nhiệm vụ để đọc lời khuyên AI và số lượt thử còn lại. Đóng hộp thoại sẽ dừng đoạn đang đọc.
 - Đã cài đặt Lottie animation cho trạng thái trống và hoàn thành nhiệm vụ.
 - Tối ưu trải nghiệm danh sách nhiệm vụ của Bé (Phân tách Trạng thái Trực quan): Các việc đã làm xong không bị ẩn đi mà vẫn giữ lại trong danh sách để bé theo dõi tiến độ. UI được tối ưu rõ ràng:
   - Khi nhiệm vụ ở trạng thái **chờ duyệt** (`SUBMITTED`/`WAITING_APPROVAL`): Nền thẻ và nút check chuyển sang màu Vàng/Cam (Secondary - `rgba(245, 158, 11, 0.15)`) kèm `opacity: 0.8`.

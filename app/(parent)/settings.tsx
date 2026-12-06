@@ -1,19 +1,28 @@
+import { LANGUAGE_LABELS, useTranslation } from "../../src/i18n/useTranslation";
 import { HapticTouchableOpacity as TouchableOpacity } from "../../src/components/ui/HapticTouchableOpacity";
-import { View, Text, StyleSheet, Alert, Image } from "react-native";
+import { View, Text, StyleSheet, Image } from "react-native";
 import { Ionicons } from "@expo/vector-icons";
 import { ParentScreen } from "../../src/components/layout/ParentScreen";
 import { useAuthStore } from "../../src/store/useAuthStore";
+import { useWeekStart } from "../../src/store/weekStartPreferences";
 import { useLogout } from "../../src/hooks/useAuthQueries";
+import { usePushPreferences } from "../../src/hooks/use-push-preferences";
 import { LoadingOverlay } from "../../src/components/ui/LoadingOverlay";
+import { ConfirmBottomSheet } from "../../src/components/ui/ConfirmBottomSheet";
 
 import { useFocusEffect, useRouter } from "expo-router";
-import { useCallback, useRef } from "react";
+import { useCallback, useRef, useState } from "react";
 import LottieView from "lottie-react-native";
 
 export default function SettingsScreen() {
-  const { logout, name, avatarUrl } = useAuthStore();
+  const { t, language } = useTranslation();
+  const weekStart = useWeekStart();
+  const { data: pushPreferences } = usePushPreferences();
+  const { logout, name, userId, avatarUrl } = useAuthStore();
   const { mutate: logoutApi, isPending: isLoggingOut } = useLogout();
   const router = useRouter();
+  const [logoutConfirmVisible, setLogoutConfirmVisible] = useState(false);
+  const logoutStartedRef = useRef(false);
 
   const userName = name || "User";
 
@@ -35,21 +44,20 @@ export default function SettingsScreen() {
   };
 
   const handleLogout = () => {
-    Alert.alert("Đăng xuất", "Bạn có chắc chắn muốn đăng xuất không?", [
-      { text: "Hủy", style: "cancel" },
-      {
-        text: "Đăng xuất",
-        style: "destructive",
-        onPress: () => {
-          logoutApi(undefined, {
-            onSettled: () => {
-              logout();
-              router.replace("/(auth)/sign-in");
-            },
-          });
-        },
+    if (!isLoggingOut && !logoutStartedRef.current)
+      setLogoutConfirmVisible(true);
+  };
+
+  const confirmLogout = () => {
+    if (logoutStartedRef.current) return;
+    logoutStartedRef.current = true;
+    setLogoutConfirmVisible(false);
+    logoutApi(undefined, {
+      onSettled: () => {
+        logout();
+        router.replace("/(auth)/sign-in");
       },
-    ]);
+    });
   };
 
   const SettingItem = ({
@@ -80,7 +88,7 @@ export default function SettingsScreen() {
   );
 
   return (
-    <ParentScreen title="Cài đặt">
+    <ParentScreen title={t("settings.title")}>
       {/* Premium Banner */}
       <TouchableOpacity
         style={styles.premiumBanner}
@@ -98,14 +106,26 @@ export default function SettingsScreen() {
         <View style={styles.premiumTextContainer}>
           <Text style={styles.premiumTitle}>FindKids Premium</Text>
           <Text style={styles.premiumSubtitle}>
-            Xây dựng thói quen thay đổi cuộc sống
+            {t("settings.premiumTagline")}
           </Text>
         </View>
       </TouchableOpacity>
 
       {/* Card 1: User & Family */}
       <View style={styles.card}>
-        <TouchableOpacity style={styles.settingItem} onPress={() => {}}>
+        <TouchableOpacity
+          style={styles.settingItem}
+          accessibilityRole="button"
+          accessibilityLabel={t("settings.editParent")}
+          disabled={!userId}
+          onPress={() => {
+            if (userId)
+              router.push({
+                pathname: "/parent-profile",
+                params: { parentId: userId },
+              });
+          }}
+        >
           <View style={styles.settingItemLeft}>
             {avatarUrl ? (
               <Image source={{ uri: avatarUrl }} style={styles.avatarImage} />
@@ -124,7 +144,7 @@ export default function SettingsScreen() {
         <SettingItem
           iconName="people"
           iconBgColor="#00b9e8"
-          title="Gia đình"
+          title={t("family.title")}
           onPress={() => router.push("/family-settings")}
         />
       </View>
@@ -134,69 +154,60 @@ export default function SettingsScreen() {
         <SettingItem
           iconName="calendar"
           iconBgColor="#5184f9"
-          title="Bắt đầu tuần vào"
-          value="Chủ nhật"
-          onPress={() => {}}
-        />
-        <View style={styles.divider} />
-        <SettingItem
-          iconName="contrast"
-          iconBgColor="#834ff4"
-          title="Giao diện"
-          value="Hệ thống"
-          onPress={() => {}}
+          title={t("settings.weekStart")}
+          value={t(weekStart === 0 ? "settings.sunday" : "settings.monday")}
+          onPress={() => router.push("/week-start-settings")}
         />
         <View style={styles.divider} />
         <SettingItem
           iconName="globe"
           iconBgColor="#00b25e"
-          title="Ngôn ngữ"
-          value="Tiếng Việt"
-          onPress={() => {}}
+          title={t("settings.language")}
+          value={LANGUAGE_LABELS[language]}
+          onPress={() => router.push("/language-settings")}
         />
         <View style={styles.divider} />
         <SettingItem
           iconName="notifications"
           iconBgColor="#ff7347"
-          title="Thông báo"
-          value="Tắt"
-          onPress={() => {}}
+          title={t("settings.notifications")}
+          value={
+            pushPreferences &&
+            t(pushPreferences.enabled ? "settings.on" : "settings.off")
+          }
+          onPress={() => router.push("/notification-settings")}
         />
       </View>
 
-      {/* Card 3: Help & Contact & Logout */}
+      {/* Card 3: About & Logout */}
       <View style={styles.card}>
         <SettingItem
-          iconName="help-circle"
+          iconName="information-circle"
           iconBgColor="#8fc517"
-          title="Câu hỏi thường gặp"
+          title={t("settings.about")}
           onPress={() => {}}
-        />
-        <View style={styles.divider} />
-        <SettingItem
-          iconName="mail"
-          iconBgColor="#8fc517"
-          title="Liên Hệ Chúng Tôi"
-          onPress={() => {}}
-        />
-        <View style={styles.divider} />
-        <SettingItem
-          iconName="shield-checkmark"
-          iconBgColor="#34c759"
-          title="Mã PIN bảo mật"
-          onPress={() => router.push("/set-pin")}
         />
         <View style={styles.divider} />
         <SettingItem
           iconName="log-out"
           iconBgColor="#ff3b30"
-          title="Đăng xuất"
+          title={t("settings.logout")}
           isDestructive={true}
           onPress={handleLogout}
         />
       </View>
 
-      <LoadingOverlay visible={isLoggingOut} message="Đang đăng xuất..." />
+      <ConfirmBottomSheet
+        visible={logoutConfirmVisible}
+        title={t("settings.logout")}
+        message={t("settings.logoutConfirm")}
+        onCancel={() => setLogoutConfirmVisible(false)}
+        onConfirm={confirmLogout}
+      />
+      <LoadingOverlay
+        visible={isLoggingOut}
+        message={t("settings.loggingOut")}
+      />
     </ParentScreen>
   );
 }

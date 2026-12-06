@@ -1,3 +1,4 @@
+import { useTranslation } from "../../i18n/useTranslation";
 import React, { useEffect, useState } from "react";
 import {
   View,
@@ -22,6 +23,8 @@ export interface InviteCodeModalProps {
   onClose: () => void;
   kidName: string;
   kidId: string;
+  targetRole?: "KID" | "PARENT";
+  canGenerateCode?: boolean;
 }
 
 export function InviteCodeModal({
@@ -29,33 +32,35 @@ export function InviteCodeModal({
   onClose,
   kidName,
   kidId,
+  targetRole = "KID",
+  canGenerateCode = true,
 }: InviteCodeModalProps) {
+  const { t } = useTranslation();
   const insets = useSafeAreaInsets();
   const [inviteCode, setInviteCode] = useState<string | null>(null);
-  const [expiresAt, setExpiresAt] = useState<string | null>(null);
   const [copied, setCopied] = useState(false);
 
-  const { mutate: createInviteCode, isPending } =
-    useAuthControllerCreateInviteCode({
-      mutation: {
-        onSuccess: (data) => {
-          setInviteCode(data.inviteCode);
-          setExpiresAt(data.expiresAt);
-        },
-        onError: (err) => {
-          console.log("Failed to create invite code", err);
-        },
+  const {
+    mutate: createInviteCode,
+    isPending,
+    isError,
+  } = useAuthControllerCreateInviteCode({
+    mutation: {
+      onSuccess: (data) => {
+        setInviteCode(data.inviteCode);
       },
-    });
+    },
+  });
 
   useEffect(() => {
-    if (visible && !inviteCode && !isPending) {
+    if (visible && canGenerateCode && !inviteCode && !isPending) {
       handleGenerateCode();
     }
-  }, [visible]);
+  }, [visible, canGenerateCode]);
 
   const handleGenerateCode = () => {
-    if (kidId) {
+    if (canGenerateCode && kidId && !isPending) {
+      setInviteCode(null);
       createInviteCode({ data: { userId: kidId } });
     }
   };
@@ -73,7 +78,10 @@ export function InviteCodeModal({
     if (inviteCode) {
       try {
         await Share.share({
-          message: `Mã mời tham gia FindKids Chore của bé ${kidName} là: ${inviteCode}. Tải app để sử dụng nhé!`,
+          message: t("profile.inviteShare", {
+            name: kidName,
+            code: inviteCode,
+          }),
         });
       } catch (error) {
         console.error(error);
@@ -99,91 +107,121 @@ export function InviteCodeModal({
             >
               {/* Header */}
               <View style={styles.header}>
-                <Text style={styles.title}>Mã mời</Text>
+                <Text style={styles.title}>{t("family.inviteCode")}</Text>
                 <TouchableOpacity style={styles.closeBtn} onPress={onClose}>
                   <Ionicons name="close" size={20} color="#666" />
                 </TouchableOpacity>
               </View>
 
-              {/* Steps */}
-              <View style={styles.stepsContainer}>
-                <View style={styles.stepRow}>
-                  <View style={styles.stepCircle}>
-                    <Text style={styles.stepNumber}>1</Text>
+              {canGenerateCode ? (
+                <>
+                  {/* Steps */}
+                  <View style={styles.stepsContainer}>
+                    <View style={styles.stepRow}>
+                      <View style={styles.stepCircle}>
+                        <Text style={styles.stepNumber}>1</Text>
+                      </View>
+                      <Text style={styles.stepText}>
+                        {t("onboarding.installApp")}
+                      </Text>
+                    </View>
+                    <View style={styles.stepRow}>
+                      <View style={styles.stepCircle}>
+                        <Text style={styles.stepNumber}>2</Text>
+                      </View>
+                      <Text style={styles.stepText}>
+                        {targetRole === "PARENT" ? (
+                          t("profile.parentInviteStep")
+                        ) : (
+                          <>
+                            {t("onboarding.openApp")}{" "}
+                            <Text style={{ fontWeight: "700" }}>"Con cái"</Text>
+                          </>
+                        )}
+                      </Text>
+                    </View>
+                    <View style={styles.stepRow}>
+                      <View style={styles.stepCircle}>
+                        <Text style={styles.stepNumber}>3</Text>
+                      </View>
+                      <Text style={styles.stepText}>
+                        {t("onboarding.enterCode")}
+                      </Text>
+                    </View>
                   </View>
-                  <Text style={styles.stepText}>
-                    Tải ứng dụng trên thiết bị của bé.
-                  </Text>
-                </View>
-                <View style={styles.stepRow}>
-                  <View style={styles.stepCircle}>
-                    <Text style={styles.stepNumber}>2</Text>
-                  </View>
-                  <Text style={styles.stepText}>
-                    Mở và chọn{" "}
-                    <Text style={{ fontWeight: "700" }}>"Con cái"</Text>
-                  </Text>
-                </View>
-                <View style={styles.stepRow}>
-                  <View style={styles.stepCircle}>
-                    <Text style={styles.stepNumber}>3</Text>
-                  </View>
-                  <Text style={styles.stepText}>Nhập mã mời phía dưới.</Text>
-                </View>
-              </View>
+                  {isError && (
+                    <Text
+                      style={styles.disclaimerText}
+                      accessibilityLiveRegion="polite"
+                    >
+                      {t("profile.inviteError")}
+                    </Text>
+                  )}
 
-              <Text style={styles.disclaimerText}>
-                Mã này chỉ có hiệu lực cho một thành viên trong gia đình và sẽ
-                hết hạn trong 24 giờ.
-              </Text>
+                  <Text style={styles.disclaimerText}>
+                    {t("onboarding.inviteExpiry")}
+                  </Text>
 
-              {/* Code Box */}
-              <View style={styles.codeBox}>
-                {isPending ? (
-                  <ActivityIndicator
-                    size="small"
-                    color={Colors.parent.primary}
-                  />
-                ) : (
+                  {/* Code Box */}
+                  <View style={styles.codeBox}>
+                    {isPending ? (
+                      <ActivityIndicator
+                        size="small"
+                        color={Colors.parent.primary}
+                      />
+                    ) : (
+                      <TouchableOpacity
+                        style={styles.codeContent}
+                        onPress={handleCopy}
+                        disabled={!inviteCode}
+                        activeOpacity={0.7}
+                      >
+                        <Text style={styles.codeText}>
+                          {inviteCode || "------"}
+                        </Text>
+                        <Ionicons
+                          name={copied ? "checkmark" : "copy-outline"}
+                          size={24}
+                          color={copied ? Colors.parent.primary : "#666"}
+                        />
+                      </TouchableOpacity>
+                    )}
+                  </View>
+
+                  {/* Refresh button */}
                   <TouchableOpacity
-                    style={styles.codeContent}
-                    onPress={handleCopy}
+                    style={styles.refreshBtn}
+                    onPress={handleGenerateCode}
+                    disabled={isPending}
                     activeOpacity={0.7}
                   >
-                    <Text style={styles.codeText}>
-                      {inviteCode || "------"}
-                    </Text>
                     <Ionicons
-                      name={copied ? "checkmark" : "copy-outline"}
-                      size={24}
-                      color={copied ? Colors.parent.primary : "#666"}
+                      name="refresh"
+                      size={18}
+                      color={Colors.parent.primary}
                     />
+                    <Text style={styles.refreshBtnText}>
+                      {t("profile.regenerateInvite")}
+                    </Text>
                   </TouchableOpacity>
-                )}
-              </View>
 
-              {/* Refresh button */}
-              <TouchableOpacity
-                style={styles.refreshBtn}
-                onPress={handleGenerateCode}
-                activeOpacity={0.7}
-              >
-                <Ionicons
-                  name="refresh"
-                  size={18}
-                  color={Colors.parent.primary}
-                />
-                <Text style={styles.refreshBtnText}>Tạo lại Mã mời</Text>
-              </TouchableOpacity>
-
-              {/* Share button */}
-              <TouchableOpacity
-                style={styles.shareBtn}
-                onPress={handleShare}
-                activeOpacity={0.8}
-              >
-                <Text style={styles.shareBtnText}>Chia sẻ Liên kết Mời</Text>
-              </TouchableOpacity>
+                  {/* Share button */}
+                  <TouchableOpacity
+                    style={styles.shareBtn}
+                    onPress={handleShare}
+                    disabled={!inviteCode}
+                    activeOpacity={0.8}
+                  >
+                    <Text style={styles.shareBtnText}>
+                      {t("profile.shareInvite")}
+                    </Text>
+                  </TouchableOpacity>
+                </>
+              ) : (
+                <Text style={styles.disclaimerText}>
+                  {t("profile.parentInviteUnavailableDetail")}
+                </Text>
+              )}
             </View>
           </TouchableWithoutFeedback>
         </View>

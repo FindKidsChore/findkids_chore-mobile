@@ -1,3 +1,5 @@
+import { useTranslation } from "../../i18n/useTranslation";
+import { choreOptionLabel } from "../../i18n/choreOptions";
 import { HapticTouchableOpacity as TouchableOpacity } from "../../../src/components/ui/HapticTouchableOpacity";
 import React, { useState, useEffect } from "react";
 import {
@@ -36,13 +38,18 @@ import { useFamilyControllerGetFamilyDetails } from "../../api/family-management
 import { APP_ROLES } from "../../store/useAuthStore";
 import { KidSelector } from "./KidSelector";
 import { ensureUploadedUrl } from "../../api/upload";
-import { CHORE_TEMPLATES } from "../../constants/ChoreTemplate";
+import type { AiChoreType } from "../../api/chores-management/schemas";
+import {
+  RecurringChoreScopeSheet,
+  type RecurringChoreScope,
+} from "./RecurringChoreScopeSheet";
 
 export interface EditTaskModalProps {
   visible: boolean;
   onClose: () => void;
   task: any; // Task object from API
   initialKidId?: string | null;
+  selectedDate: Date;
 }
 
 export function EditTaskModal({
@@ -50,7 +57,9 @@ export function EditTaskModal({
   onClose,
   task,
   initialKidId,
+  selectedDate,
 }: EditTaskModalProps) {
+  const { t, language } = useTranslation();
   const insets = useSafeAreaInsets();
   const queryClient = useQueryClient();
   const updateMutation = useChoreControllerUpdateChore();
@@ -76,6 +85,7 @@ export function EditTaskModal({
 
   const [requirePhoto, setRequirePhoto] = useState(false);
   const [requireAI, setRequireAI] = useState(false);
+  const [aiChoreType, setAiChoreType] = useState<AiChoreType | null>(null);
 
   // Modal Visibility States
   const [isIconPickerVisible, setIsIconPickerVisible] = useState(false);
@@ -155,7 +165,8 @@ export function EditTaskModal({
       }
 
       setRequirePhoto(!!(task.requireProof ?? task.requireImageProof));
-      setRequireAI(!!task.aiReview);
+      setRequireAI(!!task.aiReview && !!task.aiChoreType);
+      setAiChoreType(task.aiChoreType ?? null);
 
       if (task.assignedToId || task.kidId) {
         setSelectedKidId(task.assignedToId || task.kidId);
@@ -167,11 +178,7 @@ export function EditTaskModal({
     }
   }, [visible, task]);
 
-  const isCurrentTaskAiReviewable = CHORE_TEMPLATES.some(
-    (t) =>
-      t.name.trim().toLowerCase() === taskName.trim().toLowerCase() &&
-      t.isAiReviewable,
-  );
+  const isCurrentTaskAiReviewable = aiChoreType !== null;
 
   React.useEffect(() => {
     if (!isCurrentTaskAiReviewable && requireAI) {
@@ -228,6 +235,7 @@ export function EditTaskModal({
     selectedKidId !== initialKidIdVal ||
     requirePhoto !== initialRequirePhoto ||
     requireAI !== initialRequireAI ||
+    aiChoreType !== (task?.aiChoreType ?? null) ||
     isTimeEnabled !== initialIsTimeEnabled ||
     startDate !== initialStartDate ||
     timeOfDay !== initialTimeOfDay ||
@@ -237,22 +245,28 @@ export function EditTaskModal({
 
   const handleClose = () => {
     if (hasChanges) {
-      Alert.alert(
-        "Hủy bỏ thay đổi",
-        "Bạn có chắc chắn muốn thoát? Các thay đổi sẽ không được lưu.",
-        [
-          { text: "Hủy", style: "cancel" },
-          { text: "Hủy bỏ thay đổi", style: "destructive", onPress: onClose },
-        ],
-      );
+      Alert.alert(t("chores.discard"), t("chores.discardConfirm"), [
+        { text: t("common.cancel"), style: "cancel" },
+        { text: t("chores.discard"), style: "destructive", onPress: onClose },
+      ]);
     } else {
       onClose();
     }
   };
 
   const [isUploading, setIsUploading] = useState(false);
+  const [scopeAction, setScopeAction] = useState<"update" | "delete" | null>(
+    null,
+  );
+  const isRecurring =
+    !!task?.baseChoreId ||
+    (Array.isArray(task?.repeatSchedule) && task.repeatSchedule.length > 0);
+  const scopeParams = (scope: RecurringChoreScope) =>
+    isRecurring
+      ? { scope, targetDate: format(selectedDate, "yyyy-MM-dd") }
+      : undefined;
 
-  const handleUpdate = async () => {
+  const handleUpdate = async (scope: RecurringChoreScope = "SINGLE") => {
     if (!taskName || !task?.id) return;
 
     try {
@@ -308,6 +322,7 @@ export function EditTaskModal({
       updateMutation.mutate(
         {
           id: task.id,
+          params: scopeParams(scope),
           data: {
             title: taskName.trim(),
             kidId: selectedKidId || undefined,
@@ -316,7 +331,8 @@ export function EditTaskModal({
             timeOfDay: timeOfDayEnum,
             alarmTime: alarmTimeStr,
             requireProof: requirePhoto,
-            aiReview: requireAI,
+            aiReview: requirePhoto && requireAI && !!aiChoreType,
+            aiChoreType,
             description: notes.trim() || undefined,
             imageUrl: cdnIconUrl || undefined,
             repeatSchedule: mappedDays,
@@ -332,9 +348,8 @@ export function EditTaskModal({
           },
           onError: (err: any) => {
             Alert.alert(
-              "Lỗi",
-              err?.response?.data?.message ||
-                "Có lỗi xảy ra khi cập nhật nhiệm vụ",
+              t("common.error"),
+              err?.response?.data?.message || t("chores.updateError"),
             );
             console.error(err);
           },
@@ -342,22 +357,22 @@ export function EditTaskModal({
       );
     } catch (error: any) {
       Alert.alert(
-        "Lỗi Tải Ảnh",
-        error?.message || "Không thể tải ảnh lên hệ thống. Vui lòng thử lại!",
+        t("common.photoError"),
+        error?.message || t("common.uploadError"),
       );
     } finally {
       setIsUploading(false);
     }
   };
 
-  const handleDelete = () => {
+  const handleDelete = (scope: RecurringChoreScope = "SINGLE") => {
     if (!task?.id || deleteMutation.isPending) return;
 
-    const targetDeleteId = task.baseChoreId || task.id;
+    const targetDeleteId = task.id;
 
     const performDelete = () => {
       deleteMutation.mutate(
-        { id: targetDeleteId },
+        { id: targetDeleteId, params: scopeParams(scope) },
         {
           onSuccess: () => {
             Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success);
@@ -366,18 +381,45 @@ export function EditTaskModal({
             });
             onClose();
           },
+          onError: () =>
+            Alert.alert(t("common.error"), t("chores.deleteError")),
         },
       );
     };
 
     Alert.alert(
-      "Xóa Nhiệm vụ",
-      "Bạn có chắc muốn xóa nhiệm vụ này cho hôm nay và tất cả các ngày sắp tới không?",
+      t("chores.delete"),
+      scope === "SINGLE"
+        ? `Bạn có chắc muốn xóa nhiệm vụ ngày ${format(selectedDate, "dd/MM/yyyy")} không?`
+        : scope === "ALL_FOLLOWING"
+          ? `Bạn có chắc muốn xóa nhiệm vụ từ ngày ${format(selectedDate, "dd/MM/yyyy")} trở đi không?`
+          : t("chores.deleteSeries"),
       [
-        { text: "Hủy", style: "cancel" },
-        { text: "Xóa", style: "destructive", onPress: performDelete },
+        { text: t("common.cancel"), style: "cancel" },
+        {
+          text: t("common.delete"),
+          style: "destructive",
+          onPress: performDelete,
+        },
       ],
     );
+  };
+
+  const requestScope = (action: "update" | "delete") => {
+    if (isRecurring) {
+      setScopeAction(action);
+    } else if (action === "update") {
+      void handleUpdate();
+    } else {
+      handleDelete();
+    }
+  };
+
+  const onScopeSelected = (scope: RecurringChoreScope) => {
+    const action = scopeAction;
+    setScopeAction(null);
+    if (action === "update") void handleUpdate(scope);
+    if (action === "delete") handleDelete(scope);
   };
 
   return (
@@ -396,9 +438,9 @@ export function EditTaskModal({
           style={[styles.modalHeader, { paddingTop: Math.max(insets.top, 16) }]}
         >
           <TouchableOpacity onPress={handleClose} style={styles.headerBtn}>
-            <Text style={styles.cancelText}>Hủy</Text>
+            <Text style={styles.cancelText}>{t("common.cancel")}</Text>
           </TouchableOpacity>
-          <Text style={styles.modalTitle}>Chỉnh Sửa Nhiệm Vụ</Text>
+          <Text style={styles.modalTitle}>{t("chores.edit")}</Text>
           <TouchableOpacity
             style={styles.headerBtn}
             disabled={
@@ -407,7 +449,7 @@ export function EditTaskModal({
               updateMutation.isPending ||
               isUploading
             }
-            onPress={handleUpdate}
+            onPress={() => requestScope("update")}
           >
             <Text
               style={[
@@ -418,9 +460,9 @@ export function EditTaskModal({
               ]}
             >
               {isUploading
-                ? "Đang tải..."
+                ? t("common.loading")
                 : updateMutation.isPending
-                  ? "Đang lưu..."
+                  ? t("common.saving")
                   : "Xong"}
             </Text>
           </TouchableOpacity>
@@ -468,10 +510,14 @@ export function EditTaskModal({
             <View style={styles.inputRow}>
               <TextInput
                 style={[styles.textInput, { fontWeight: "500" }]}
-                placeholder="Tên nhiệm vụ"
+                placeholder={t("chores.name")}
                 placeholderTextColor={Colors.parent.textMuted}
                 value={taskName}
-                onChangeText={setTaskName}
+                onChangeText={(name) => {
+                  setTaskName(name);
+                  setAiChoreType(null);
+                  setRequireAI(false);
+                }}
                 numberOfLines={1}
                 multiline={false}
               />
@@ -480,7 +526,7 @@ export function EditTaskModal({
             <View style={styles.inputRow}>
               <TextInput
                 style={styles.textInput}
-                placeholder="Ghi chú"
+                placeholder={t("chores.notes")}
                 placeholderTextColor={Colors.parent.textMuted}
                 value={notes}
                 onChangeText={setNotes}
@@ -495,9 +541,7 @@ export function EditTaskModal({
           </View>
 
           {/* Points Section */}
-          <Text style={styles.sectionLabel}>
-            SỐ SAO NHẬN ĐƯỢC MỖI LẦN HOÀN THÀNH
-          </Text>
+          <Text style={styles.sectionLabel}>{t("chores.starsAward")}</Text>
           <View style={styles.pointsRow}>
             <TouchableOpacity
               style={styles.pointBtn}
@@ -541,9 +585,11 @@ export function EditTaskModal({
               style={styles.inputRow}
               onPress={() => setIsTimeOfDayMenuVisible(true)}
             >
-              <Text style={styles.rowLabel}>Thời gian trong ngày</Text>
+              <Text style={styles.rowLabel}>{t("chores.timeOfDay")}</Text>
               <View style={styles.valueWithIcon}>
-                <Text style={styles.valueText}>{timeOfDay}</Text>
+                <Text style={styles.valueText}>
+                  {choreOptionLabel(language, timeOfDay)}
+                </Text>
                 <Feather name="chevron-down" size={16} color="#9CA3AF" />
               </View>
             </TouchableOpacity>
@@ -553,7 +599,7 @@ export function EditTaskModal({
                 <View style={styles.divider} />
                 <View style={styles.inputRow}>
                   <View>
-                    <Text style={styles.rowLabel}>Thời gian</Text>
+                    <Text style={styles.rowLabel}>{t("chores.time")}</Text>
                     {isTimeEnabled && (
                       <TouchableOpacity
                         onPress={() => setDatePickerVisibility(true)}
@@ -591,15 +637,13 @@ export function EditTaskModal({
             )}
           </View>
           {timeOfDay !== "Bất cứ lúc nào" && (
-            <Text style={styles.hintText}>
-              Đặt thời gian để nhắc nhở bé khi đến hạn
-            </Text>
+            <Text style={styles.hintText}>{t("chores.reminderHelp")}</Text>
           )}
 
           {/* Verification Section */}
           <View style={styles.inputGroup}>
             <View style={styles.inputRow}>
-              <Text style={styles.rowLabel}>Ảnh xác minh</Text>
+              <Text style={styles.rowLabel}>{t("chores.proofPhoto")}</Text>
               <View style={{ height: 32, justifyContent: "center" }}>
                 <Switch
                   value={requirePhoto}
@@ -618,7 +662,7 @@ export function EditTaskModal({
               <>
                 <View style={styles.divider} />
                 <View style={styles.inputRow}>
-                  <Text style={styles.rowLabel}>Sử dụng AI kiểm tra</Text>
+                  <Text style={styles.rowLabel}>{t("chores.useAi")}</Text>
                   <View style={{ height: 32, justifyContent: "center" }}>
                     <Switch
                       value={requireAI}
@@ -644,13 +688,13 @@ export function EditTaskModal({
               styles.deleteButtonContainer,
               deleteMutation.isPending && { opacity: 0.5 },
             ]}
-            onPress={handleDelete}
+            onPress={() => requestScope("delete")}
             disabled={deleteMutation.isPending}
           >
             {deleteMutation.isPending ? (
               <ActivityIndicator size="small" color="#EF4444" />
             ) : (
-              <Text style={styles.deleteButtonText}>Xóa Nhiệm vụ</Text>
+              <Text style={styles.deleteButtonText}>{t("chores.delete")}</Text>
             )}
           </TouchableOpacity>
           <View style={{ height: 40 }} />
@@ -681,7 +725,10 @@ export function EditTaskModal({
       <DropdownMenu
         visible={isRepeatMenuVisible}
         onClose={() => setIsRepeatMenuVisible(false)}
-        options={["Mỗi ngày", "Một lần", "Ngày cụ thể"]}
+        options={["Mỗi ngày", "Một lần", "Ngày cụ thể"].map((value) => ({
+          value,
+          label: choreOptionLabel(language, value),
+        }))}
         selectedValue={repeatType}
         onSelect={setRepeatType}
       />
@@ -689,7 +736,9 @@ export function EditTaskModal({
       <DropdownMenu
         visible={isTimeOfDayMenuVisible}
         onClose={() => setIsTimeOfDayMenuVisible(false)}
-        options={["Bất cứ lúc nào", "Buổi sáng", "Buổi chiều", "Buổi tối"]}
+        options={["Bất cứ lúc nào", "Buổi sáng", "Buổi chiều", "Buổi tối"].map(
+          (value) => ({ value, label: choreOptionLabel(language, value) }),
+        )}
         selectedValue={timeOfDay}
         onSelect={(selectedVal) => {
           setTimeOfDay(selectedVal);
@@ -714,6 +763,16 @@ export function EditTaskModal({
         }}
         cancelTextIOS="Hủy"
         confirmTextIOS="Xác nhận"
+      />
+      <RecurringChoreScopeSheet
+        visible={scopeAction !== null}
+        action={scopeAction ?? "update"}
+        dateLabel={format(selectedDate, "dd/MM/yyyy")}
+        busy={
+          updateMutation.isPending || deleteMutation.isPending || isUploading
+        }
+        onSelect={onScopeSelected}
+        onCancel={() => setScopeAction(null)}
       />
     </Modal>
   );

@@ -1,3 +1,4 @@
+import { useTranslation } from "../../i18n/useTranslation";
 import { HapticTouchableOpacity as TouchableOpacity } from "../ui/HapticTouchableOpacity";
 import {
   View,
@@ -18,16 +19,19 @@ import LottieView from "lottie-react-native";
 import { useRef, useState, useMemo } from "react";
 import { useAuthStore } from "../../store/useAuthStore";
 import {
+  getLedgerControllerGetHistoryQueryKey,
   useLedgerControllerGetHistory,
   useLedgerControllerClearHistory,
   useLedgerControllerResetBalance,
 } from "../../api/ledger/ledger";
+import { getAuthControllerGetMeQueryKey } from "../../api/authentication/authentication";
+import { getFamilyControllerGetFamilyDetailsQueryKey } from "../../api/family-management/family-management";
 import { TransactionDto } from "../../api/endpoints.schemas";
 import { AdjustBalanceModal } from "./AdjustBalanceModal";
 import { useQueryClient } from "@tanstack/react-query";
-import { format } from "date-fns";
-import { vi } from "date-fns/locale";
 import { DropdownMenu } from "../ui/DropdownMenu";
+import { ConfirmBottomSheet } from "../ui/ConfirmBottomSheet";
+import { CustomRefreshControl } from "../ui/CustomRefreshControl";
 
 export interface StarBalanceModalProps {
   visible: boolean;
@@ -38,12 +42,28 @@ export interface StarBalanceModalProps {
   avatarUrl?: string;
 }
 
-const FILTER_OPTIONS: Array<{ label: string; value: string }> = [
-  { label: "Tất Cả Bản Ghi", value: "ALL" },
-  { label: "Chỉ Nhiệm Vụ", value: "CHORES" },
-  { label: "Chỉ Phần Thưởng", value: "REWARDS" },
-  { label: "Chỉ Điều Chỉnh Số Dư", value: "MANUAL" },
-];
+const HISTORY_FILTERS = [
+  { label: "stars.filterAll", value: "ALL" },
+  { label: "stars.filterChores", value: "CHORES" },
+  { label: "stars.filterRewards", value: "REWARDS" },
+  { label: "stars.filterManual", value: "MANUAL" },
+] as const;
+
+const isDetailTransaction = (transaction: TransactionDto) =>
+  transaction.type === "SPEND" ||
+  (transaction.type === "EARN" &&
+    transaction.description?.trim().startsWith("Hoàn thành việc nhà") === true);
+
+const isPositiveStarAmount = (transaction: TransactionDto) =>
+  transaction.amount > 0 &&
+  transaction.type !== "SPEND" &&
+  transaction.type !== "PENALTY";
+
+const getSignedStarAmount = (transaction: TransactionDto) =>
+  `${isPositiveStarAmount(transaction) ? "+" : "-"}${Math.abs(transaction.amount)}`;
+
+const getHistoryDescription = (transaction: TransactionDto) =>
+  transaction.description?.trim().replace(/^Bought item(?=$|[\s:])/i, "Đã đổi");
 
 export function StarBalanceModal({
   visible,
@@ -53,23 +73,33 @@ export function StarBalanceModal({
   points,
   avatarUrl,
 }: StarBalanceModalProps) {
+  const { t, language } = useTranslation();
   const insets = useSafeAreaInsets();
   const lottieRef = useRef<LottieView>(null);
   const { role } = useAuthStore();
   const isParent = role === "PARENT";
   const queryClient = useQueryClient();
 
-  const [filterType, setFilterType] = useState("ALL");
+  const [filterType, setFilterType] =
+    useState<(typeof HISTORY_FILTERS)[number]["value"]>("ALL");
+  const filterOptions = HISTORY_FILTERS.map(({ label, value }) => ({
+    label: t(label),
+    value,
+  }));
   const [filterVisible, setFilterVisible] = useState(false);
   const [adjustModalVisible, setAdjustModalVisible] = useState(false);
+  const [selectedTransaction, setSelectedTransaction] =
+    useState<TransactionDto | null>(null);
 
   const {
     data: historyData,
     isLoading,
+    isRefetching,
+    isLoadingError,
     refetch,
   } = useLedgerControllerGetHistory(
     kidId || "",
-    { limit: 50 },
+    { limit: 50, ...(filterType === "ALL" ? {} : { type: filterType }) },
     { query: { enabled: !!kidId && visible } },
   );
 
@@ -84,68 +114,60 @@ export function StarBalanceModal({
 
   const handleReset = () => {
     if (!kidId) return;
-    Alert.alert(
-      "Đặt lại số dư",
-      "Bạn có chắc chắn muốn đặt lại số dư sao của bé về 0? Hành động này sẽ được lưu vào lịch sử.",
-      [
-        { text: "Hủy", style: "cancel" },
-        {
-          text: "Đặt lại",
-          style: "destructive",
-          onPress: () => {
-            resetBalanceMutation.mutate(
-              { childId: kidId },
-              {
-                onSuccess: () => {
-                  queryClient.invalidateQueries({
-                    queryKey: ["ledgerControllerGetHistory"],
-                  });
-                  queryClient.invalidateQueries({
-                    queryKey: ["userControllerGetMe"],
-                  });
-                  queryClient.invalidateQueries({
-                    queryKey: ["familyControllerGetMyFamily"],
-                  });
-                  Haptics.notificationAsync(
-                    Haptics.NotificationFeedbackType.Success,
-                  );
-                },
+    Alert.alert(t("stars.resetBalance"), t("stars.resetConfirm"), [
+      { text: t("common.cancel"), style: "cancel" },
+      {
+        text: t("stars.reset"),
+        style: "destructive",
+        onPress: () => {
+          resetBalanceMutation.mutate(
+            { childId: kidId },
+            {
+              onSuccess: () => {
+                queryClient.invalidateQueries({
+                  queryKey: getLedgerControllerGetHistoryQueryKey(kidId),
+                });
+                queryClient.invalidateQueries({
+                  queryKey: getAuthControllerGetMeQueryKey(),
+                });
+                queryClient.invalidateQueries({
+                  queryKey: getFamilyControllerGetFamilyDetailsQueryKey(),
+                });
+                Haptics.notificationAsync(
+                  Haptics.NotificationFeedbackType.Success,
+                );
               },
-            );
-          },
+            },
+          );
         },
-      ],
-    );
+      },
+    ]);
   };
 
   const handleClearHistory = () => {
     if (!kidId) return;
-    Alert.alert(
-      "Xóa sạch lịch sử",
-      "Toàn bộ lịch sử giao dịch của bé sẽ bị xóa. Bạn có chắc không?",
-      [
-        { text: "Hủy", style: "cancel" },
-        {
-          text: "Xóa sạch",
-          style: "destructive",
-          onPress: () => {
-            clearHistoryMutation.mutate(
-              { childId: kidId },
-              {
-                onSuccess: () => {
-                  queryClient.invalidateQueries({
-                    queryKey: ["ledgerControllerGetHistory"],
-                  });
-                  Haptics.notificationAsync(
-                    Haptics.NotificationFeedbackType.Success,
-                  );
-                },
+    Alert.alert(t("stars.clearHistory"), t("stars.clearConfirm"), [
+      { text: t("common.cancel"), style: "cancel" },
+      {
+        text: t("stars.clear"),
+        style: "destructive",
+        onPress: () => {
+          clearHistoryMutation.mutate(
+            { childId: kidId },
+            {
+              onSuccess: () => {
+                queryClient.invalidateQueries({
+                  queryKey: getLedgerControllerGetHistoryQueryKey(kidId),
+                });
+                Haptics.notificationAsync(
+                  Haptics.NotificationFeedbackType.Success,
+                );
               },
-            );
-          },
+            },
+          );
         },
-      ],
-    );
+      },
+    ]);
   };
 
   const groupedHistory = useMemo(() => {
@@ -153,11 +175,13 @@ export function StarBalanceModal({
 
     const groups: { [key: string]: TransactionDto[] } = {};
     historyData.data.forEach((txn) => {
-      if (filterType !== "ALL" && txn.type !== filterType) return;
-
-      const dateStr = format(new Date(txn.createdAt), "EEEE, 'THG' M d", {
-        locale: vi,
-      }).toUpperCase();
+      const dateStr = new Date(txn.createdAt)
+        .toLocaleDateString(language, {
+          weekday: "long",
+          day: "numeric",
+          month: "short",
+        })
+        .toLocaleUpperCase(language);
       if (!groups[dateStr]) groups[dateStr] = [];
       groups[dateStr].push(txn);
     });
@@ -166,7 +190,7 @@ export function StarBalanceModal({
       title: date,
       data: groups[date],
     }));
-  }, [historyData, filterType]);
+  }, [historyData, language]);
 
   const fallbackAvatar = `https://ui-avatars.com/api/?name=${encodeURIComponent(
     kidName || "Bé",
@@ -174,18 +198,16 @@ export function StarBalanceModal({
   const displayAvatar = avatarUrl || fallbackAvatar;
 
   const renderHistoryItem = ({ item }: { item: TransactionDto }) => {
+    const canShowDetails = isDetailTransaction(item);
     // If backend incorrectly stored SPEND as positive, treat it as negative anyway.
-    const isPositive =
-      item.amount > 0 && item.type !== "SPEND" && item.type !== "PENALTY";
+    const isPositive = isPositiveStarAmount(item);
     const amountColor = isPositive
       ? Colors.parent.success
       : Colors.parent.danger;
 
-    const displayAmount = Math.abs(item.amount);
-    const sign = isPositive ? "+" : "-";
-
     let iconName = "star";
-    let title = item.description || (isPositive ? "Nhận sao" : "Dùng sao");
+    let title =
+      getHistoryDescription(item) || (isPositive ? "Nhận sao" : "Dùng sao");
 
     if (item.type === "TRANSFER") {
       iconName = "swap-horizontal";
@@ -201,7 +223,15 @@ export function StarBalanceModal({
     }
 
     return (
-      <View style={styles.historyItem}>
+      <TouchableOpacity
+        style={styles.historyItem}
+        disabled={!canShowDetails}
+        onPress={() => setSelectedTransaction(item)}
+        accessibilityRole={canShowDetails ? "button" : undefined}
+        accessibilityLabel={
+          canShowDetails ? `Xem chi tiết giao dịch ${title}` : undefined
+        }
+      >
         <View style={styles.historyIconBox}>
           <Ionicons name={iconName as any} size={20} color="#FFF" />
         </View>
@@ -210,12 +240,11 @@ export function StarBalanceModal({
         </Text>
         <View style={styles.historyAmountBox}>
           <Text style={[styles.historyAmountText, { color: amountColor }]}>
-            {sign}
-            {displayAmount}
+            {getSignedStarAmount(item)}
           </Text>
           <Ionicons name="star" size={16} color="#F59E0B" />
         </View>
-      </View>
+      </TouchableOpacity>
     );
   };
 
@@ -233,9 +262,9 @@ export function StarBalanceModal({
         >
           <TouchableOpacity onPress={onClose} style={styles.headerBtn}>
             <Ionicons name="chevron-back" size={24} color="#F59E0B" />
-            <Text style={styles.backText}>Quay lại</Text>
+            <Text style={styles.backText}>{t("common.back")}</Text>
           </TouchableOpacity>
-          <Text style={styles.modalTitle}>Số Dư Sao</Text>
+          <Text style={styles.modalTitle}>{t("stars.balance")}</Text>
           <View style={styles.headerRight} />
         </View>
 
@@ -275,16 +304,18 @@ export function StarBalanceModal({
                 onPress={() => setAdjustModalVisible(true)}
               >
                 <Text style={styles.actionIcon}>+/-</Text>
-                <Text style={styles.actionText}>Điều chỉnh</Text>
+                <Text style={styles.actionText}>{t("stars.adjust")}</Text>
               </TouchableOpacity>
 
               <TouchableOpacity style={styles.actionBtn} onPress={handleReset}>
                 <Ionicons
                   name="refresh"
                   size={20}
-                  color={Colors.parent.primary}
+                  color={Colors.parent.danger}
                 />
-                <Text style={styles.actionText}>Đặt lại</Text>
+                <Text style={[styles.actionText, styles.resetActionText]}>
+                  {t("stars.reset")}
+                </Text>
               </TouchableOpacity>
             </View>
           )}
@@ -292,10 +323,10 @@ export function StarBalanceModal({
           {/* History Section */}
           <View style={styles.historySection}>
             <View style={styles.historyHeader}>
-              <Text style={styles.sectionTitle}>Lịch sử</Text>
+              <Text style={styles.sectionTitle}>{t("stars.history")}</Text>
               {isParent && (
                 <TouchableOpacity onPress={handleClearHistory}>
-                  <Text style={styles.clearText}>Xóa sạch</Text>
+                  <Text style={styles.clearText}>{t("stars.clear")}</Text>
                 </TouchableOpacity>
               )}
             </View>
@@ -306,42 +337,68 @@ export function StarBalanceModal({
                 onPress={() => setFilterVisible(true)}
               >
                 <Text style={styles.filterText}>
-                  {FILTER_OPTIONS.find((o) => o.value === filterType)?.label}
+                  {
+                    filterOptions.find((option) => option.value === filterType)
+                      ?.label
+                  }
                 </Text>
                 <Feather name="chevron-down" size={16} color="#64748B" />
               </TouchableOpacity>
             </View>
 
-            {isLoading ? (
-              <View style={styles.emptyState}>
-                <ActivityIndicator size="large" color={Colors.parent.primary} />
-              </View>
-            ) : groupedHistory.length > 0 ? (
-              <SectionList
-                sections={groupedHistory}
-                keyExtractor={(item) => item.id}
-                renderItem={renderHistoryItem}
-                renderSectionHeader={({ section: { title } }) => (
-                  <Text style={styles.sectionDate}>{title}</Text>
-                )}
-                showsVerticalScrollIndicator={false}
-                contentContainerStyle={{ paddingBottom: 40 }}
-              />
-            ) : (
-              <View style={styles.emptyState}>
-                <LottieView
-                  source={require("../../../assets/lottie/history-ghost.json")}
-                  autoPlay={true}
-                  loop
-                  style={{
-                    width: 180,
-                    height: 180,
-                    transform: [{ scale: 1.5 }],
-                  }}
-                />
-                <Text style={styles.emptyText}>Chưa Có Lịch Sử</Text>
-              </View>
-            )}
+            <SectionList
+              sections={groupedHistory}
+              keyExtractor={(item) => item.id}
+              renderItem={renderHistoryItem}
+              renderSectionHeader={({ section: { title } }) => (
+                <Text style={styles.sectionDate}>{title}</Text>
+              )}
+              showsVerticalScrollIndicator={false}
+              alwaysBounceVertical
+              contentContainerStyle={styles.historyListContent}
+              refreshControl={
+                kidId && visible ? (
+                  <CustomRefreshControl
+                    refreshing={isRefetching}
+                    onRefresh={() => void refetch({ cancelRefetch: false })}
+                  />
+                ) : undefined
+              }
+              ListEmptyComponent={
+                <View style={styles.emptyState}>
+                  {isLoading ? (
+                    <ActivityIndicator
+                      size="large"
+                      color={Colors.parent.primary}
+                    />
+                  ) : isLoadingError ? (
+                    <Text style={styles.emptyText}>
+                      {t("stars.historyError")}
+                    </Text>
+                  ) : (
+                    <>
+                      <LottieView
+                        source={require("../../../assets/lottie/history-ghost.json")}
+                        autoPlay
+                        loop
+                        style={{
+                          width: 180,
+                          height: 180,
+                          transform: [{ scale: 1.5 }],
+                        }}
+                      />
+                      <Text style={styles.emptyText}>
+                        {t(
+                          filterType === "ALL"
+                            ? "stars.noHistory"
+                            : "stars.noMatchingHistory",
+                        )}
+                      </Text>
+                    </>
+                  )}
+                </View>
+              }
+            />
           </View>
         </View>
       </View>
@@ -349,9 +406,50 @@ export function StarBalanceModal({
       <DropdownMenu
         visible={filterVisible}
         onClose={() => setFilterVisible(false)}
-        options={FILTER_OPTIONS}
+        options={filterOptions}
         selectedValue={filterType}
-        onSelect={setFilterType}
+        onSelect={(value) => {
+          const option = HISTORY_FILTERS.find(
+            (filter) => filter.value === value,
+          );
+          if (option) setFilterType(option.value);
+        }}
+      />
+
+      <ConfirmBottomSheet
+        visible={
+          selectedTransaction !== null &&
+          isDetailTransaction(selectedTransaction)
+        }
+        title={t("stars.transactionDescription")}
+        message={
+          selectedTransaction ? (
+            <>
+              {getHistoryDescription(selectedTransaction) ||
+                t("stars.noDescription")}
+              {"\nSố sao: "}
+              <Text
+                style={[
+                  styles.detailAmount,
+                  {
+                    color: isPositiveStarAmount(selectedTransaction)
+                      ? Colors.parent.success
+                      : Colors.parent.danger,
+                  },
+                ]}
+              >
+                {getSignedStarAmount(selectedTransaction)}{" "}
+                <Ionicons name="star" size={20} color={Colors.parent.warning} />
+              </Text>
+            </>
+          ) : (
+            ""
+          )
+        }
+        confirmOnly
+        confirmLabel={t("common.close")}
+        onCancel={() => setSelectedTransaction(null)}
+        onConfirm={() => setSelectedTransaction(null)}
       />
 
       {kidId && (
@@ -388,10 +486,12 @@ const styles = StyleSheet.create({
   },
   backText: {
     ...Typography.bodyLarge,
+    fontFamily: "Roboto",
     color: "#F59E0B",
   },
   modalTitle: {
     ...Typography.h3,
+    fontFamily: "Roboto",
     color: Colors.parent.text,
     fontSize: 20,
     fontWeight: "bold",
@@ -431,6 +531,7 @@ const styles = StyleSheet.create({
   },
   kidName: {
     ...Typography.h3,
+    fontFamily: "Roboto",
     color: Colors.parent.text,
     marginBottom: 4,
   },
@@ -440,8 +541,8 @@ const styles = StyleSheet.create({
     gap: 8,
   },
   pointsNumber: {
-    fontSize: 24,
-    fontWeight: "bold",
+    ...Typography.h2,
+    fontFamily: "Roboto",
     color: Colors.parent.secondary,
   },
   actionsRow: {
@@ -467,17 +568,26 @@ const styles = StyleSheet.create({
     gap: 4,
   },
   actionIcon: {
+    ...Typography.bodyLarge,
+    fontFamily: "Roboto",
     color: Colors.parent.primary,
-    fontSize: 18,
     fontWeight: "bold",
   },
   actionText: {
     ...Typography.bodyMedium,
+    fontFamily: "Roboto",
     color: Colors.parent.primary,
     fontWeight: "500",
   },
+  resetActionText: {
+    color: Colors.parent.danger,
+  },
   historySection: {
     flex: 1,
+  },
+  historyListContent: {
+    flexGrow: 1,
+    paddingBottom: 40,
   },
   historyHeader: {
     flexDirection: "row",
@@ -488,10 +598,12 @@ const styles = StyleSheet.create({
   },
   sectionTitle: {
     ...Typography.h3,
+    fontFamily: "Roboto",
     color: Colors.parent.text,
   },
   clearText: {
     ...Typography.bodyMedium,
+    fontFamily: "Roboto",
     color: "#94A3B8",
   },
   filterContainer: {
@@ -509,9 +621,9 @@ const styles = StyleSheet.create({
     gap: 4,
   },
   filterText: {
+    ...Typography.bodySmall,
+    fontFamily: "Roboto",
     color: "#64748B",
-    fontSize: 14,
-    fontWeight: "500",
   },
   emptyState: {
     alignItems: "center",
@@ -521,11 +633,15 @@ const styles = StyleSheet.create({
   },
   emptyText: {
     ...Typography.bodyMedium,
+    fontFamily: "Roboto",
     fontSize: 16,
     color: "#64748B",
     fontWeight: "500",
+    textAlign: "center",
   },
   sectionDate: {
+    ...Typography.bodySmall,
+    fontFamily: "Roboto",
     fontSize: 13,
     color: "#94A3B8",
     fontWeight: "600",
@@ -558,6 +674,7 @@ const styles = StyleSheet.create({
   historyTitle: {
     flex: 1,
     ...Typography.bodyMedium,
+    fontFamily: "Roboto",
     color: Colors.parent.text,
     fontWeight: "500",
     marginRight: 8,
@@ -568,7 +685,13 @@ const styles = StyleSheet.create({
     gap: 4,
   },
   historyAmountText: {
-    fontSize: 16,
+    ...Typography.bodyMedium,
+    fontFamily: "Roboto",
+    fontWeight: "bold",
+  },
+  detailAmount: {
+    ...Typography.bodyMedium,
+    fontFamily: "Roboto",
     fontWeight: "bold",
   },
   smallStarIcon: {

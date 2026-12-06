@@ -1,8 +1,9 @@
-import React from 'react';
-import { View, Text, StyleSheet, ScrollView } from 'react-native';
-import { HapticTouchableOpacity as TouchableOpacity } from '../ui/HapticTouchableOpacity';
-import { Typography } from '../../constants/Typography';
-import { Colors } from '../../constants/Colors';
+import React from "react";
+import { View, Text, StyleSheet, ScrollView } from "react-native";
+import { HapticTouchableOpacity as TouchableOpacity } from "../ui/HapticTouchableOpacity";
+import { Typography } from "../../constants/Typography";
+import { Colors } from "../../constants/Colors";
+import { useTranslation } from "../../i18n/useTranslation";
 
 export interface KidItem {
   id: string;
@@ -10,58 +11,67 @@ export interface KidItem {
   [key: string]: any;
 }
 
-export interface KidSelectorProps {
+export type KidSelectorProps = {
   kids: KidItem[];
-  selectedKidId: string | null;
   initialKidId?: string | null;
   onSelectKid: (kidId: string) => void;
   showDivider?: boolean;
-}
+  disabled?: boolean;
+} & (
+  | { selectedKidId: string | null; selectedKidIds?: never }
+  | { selectedKidId?: never; selectedKidIds: readonly string[] }
+);
 
 export function KidSelector({
   kids,
   selectedKidId,
+  selectedKidIds,
   initialKidId,
   onSelectKid,
   showDivider = true,
+  disabled = false,
 }: KidSelectorProps) {
-  if (!kids || kids.length === 0) return null;
-
+  const { t } = useTranslation();
   // Put initial/focused kid at the front of the list, stable during user selection
   const sortedKids = React.useMemo(() => {
     if (!kids || kids.length === 0) return [];
     const focusId = initialKidId || selectedKidId;
     if (!focusId) return kids;
 
-    const focusIndex = kids.findIndex(k => k.id === focusId);
+    const focusIndex = kids.findIndex((k) => k.id === focusId);
     if (focusIndex <= 0) return kids;
 
     const focusedKid = kids[focusIndex];
-    const otherKids = kids.filter(k => k.id !== focusId);
+    const otherKids = kids.filter((k) => k.id !== focusId);
     return [focusedKid, ...otherKids];
-  }, [kids, initialKidId]);
+  }, [kids, initialKidId, selectedKidId]);
 
+  if (!sortedKids.length) return null;
   return (
     <>
       {showDivider && <View style={styles.divider} />}
       <View style={styles.inputRow}>
-        <Text style={styles.rowLabel}>Giao cho</Text>
+        <Text style={styles.rowLabel}>{t("chores.assignTo")}</Text>
         <ScrollView
           horizontal
           showsHorizontalScrollIndicator={false}
           contentContainerStyle={styles.scrollContent}
         >
-          {sortedKids.map(kid => {
-            const isSelected = selectedKidId === kid.id;
+          {sortedKids.map((kid) => {
+            const isSelected =
+              selectedKidIds?.includes(kid.id) ?? selectedKidId === kid.id;
             return (
               <TouchableOpacity
                 key={kid.id}
                 onPress={() => onSelectKid(kid.id)}
+                disabled={disabled}
+                accessibilityRole="tab"
+                accessibilityState={{ selected: isSelected, disabled }}
                 style={[
                   styles.grayPill,
                   isSelected
                     ? { backgroundColor: Colors.parent.primary }
-                    : { backgroundColor: '#F3F4F6' },
+                    : { backgroundColor: "#F3F4F6" },
                 ]}
                 activeOpacity={0.8}
               >
@@ -69,8 +79,8 @@ export function KidSelector({
                   style={[
                     styles.grayPillText,
                     isSelected
-                      ? { color: '#FFFFFF', fontWeight: '600' }
-                      : { color: '#4B5563', fontWeight: '500' },
+                      ? { color: "#FFFFFF", fontWeight: "600" }
+                      : { color: "#4B5563", fontWeight: "500" },
                   ]}
                 >
                   {kid.name}
@@ -87,12 +97,12 @@ export function KidSelector({
 const styles = StyleSheet.create({
   divider: {
     height: 1,
-    backgroundColor: '#F3F4F6',
+    backgroundColor: "#F3F4F6",
     marginLeft: 16,
   },
   inputRow: {
-    flexDirection: 'row',
-    alignItems: 'center',
+    flexDirection: "row",
+    alignItems: "center",
     paddingHorizontal: 16,
     paddingVertical: 10,
     height: 56,
@@ -104,7 +114,7 @@ const styles = StyleSheet.create({
   },
   scrollContent: {
     gap: 10,
-    alignItems: 'center',
+    alignItems: "center",
   },
   grayPill: {
     paddingHorizontal: 14,

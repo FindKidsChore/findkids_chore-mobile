@@ -1,11 +1,22 @@
+import { useTranslation } from "../../i18n/useTranslation";
+import { catalogTitle } from "../../i18n/catalog";
 import { HapticTouchableOpacity as TouchableOpacity } from "../../../src/components/ui/HapticTouchableOpacity";
-import { View, Text, StyleSheet, Modal, ScrollView, Image } from "react-native";
+import {
+  View,
+  Text,
+  StyleSheet,
+  Modal,
+  ScrollView,
+  Image,
+  ActivityIndicator,
+} from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { Ionicons } from "@expo/vector-icons";
 import { Typography } from "../../constants/Typography";
 import { Colors } from "../../constants/Colors";
 import * as Haptics from "expo-haptics";
-import { CHORE_TEMPLATES, ChoreTemplate } from "../../constants/ChoreTemplate";
+import { ChoreTemplate, toChoreTemplate } from "../../constants/ChoreTemplate";
+import { useChoreControllerGetTemplates } from "../../api/chores-management/chores-management";
 
 interface TemplatePickerModalProps {
   visible: boolean;
@@ -18,7 +29,16 @@ export function TemplatePickerModal({
   onClose,
   onSelectTemplate,
 }: TemplatePickerModalProps) {
+  const { t, language } = useTranslation();
   const insets = useSafeAreaInsets();
+  const {
+    data: templates,
+    isLoading,
+    isError,
+    refetch,
+  } = useChoreControllerGetTemplates({
+    query: { enabled: visible, staleTime: 5 * 60 * 1000 },
+  });
 
   const handleSelect = (template: ChoreTemplate) => {
     Haptics.selectionAsync();
@@ -43,9 +63,9 @@ export function TemplatePickerModal({
               size={24}
               color={Colors.parent.secondary}
             />
-            <Text style={styles.backText}>Quay lại</Text>
+            <Text style={styles.backText}>{t("common.back")}</Text>
           </TouchableOpacity>
-          <Text style={styles.modalTitle}>Chọn Nhiệm Vụ Có Sẵn</Text>
+          <Text style={styles.modalTitle}>{t("chores.templates")}</Text>
           <View style={styles.headerRight} />
         </View>
 
@@ -57,11 +77,37 @@ export function TemplatePickerModal({
           ]}
           showsVerticalScrollIndicator={false}
         >
-          {CHORE_TEMPLATES.map((template) => (
+          {isLoading && (
+            <ActivityIndicator
+              color={Colors.parent.secondary}
+              accessibilityLabel={t("chores.loadingTemplates")}
+            />
+          )}
+          {isError && !templates?.length && (
+            <View style={styles.stateContainer}>
+              <Text style={styles.stateText}>{t("chores.templatesError")}</Text>
+              <TouchableOpacity
+                onPress={() => void refetch()}
+                accessibilityRole="button"
+                accessibilityLabel={t("chores.retryTemplates")}
+              >
+                <Text style={styles.retryText}>{t("common.retry")}</Text>
+              </TouchableOpacity>
+            </View>
+          )}
+          {!isLoading && !isError && templates?.length === 0 && (
+            <Text style={styles.stateText}>{t("chores.noTemplates")}</Text>
+          )}
+          {templates?.map(toChoreTemplate).map((template) => (
             <TouchableOpacity
               key={template.id}
               style={styles.templateRow}
               onPress={() => handleSelect(template)}
+              accessibilityRole="button"
+              accessibilityLabel={t("chores.templateLabel", {
+                name: catalogTitle(language, template.id, template.name),
+                stars: template.points,
+              })}
             >
               <View style={styles.iconCircle}>
                 <Image
@@ -69,8 +115,10 @@ export function TemplatePickerModal({
                   style={styles.templateIcon}
                 />
               </View>
-              <Text style={styles.templateName}>{template.name}</Text>
-              {template.isAiReviewable && (
+              <Text style={styles.templateName}>
+                {catalogTitle(language, template.id, template.name)}
+              </Text>
+              {template.aiChoreType && (
                 <View style={styles.aiBadge}>
                   <Ionicons name="sparkles" size={12} color="#8B5CF6" />
                   <Text style={styles.aiBadgeText}>AI</Text>
@@ -134,6 +182,21 @@ const styles = StyleSheet.create({
     paddingHorizontal: 16,
     paddingTop: 16,
     gap: 12, // Space between rows
+  },
+  stateContainer: {
+    alignItems: "center",
+    paddingVertical: 24,
+    gap: 12,
+  },
+  stateText: {
+    ...Typography.bodyMedium,
+    color: Colors.parent.textMuted,
+    textAlign: "center",
+  },
+  retryText: {
+    ...Typography.bodyLarge,
+    color: Colors.parent.secondary,
+    fontWeight: "600",
   },
   templateRow: {
     flexDirection: "row",

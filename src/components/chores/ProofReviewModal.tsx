@@ -1,3 +1,4 @@
+import { useTranslation } from "../../i18n/useTranslation";
 import React from "react";
 import {
   View,
@@ -19,6 +20,11 @@ interface ProofReviewModalProps {
   starsReward: number;
   proofUri: string | null;
   isSubmitting: boolean;
+  progressLabel?: string;
+  isAiReview?: boolean;
+  aiAttemptCount?: number;
+  problem?: string;
+  onParentReview?: () => void;
   onRetake: () => void;
   onSubmit: () => void;
   onClose: () => void;
@@ -30,10 +36,16 @@ export const ProofReviewModal: React.FC<ProofReviewModalProps> = ({
   starsReward,
   proofUri,
   isSubmitting,
+  isAiReview = false,
+  aiAttemptCount = 0,
+  problem,
+  onParentReview,
+  progressLabel,
   onRetake,
   onSubmit,
   onClose,
 }) => {
+  const { t } = useTranslation();
   const insets = useSafeAreaInsets();
   if (!visible || !proofUri) return null;
 
@@ -42,7 +54,7 @@ export const ProofReviewModal: React.FC<ProofReviewModalProps> = ({
       visible={visible}
       transparent
       animationType="slide"
-      onRequestClose={onClose}
+      onRequestClose={isSubmitting ? undefined : onClose}
     >
       <View style={styles.overlay}>
         <View
@@ -58,7 +70,7 @@ export const ProofReviewModal: React.FC<ProofReviewModalProps> = ({
         >
           {/* Header */}
           <View style={styles.header}>
-            <Text style={styles.headerTitle}>Xác nhận minh chứng</Text>
+            <Text style={styles.headerTitle}>{t("chores.confirmProof")}</Text>
             <TouchableOpacity
               onPress={onClose}
               disabled={isSubmitting}
@@ -79,6 +91,12 @@ export const ProofReviewModal: React.FC<ProofReviewModalProps> = ({
             </View>
           </View>
 
+          {isAiReview && (
+            <Text style={styles.attemptText}>
+              {t("chores.reviewAttempt")} {Math.min(aiAttemptCount + 1, 3)}/3
+            </Text>
+          )}
+
           {/* Image Preview Container */}
           <View style={styles.imageContainer}>
             <Image
@@ -90,7 +108,7 @@ export const ProofReviewModal: React.FC<ProofReviewModalProps> = ({
 
           {/* Helper hint */}
           <Text style={styles.hintText}>
-            Bé kiểm tra ảnh chụp đã rõ ràng chưa nhé!
+            {isSubmitting ? progressLabel : problem || t("chores.proofClear")}
           </Text>
 
           {/* Actions */}
@@ -101,7 +119,7 @@ export const ProofReviewModal: React.FC<ProofReviewModalProps> = ({
               disabled={isSubmitting}
             >
               <Ionicons name="camera-reverse" size={20} color="#475569" />
-              <Text style={styles.retakeBtnText}>Chụp lại</Text>
+              <Text style={styles.retakeBtnText}>{t("chores.retake")}</Text>
             </TouchableOpacity>
 
             <TouchableOpacity
@@ -117,11 +135,27 @@ export const ProofReviewModal: React.FC<ProofReviewModalProps> = ({
               ) : (
                 <>
                   <Ionicons name="send" size={18} color="#FFF" />
-                  <Text style={styles.submitBtnText}>Gửi cho phụ huynh</Text>
+                  <Text style={styles.submitBtnText}>
+                    {problem
+                      ? t("common.retry")
+                      : isAiReview
+                        ? t("chores.review")
+                        : t("chores.sendToParent")}
+                  </Text>
                 </>
               )}
             </TouchableOpacity>
           </View>
+          {/* {!!problem && onParentReview && (
+            <TouchableOpacity
+              accessibilityRole="button"
+              style={styles.retakeBtn}
+              disabled={isSubmitting}
+              onPress={onParentReview}
+            >
+              <Text style={styles.retakeBtnText}>Gửi phụ huynh duyệt</Text>
+            </TouchableOpacity>
+          )} */}
         </View>
       </View>
     </Modal>
@@ -184,6 +218,13 @@ const styles = StyleSheet.create({
     fontSize: 14,
     fontWeight: "bold",
     color: Colors.parent.secondary,
+  },
+  attemptText: {
+    color: Colors.parent.primary,
+    fontSize: 14,
+    fontWeight: "600",
+    marginBottom: 12,
+    textAlign: "center",
   },
   imageContainer: {
     width: "100%",

@@ -18,6 +18,8 @@ import { useStarAnimation } from "../../providers/StarAnimationProvider";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import LottieView from "lottie-react-native";
 import * as Haptics from "expo-haptics";
+import { useKidPetBlock } from "../pet-streak/KidPetContext";
+import { useTranslation } from "../../i18n/useTranslation";
 
 export interface ProfileHeaderProps {
   kidId?: string;
@@ -25,6 +27,7 @@ export interface ProfileHeaderProps {
   points: number;
   imageUrl?: string;
   onPressProfile?: () => void;
+  onBack?: () => void;
   theme?: {
     pillBg: string;
     textColor: string;
@@ -39,11 +42,14 @@ export function ProfileHeader({
   points,
   imageUrl,
   onPressProfile,
+  onBack,
   theme = { pillBg: "#F1F5F9", textColor: "#000", iconColor: "#000" },
   style,
 }: ProfileHeaderProps) {
   const insets = useSafeAreaInsets();
+  const { t } = useTranslation();
   const [isStarBalanceVisible, setIsStarBalanceVisible] = useState(false);
+  useKidPetBlock(isStarBalanceVisible);
   const { registerDestination } = useStarAnimation();
   const [optimisticPoints, setOptimisticPoints] = useState(points);
   const pillRef = useRef<any>(null);
@@ -180,10 +186,24 @@ export function ProfileHeader({
 
   return (
     <View style={[{ paddingTop, paddingBottom: 12 }, styles.header, style]}>
+      {onBack && (
+        <TouchableOpacity
+          style={styles.back}
+          accessibilityRole="button"
+          accessibilityLabel={t("common.back")}
+          onPress={onBack}
+        >
+          <Ionicons name="chevron-back" size={24} color={theme.textColor} />
+        </TouchableOpacity>
+      )}
       <TouchableOpacity
-        style={styles.profileBtn}
+        style={[styles.profileBtn, onBack && styles.profileWithBack]}
         onPress={onPressProfile}
         disabled={!onPressProfile}
+        accessibilityRole={onPressProfile ? "button" : undefined}
+        accessibilityLabel={
+          onPressProfile && onBack ? t("statistics.switchChild", { name }) : onPressProfile ? `Mở tài khoản của ${name}` : undefined
+        }
       >
         <Image
           source={{
@@ -193,7 +213,10 @@ export function ProfileHeader({
           }}
           style={styles.avatarImage}
         />
-        <Text style={[styles.profileName, { color: theme.textColor }]}>
+        <Text
+          style={[styles.profileName, { color: theme.textColor }, onBack && styles.profileTitleWithBack]}
+          numberOfLines={onBack ? 1 : undefined}
+        >
           {name}
         </Text>
         {onPressProfile && (
@@ -259,6 +282,15 @@ export function ProfileHeader({
 }
 
 const styles = StyleSheet.create({
+  back: {
+    minWidth: 44,
+    minHeight: 44,
+    justifyContent: "center",
+    alignItems: "center",
+    marginLeft: -10,
+  },
+  profileWithBack: { flex: 1, minWidth: 0, marginRight: 8 },
+  profileTitleWithBack: { flexShrink: 1 },
   header: {
     flexDirection: "row",
     justifyContent: "space-between",

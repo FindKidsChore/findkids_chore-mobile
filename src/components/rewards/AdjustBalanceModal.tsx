@@ -1,3 +1,4 @@
+import { useTranslation } from "../../i18n/useTranslation";
 import React, { useState } from "react";
 import {
   View,
@@ -12,10 +13,15 @@ import {
   Keyboard,
 } from "react-native";
 import { HapticTouchableOpacity as TouchableOpacity } from "../ui/HapticTouchableOpacity";
-import { Ionicons } from "@expo/vector-icons";
+import { Feather, Ionicons } from "@expo/vector-icons";
 import { Typography } from "../../constants/Typography";
 import { Colors } from "../../constants/Colors";
-import { getLedgerControllerCreateManualTransactionMutationOptions } from "../../api/ledger/ledger";
+import {
+  getLedgerControllerCreateManualTransactionMutationOptions,
+  getLedgerControllerGetHistoryQueryKey,
+} from "../../api/ledger/ledger";
+import { getAuthControllerGetMeQueryKey } from "../../api/authentication/authentication";
+import { getFamilyControllerGetFamilyDetailsQueryKey } from "../../api/family-management/family-management";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import * as Haptics from "expo-haptics";
 import Toast from "react-native-toast-message";
@@ -33,6 +39,7 @@ export function AdjustBalanceModal({
   kidId,
   currentBalance,
 }: AdjustBalanceModalProps) {
+  const { t } = useTranslation();
   const [amount, setAmount] = useState(0);
   const [description, setDescription] = useState("");
   const queryClient = useQueryClient();
@@ -44,17 +51,19 @@ export function AdjustBalanceModal({
     onSuccess: () => {
       Toast.show({
         type: "success",
-        text1: "Thành công",
+        text1: t("common.success"),
         text2: "Đã cập nhật số dư sao cho bé!",
       });
       // Invalidate queries to refresh balance and history
       queryClient.invalidateQueries({
-        queryKey: ["ledgerControllerGetHistory"],
+        queryKey: getLedgerControllerGetHistoryQueryKey(kidId),
       });
       queryClient.invalidateQueries({
-        queryKey: ["familyControllerGetMyFamily"],
+        queryKey: getFamilyControllerGetFamilyDetailsQueryKey(),
       });
-      queryClient.invalidateQueries({ queryKey: ["userControllerGetMe"] });
+      queryClient.invalidateQueries({
+        queryKey: getAuthControllerGetMeQueryKey(),
+      });
       queryClient.invalidateQueries({
         queryKey: ["choresControllerGetKidChores"],
       });
@@ -65,7 +74,7 @@ export function AdjustBalanceModal({
     onError: (error: any) => {
       Toast.show({
         type: "error",
-        text1: "Lỗi",
+        text1: t("common.error"),
         text2: error?.response?.data?.message || "Không thể cập nhật số dư.",
       });
       Haptics.notificationAsync(Haptics.NotificationFeedbackType.Error);
@@ -124,7 +133,7 @@ export function AdjustBalanceModal({
           >
             <View style={styles.modalContent}>
               <View style={styles.header}>
-                <Text style={styles.title}>Điều chỉnh</Text>
+                <Text style={styles.title}>{t("stars.adjust")}</Text>
                 <TouchableOpacity onPress={handleClose} style={styles.closeBtn}>
                   <Ionicons name="close" size={24} color="#94A3B8" />
                 </TouchableOpacity>
@@ -134,11 +143,13 @@ export function AdjustBalanceModal({
                 <TouchableOpacity
                   onPress={handleDecrement}
                   style={styles.stepBtn}
+                  accessibilityRole="button"
+                  accessibilityLabel={t("stars.removeOne")}
                 >
-                  <Ionicons
-                    name="remove"
+                  <Feather
+                    name="minus"
                     size={24}
-                    color={Colors.parent.success}
+                    color={Colors.parent.textMuted}
                   />
                 </TouchableOpacity>
 
@@ -155,16 +166,23 @@ export function AdjustBalanceModal({
                       }
                     }}
                     keyboardType="numbers-and-punctuation"
+                    accessibilityLabel={t("stars.adjustAmount")}
                   />
-                  <Text style={styles.amountIcon}>⭐️</Text>
+                  <Ionicons
+                    name="star"
+                    size={20}
+                    color={Colors.parent.warning}
+                  />
                 </View>
 
                 <TouchableOpacity
                   onPress={handleIncrement}
                   style={styles.stepBtn}
+                  accessibilityRole="button"
+                  accessibilityLabel={t("stars.addOne")}
                 >
-                  <Ionicons
-                    name="add"
+                  <Feather
+                    name="plus"
                     size={24}
                     color={Colors.parent.success}
                   />
@@ -172,13 +190,20 @@ export function AdjustBalanceModal({
               </View>
 
               <Text style={styles.previewText}>
-                Số Dư Đã Cập Nhật:{" "}
-                <Text style={styles.previewHighlight}>{updatedBalance} ⭐️</Text>
+                {t("stars.updatedBalance")}{" "}
+                <Text style={styles.previewHighlight}>
+                  {updatedBalance}{" "}
+                  <Ionicons
+                    name="star"
+                    size={20}
+                    color={Colors.parent.warning}
+                  />
+                </Text>
               </Text>
 
               <TextInput
                 style={styles.reasonInput}
-                placeholder="Viết lý do của bạn (Tùy chọn)"
+                placeholder={t("stars.reason")}
                 placeholderTextColor="#94A3B8"
                 value={description}
                 onChangeText={setDescription}
@@ -193,7 +218,7 @@ export function AdjustBalanceModal({
                 {mutation.isPending ? (
                   <ActivityIndicator color="#FFF" />
                 ) : (
-                  <Text style={styles.saveBtnText}>Lưu</Text>
+                  <Text style={styles.saveBtnText}>{t("common.save")}</Text>
                 )}
               </TouchableOpacity>
             </View>
@@ -231,6 +256,7 @@ const styles = StyleSheet.create({
   },
   title: {
     ...Typography.h3,
+    fontFamily: "Roboto",
     color: Colors.parent.text,
   },
   closeBtn: {
@@ -248,47 +274,46 @@ const styles = StyleSheet.create({
     alignItems: "center",
     justifyContent: "space-between",
     width: "100%",
+    gap: 12,
+    backgroundColor: Colors.parent.background,
+    borderRadius: 16,
+    padding: 8,
     marginBottom: 16,
   },
   stepBtn: {
-    width: 48,
-    height: 48,
-    borderRadius: 16,
+    width: 56,
+    height: 56,
+    borderRadius: 12,
     backgroundColor: "#FFF",
-    borderWidth: 1,
-    borderColor: "#E2E8F0",
     justifyContent: "center",
     alignItems: "center",
   },
   amountDisplay: {
+    flex: 1,
     flexDirection: "row",
     alignItems: "center",
-    backgroundColor: "#FFF",
-    borderWidth: 1,
-    borderColor: "#E2E8F0",
-    borderRadius: 16,
-    paddingHorizontal: 24,
-    paddingVertical: 12,
-    minWidth: 120,
     justifyContent: "center",
+    gap: 8,
+    height: 56,
+    backgroundColor: "#FFF",
+    borderRadius: 12,
   },
   amountInput: {
-    fontSize: 24,
-    fontWeight: "bold",
+    ...Typography.h2,
+    fontFamily: "Roboto",
     color: Colors.parent.text,
     textAlign: "center",
     minWidth: 40,
   },
-  amountIcon: {
-    fontSize: 20,
-    marginLeft: 4,
-  },
   previewText: {
     ...Typography.bodyMedium,
+    fontFamily: "Roboto",
     color: "#64748B",
+    fontSize: 18,
     marginBottom: 24,
   },
   previewHighlight: {
+    fontFamily: "Roboto",
     color: "#F59E0B",
     fontWeight: "bold",
   },
@@ -300,6 +325,7 @@ const styles = StyleSheet.create({
     borderRadius: 12,
     padding: 16,
     ...Typography.bodyMedium,
+    fontFamily: "Roboto",
     color: Colors.parent.text,
     marginBottom: 24,
   },
@@ -313,6 +339,7 @@ const styles = StyleSheet.create({
   },
   saveBtnText: {
     ...Typography.bodyLarge,
+    fontFamily: "Roboto",
     color: "#FFF",
     fontWeight: "bold",
   },

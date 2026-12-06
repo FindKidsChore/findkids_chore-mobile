@@ -1,21 +1,24 @@
 import { useState } from "react";
-import { View, Text, Image } from "react-native";
+import { View, Text, StyleSheet } from "react-native";
 import { Ionicons } from "@expo/vector-icons";
 import { HapticTouchableOpacity as TouchableOpacity } from "../ui/HapticTouchableOpacity";
 import { ChatPreviewModal } from "./ChatPreviewModal";
+import { AvatarImage } from "../ui/AvatarImage";
+import { useKidPetBlock } from "../pet-streak/KidPetContext";
 
 export interface ChatListItemProps {
   id: string;
   name: string;
   roleEmoji: string;
-  avatarUrl: string;
+  avatarUrl?: string;
   isOnline?: boolean;
   lastMessage?: string;
   time?: string;
   type?: "text" | "voice";
   voiceDuration?: string;
   unreadCount?: number;
-  onPress?: () => void;
+  onCall?: () => void;
+  isCallDisabled?: boolean;
 }
 
 export function ChatListItem({
@@ -28,9 +31,11 @@ export function ChatListItem({
   type = "text",
   voiceDuration,
   unreadCount = 0,
-  onPress,
+  onCall,
+  isCallDisabled = false,
 }: ChatListItemProps) {
   const [isPreviewVisible, setIsPreviewVisible] = useState(false);
+  useKidPetBlock(isPreviewVisible);
   const [isPlaying, setIsPlaying] = useState(false);
 
   const mockMessages = [
@@ -61,7 +66,6 @@ export function ChatListItem({
 
   return (
     <TouchableOpacity
-      onPress={onPress}
       onLongPress={() => setIsPreviewVisible(true)}
       delayLongPress={300}
       className="flex-row items-center bg-white rounded-3xl p-3 mb-4 shadow-sm border border-slate-100"
@@ -69,10 +73,12 @@ export function ChatListItem({
     >
       {/* Avatar Section */}
       <View className="relative mr-4">
-        <Image
-          source={{ uri: avatarUrl }}
-          className="w-14 h-14 rounded-full bg-slate-200"
-        />
+        <View style={styles.avatarPlaceholder}>
+          <AvatarImage
+            uri={avatarUrl}
+            fallback={<Ionicons name="person" size={20} color="#d1d1d6" />}
+          />
+        </View>
         {isOnline && (
           <View className="absolute bottom-0 right-0 w-4 h-4 bg-lime-500 rounded-full border-2 border-white" />
         )}
@@ -84,10 +90,10 @@ export function ChatListItem({
           <Text className="text-xl font-bold text-slate-800" numberOfLines={1}>
             {name} {roleEmoji}
           </Text>
-          <Text className="text-sm text-slate-500 font-medium">{time}</Text>
+          {/* <Text className="text-sm text-slate-500 font-medium">{time}</Text> */}
         </View>
 
-        {type === "text" ? (
+        {/* {type === "text" ? (
           <Text
             className={`text-base ${unreadCount > 0 ? "text-slate-800 font-bold" : "text-slate-500"}`}
             numberOfLines={1}
@@ -102,10 +108,10 @@ export function ChatListItem({
             </Text>
             <Text className="text-sm text-slate-400">({voiceDuration})</Text>
           </View>
-        )}
+        )} */}
 
         {/* Voice Play UI if type is voice */}
-        {type === "voice" && (
+        {/* {type === "voice" && (
           <TouchableOpacity
             activeOpacity={0.7}
             onPress={() => setIsPlaying(!isPlaying)}
@@ -147,7 +153,7 @@ export function ChatListItem({
             </Text>
             <Ionicons name="musical-notes" size={14} color="#94A3B8" />
           </TouchableOpacity>
-        )}
+        )} */}
       </View>
 
       {/* Right Action / Badges Section */}
@@ -159,8 +165,15 @@ export function ChatListItem({
         )}
 
         <TouchableOpacity
-          className="w-10 h-10 rounded-full bg-lime-500 items-center justify-center shadow-sm"
-          onPress={() => console.log("Call", name)}
+          className="w-12 h-12 rounded-full bg-lime-500 items-center justify-center shadow-sm"
+          accessibilityRole="button"
+          accessibilityLabel={`Gọi thoại cho ${name}`}
+          accessibilityState={{ disabled: isCallDisabled }}
+          disabled={isCallDisabled}
+          onPress={(event) => {
+            event.stopPropagation();
+            onCall?.();
+          }}
         >
           <Ionicons name="call" size={22} color="white" />
         </TouchableOpacity>
@@ -175,3 +188,15 @@ export function ChatListItem({
     </TouchableOpacity>
   );
 }
+
+const styles = StyleSheet.create({
+  avatarPlaceholder: {
+    width: 56,
+    height: 56,
+    borderRadius: 28,
+    backgroundColor: "#f2f2f7",
+    alignItems: "center",
+    justifyContent: "center",
+    overflow: "hidden",
+  },
+});

@@ -1,15 +1,24 @@
-import { HapticTouchableOpacity as TouchableOpacity } from '../src/components/ui/HapticTouchableOpacity';
-import React, { useState, useRef, useEffect } from 'react';
-import { View, StyleSheet, Text, ActivityIndicator, TextInput, Keyboard } from 'react-native';
-import { useRouter } from 'expo-router';
-import { Colors } from '../src/constants/Colors';
-import { Typography } from '../src/constants/Typography';
-import { AntDesign } from '@expo/vector-icons';
-import { useSafeAreaInsets } from 'react-native-safe-area-context';
+import { useTranslation } from "../src/i18n/useTranslation";
+import { HapticTouchableOpacity as TouchableOpacity } from "../src/components/ui/HapticTouchableOpacity";
+import React, { useState, useRef, useEffect } from "react";
+import {
+  View,
+  StyleSheet,
+  Text,
+  ActivityIndicator,
+  TextInput,
+  Keyboard,
+} from "react-native";
+import { useRouter } from "expo-router";
+import { Colors } from "../src/constants/Colors";
+import { Typography } from "../src/constants/Typography";
+import { AntDesign } from "@expo/vector-icons";
+import { useSafeAreaInsets } from "react-native-safe-area-context";
 
 export default function SetPinScreen() {
+  const { t } = useTranslation();
   const router = useRouter();
-  const [pin, setPin] = useState('');
+  const [pin, setPin] = useState("");
   const [isLoading, setIsLoading] = useState(false);
   const inputRef = useRef<TextInput>(null);
   const insets = useSafeAreaInsets();
@@ -23,9 +32,9 @@ export default function SetPinScreen() {
   }, []);
 
   const handlePinChange = (text: string) => {
-    const newPin = text.replace(/[^0-9]/g, '').slice(0, 4);
+    const newPin = text.replace(/[^0-9]/g, "").slice(0, 4);
     setPin(newPin);
-    
+
     if (newPin.length === 4) {
       Keyboard.dismiss();
       savePin(newPin);
@@ -37,7 +46,7 @@ export default function SetPinScreen() {
     // TODO: Connect to Real API to save PIN
     setTimeout(() => {
       setIsLoading(false);
-      alert('Đã lưu mã PIN thành công!');
+      alert("Đã lưu mã PIN thành công!");
       router.back();
     }, 1000);
   };
@@ -52,24 +61,27 @@ export default function SetPinScreen() {
           }}
           style={styles.backBtn}
           accessibilityRole="button"
-          accessibilityLabel="Quay lại"
+          accessibilityLabel={t("common.back")}
         >
           <AntDesign name="left" size={20} color="#F59E0B" />
-          <Text style={styles.backText}>Quay lại</Text>
+          <Text style={styles.backText}>{t("common.back")}</Text>
         </TouchableOpacity>
       </View>
 
       <View style={styles.content}>
-        <Text style={styles.title}>Cài Đặt Mã PIN</Text>
-        <Text style={styles.subtitle}>Tạo mã PIN 4 số để bảo vệ ứng dụng</Text>
-        
-        <TouchableOpacity 
-          activeOpacity={1} 
+        <Text style={styles.title}>{t("pin.set")}</Text>
+        <Text style={styles.subtitle}>{t("pin.hint")}</Text>
+
+        <TouchableOpacity
+          activeOpacity={1}
           onPress={() => inputRef.current?.focus()}
           style={styles.pinContainer}
         >
           {[...Array(4)].map((_, i) => (
-            <View key={i} style={[styles.pinDot, pin.length > i && styles.pinDotFilled]} />
+            <View
+              key={i}
+              style={[styles.pinDot, pin.length > i && styles.pinDotFilled]}
+            />
           ))}
         </TouchableOpacity>
 
@@ -85,7 +97,11 @@ export default function SetPinScreen() {
         />
 
         {isLoading && (
-          <ActivityIndicator size="large" color={Colors.parent.primary} style={styles.loader} />
+          <ActivityIndicator
+            size="large"
+            color={Colors.parent.primary}
+            style={styles.loader}
+          />
         )}
       </View>
     </View>
@@ -95,28 +111,28 @@ export default function SetPinScreen() {
 const styles = StyleSheet.create({
   container: {
     flex: 1,
-    backgroundColor: '#F8FAFC',
+    backgroundColor: "#F8FAFC",
   },
   header: {
     paddingHorizontal: 16,
     paddingBottom: 16,
   },
   backBtn: {
-    flexDirection: 'row',
-    alignItems: 'center',
+    flexDirection: "row",
+    alignItems: "center",
     paddingVertical: 12,
-    alignSelf: 'flex-start',
+    alignSelf: "flex-start",
     marginLeft: -8,
   },
   backText: {
-    color: '#F59E0B',
+    color: "#F59E0B",
     fontSize: 18,
-    fontFamily: 'Inter_500Medium',
+    fontFamily: "Inter_500Medium",
     marginLeft: 4,
   },
   content: {
     flex: 1,
-    alignItems: 'center',
+    alignItems: "center",
     paddingHorizontal: 24,
     paddingTop: 40,
   },
@@ -129,10 +145,10 @@ const styles = StyleSheet.create({
     ...Typography.bodyLarge,
     color: Colors.parent.textMuted,
     marginBottom: 40,
-    textAlign: 'center',
+    textAlign: "center",
   },
   pinContainer: {
-    flexDirection: 'row',
+    flexDirection: "row",
     gap: 20,
     marginBottom: 20,
     padding: 20,
@@ -143,14 +159,14 @@ const styles = StyleSheet.create({
     borderRadius: 10,
     borderWidth: 2,
     borderColor: Colors.parent.border,
-    backgroundColor: 'transparent',
+    backgroundColor: "transparent",
   },
   pinDotFilled: {
     backgroundColor: Colors.parent.primary,
     borderColor: Colors.parent.primary,
   },
   hiddenInput: {
-    position: 'absolute',
+    position: "absolute",
     width: 1,
     height: 1,
     opacity: 0,

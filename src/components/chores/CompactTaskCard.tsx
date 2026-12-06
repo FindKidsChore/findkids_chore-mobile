@@ -1,3 +1,5 @@
+import { useTranslation } from "../../i18n/useTranslation";
+import type { ReviewSource } from "../../api/chores-management/schemas";
 import { useState, useRef, useEffect, useCallback } from "react";
 import {
   View,
@@ -13,10 +15,9 @@ import { useStarAnimation } from "../../providers/StarAnimationProvider";
 import * as Haptics from "expo-haptics";
 import { ensureUploadedUrl } from "../../api/upload";
 import { Colors } from "../../constants/Colors";
-import { CHORE_TEMPLATES } from "../../constants/ChoreTemplate";
 import LottieView from "lottie-react-native";
 import { useFocusEffect } from "expo-router";
-import * as Speech from "expo-speech";
+import { SpeechButton } from "../ui/SpeechButton";
 
 export interface CompactTaskCardProps {
   title: string;
@@ -26,10 +27,13 @@ export interface CompactTaskCardProps {
   imageUrl?: string;
   selectable?: boolean;
   status?: string;
+  reviewSource?: ReviewSource | null;
   isCompleted?: boolean;
   requireProof?: boolean;
   isVoiceOverEnabled?: boolean;
   onSelect?: (onConfirm: () => void) => void;
+  onPressCheck?: () => void;
+  checkAccessibilityLabel?: string;
   onPress?: () => void;
   onDelete?: () => void;
 }
@@ -42,12 +46,16 @@ export function CompactTaskCard({
   imageUrl,
   selectable = false,
   status,
+  reviewSource,
   isCompleted = false,
   requireProof = false,
   isVoiceOverEnabled = false,
   onSelect,
+  onPressCheck,
+  checkAccessibilityLabel,
   onPress,
 }: CompactTaskCardProps) {
+  const { t } = useTranslation();
   const [isChecked, setIsChecked] = useState(false);
   const { animateStar } = useStarAnimation();
   const checkBtnRef = useRef<any>(null);
@@ -120,25 +128,27 @@ export function CompactTaskCard({
     }
   };
 
-  const templateMatch = !imageUrl
-    ? CHORE_TEMPLATES.find(
-        (t) => t.name.trim().toLowerCase() === title.trim().toLowerCase(),
-      )
-    : null;
-  const finalImageUrl = imageUrl || templateMatch?.iconUrl;
+  const finalImageUrl = imageUrl;
 
   return (
     <View style={styles.container}>
-      {(selectable || isDone) && (
+      {(selectable || isDone || onPressCheck) && (
         <TouchableOpacity
           ref={checkBtnRef}
           style={styles.checkButton}
           onPress={() => {
             Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
-            handleSelect();
+            if (onPressCheck) onPressCheck();
+            else void handleSelect();
           }}
           onLayout={handleLayout}
-          disabled={isDone || !onSelect}
+          disabled={!onPressCheck && (isDone || !onSelect)}
+          accessibilityRole="checkbox"
+          accessibilityLabel={checkAccessibilityLabel || title}
+          accessibilityState={{
+            checked: isDone,
+            disabled: !onPressCheck && (isDone || !onSelect),
+          }}
         >
           <View
             style={[
@@ -213,20 +223,42 @@ export function CompactTaskCard({
           {status === "REJECTED" && !isDone && (
             <View style={styles.statusBadgeRejected}>
               <Ionicons name="refresh-circle" size={12} color="#DC2626" />
-              <Text style={styles.statusBadgeTextRejected}>Cần làm lại</Text>
+              <Text style={styles.statusBadgeTextRejected}>
+                {t("chores.needsRedo")}
+              </Text>
             </View>
           )}
           {(status === "WAITING_APPROVAL" || status === "SUBMITTED") &&
-            !isDone && (
+            (!isDone || !!onPressCheck) && (
               <View style={styles.statusBadgeWaiting}>
                 <Ionicons name="time-outline" size={12} color="#D97706" />
-                <Text style={styles.statusBadgeTextWaiting}>Chờ duyệt</Text>
+                <Text style={styles.statusBadgeTextWaiting}>
+                  {t("chores.waitingApproval")}
+                </Text>
               </View>
             )}
-          {status === "APPROVED" && !isDone && (
+          {status === "APPROVED" && (
             <View style={styles.statusBadgeApproved}>
               <Ionicons name="checkmark-circle" size={12} color="#15803D" />
-              <Text style={styles.statusBadgeTextApproved}>Đã nhận thưởng</Text>
+              <Text style={styles.statusBadgeTextApproved}>
+                {t(
+                  reviewSource === "PARENT"
+                    ? "chores.parentApproved"
+                    : "common.done",
+                )}
+              </Text>
+            </View>
+          )}
+          {status === "APPROVED" && reviewSource === "AI" && (
+            <View
+              style={styles.statusBadgeApproved}
+              accessible
+              accessibilityLabel={t("chores.aiApproved")}
+            >
+              <Ionicons name="sparkles" size={12} color="#15803D" />
+              <Text style={styles.statusBadgeTextApproved}>
+                {t("chores.aiApproved")}
+              </Text>
             </View>
           )}
           <Text style={styles.title} numberOfLines={1}>
@@ -248,22 +280,7 @@ export function CompactTaskCard({
         )}
       </TouchableOpacity>
 
-      {isVoiceOverEnabled && (
-        <TouchableOpacity
-          style={styles.speakerButton}
-          activeOpacity={0.6}
-          onPress={() => {
-            Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Medium);
-            try {
-              Speech.speak(title, { language: "vi-VN" });
-            } catch (e) {
-              console.log("Speech trigger error:", e);
-            }
-          }}
-        >
-          <Ionicons name="volume-high" size={28} color="#F97316" />
-        </TouchableOpacity>
-      )}
+      {isVoiceOverEnabled && <SpeechButton text={title} />}
     </View>
   );
 }
@@ -273,11 +290,6 @@ const styles = StyleSheet.create({
     flexDirection: "row",
     alignItems: "center",
     marginBottom: 12,
-  },
-  speakerButton: {
-    paddingLeft: 12,
-    justifyContent: "center",
-    alignItems: "center",
   },
   checkButton: {
     paddingRight: 12,

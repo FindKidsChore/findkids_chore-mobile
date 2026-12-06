@@ -1,5 +1,8 @@
+import { useTranslation } from "../../i18n/useTranslation";
+import { choreOptionLabel } from "../../i18n/choreOptions";
+import { catalogTitle } from "../../i18n/catalog";
 import { HapticTouchableOpacity as TouchableOpacity } from "../../../src/components/ui/HapticTouchableOpacity";
-import React, { useState } from "react";
+import React, { useRef, useState } from "react";
 import {
   View,
   Text,
@@ -11,6 +14,7 @@ import {
   Image,
   Platform,
   Alert,
+  Keyboard,
   ActionSheetIOS,
   KeyboardAvoidingView,
 } from "react-native";
@@ -19,7 +23,7 @@ import { Ionicons, Feather, Entypo } from "@expo/vector-icons";
 import { Typography } from "../../constants/Typography";
 import { Colors } from "../../constants/Colors";
 import {
-  useChoreControllerCreateChore,
+  useChoreControllerCreateChoreBatch,
   getChoreControllerGetFamilyChoresQueryKey,
 } from "../../api/chores-management/chores-management";
 import { useFamilyControllerGetFamilyDetails } from "../../api/family-management/family-management";
@@ -35,12 +39,18 @@ import { CalendarModal } from "../ui/CalendarModal";
 import DateTimePicker from "@react-native-community/datetimepicker";
 import { ensureUploadedUrl } from "../../api/upload";
 import { format } from "date-fns";
-import { CHORE_TEMPLATES } from "../../constants/ChoreTemplate";
+import { uuid } from "expo-modules-core";
+import type {
+  AiChoreType,
+  CreateChoreBatchDto,
+} from "../../api/chores-management/schemas";
+
+const MAX_ASSIGNMENT_RECIPIENTS = 50;
 
 export interface CreateTaskModalProps {
   visible: boolean;
   onClose: () => void;
-  onSuccess?: () => void;
+  onSuccess?: (assignedCount: number) => void;
   initialKidId?: string | null;
 }
 
@@ -50,12 +60,15 @@ export function CreateTaskModal({
   onSuccess,
   initialKidId,
 }: CreateTaskModalProps) {
+  const { t, language } = useTranslation();
   const [taskName, setTaskName] = useState("");
+  const [catalogTemplateId, setCatalogTemplateId] = useState<string>();
   const [notes, setNotes] = useState("");
   const [points, setPoints] = useState(1);
   const [hasTime, setHasTime] = useState(false);
   const [requirePhoto, setRequirePhoto] = useState(false);
   const [requireAI, setRequireAI] = useState(false);
+  const [aiChoreType, setAiChoreType] = useState<AiChoreType | null>(null);
   const [isIconPickerVisible, setIsIconPickerVisible] = useState(false);
   const [isTemplatePickerVisible, setIsTemplatePickerVisible] = useState(false);
   const [selectedIconUrl, setSelectedIconUrl] = useState<string | null>(null);
@@ -75,28 +88,34 @@ export function CreateTaskModal({
 
   const queryClient = useQueryClient();
   const { data: family } = useFamilyControllerGetFamilyDetails();
-  const createMutation = useChoreControllerCreateChore();
+  const createMutation = useChoreControllerCreateChoreBatch();
   const insets = useSafeAreaInsets();
   const [isUploading, setIsUploading] = useState(false);
 
   const kids = family?.members?.filter((m) => m.role === APP_ROLES.KID) || [];
-  const [selectedKidId, setSelectedKidId] = useState<string | null>(null);
+  const defaultKidId =
+    kids.find((kid) => kid.id === initialKidId)?.id ?? kids[0]?.id;
+  const [selection, setSelection] = useState<string[] | null>(null);
+  const selectedKidIds =
+    selection === null
+      ? defaultKidId
+        ? [defaultKidId]
+        : []
+      : selection.filter((id) => kids.some((kid) => kid.id === id));
+  const inFlight = useRef(false);
+  const pendingSuccess = useRef<number | null>(null);
+  const previousRequest = useRef<{
+    signature: string;
+    data: CreateChoreBatchDto;
+  } | null>(null);
+  const isBusy = isUploading || createMutation.isPending;
+  const canSubmit =
+    taskName.trim().length >= 2 &&
+    selectedKidIds.length > 0 &&
+    points > 0 &&
+    !isBusy;
 
-  React.useEffect(() => {
-    if (visible) {
-      if (initialKidId) {
-        setSelectedKidId(initialKidId);
-      } else if (kids.length > 0) {
-        setSelectedKidId(kids[0].id);
-      }
-    }
-  }, [visible]);
-
-  const isCurrentTaskAiReviewable = CHORE_TEMPLATES.some(
-    (t) =>
-      t.name.trim().toLowerCase() === taskName.trim().toLowerCase() &&
-      t.isAiReviewable,
-  );
+  const isCurrentTaskAiReviewable = aiChoreType !== null;
 
   React.useEffect(() => {
     if (!isCurrentTaskAiReviewable && requireAI) {
@@ -106,6 +125,8 @@ export function CreateTaskModal({
 
   const resetForm = () => {
     setTaskName("");
+    setCatalogTemplateId(undefined);
+    setAiChoreType(null);
     setNotes("");
     setPoints(1);
     setHasTime(false);
@@ -118,13 +139,8 @@ export function CreateTaskModal({
     setTimeOfDay("Bất cứ lúc nào");
     setSelectedTime(new Date());
     setIsUploading(false);
-    if (initialKidId) {
-      setSelectedKidId(initialKidId);
-    } else if (kids.length > 0) {
-      setSelectedKidId(kids[0].id);
-    } else {
-      setSelectedKidId(null);
-    }
+    setSelection(null);
+    previousRequest.current = null;
   };
 
   const handleIncrementPoints = () => {
@@ -170,29 +186,28 @@ export function CreateTaskModal({
     selectedIconUrl !== null ||
     requirePhoto !== false ||
     requireAI !== false ||
+    aiChoreType !== null ||
     hasTime !== false ||
     timeOfDay !== "Bất cứ lúc nào" ||
     repeatType !== "Mỗi ngày" ||
-    selectedDays.length > 0,
+    selectedDays.length > 0 ||
+    selection !== null,
   );
 
   const handleClose = () => {
+    if (inFlight.current) return;
     if (hasChanges) {
-      Alert.alert(
-        "Hủy bỏ thay đổi",
-        "Bạn có chắc chắn muốn thoát? Các thay đổi sẽ không được lưu.",
-        [
-          { text: "Hủy", style: "cancel" },
-          {
-            text: "Hủy Bỏ Thay Đổi",
-            style: "destructive",
-            onPress: () => {
-              resetForm();
-              onClose();
-            },
+      Alert.alert(t("chores.discard"), t("chores.discardConfirm"), [
+        { text: t("common.cancel"), style: "cancel" },
+        {
+          text: t("chores.cancelChanges"),
+          style: "destructive",
+          onPress: () => {
+            resetForm();
+            onClose();
           },
-        ],
-      );
+        },
+      ]);
     } else {
       resetForm();
       onClose();
@@ -200,17 +215,11 @@ export function CreateTaskModal({
   };
 
   const handleCreate = async () => {
-    if (!taskName || !selectedKidId || points <= 0) {
-      Alert.alert("Lỗi", "Vui lòng nhập tên, chọn bé và thiết lập số sao > 0");
-      return;
-    }
+    if (!canSubmit || inFlight.current) return;
+    inFlight.current = true;
+    Keyboard.dismiss();
 
     try {
-      setIsUploading(true);
-      const finalIconUrl = await ensureUploadedUrl(selectedIconUrl, "chores", {
-        category: "chore_icon",
-      });
-
       // Map timeOfDay
       let timeOfDayEnum: "MORNING" | "AFTERNOON" | "EVENING" | "ANYTIME" =
         "ANYTIME";
@@ -254,48 +263,55 @@ export function CreateTaskModal({
         mappedDays = selectedDays.map((d) => DAY_MAPPING[d]);
       }
 
-      createMutation.mutate(
-        {
+      const settings = {
+        title: catalogTitle("vi", catalogTemplateId, taskName.trim()),
+        catalogTemplateId,
+        kidIds: [...selectedKidIds].sort(),
+        starsReward: points,
+        dueDate: new Date(startDate).toISOString(),
+        timeOfDay: timeOfDayEnum,
+        alarmTime: alarmTimeStr,
+        requireProof: requirePhoto,
+        aiReview: requirePhoto && requireAI && !!aiChoreType,
+        aiChoreType,
+        description: notes.trim() || undefined,
+        repeatSchedule: mappedDays,
+      };
+      const signature = JSON.stringify([settings, selectedIconUrl]);
+      if (previousRequest.current?.signature !== signature) {
+        setIsUploading(true);
+        const finalIconUrl = await ensureUploadedUrl(
+          selectedIconUrl,
+          "chores",
+          { category: "chore_icon" },
+        );
+        previousRequest.current = {
+          signature,
           data: {
-            title: taskName.trim(),
-            kidId: selectedKidId,
-            starsReward: points,
-            dueDate: new Date(startDate).toISOString(),
-            timeOfDay: timeOfDayEnum,
-            alarmTime: alarmTimeStr,
-            requireProof: requirePhoto,
-            aiReview: requireAI,
-            description: notes.trim() || undefined,
+            ...settings,
+            requestId: uuid.v4(),
             imageUrl: finalIconUrl || undefined,
-            repeatSchedule: mappedDays,
           },
-        },
-        {
-          onSuccess: () => {
-            Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success);
-            queryClient.invalidateQueries({
-              queryKey: getChoreControllerGetFamilyChoresQueryKey(),
-            });
-            resetForm();
-            onClose();
-            if (onSuccess) onSuccess();
-          },
-          onError: (err: any) => {
-            Alert.alert(
-              "Lỗi",
-              err?.response?.data?.message || "Có lỗi xảy ra khi tạo nhiệm vụ",
-            );
-            console.error(err);
-          },
-        },
-      );
-    } catch (error: any) {
-      Alert.alert(
-        "Lỗi Tải Ảnh",
-        error?.message || "Không thể tải ảnh lên hệ thống. Vui lòng thử lại!",
-      );
+        };
+        setIsUploading(false);
+      }
+
+      const result = await createMutation.mutateAsync({
+        data: previousRequest.current.data,
+      });
+      void Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success);
+      void queryClient.invalidateQueries({
+        queryKey: getChoreControllerGetFamilyChoresQueryKey(),
+      });
+      resetForm();
+      if (Platform.OS === "ios") pendingSuccess.current = result.assignedCount;
+      onClose();
+      if (Platform.OS !== "ios") onSuccess?.(result.assignedCount);
+    } catch {
+      Alert.alert(t("common.error"), t("chores.createError"));
     } finally {
       setIsUploading(false);
+      inFlight.current = false;
     }
   };
 
@@ -305,6 +321,11 @@ export function CreateTaskModal({
       animationType="slide"
       presentationStyle="pageSheet"
       onRequestClose={handleClose}
+      onDismiss={() => {
+        const assignedCount = pendingSuccess.current;
+        pendingSuccess.current = null;
+        if (assignedCount !== null) onSuccess?.(assignedCount);
+      }}
     >
       <KeyboardAvoidingView
         behavior={Platform.OS === "ios" ? "padding" : undefined}
@@ -318,34 +339,38 @@ export function CreateTaskModal({
               { paddingTop: Math.max(insets.top, 16) },
             ]}
           >
-            <TouchableOpacity onPress={handleClose} style={styles.headerBtn}>
-              <Text style={styles.cancelText}>Hủy</Text>
+            <TouchableOpacity
+              onPress={handleClose}
+              disabled={isBusy}
+              style={styles.headerBtn}
+            >
+              <Text style={styles.cancelText}>{t("common.cancel")}</Text>
             </TouchableOpacity>
-            <Text style={styles.modalTitle}>Nhiệm vụ mới</Text>
+            <Text style={styles.modalTitle}>{t("chores.new")}</Text>
             <TouchableOpacity
               style={styles.headerBtn}
-              disabled={!taskName || createMutation.isPending || isUploading}
+              disabled={!canSubmit}
               onPress={handleCreate}
             >
               <Text
-                style={[
-                  styles.addText,
-                  taskName && !createMutation.isPending && !isUploading
-                    ? styles.addTextActive
-                    : {},
-                ]}
+                style={[styles.addText, canSubmit ? styles.addTextActive : {}]}
               >
                 {isUploading
-                  ? "Đang tải ảnh..."
+                  ? t("common.uploading")
                   : createMutation.isPending
-                    ? "Đang tạo..."
-                    : "Thêm"}
+                    ? t("common.creating")
+                    : selectedKidIds.length > 1
+                      ? t("chores.assignToMany", {
+                          count: selectedKidIds.length,
+                        })
+                      : t("common.add")}
               </Text>
             </TouchableOpacity>
           </View>
 
           <ScrollView
             style={styles.modalScroll}
+            pointerEvents={isBusy ? "none" : "auto"}
             contentContainerStyle={[
               styles.modalContent,
               { paddingBottom: Math.max(insets.bottom + 16, 40) },
@@ -386,10 +411,15 @@ export function CreateTaskModal({
               <View style={styles.inputRow}>
                 <TextInput
                   style={[styles.textInput, { fontWeight: "500" }]}
-                  placeholder="Tên nhiệm vụ"
+                  placeholder={t("chores.name")}
                   placeholderTextColor={Colors.parent.textMuted}
                   value={taskName}
-                  onChangeText={setTaskName}
+                  onChangeText={(name) => {
+                    setTaskName(name);
+                    setCatalogTemplateId(undefined);
+                    setAiChoreType(null);
+                    setRequireAI(false);
+                  }}
                   numberOfLines={1}
                   multiline={false}
                 />
@@ -402,14 +432,16 @@ export function CreateTaskModal({
                     size={20}
                     color={Colors.parent.secondary}
                   />
-                  <Text style={styles.templateText}>Sử dụng mẫu có sẵn</Text>
+                  <Text style={styles.templateText}>
+                    {t("chores.useTemplate")}
+                  </Text>
                 </TouchableOpacity>
               </View>
               <View style={styles.divider} />
               <View style={styles.inputRow}>
                 <TextInput
                   style={styles.textInput}
-                  placeholder="Ghi chú"
+                  placeholder={t("chores.notes")}
                   placeholderTextColor={Colors.parent.textMuted}
                   value={notes}
                   onChangeText={setNotes}
@@ -418,16 +450,31 @@ export function CreateTaskModal({
               {/* Chọn bé */}
               <KidSelector
                 kids={kids}
-                selectedKidId={selectedKidId}
-                initialKidId={initialKidId}
-                onSelectKid={setSelectedKidId}
+                selectedKidIds={selectedKidIds}
+                initialKidId={defaultKidId}
+                disabled={isBusy}
+                onSelectKid={(id) => {
+                  if (selectedKidIds.includes(id)) {
+                    setSelection(
+                      selectedKidIds.filter((kidId) => kidId !== id),
+                    );
+                  } else if (
+                    selectedKidIds.length < MAX_ASSIGNMENT_RECIPIENTS
+                  ) {
+                    setSelection([...selectedKidIds, id]);
+                  } else {
+                    Alert.alert(
+                      t("chores.assignmentLimit", {
+                        count: MAX_ASSIGNMENT_RECIPIENTS,
+                      }),
+                    );
+                  }
+                }}
               />
             </View>
 
             {/* Points Section */}
-            <Text style={styles.sectionLabel}>
-              SỐ SAO NHẬN ĐƯỢC MỖI LẦN HOÀN THÀNH
-            </Text>
+            <Text style={styles.sectionLabel}>{t("chores.starsAward")}</Text>
             <View style={styles.pointsRow}>
               <TouchableOpacity
                 style={styles.pointBtn}
@@ -477,9 +524,11 @@ export function CreateTaskModal({
                 style={styles.inputRow}
                 onPress={() => setIsTimeOfDayMenuVisible(true)}
               >
-                <Text style={styles.rowLabel}>Thời gian trong ngày</Text>
+                <Text style={styles.rowLabel}>{t("chores.timeOfDay")}</Text>
                 <View style={styles.valueWithIcon}>
-                  <Text style={styles.valueText}>{timeOfDay}</Text>
+                  <Text style={styles.valueText}>
+                    {choreOptionLabel(language, timeOfDay)}
+                  </Text>
                   <Ionicons
                     name="chevron-expand"
                     size={16}
@@ -495,7 +544,7 @@ export function CreateTaskModal({
                     <TouchableOpacity
                       onPress={() => hasTime && setShowTimePicker(true)}
                     >
-                      <Text style={styles.rowLabel}>Thời gian</Text>
+                      <Text style={styles.rowLabel}>{t("chores.time")}</Text>
                       {hasTime && (
                         <Text
                           style={{
@@ -600,15 +649,13 @@ export function CreateTaskModal({
               )}
             </View>
             {timeOfDay !== "Bất cứ lúc nào" && (
-              <Text style={styles.hintText}>
-                Đặt thời gian để nhắc nhở bé khi đến hạn
-              </Text>
+              <Text style={styles.hintText}>{t("chores.reminderHelp")}</Text>
             )}
 
             {/* Verification Settings */}
             <View style={styles.inputGroup}>
               <View style={styles.inputRow}>
-                <Text style={styles.rowLabel}>Ảnh xác minh</Text>
+                <Text style={styles.rowLabel}>{t("chores.proofPhoto")}</Text>
                 <View style={{ height: 32, justifyContent: "center" }}>
                   <Switch
                     value={requirePhoto}
@@ -630,7 +677,7 @@ export function CreateTaskModal({
                 <>
                   <View style={styles.divider} />
                   <View style={styles.inputRow}>
-                    <Text style={styles.rowLabel}>Sử dụng AI kiểm tra</Text>
+                    <Text style={styles.rowLabel}>{t("chores.useAi")}</Text>
                     <View style={{ height: 32, justifyContent: "center" }}>
                       <Switch
                         value={requireAI}
@@ -679,7 +726,10 @@ export function CreateTaskModal({
       <DropdownMenu
         visible={isRepeatMenuVisible}
         onClose={() => setIsRepeatMenuVisible(false)}
-        options={["Mỗi ngày", "Một lần", "Ngày cụ thể"]}
+        options={["Mỗi ngày", "Một lần", "Ngày cụ thể"].map((value) => ({
+          value,
+          label: choreOptionLabel(language, value),
+        }))}
         selectedValue={repeatType}
         onSelect={setRepeatType}
       />
@@ -687,7 +737,9 @@ export function CreateTaskModal({
       <DropdownMenu
         visible={isTimeOfDayMenuVisible}
         onClose={() => setIsTimeOfDayMenuVisible(false)}
-        options={["Bất cứ lúc nào", "Buổi sáng", "Buổi chiều", "Buổi tối"]}
+        options={["Bất cứ lúc nào", "Buổi sáng", "Buổi chiều", "Buổi tối"].map(
+          (value) => ({ value, label: choreOptionLabel(language, value) }),
+        )}
         selectedValue={timeOfDay}
         onSelect={handleTimeOfDayChange}
       />
@@ -696,7 +748,10 @@ export function CreateTaskModal({
         visible={isTemplatePickerVisible}
         onClose={() => setIsTemplatePickerVisible(false)}
         onSelectTemplate={(template) => {
-          setTaskName(template.name);
+          setTaskName(catalogTitle(language, template.id, template.name));
+          setCatalogTemplateId(template.id);
+          setAiChoreType(template.aiChoreType ?? null);
+          setRequireAI(false);
           setPoints(template.points);
           setSelectedIconUrl(template.iconUrl);
           setIsTemplatePickerVisible(false);
@@ -722,6 +777,7 @@ const styles = StyleSheet.create({
   headerBtn: {
     padding: 8,
     minWidth: 60,
+    maxWidth: "40%",
   },
   cancelText: {
     ...Typography.bodyLarge,
@@ -741,6 +797,8 @@ const styles = StyleSheet.create({
     color: Colors.parent.text,
     fontSize: 18,
     fontWeight: "bold",
+    flexShrink: 1,
+    textAlign: "center",
   },
   modalScroll: {
     flex: 1,

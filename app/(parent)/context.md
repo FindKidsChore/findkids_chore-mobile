@@ -2,6 +2,20 @@
 
 Tài liệu này ghi lại các quyết định thiết kế, UI/UX và cấu trúc Component cho phân hệ Phụ huynh `app/(parent)`.
 
+Xác nhận đăng xuất ở `settings.tsx` dùng `ConfirmBottomSheet` chung với luồng đổi thưởng: Hủy/Đồng ý nằm ngang, nút Đồng ý dùng màu xanh chủ đạo; chỉ gọi API đăng xuất sau khi xác nhận.
+
+Hàng avatar và tên trong `settings.tsx` mở modal sửa tên phụ huynh và trường **Bé gọi bạn là**. Thẻ Cài đặt hiển thị tên hồ sơ. Gia đình, chat và cuộc gọi ưu tiên bí danh nếu có.
+
+Lịch sử giao dịch sao dùng chung cho Phụ huynh và Bé trong `StarBalanceModal`. Mô tả cũ bắt đầu bằng **Bought item** được hiển thị thành **Đã đổi** ở cả danh sách và chi tiết. Tên vật phẩm được giữ nguyên.
+
+Màn **Cài đặt** của Phụ huynh gồm nhóm hồ sơ và **Gia đình**, nhóm **Bắt đầu tuần vào**, **Ngôn ngữ**, **Thông báo**, và nhóm **Về chúng tôi**, **Đăng xuất**. Đã bỏ các mục **Giao diện**, **Mã PIN bảo mật** và **Câu hỏi thường gặp** khỏi danh sách. **Về chúng tôi** thay tên mục liên hệ cũ và hiện chưa có màn chi tiết.
+
+**Bắt đầu tuần vào** mở màn chọn **Chủ nhật** hoặc **Thứ hai**. Mặc định là **Chủ nhật**. Lựa chọn được lưu theo tài khoản phụ huynh trên thiết bị và áp dụng ngay cho dải lịch của tab **Nhiệm vụ**, giữ ngày đang chọn khi đổi thứ tự.
+
+**Thông báo** mở màn chọn **Bật** hoặc **Tắt**. Mặc định là **Bật**. Backend lưu theo tài khoản và bỏ qua gửi push đến mọi thiết bị của tài khoản khi tắt. Dấu ✓ cập nhật sau khi Backend lưu thành công.
+
+Mục **Ngôn ngữ** mở màn `/language-settings`. Dấu ✓ theo lựa chọn trong hồ sơ Phụ huynh và chuyển sau khi Backend xác nhận lưu. Thiết bị ghi nhớ lựa chọn gần nhất cho màn trước đăng nhập. Quy tắc ưu tiên và ca kiểm thử nằm trong [kế hoạch bản địa hóa](../../docs/plans/vi-en-localization.md).
+
 ## 1. Thiết kế UI/UX & Cấu trúc Component
 
 Khác với giao diện của Bé (sống động, thay đổi theo thời gian), giao diện của Phụ huynh được thiết kế theo hướng **chuyên nghiệp, sạch sẽ và quyền lực**.
@@ -29,6 +43,8 @@ Khác với giao diện của Bé (sống động, thay đổi theo thời gian)
 ## 2. Các Màn hình Chức năng
 
 - **Duyệt việc (`approval.tsx`)**
+  - Sau khi tạo hồ sơ bé ở bước chọn ảnh, ứng dụng chuyển thẳng đến tab **Nhiệm vụ** rồi mới mở modal **Mã mời**. Đóng modal sẽ ở lại tab hiện tại và lời mời này không tự mở lại.
+  - Sửa/xóa nhiệm vụ lặp mở `RecurringChoreScopeSheet` với ba lựa chọn: chỉ ngày đang chọn (`SINGLE`, mặc định), từ ngày đó trở đi (`ALL_FOLLOWING`), hoặc toàn chuỗi (`ALL`). Mobile gửi `targetDate` của lịch tuần qua API; các ngày đã duyệt và sao đã cộng vẫn giữ nguyên. Khi mở Instance, form lấy lịch lặp từ Template để không hiển thị sai là nhiệm vụ một lần.
   - Hệ thống Tab lọc trên cùng: **Tất cả**, **Nhiệm vụ** (đang làm - hiển thị nút Sửa/Xóa), **Cần duyệt** (đã nộp - hiển thị nút Duyệt ngay và Checkbox chọn nhiều).
   - Sử dụng chung `CompactTaskCard` cho cả 3 tab:
     - Bấm vào các công việc đang ở trạng thái `PENDING` (dù đang xem ở tab **Tất cả** hay tab **Nhiệm vụ**) sẽ trực tiếp mở modal chỉnh sửa (`EditTaskModal`).
@@ -58,24 +74,24 @@ Khác với giao diện của Bé (sống động, thay đổi theo thời gian)
       - Tích hợp helper `ensureUploadedUrl`: Tự động nén 50% chất lượng và tải icon/ảnh tùy chỉnh từ máy lên AWS S3 trước khi gọi API tạo nhiệm vụ.
       - Tự động làm mới danh sách nhiệm vụ (`queryClient.invalidateQueries`) sau khi tạo thành công.
     - Cải tiến logic thời gian thông minh: tự động gán thời gian, tự động kéo thời gian (snap) về mốc gần nhất theo quy định Buổi sáng/Chiều/Tối nếu người dùng chọn giờ sai.
-    - Tích hợp tính năng "Sử dụng mẫu có sẵn" (`TemplatePickerModal` dạng Bottom Sheet) giúp điền nhanh Tên, Icon và Số sao. Đã căn chỉnh row nhập liệu chuẩn chiều dọc (`alignItems: 'center'`), bổ sung `flexShrink: 0` cho nút, `marginRight: 10` khoảng cách và `numberOfLines={1}`, `ellipsizeMode="tail"` cho ô nhập tên nhiệm vụ chống vỡ khung.
+    - Tích hợp tính năng "Sử dụng mẫu có sẵn" (`TemplatePickerModal` dạng Bottom Sheet) giúp điền nhanh Tên, Icon và Số sao. Danh sách mẫu/nhãn AI được tải từ `GET /chores/templates` (PostgreSQL) qua React Query; có trạng thái tải, lỗi/thử lại và trống, không còn danh sách cố định trong Mobile. Đã căn chỉnh row nhập liệu chuẩn chiều dọc (`alignItems: 'center'`), bổ sung `flexShrink: 0` cho nút, `marginRight: 10` khoảng cách và `numberOfLines={1}`, `ellipsizeMode="tail"` cho ô nhập tên nhiệm vụ chống vỡ khung.
     - Mở rộng chức năng "Lặp lại" với tuỳ chọn chọn ngày cụ thể trong tuần. Đã bóc tách thành component dùng chung `DateRepeatSection.tsx` cho cả `CreateTaskModal.tsx` và `EditTaskModal.tsx`.
     - Bóc tách component chọn bé giao việc `KidSelector.tsx` dùng chung cho cả `CreateTaskModal.tsx` và `EditTaskModal.tsx`.
     - Thêm hộp thoại xác nhận hủy bỏ (ActionSheet trên iOS / Alert trên Android) khi người dùng đang nhập dở dữ liệu.
-    - Cập nhật thêm tính năng "Sử dụng AI để kiểm tra" liên kết với công tắc "Ảnh xác minh".
+    - Công tắc "Sử dụng AI kiểm tra" chỉ hiện khi bật "Ảnh xác minh" và nhiệm vụ có loại AI từ mẫu gắn nhãn AI. Form không còn cho chọn loại AI thủ công; sửa tên nhiệm vụ sau khi chọn mẫu sẽ bỏ liên kết AI để tránh dùng sai loại ảnh. Form sửa giữ loại AI đã lưu nhưng không cho đổi loại bằng tay.
 - **Gia đình (`family.tsx`)**
-  - Màn hình giao tiếp trung tâm (Tổ Ấm Yêu Thương) với giao diện danh sách Chat ngộ nghĩnh (Candy-style UI).
+  - Tạm ẩn toàn bộ khối **Tổ Ấm Yêu Thương**, gồm phần xem trước và nút gọi nhóm. Tiêu đề **Người thân** cũng được ẩn. Danh sách thành viên có khoảng đệm 16 ở phía trên và hai bên, mỗi thành viên vẫn có nút gọi riêng.
   - Hỗ trợ xem danh sách các thành viên, tin nhắn gần nhất và lối tắt gửi tin nhắn thoại/reaction. Tự động hiển thị tiền tố "Bạn: " vào nội dung tin nhắn cuối cùng (dựa trên `lastMessageSenderId`) nếu phụ huynh là người gửi để tạo cảm giác quen thuộc như Zalo.
   - Sử dụng chung component `FamilyChatList` với phân hệ bé để đảm bảo tính đồng bộ về mặt UI/UX.
 - **Phần thưởng (`rewards.tsx`)**
   - Hiển thị danh sách phần thưởng dưới dạng `FlatList` bằng thẻ `RewardCard`. Đã loại bỏ hiệu ứng đổ bóng (box-shadow) của thẻ và đặt trên nền xám nhạt (`#F1F5F9`) để tạo sự đồng bộ 100% với màn hình Duyệt việc.
   - **Kéo để làm mới (Pull-to-refresh)**: Tích hợp `RefreshControl` với màu chủ đạo (`Colors.parent.primary`) cho cả danh sách phần thưởng lẫn trạng thái trống (Empty State), giúp phụ huynh chủ động tải lại dữ liệu điểm số và phần thưởng nhanh chóng.
-  - **Phụ huynh chủ động đổi thưởng**: Bổ sung nút "Đổi thưởng" ngay trên từng thẻ phần thưởng. Phụ huynh có thể bấm đổi cho bé thông qua API `buyItem` có hỗ trợ tham số `kidId`, kèm theo hộp thoại xác nhận số sao để tránh chạm nhầm. Các phần thưởng từ hệ thống (`familyId === null`) tạm thời được lọc đi để hiển thị giao diện tinh gọn hơn.
+  - **Phụ huynh chủ động đổi thưởng**: Bổ sung nút "Đổi thưởng" ngay trên từng thẻ phần thưởng. Phụ huynh có thể bấm đổi cho bé thông qua API `buyItem` có hỗ trợ tham số `kidId`, kèm theo `ConfirmBottomSheet` dùng chung với Kid (hai nút Hủy/Đồng ý nằm ngang) để xác nhận số sao, tránh chạm nhầm. Lưu `kidId` tại lúc mở xác nhận để không đổi nhầm khi đổi hồ sơ bé. Các phần thưởng từ hệ thống (`familyId === null`) tạm thời được lọc đi để hiển thị giao diện tinh gọn hơn.
   - **Scroll Animation cho nút Thêm phần thưởng**: Nút "Thêm phần thưởng" được ghim dưới đáy màn hình với hiệu ứng thu/phóng thông minh (sử dụng `LayoutAnimation.Presets.spring` tùy chỉnh độ nảy và tốc độ 450ms). Khi danh sách dài, nút thu gọn lại vừa vặn nội dung (như một nút pill) để không che khuất thẻ. Khi người dùng cuộn đến cuối danh sách (hoặc khi danh sách trống), nút tự động bung rộng (`width: 100%`) tạo lời gọi hành động (CTA) rõ ràng.
   - Tích hợp component `ProfileSwitcherModal` cho phép phụ huynh dễ dàng chuyển đổi nhanh giữa các bé để xem/quản lý phần thưởng của từng bé. Mọi dữ liệu (danh sách phần thưởng) sẽ được load lại ứng với `kidId` của bé đang chọn.
   - Giao diện "Trống" (Empty State) với thông điệp động viên.
   - Tích hợp `CreateRewardModal` (Bottom Sheet Form) để tạo phần thưởng:
-    - Danh sách các mẫu phần thưởng (Template) được cấu trúc hóa vào file constant `RewardTemplate.ts` tách biệt, dùng icon màu (color flat icons) từ Icons8, kèm số sao đề xuất (`defaultPoints`).
+    - Danh sách mẫu phần thưởng tải từ `GET /api/v1/reward-templates` qua React Query, dùng icon màu Icons8 và số sao gợi ý (`defaultPoints`). Modal có trạng thái tải, lỗi/thử lại và trống; nút tạo quà tùy chỉnh vẫn hoạt động khi không tải được mẫu. Các mẫu chỉ điền form, không phải món quà đang bán trong cửa hàng.
     - Cải thiện UX/UI: Đồng bộ font chữ đậm (`fontWeight: 'bold'`) cho Tiêu đề modal.
   - Tích hợp chi tiết form `AddRewardModal` (Form Điền chi tiết Phần thưởng):
     - **Tích hợp `KidSelector`**: Tái sử dụng component Chọn Bé từ form Tạo nhiệm vụ.
@@ -94,9 +110,10 @@ Khác với giao diện của Bé (sống động, thay đổi theo thời gian)
     - **Cơ chế Upload Trì hoãn (Lazy Upload on Submit)**: Khi chụp/chọn ảnh từ `IconPickerModal`, hệ thống chỉ lưu tạm đường dẫn xem trước cục bộ (Preview UI). Chỉ khi người dùng bấm nút **"Thêm"**, `ensureUploadedUrl` mới kích hoạt upload ảnh lên S3. Nếu bấm "Hủy", không có bất kỳ file rác nào bị gửi lên S3.
     - **Sửa triệt để UI Bo tròn Avatar**: Đã đồng bộ icon cây bút (`edit`), bổ sung `overflow: 'hidden'`, `resizeMode: 'cover'` và `borderRadius` 100% cho cả khung xem trước lớn lẫn danh sách Avatar mẫu, loại bỏ hoàn toàn viền vuông bị lòi ra ngoài.
 - **Cài đặt Gia đình & Hồ sơ Bé (`family-settings.tsx`, `kid-profile.tsx`)**
+  - Từ **Gia đình → Hồ sơ bé**, phụ huynh có thể sửa tên, ngày sinh và ảnh đại diện rồi bấm **Lưu**. Màn hình đọc ngày sinh từ API và cập nhật danh sách Gia đình sau khi lưu.
   - Giao diện danh sách (List) các thành viên người lớn và em bé trong gia đình. Tích hợp `RefreshControl` để kéo làm mới danh sách dữ liệu thực tế từ Backend.
   - **Quản lý Trạng thái Tài khoản Bé (`status`)**:
-    - **`PENDING`**: Hiển thị Badge màu cam **"ĐANG CHỜ"** ở danh sách Gia đình và thẻ **"LỜI MỜI ĐANG CHỜ"** dưới Avatar màn hình Hồ sơ bé (áp dụng cho bé vừa tạo nhưng chưa từng đăng nhập).
+    - **`PENDING`**: Bé mới tạo hồ sơ, chưa từng dùng mã mời. **Cài đặt gia đình** hiển thị nhãn **ĐANG CHỜ** và màn **Hồ sơ bé** có thẻ **LỜI MỜI ĐANG CHỜ**. Tab **Gia đình** hiện hồ sơ bé sau khi trạng thái chuyển sang `ACTIVE` và danh sách được tải lại.
     - **`ACTIVE`**: Tự động ẩn toàn bộ Badge màu cam ngay sau khi bé đăng nhập thành công bằng mã mời lần đầu.
   - **Cài đặt Lồng tiếng (`isVoiceOver`)**: Công tắc Bật/Tắt lồng tiếng được đồng bộ trực tiếp với CSDL qua API `useFamilyControllerUpdateKidProfile` (chú ý truyền tham số `{ childId: string, data: ... }`).
 
@@ -123,5 +140,13 @@ Khác với giao diện của Bé (sống động, thay đổi theo thời gian)
 
 ## 4. Tình trạng (TODOs)
 
-- Hoàn thiện luồng duyệt ảnh tự động bằng AI (AI Scoring) để hiển thị nhãn dán "AI đã duyệt" trên `TaskCard` cho phụ huynh.
-- Tích hợp biểu đồ thống kê (Analytics) cho phụ huynh theo dõi tiến độ của bé.
+- **Hồ sơ phụ huynh:** Mở từ hàng tài khoản trong **Cài đặt** hoặc từ danh sách người lớn trong **Gia đình**. Màn hình dùng chung bố cục với **Hồ sơ bé**, có họ tên, ngày sinh và **Bé gọi bạn là**. Nút bút chì mở bộ chọn avatar dùng trong luồng tạo hồ sơ bé. Ảnh được lưu khi nhấn **Lưu**. Chủ gia đình có thể tạo hồ sơ phụ huynh và cấp mã cho hồ sơ đăng nhập bằng mã qua cùng bảng **Mã mời** của Hồ sơ bé. Phụ huynh có thể sửa hồ sơ của mình. Chủ gia đình có thể sửa hồ sơ phụ huynh chưa tham gia và chưa có email.
+- Chỉ **Chủ gia đình** thấy nút **Xóa hồ sơ** trong hồ sơ bé và phụ huynh cùng gia đình. Bảng xác nhận hiển thị tên người được xóa. Sau khi API xác nhận, ứng dụng tải lại danh sách; nếu xóa hồ sơ của chính mình, chủ gia đình được đăng xuất.
+- Trong **Gia đình**, nút **Thêm** mở bảng chọn **Phụ huynh** hoặc **Con cái**. Lựa chọn **Phụ huynh** dành cho chủ gia đình. Lưu hồ sơ phụ huynh mới sẽ tự mở bảng **Mã mời**. Khi mở bảng trên hồ sơ không có quyền cấp mã, bảng chỉ đường đến luồng tạo hồ sơ mới.
+
+- **Giao nhiệm vụ cho nhiều bé:** Trong màn **Thêm nhiệm vụ**, bé đang xem được chọn sẵn. Chạm vào các tên để chọn hoặc bỏ chọn. Tất cả tab đã chọn dùng màu xanh hiện tại. Form gửi danh sách bé trong một yêu cầu cùng khóa chống giao trùng. Màn **Sửa nhiệm vụ** vẫn chỉnh từng nhiệm vụ.
+  - Khi giao thành công cho một hoặc nhiều bé, màn **Thêm nhiệm vụ** đóng trước. Màn **Nhiệm vụ** sau đó mở `ConfirmBottomSheet` với thông báo **Đã giao nhiệm vụ cho N bé** và nút **Đóng**. Số bé lấy từ phản hồi API. Trên iOS, thông báo mở sau khi hiệu ứng đóng form hoàn tất.
+- **Phụ huynh xác nhận hoàn thành:** Ô tích trên danh sách dùng chung giao diện với màn bé. Với nhiệm vụ chưa nộp hoặc cần làm lại, ô tích và nút trong Chi tiết đều mở bảng xác nhận với tên bé, tên nhiệm vụ và số sao. Nhiệm vụ đã nộp mở Chi tiết để duyệt minh chứng. Nhiệm vụ ngày tương lai chỉ có ô tích vô hiệu hóa. Lịch lặp chỉ xác nhận lượt của ngày đang xem. Mở **Chi tiết → Chỉnh sửa nhiệm vụ** để chỉnh nhiệm vụ đang chờ làm.
+
+- Đã nối luồng AI duyệt ảnh: form tạo tự lấy `aiChoreType` từ mẫu có nhãn AI, form sửa giữ loại AI đã lưu và không cho chọn loại thủ công; chỉ bật AI khi cần ảnh và loại việc được hỗ trợ. `approval.tsx` truyền `reviewSource` vào `CompactTaskCard`; nhãn “AI đã duyệt” chỉ hiện cho `APPROVED` + `reviewSource === AI`, không dựa riêng vào `aiReview`. Cần kiểm thử thêm trên thiết bị và bộ ảnh thật trước khi coi là hoàn tất triển khai.
+- **Thống kê từng bé:** Từ **Hồ sơ bé → Xem thống kê** mở màn `kid-statistics.tsx` trong stack điều hướng. Báo cáo mở ở tuần hiện tại của bé, hỗ trợ đổi hồ sơ, kỳ tuần, kỳ 30 ngày, năm và ngày tự chọn. Dữ liệu lấy từ API Analytics theo bé, gồm tỷ lệ hoàn thành, biểu đồ theo ngày trong tuần, tiến độ theo nhiệm vụ và giao dịch sao. Bấm quay lại để trở về hồ sơ ban đầu.

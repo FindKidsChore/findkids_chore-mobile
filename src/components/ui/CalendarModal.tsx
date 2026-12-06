@@ -5,6 +5,7 @@ import { format } from "date-fns";
 import { Ionicons } from "@expo/vector-icons";
 import { Colors } from "../../constants/Colors";
 import * as Haptics from "expo-haptics";
+import { useLanguage } from "../../i18n/locale";
 
 if (!LocaleConfig.locales["vi"]) {
   LocaleConfig.locales["vi"] = {
@@ -48,7 +49,6 @@ if (!LocaleConfig.locales["vi"]) {
     dayNamesShort: ["CN", "TH 2", "TH 3", "TH 4", "TH 5", "TH 6", "TH 7"],
     today: "Hôm nay",
   };
-  LocaleConfig.defaultLocale = "vi";
 }
 
 export interface CalendarModalProps {
@@ -68,6 +68,8 @@ export function CalendarModal({
   minDate,
   maxDate,
 }: CalendarModalProps) {
+  const language = useLanguage();
+  if (visible) LocaleConfig.defaultLocale = language === "vi" ? "vi" : "";
   const currentDateStr =
     typeof selectedDate === "string"
       ? selectedDate
@@ -89,6 +91,7 @@ export function CalendarModal({
       >
         <TouchableOpacity activeOpacity={1} style={styles.calendarPopup}>
           <Calendar
+            key={language}
             current={currentDateStr}
             minDate={minDate}
             maxDate={maxDate}

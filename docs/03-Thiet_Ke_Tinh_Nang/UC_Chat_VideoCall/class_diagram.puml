@@ -1,0 +1,67 @@
+@startuml UC_Chat_VideoCall_FE_Class
+title Sơ đồ Lớp FE - Call State, Signaling và UI
+header Frontend Mobile - UC_Chat_VideoCall
+skinparam style strictuml
+
+class ChatRoomScreen {
+  + handleCall(type): Promise<void>
+}
+
+class UseCallStore <<Zustand>> {
+  + status: CallStatus
+  + session: CallSession
+  + credentials: LiveKitCredentials
+  + setPreparingCall(session): void
+  + setIncomingCall(session): void
+  + setConnected(): void
+  + setTerminalStatus(status, message): void
+  + resetCallState(): void
+}
+
+class UseCallSignaling <<Hook>> {
+  + subscribe socket events(): void
+  + matchCurrentCall(callId): boolean
+}
+
+class IncomingCallBanner {
+  + handleAccept(): Promise<void>
+  + handleReject(): void
+}
+
+class CallScreen {
+  + startAudioSession(): Promise<void>
+  + stopAudioSession(): Promise<void>
+}
+
+class CallRoom {
+  + sendHeartbeat(): void
+  + handleDisconnect(): void
+  + handleFlipCamera(): Promise<void>
+}
+
+class CallStage
+class CallControls
+class CallSessionService {
+  + getCallSession(callId): Promise<CallSessionResponse>
+  + toIncomingCallSession(response): CallSession
+}
+class CallHistoryService {
+  + getCallHistory(): Promise<CallHistoryItem[]>
+}
+class UseCallNotifications <<Hook>> {
+  + restoreIncomingCall(response): Promise<void>
+}
+
+ChatRoomScreen --> UseCallStore
+ChatRoomScreen --> CallScreen : điều hướng
+UseCallSignaling --> UseCallStore
+IncomingCallBanner --> UseCallStore
+IncomingCallBanner --> UseCallSignaling
+CallScreen *-- CallRoom
+CallRoom *-- CallStage
+CallRoom *-- CallControls
+CallRoom --> UseCallStore
+UseCallNotifications --> CallSessionService
+UseCallNotifications --> UseCallStore
+CallHistoryService ..> ChatRoomScreen : mở từ header
+@enduml

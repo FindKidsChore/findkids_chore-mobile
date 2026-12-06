@@ -1,9 +1,11 @@
+import { useTranslation } from "../../src/i18n/useTranslation";
 import React from "react";
+import { useQueryClient } from "@tanstack/react-query";
+import { getAuthControllerGetMeQueryKey } from "../../src/api/authentication/authentication";
 import {
   View,
   Text,
   StyleSheet,
-  Alert,
   ActivityIndicator,
   RefreshControl,
   ScrollView,
@@ -13,6 +15,8 @@ import { Colors } from "../../src/constants/Colors";
 import { RewardCard } from "../../src/components/rewards/RewardCard";
 import { Ionicons } from "@expo/vector-icons";
 import {
+  getShopControllerGetInventoryQueryKey,
+  getShopControllerGetShopItemsQueryKey,
   useShopControllerGetShopItems,
   useShopControllerBuyItem,
   useShopControllerGetInventory,
@@ -21,16 +25,18 @@ import { AddRewardModal } from "../../src/components/rewards/AddRewardModal";
 import { KidRewardDetailModal } from "../../src/components/rewards/KidRewardDetailModal";
 import { RewardSuccessModal } from "../../src/components/rewards/RewardSuccessModal";
 import { RewardErrorModal } from "../../src/components/rewards/RewardErrorModal";
+import { ConfirmBottomSheet } from "../../src/components/ui/ConfirmBottomSheet";
 import { useAuthStore } from "../../src/store/useAuthStore";
-import { useSafeAreaInsets } from "react-native-safe-area-context";
-import { ProfileHeader } from "../../src/components/profile/ProfileHeader";
+import { KidProfileHeader } from "../../src/components/profile/KidProfileHeader";
 import { useAuthControllerGetMe } from "../../src/api/authentication/authentication";
 import { useFocusEffect } from "expo-router";
 import { isRewardLimitReached } from "../../src/utils/rewardLimits";
 import { useSocket } from "../../src/hooks/useSocket";
+import { useKidPetBlock } from "../../src/components/pet-streak/KidPetContext";
 
 export default function StoreScreen() {
-  const insets = useSafeAreaInsets();
+  const { t } = useTranslation();
+  const queryClient = useQueryClient();
   const {
     token,
     userId,
@@ -55,6 +61,19 @@ export default function StoreScreen() {
   }>({ name: "", points: 0 });
   const [errorModalVisible, setErrorModalVisible] = React.useState(false);
   const [errorMessage, setErrorMessage] = React.useState("");
+  const [rewardToConfirm, setRewardToConfirm] = React.useState<{
+    id: string;
+    name: string;
+    price: number;
+    iconUrl: string | null;
+  } | null>(null);
+  const purchaseInFlightRef = React.useRef(false);
+  useKidPetBlock(
+    isDetailModalVisible ||
+      successModalVisible ||
+      errorModalVisible ||
+      rewardToConfirm !== null,
+  );
 
   const {
     data: rawItems = [],
@@ -111,16 +130,24 @@ export default function StoreScreen() {
     );
   }, [refetchMe, refetch, refetchInventory]);
 
-  React.useEffect(() => {
-    refetchMe();
-  }, []);
-
   useFocusEffect(
     React.useCallback(() => {
-      refetchMe();
-      refetch();
-      refetchInventory();
-    }, [refetchMe, refetch, refetchInventory]),
+      if (!userId) return;
+      const params = { kidId: userId };
+      for (const key of [
+        getAuthControllerGetMeQueryKey(),
+        getShopControllerGetShopItemsQueryKey(params),
+        getShopControllerGetInventoryQueryKey(params),
+      ]) {
+        const state = queryClient.getQueryState(key);
+        if (
+          state &&
+          state.fetchStatus === "idle" &&
+          Date.now() - state.dataUpdatedAt > 15000
+        )
+          void queryClient.invalidateQueries({ queryKey: key, exact: true });
+      }
+    }, [userId, queryClient]),
   );
 
   const items = rawItems.filter((item) => {
@@ -143,44 +170,43 @@ export default function StoreScreen() {
     price: number,
     iconUrl: string | null = null,
   ) => {
-    Alert.alert(
-      "Xác nhận",
-      `Bạn có muốn dùng ${price} sao để đổi "${itemName}" không?`,
-      [
-        { text: "Hủy", style: "cancel" },
-        {
-          text: "Đồng ý",
-          onPress: () => {
-            setPurchasingId(itemId);
-            buyItem(
-              { itemId },
-              {
-                onSuccess: () => {
-                  setPurchasingId(null);
-                  setSuccessRewardData({
-                    name: itemName,
-                    points: price,
-                    iconUrl,
-                  });
-                  setSuccessModalVisible(true);
-                  refetch();
-                  refetchInventory();
-                },
-                onError: (error: any) => {
-                  setPurchasingId(null);
-                  setErrorMessage(
-                    error?.response?.data?.message ===
-                      "BAD_REQUEST_REWARD_LIMIT_REACHED"
-                      ? "Bạn đã đổi phần thưởng này rồi, hãy chờ đến đợt tiếp theo nhé!"
-                      : "Không thể đổi thưởng. Bạn chưa có đủ sao, hãy làm thêm nhiệm vụ nhé!",
-                  );
-                  setErrorModalVisible(true);
-                },
-              },
-            );
-          },
+    if (purchaseInFlightRef.current) return;
+    setRewardToConfirm({ id: itemId, name: itemName, price, iconUrl });
+  };
+
+  const confirmBuy = () => {
+    if (!rewardToConfirm || purchaseInFlightRef.current) return;
+    purchaseInFlightRef.current = true;
+    const reward = rewardToConfirm;
+    setRewardToConfirm(null);
+    setPurchasingId(reward.id);
+    buyItem(
+      { itemId: reward.id },
+      {
+        onSuccess: () => {
+          purchaseInFlightRef.current = false;
+          setPurchasingId(null);
+          setSuccessRewardData({
+            name: reward.name,
+            points: reward.price,
+            iconUrl: reward.iconUrl,
+          });
+          setSuccessModalVisible(true);
+          refetch();
+          refetchInventory();
         },
-      ],
+        onError: (error: any) => {
+          purchaseInFlightRef.current = false;
+          setPurchasingId(null);
+          setErrorMessage(
+            error?.response?.data?.message ===
+              "BAD_REQUEST_REWARD_LIMIT_REACHED"
+              ? "Bạn đã đổi phần thưởng này rồi, hãy chờ đến đợt tiếp theo nhé!"
+              : t("rewards.redeemErrorKid"),
+          );
+          setErrorModalVisible(true);
+        },
+      },
     );
   };
 
@@ -205,9 +231,9 @@ export default function StoreScreen() {
         buttonText={
           limitReached
             ? item.renewalType === "NONE"
-              ? "Đã đổi"
-              : "Chờ hồi phục"
-            : "Đổi thưởng"
+              ? t("rewards.redeemed")
+              : t("rewards.cooldown")
+            : t("rewards.redeem")
         }
         statusTag={isPending ? "Chờ duyệt" : undefined}
         isVoiceOverEnabled={!!userObj?.isVoiceOver}
@@ -238,15 +264,15 @@ export default function StoreScreen() {
     <View style={styles.container}>
       {/* Header Profile + Title wrapped with bottom border */}
       <View className="bg-[#F8FAFC] border-b border-[#E2E8F0] pb-1">
-        <ProfileHeader
+        <KidProfileHeader
           kidId={userObj?.id}
           name={kidName}
           points={kidPoints}
           imageUrl={kidAvatar}
-          style={{ paddingTop: Math.max(insets.top, 16), paddingBottom: 8 }}
+          style={{ paddingBottom: 8 }}
         />
         <View style={styles.titleContainer}>
-          <Text style={styles.mainTitle}>Cửa Hàng</Text>
+          <Text style={styles.mainTitle}>{t("rewards.store")}</Text>
         </View>
       </View>
 
@@ -267,7 +293,7 @@ export default function StoreScreen() {
               />
             }
           >
-            <Text style={styles.emptyText}>Chưa có phần thưởng nào.</Text>
+            <Text style={styles.emptyText}>{t("rewards.empty")}</Text>
           </ScrollView>
         ) : (
           <ScrollView
@@ -321,14 +347,26 @@ export default function StoreScreen() {
               return (
                 <>
                   {renderSection(
-                    "Bất cứ lúc nào",
+                    t("chores.anytimeLabel"),
                     "time-outline",
                     anytimeItems,
                   )}
-                  {renderSection("Mỗi ngày", "calendar-outline", dailyItems)}
-                  {renderSection("Mỗi tuần", "calendar-outline", weeklyItems)}
-                  {renderSection("Định kỳ", "repeat-outline", customItems)}
-                  {renderSection("Một lần duy nhất", "gift-outline", noneItems)}
+                  {renderSection(
+                    t("chores.everyDay"),
+                    "calendar-outline",
+                    dailyItems,
+                  )}
+                  {renderSection(
+                    t("chores.everyWeek"),
+                    "calendar-outline",
+                    weeklyItems,
+                  )}
+                  {renderSection(
+                    t("rewards.recurring"),
+                    "repeat-outline",
+                    customItems,
+                  )}
+                  {renderSection(t("rewards.once"), "gift-outline", noneItems)}
                 </>
               );
             })()}
@@ -351,6 +389,21 @@ export default function StoreScreen() {
         name={successRewardData.name}
         points={successRewardData.points}
         iconUrl={successRewardData.iconUrl}
+      />
+
+      <ConfirmBottomSheet
+        visible={rewardToConfirm !== null}
+        title={t("rewards.confirmRedeem")}
+        message={
+          rewardToConfirm
+            ? t("rewards.redeemForSelf", {
+                stars: rewardToConfirm.price,
+                name: rewardToConfirm.name,
+              })
+            : ""
+        }
+        onCancel={() => setRewardToConfirm(null)}
+        onConfirm={confirmBuy}
       />
 
       <RewardErrorModal

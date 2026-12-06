@@ -1,12 +1,14 @@
-import { HapticTouchableOpacity as TouchableOpacity } from '../ui/HapticTouchableOpacity';
-import React from 'react';
-import { View, Text, StyleSheet } from 'react-native';
-import { Ionicons } from '@expo/vector-icons';
-import { format } from 'date-fns';
-import { Typography } from '../../constants/Typography';
-import { Colors } from '../../constants/Colors';
+import { useTranslation } from "../../i18n/useTranslation";
+import { choreOptionLabel } from "../../i18n/choreOptions";
+import { HapticTouchableOpacity as TouchableOpacity } from "../ui/HapticTouchableOpacity";
+import React from "react";
+import { View, Text, StyleSheet } from "react-native";
+import { Ionicons } from "@expo/vector-icons";
+import { format } from "date-fns";
+import { Typography } from "../../constants/Typography";
+import { Colors } from "../../constants/Colors";
 
-const DAYS_OF_WEEK = ['CN', 'TH 2', 'TH 3', 'TH 4', 'TH 5', 'TH 6', 'TH 7'];
+const DAYS_OF_WEEK = ["CN", "TH 2", "TH 3", "TH 4", "TH 5", "TH 6", "TH 7"];
 
 export interface DateRepeatSectionProps {
   startDate: string;
@@ -25,16 +27,19 @@ export function DateRepeatSection({
   selectedDays,
   onToggleDay,
 }: DateRepeatSectionProps) {
-  const isToday = startDate === format(new Date(), 'yyyy-MM-dd');
+  const { t, language } = useTranslation();
+  const isToday = startDate === format(new Date(), "yyyy-MM-dd");
   const formattedStartDate = isToday
-    ? 'Hôm nay'
-    : startDate ? startDate.split('-').reverse().join('/') : 'Hôm nay';
+    ? t("common.today")
+    : startDate
+      ? new Date(`${startDate}T12:00:00`).toLocaleDateString(language)
+      : t("common.today");
 
   return (
     <View style={styles.inputGroup}>
       {/* Ngày bắt đầu */}
       <View style={styles.inputRow}>
-        <Text style={styles.rowLabel}>Ngày bắt đầu</Text>
+        <Text style={styles.rowLabel}>{t("chores.startDate")}</Text>
         <TouchableOpacity style={styles.grayPill} onPress={onPressStartDate}>
           <Text style={styles.grayPillText}>{formattedStartDate}</Text>
         </TouchableOpacity>
@@ -44,17 +49,23 @@ export function DateRepeatSection({
 
       {/* Lặp lại */}
       <TouchableOpacity style={styles.inputRow} onPress={onPressRepeatType}>
-        <Text style={styles.rowLabel}>Lặp lại</Text>
+        <Text style={styles.rowLabel}>{t("chores.repeat")}</Text>
         <View style={styles.valueWithIcon}>
           <Text style={styles.valueText}>
-            {repeatType === 'Ngày cụ thể' ? 'Vào Những Ngày Cụ Thể' : repeatType}
+            {repeatType === "Ngày cụ thể"
+              ? t("chores.onSpecificDays")
+              : choreOptionLabel(language, repeatType)}
           </Text>
-          <Ionicons name="chevron-expand" size={16} color={Colors.parent.textMuted} />
+          <Ionicons
+            name="chevron-expand"
+            size={16}
+            color={Colors.parent.textMuted}
+          />
         </View>
       </TouchableOpacity>
 
       {/* Chọn các ngày cụ thể */}
-      {repeatType === 'Ngày cụ thể' && (
+      {repeatType === "Ngày cụ thể" && (
         <>
           <View style={styles.divider} />
           <View style={styles.daysContainer}>
@@ -64,10 +75,18 @@ export function DateRepeatSection({
                 <TouchableOpacity
                   key={index}
                   activeOpacity={1}
-                  style={[styles.dayCircle, isSelected && styles.dayCircleSelected]}
+                  style={[
+                    styles.dayCircle,
+                    isSelected && styles.dayCircleSelected,
+                  ]}
                   onPress={() => onToggleDay(index)}
                 >
-                  <Text style={[styles.dayText, isSelected && styles.dayTextSelected]}>
+                  <Text
+                    style={[
+                      styles.dayText,
+                      isSelected && styles.dayTextSelected,
+                    ]}
+                  >
                     {day}
                   </Text>
                 </TouchableOpacity>
@@ -82,27 +101,27 @@ export function DateRepeatSection({
 
 const styles = StyleSheet.create({
   inputGroup: {
-    backgroundColor: '#FFF',
+    backgroundColor: "#FFF",
     borderRadius: 12,
     marginBottom: 16,
-    overflow: 'hidden',
+    overflow: "hidden",
   },
   inputRow: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'space-between',
+    flexDirection: "row",
+    alignItems: "center",
+    justifyContent: "space-between",
     paddingHorizontal: 16,
     height: 56,
   },
   divider: {
     height: 1,
-    backgroundColor: '#F3F4F6',
+    backgroundColor: "#F3F4F6",
     marginLeft: 16,
   },
   rowLabel: {
     ...Typography.bodyMedium,
     color: Colors.parent.text,
-    fontWeight: '400',
+    fontWeight: "400",
   },
   grayPill: {
     paddingHorizontal: 14,
@@ -114,17 +133,17 @@ const styles = StyleSheet.create({
     color: Colors.parent.text,
   },
   valueWithIcon: {
-    flexDirection: 'row',
-    alignItems: 'center',
+    flexDirection: "row",
+    alignItems: "center",
     gap: 4,
   },
   valueText: {
     ...Typography.bodyMedium,
-    color: '#9CA3AF',
+    color: "#9CA3AF",
   },
   daysContainer: {
-    flexDirection: 'row',
-    justifyContent: 'space-between',
+    flexDirection: "row",
+    justifyContent: "space-between",
     paddingHorizontal: 16,
     paddingVertical: 12,
   },
@@ -132,20 +151,20 @@ const styles = StyleSheet.create({
     width: 40,
     height: 40,
     borderRadius: 22,
-    backgroundColor: '#F3F4F6',
-    alignItems: 'center',
-    justifyContent: 'center',
+    backgroundColor: "#F3F4F6",
+    alignItems: "center",
+    justifyContent: "center",
   },
   dayCircleSelected: {
     backgroundColor: Colors.parent.secondary,
   },
   dayText: {
-    fontFamily: 'Roboto_500Medium',
+    fontFamily: "Roboto_500Medium",
     fontSize: 13,
-    color: '#9CA3AF',
-    fontWeight: 'bold',
+    color: "#9CA3AF",
+    fontWeight: "bold",
   },
   dayTextSelected: {
-    color: '#FFF',
+    color: "#FFF",
   },
 });

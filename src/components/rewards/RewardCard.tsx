@@ -6,6 +6,7 @@ import { HapticTouchableOpacity as TouchableOpacity } from "../ui/HapticTouchabl
 import { Ionicons } from "@expo/vector-icons";
 import LottieView from "lottie-react-native";
 import * as Speech from "expo-speech";
+import { getLanguage } from "../../i18n/locale";
 import * as Haptics from "expo-haptics";
 import { useCallback, useRef } from "react";
 import { useFocusEffect } from "expo-router";
@@ -123,7 +124,7 @@ export function RewardCard({
           onPress={() => {
             Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Medium);
             try {
-              Speech.speak(name, { language: "vi-VN" });
+              Speech.speak(name, { language: getLanguage() });
             } catch (e) {
               console.log("Speech trigger error:", e);
             }

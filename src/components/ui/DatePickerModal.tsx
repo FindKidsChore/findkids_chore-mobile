@@ -7,7 +7,9 @@ import {
   TouchableOpacity,
   ScrollView,
 } from "react-native";
-import { Calendar } from "react-native-calendars";
+import { Calendar, LocaleConfig } from "react-native-calendars";
+import { useTranslation } from "../../i18n/useTranslation";
+import "./CalendarModal";
 import { format } from "date-fns";
 import { Colors } from "../../constants/Colors";
 import { Ionicons } from "@expo/vector-icons";
@@ -30,8 +32,10 @@ export function DatePickerModal({
   onSelectDate,
   minYear,
   maxYear = new Date().getFullYear(),
-  title = "Chọn Năm Sinh",
+  title,
 }: DatePickerModalProps) {
+  const { t, language } = useTranslation();
+  if (visible) LocaleConfig.defaultLocale = language === "vi" ? "vi" : "";
   const currentYear = new Date().getFullYear();
   const startYear = minYear ?? currentYear - 50;
   const endYear = maxYear;
@@ -48,16 +52,21 @@ export function DatePickerModal({
 
   const [calendarCurrentDate, setCalendarCurrentDate] =
     useState<string>(initialDateStr);
+  const [calendarJump, setCalendarJump] = useState({
+    date: initialDateStr,
+    revision: 0,
+  });
+  const activeYear = Number(calendarCurrentDate.slice(0, 4));
 
   useEffect(() => {
     if (visible) {
-      if (selectedDate) {
-        setCalendarCurrentDate(format(selectedDate, "yyyy-MM-dd"));
-      } else {
-        setCalendarCurrentDate(format(new Date(), "yyyy-MM-dd"));
-      }
+      setCalendarCurrentDate(initialDateStr);
+      setCalendarJump((jump) => ({
+        date: initialDateStr,
+        revision: jump.revision + 1,
+      }));
     }
-  }, [visible, selectedDate]);
+  }, [visible, initialDateStr]);
 
   return (
     <Modal
@@ -74,28 +83,38 @@ export function DatePickerModal({
         <TouchableOpacity activeOpacity={1} style={styles.calendarPopup}>
           {/* Year Selector */}
           <View style={styles.yearSelectorHeader}>
-            <Text style={styles.yearSelectorTitle}>{title}</Text>
+            <Text style={styles.yearSelectorTitle}>
+              {title ?? t("onboarding.chooseYear")}
+            </Text>
             <ScrollView
               horizontal
               showsHorizontalScrollIndicator={false}
               contentContainerStyle={styles.yearScrollContent}
             >
               {years.map((y) => {
-                const activeYear = parseInt(
-                  calendarCurrentDate.split("-")[0],
-                  10,
-                );
                 const isSelected = activeYear === y;
                 return (
                   <TouchableOpacity
                     key={y}
-                    style={[
-                      styles.yearChip,
-                      isSelected && styles.yearChipSelected,
-                    ]}
+                    activeOpacity={1}
+                    accessibilityRole="button"
+                    accessibilityState={{ selected: isSelected }}
+                    style={
+                      isSelected ? styles.yearChipSelected : styles.yearChip
+                    }
                     onPress={() => {
-                      const monthDay = calendarCurrentDate.substring(4);
-                      setCalendarCurrentDate(`${y}${monthDay}`);
+                      if (!isSelected) {
+                        const month = calendarCurrentDate.slice(5, 7);
+                        const nextDate = `${y}-${month}-01`;
+                        setCalendarCurrentDate(nextDate);
+                        setCalendarJump((jump) => ({
+                          date: nextDate,
+                          revision: jump.revision + 1,
+                        }));
+                        void Haptics.impactAsync(
+                          Haptics.ImpactFeedbackStyle.Light,
+                        );
+                      }
                     }}
                   >
                     <Text
@@ -113,16 +132,15 @@ export function DatePickerModal({
           </View>
 
           <Calendar
-            key={calendarCurrentDate}
-            current={calendarCurrentDate}
+            key={`${language}:${calendarJump.revision}`}
+            current={calendarJump.date}
             maxDate={format(new Date(), "yyyy-MM-dd")}
             disableArrowLeft={false}
             disableArrowRight={false}
-            onMonthChange={(month: any) => {
-              Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
+            onMonthChange={(month) => {
               setCalendarCurrentDate(month.dateString);
             }}
-            onDayPress={(day: any) => {
+            onDayPress={(day) => {
               Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
               onSelectDate(new Date(day.dateString));
               onClose();
@@ -141,6 +159,7 @@ export function DatePickerModal({
             theme={
               {
                 selectedDayBackgroundColor: Colors.parent.warning,
+                selectedDayTextColor: Colors.parent.text,
                 todayTextColor: Colors.parent.warning,
                 arrowColor: Colors.parent.warning,
                 textMonthFontWeight: "bold",
@@ -193,7 +212,7 @@ export function DatePickerModal({
                     [format(selectedDate, "yyyy-MM-dd")]: {
                       selected: true,
                       selectedColor: Colors.parent.warning,
-                      selectedTextColor: "#FFF",
+                      selectedTextColor: Colors.parent.text,
                     },
                   }
                 : {}
@@ -204,6 +223,14 @@ export function DatePickerModal({
     </Modal>
   );
 }
+
+const yearChipLayout = {
+  paddingHorizontal: 12,
+  minHeight: 44,
+  justifyContent: "center",
+  borderRadius: 22,
+  borderWidth: 1,
+} as const;
 
 const styles = StyleSheet.create({
   calendarOverlay: {
@@ -242,13 +269,14 @@ const styles = StyleSheet.create({
     paddingHorizontal: 4,
   },
   yearChip: {
-    paddingHorizontal: 12,
-    paddingVertical: 6,
-    borderRadius: 16,
+    ...yearChipLayout,
+    borderColor: "transparent",
     backgroundColor: "#F3F4F6",
   },
   yearChipSelected: {
+    ...yearChipLayout,
     backgroundColor: Colors.parent.warning,
+    borderColor: Colors.parent.secondary,
   },
   yearChipText: {
     fontSize: 13,
@@ -256,6 +284,6 @@ const styles = StyleSheet.create({
     color: "#6B7280",
   },
   yearChipTextSelected: {
-    color: "#FFF",
+    color: Colors.parent.text,
   },
 });

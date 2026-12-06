@@ -1,31 +1,50 @@
+import {
+  translateCurrent,
+  useTranslation,
+} from "../../src/i18n/useTranslation";
+import { assignedChoreTitle } from "../../src/i18n/catalog";
+import { getLanguage } from "../../src/i18n/locale";
+import { choreSections } from "../../src/utils/chore-sections";
+import { proofOutcome } from "../../src/utils/proof-outcome";
+import { getAuthControllerGetMeQueryKey } from "../../src/api/authentication/authentication";
+import {
+  choreWindow,
+  instanceIds,
+  useChoreToday,
+} from "../../src/hooks/use-chore-day";
 import { HapticTouchableOpacity as TouchableOpacity } from "../../src/components/ui/HapticTouchableOpacity";
 import React, { useState, useEffect, useCallback, useRef } from "react";
 import {
   View,
   Text,
   StyleSheet,
-  ScrollView,
+  SectionList,
   ActivityIndicator,
   Alert,
+  Platform,
 } from "react-native";
-import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { Feather, Ionicons } from "@expo/vector-icons";
 import LottieView from "lottie-react-native";
 import {
   useChoreControllerGetKidChores,
+  useChoreControllerGetTemplates,
   useChoreControllerSubmitChore,
 } from "../../src/api/chores-management/chores-management";
+import { findChoreTemplateIcon } from "../../src/constants/ChoreTemplate";
 import { useAuthControllerGetMe } from "../../src/api/authentication/authentication";
 import { useAuthStore } from "../../src/store/useAuthStore";
 import { CompactTaskCard } from "../../src/components/chores/CompactTaskCard";
 import { CustomRefreshControl } from "../../src/components/ui/CustomRefreshControl";
 import * as ImagePicker from "expo-image-picker";
+import axios from "axios";
+import { uuid } from "expo-modules-core";
 import { useQueryClient } from "@tanstack/react-query";
 import { getChoreControllerGetKidChoresQueryKey } from "../../src/api/chores-management/chores-management";
-import { ProfileHeader } from "../../src/components/profile/ProfileHeader";
+import { KidProfileHeader } from "../../src/components/profile/KidProfileHeader";
 import { ensureUploadedUrl } from "../../src/api/upload";
 import { Colors } from "../../src/constants/Colors";
 import { ProofReviewModal } from "../../src/components/chores/ProofReviewModal";
+import type { ProofPhoto } from "../../src/components/chores/ProofCameraModal";
 import { useFocusEffect } from "expo-router";
 import { TaskDetailModal } from "../../src/components/chores/TaskDetailModal";
 import { isSameDay, isBefore, startOfDay } from "date-fns";
@@ -35,49 +54,92 @@ import {
 } from "../../src/components/chores/ChoreFilterTabs";
 import {
   registerForPushNotificationsAsync,
-  sendLocalSystemNotification,
+  claimChoreNotice,
   syncDailyChoreAlarms,
 } from "../../src/services/notificationService";
 import { useSocket } from "../../src/hooks/useSocket";
 import { Typography } from "../../src/constants/Typography";
+import { ConfirmBottomSheet } from "../../src/components/ui/ConfirmBottomSheet";
+import type { ChoreDto } from "../../src/api/chores-management/schemas";
+import {
+  useKidPet,
+  useKidPetBlock,
+} from "../../src/components/pet-streak/KidPetContext";
+import { PetStreakEntry } from "../../src/components/pet-streak/PetStreakEntry";
 
 export default function ChoresScreen() {
-  const insets = useSafeAreaInsets();
+  const { t, language } = useTranslation();
   const { userId, name: authName, avatarUrl: authAvatarUrl } = useAuthStore();
+  const today = useChoreToday();
+  const dayParams = React.useMemo(() => choreWindow(today), [today]);
   const queryClient = useQueryClient();
 
   // Call Me API for live Kid Profile
   const { data: meProfile, refetch: refetchMe } = useAuthControllerGetMe();
   const {
     data: chores,
+    isError: choreLoadError,
     isLoading,
     refetch: refetchChores,
-  } = useChoreControllerGetKidChores(userId || "");
+  } = useChoreControllerGetKidChores(userId || "", dayParams, {
+    query: { enabled: !!userId },
+  });
+  const { data: choreTemplates } = useChoreControllerGetTemplates({
+    query: { enabled: !!userId, staleTime: 5 * 60 * 1000 },
+  });
   const { mutateAsync: submitChore } = useChoreControllerSubmitChore();
 
   useFocusEffect(
     useCallback(() => {
-      refetchChores();
-      refetchMe();
-    }, [refetchChores, refetchMe]),
+      if (!userId) return;
+      const stale = (key: readonly unknown[]) => {
+        const state = queryClient.getQueryState(key);
+        return (
+          state &&
+          state.fetchStatus === "idle" &&
+          Date.now() - state.dataUpdatedAt > 15000
+        );
+      };
+      if (stale(getChoreControllerGetKidChoresQueryKey(userId, dayParams)))
+        void refetchChores();
+      if (stale(getAuthControllerGetMeQueryKey())) void refetchMe();
+    }, [userId, queryClient, dayParams, refetchChores, refetchMe]),
   );
-
-  useEffect(() => {
-    if (chores && Array.isArray(chores)) {
-      syncDailyChoreAlarms(chores);
-    }
-  }, [chores]);
 
   const [refreshing, setRefreshing] = useState(false);
   const [selectedChore, setSelectedChore] = useState<any>(null);
   const [proofUri, setProofUri] = useState<string | null>(null);
   const [isReviewModalVisible, setIsReviewModalVisible] = useState(false);
+  const [isProofPromptVisible, setIsProofPromptVisible] = useState(false);
+  const [ProofCamera, setProofCamera] = useState<
+    | typeof import("../../src/components/chores/ProofCameraModal").ProofCameraModal
+    | null
+  >(null);
+  const [isAiFallbackNoticeVisible, setIsAiFallbackNoticeVisible] =
+    useState(false);
+  const [parentNoticeMessage, setParentNoticeMessage] = useState(
+    "Minh chứng được chuyển cho phụ huynh kiểm tra!",
+  );
+  const [proofStage, setProofStage] = useState("");
+  const [retryAdvice, setRetryAdvice] = useState("");
+  const [aiProblem, setAiProblem] = useState("");
+  const submission = useRef<{ id: string; url?: string } | null>(null);
   const [isSubmittingProof, setIsSubmittingProof] = useState(false);
   const [showSuccess, setShowSuccess] = useState(false);
 
   // Modal chi tiết nhiệm vụ (TaskDetailModal)
   const [detailModalVisible, setDetailModalVisible] = useState(false);
   const [detailChore, setDetailChore] = useState<any>(null);
+  const refreshPet = useKidPet()?.refresh;
+  useKidPetBlock(
+    detailModalVisible ||
+      isProofPromptVisible ||
+      isReviewModalVisible ||
+      !!ProofCamera ||
+      !!retryAdvice ||
+      isAiFallbackNoticeVisible ||
+      showSuccess,
+  );
 
   // Realtime notification banner state (for in-app display)
   const [realtimeNotify, setRealtimeNotify] = useState<{
@@ -100,18 +162,19 @@ export default function ChoresScreen() {
   useEffect(() => {
     if (!socket) return;
 
+    let timer: ReturnType<typeof setTimeout> | undefined;
     const refreshKidChores = () => {
-      queryClient.invalidateQueries({
-        queryKey: getChoreControllerGetKidChoresQueryKey(userId || ""),
-      });
+      clearTimeout(timer);
+      timer = setTimeout(() => {
+        void queryClient.invalidateQueries({
+          queryKey: getChoreControllerGetKidChoresQueryKey(userId || ""),
+        });
+      }, 100);
     };
 
     const handleChoreCreated = (data: any) => {
-      console.log("🔔 [SOCKET RECEIVED chore_created]:", data);
       if (!data) return;
       if (!data.kidId || data.kidId === userId) {
-        refreshKidChores();
-
         const now = Date.now();
         const notifyId = `${data.choreId || data.id || "chore"}_CREATED`;
         if (
@@ -125,33 +188,26 @@ export default function ChoresScreen() {
           return;
         }
         lastNotifiedRef.current = { id: notifyId, time: now };
+        refreshKidChores();
+        if (!claimChoreNotice("CHORE_ASSIGNED", data.choreId)) return;
 
-        const notifyMsg =
-          data.message ||
-          `${data.kidName || "Bé"} ơi, ${data.parentName || "Phụ huynh"} vừa thêm nhiệm vụ mới hãy vào xem nhé`;
+        const notifyMsg = translateCurrent("notifications.taskAssigned", {
+          parent: data.parentName || translateCurrent("welcome.parent"),
+          task: data.title
+            ? assignedChoreTitle(getLanguage(), data)
+            : translateCurrent("chores.title"),
+        });
 
         setRealtimeNotify({
           visible: true,
           message: notifyMsg,
         });
-
-        sendLocalSystemNotification("Nhiệm vụ mới! 🧹", notifyMsg, {
-          choreId: data.choreId,
-        });
       }
     };
 
     const handleChoreReviewed = async (data: any) => {
-      console.log("🔔 [SOCKET RECEIVED chore_reviewed]:", data);
       if (!data) return;
       if (!data.kidId || data.kidId === userId) {
-        refreshKidChores();
-
-        // Đợi cập nhật số sao mới trên UI trước khi hiện thông báo
-        if (data.status === "APPROVED") {
-          await refetchMe();
-        }
-
         const now = Date.now();
         const notifyId = `${data.choreId || data.id || "chore"}_${data.status || "REVIEWED"}`;
         if (
@@ -166,24 +222,35 @@ export default function ChoresScreen() {
         }
         lastNotifiedRef.current = { id: notifyId, time: now };
 
+        refreshKidChores();
+
+        // Đợi cập nhật số sao mới trên UI trước khi hiện thông báo
+        if (data.status === "APPROVED") {
+          await refetchMe();
+        }
+
         if (data.status === "REJECTED") {
-          const notifyMsg = `Phụ huynh yêu cầu làm lại: "${data.title}". Lời nhắn: ${data.feedback || "Cố gắng làm tốt hơn nhé!"}`;
+          if (!claimChoreNotice("CHORE_REJECTED", data.choreId)) return;
+          const summary = translateCurrent("notifications.taskRejected", {
+            task: assignedChoreTitle(getLanguage(), data),
+          });
+          const notifyMsg = data.feedback
+            ? `${summary}\n${data.feedback}`
+            : summary;
           setRealtimeNotify({
             visible: true,
             message: notifyMsg,
-          });
-          sendLocalSystemNotification("Yêu cầu làm lại! 🔄", notifyMsg, {
-            choreId: data.choreId,
           });
         } else if (data.status === "APPROVED") {
+          if (!claimChoreNotice("CHORE_APPROVED", data.choreId)) return;
           // Đã await refetchMe() ở trên để UI cộng sao liền
-          const notifyMsg = `Phụ huynh đã duyệt việc "${data.title}" +${data.starsAwarded || 0} sao! 🌟`;
+          const notifyMsg = translateCurrent("notifications.taskApproved", {
+            task: assignedChoreTitle(getLanguage(), data),
+            stars: data.starsAwarded || 0,
+          });
           setRealtimeNotify({
             visible: true,
             message: notifyMsg,
-          });
-          sendLocalSystemNotification("Được duyệt! 🎉", notifyMsg, {
-            choreId: data.choreId,
           });
         }
       }
@@ -201,20 +268,23 @@ export default function ChoresScreen() {
       if (!data) return;
       if (!data.kidId || data.kidId === userId) {
         refreshKidChores();
-        const notifyMsg =
-          data.message ||
-          `Nhiệm vụ "${data.title || "Việc nhà"}" đang chờ bé hoàn thành để nhận sao đấy!`;
+        if (!claimChoreNotice("CHORE_REMINDER", data.choreId)) return;
+        const notifyMsg = translateCurrent("notifications.taskReminder", {
+          task: data.title || translateCurrent("chores.title"),
+        });
 
         setRealtimeNotify({
           visible: true,
           message: notifyMsg,
         });
-        sendLocalSystemNotification("⏰ Đến giờ làm việc rồi! ⭐", notifyMsg, {
-          choreId: data.choreId,
-        });
       }
     };
 
+    const onReconnect = () => {
+      refreshKidChores();
+      void refetchMe({ cancelRefetch: false });
+    };
+    socket.on("connect", onReconnect);
     socket.on("chore_created", handleChoreCreated);
     socket.on("chore_reviewed", handleChoreReviewed);
     socket.on("chore_accepted", handleChoreUpdate);
@@ -224,6 +294,8 @@ export default function ChoresScreen() {
     socket.on("chore_alarm", handleChoreAlarm);
 
     return () => {
+      clearTimeout(timer);
+      socket.off("connect", onReconnect);
       socket.off("chore_created", handleChoreCreated);
       socket.off("chore_reviewed", handleChoreReviewed);
       socket.off("chore_accepted", handleChoreUpdate);
@@ -247,26 +319,57 @@ export default function ChoresScreen() {
     userObj?.starBalance ?? userObj?.stars ?? userObj?.points ?? 0;
   const kidAvatar = userObj?.avatarUrl || authAvatarUrl || undefined;
 
+  const proofSize = useRef({ width: 0, height: 0 });
+  const cameraOpening = useRef(false);
+  const closeProofCamera = () => {
+    setProofCamera(null);
+    if (!isReviewModalVisible) setSelectedChore(null);
+  };
+
+  const acceptProofPhoto = ({ uri, width, height }: ProofPhoto) => {
+    proofSize.current = { width, height };
+    submission.current = null;
+    setAiProblem("");
+    setProofUri(uri);
+    setProofCamera(null);
+    setIsReviewModalVisible(true);
+  };
+
   const handleLaunchCamera = async () => {
-    const permission = await ImagePicker.requestCameraPermissionsAsync();
-    if (!permission.granted) {
-      Alert.alert(
-        "Quyền Camera",
-        "Vui lòng cấp quyền camera trong Cài đặt để chụp minh chứng!",
-      );
-      return null;
+    if (cameraOpening.current || ProofCamera) return;
+    cameraOpening.current = true;
+    try {
+      const permission = await ImagePicker.requestCameraPermissionsAsync();
+      if (!permission.granted) {
+        Alert.alert(t("chores.cameraPermission"), t("chores.cameraSettings"));
+        closeProofCamera();
+        return;
+      }
+      if (Platform.OS === "android") {
+        try {
+          const { ProofCameraModal } =
+            await import("../../src/components/chores/ProofCameraModal");
+          setProofCamera(() => ProofCameraModal);
+          return;
+        } catch {
+          // Bản dev cũ chưa có native module ExpoCamera, dùng camera hệ thống.
+        }
+      }
+      const result = await ImagePicker.launchCameraAsync({
+        mediaTypes: ["images"],
+        cameraType: ImagePicker.CameraType.back,
+        allowsEditing: true,
+        quality: 0.5,
+      });
+      const photo = result.assets?.[0];
+      if (!result.canceled && photo?.uri) acceptProofPhoto(photo);
+      else closeProofCamera();
+    } catch {
+      closeProofCamera();
+      Alert.alert(t("chores.openCameraError"), t("chores.kidRetry"));
+    } finally {
+      cameraOpening.current = false;
     }
-
-    const result = await ImagePicker.launchCameraAsync({
-      mediaTypes: ["images"],
-      allowsEditing: true, // Native Crop enabled!
-      quality: 0.5, // Compress image to save bandwidth
-    });
-
-    if (!result.canceled && result.assets[0]?.uri) {
-      return result.assets[0].uri;
-    }
-    return null;
   };
 
   const handleTaskPress = (task: any) => {
@@ -280,23 +383,8 @@ export default function ChoresScreen() {
     if (isProofRequired) {
       setDetailModalVisible(false);
       setSelectedChore(task);
-      Alert.alert(
-        "Yêu cầu minh chứng 📸",
-        "Nhiệm vụ này cần chụp ảnh minh chứng gửi cho Bố/Mẹ duyệt. Con có muốn mở camera chụp ngay không?",
-        [
-          { text: "Để sau", style: "cancel" },
-          {
-            text: "Chụp ảnh ngay 📷",
-            onPress: async () => {
-              const uri = await handleLaunchCamera();
-              if (uri) {
-                setProofUri(uri);
-                setIsReviewModalVisible(true);
-              }
-            },
-          },
-        ],
-      );
+      // Tránh mở hai React Native Modal cùng lúc khi đóng chi tiết nhiệm vụ.
+      setTimeout(() => setIsProofPromptVisible(true), 350);
     } else {
       try {
         setIsSubmittingProof(true);
@@ -304,6 +392,7 @@ export default function ChoresScreen() {
           id: task.id,
           data: {},
         });
+        refreshPet?.();
         setDetailModalVisible(false);
         setShowSuccess(true);
         queryClient.invalidateQueries({
@@ -312,45 +401,148 @@ export default function ChoresScreen() {
         refetchMe();
         setTimeout(() => setShowSuccess(false), 3000);
       } catch (error) {
-        Alert.alert("Lỗi", "Không thể hoàn thành nhiệm vụ. Vui lòng thử lại!");
+        Alert.alert(t("common.error"), t("chores.completeError"));
       } finally {
         setIsSubmittingProof(false);
       }
     }
   };
 
-  const handleRetakeProof = async () => {
-    const uri = await handleLaunchCamera();
-    if (uri) {
-      setProofUri(uri);
-    }
+  const handleConfirmProof = () => {
+    setRetryAdvice("");
+    setIsProofPromptVisible(false);
+    // Đợi sheet đóng trước khi mở camera native.
+    setTimeout(() => void handleLaunchCamera(), 350);
   };
 
-  const handleSubmitProof = async () => {
-    if (!selectedChore || !proofUri) return;
+  const proofInFlight = useRef(false);
+  const handleSubmitProof = async (manual = false) => {
+    if (!selectedChore || !proofUri || proofInFlight.current) return;
+    proofInFlight.current = true;
+    let stage = "prepare_image";
+    const started = Date.now();
+    if (__DEV__) console.info("[proof] submit:start", { manual });
     try {
       setIsSubmittingProof(true);
-      const cdnProofUrl = await ensureUploadedUrl(proofUri, "chores", {
-        category: "chore_proof",
-        targetUserId: userId || selectedChore.kidId,
-        choreId: selectedChore.id,
-      });
-      await submitChore({
+      const attempt = (submission.current ??= { id: uuid.v4() });
+      if (!attempt.url) {
+        let uploadUri = proofUri;
+        const { width, height } = proofSize.current;
+        if (Math.max(width, height) > 1600) {
+          setProofStage("Đang chuẩn bị ảnh…");
+          const { ImageManipulator, SaveFormat } =
+            await import("expo-image-manipulator");
+          const image = ImageManipulator.manipulate(proofUri);
+          try {
+            image.resize(width >= height ? { width: 1600 } : { height: 1600 });
+            const resized = await image.renderAsync();
+            try {
+              uploadUri = (
+                await resized.saveAsync({
+                  compress: 0.85,
+                  format: SaveFormat.JPEG,
+                })
+              ).uri;
+            } finally {
+              resized.release();
+            }
+          } finally {
+            image.release();
+          }
+        }
+        setProofStage("Đang tải ảnh lên…");
+        stage = "upload_image";
+        const started = Date.now();
+        attempt.url =
+          (await ensureUploadedUrl(uploadUri, "chores", {
+            category: "chore_proof",
+            targetUserId: userId || selectedChore.kidId,
+            choreId: selectedChore.id,
+          })) ?? undefined;
+        if (!attempt.url) throw new Error("Upload incomplete");
+        if (__DEV__) console.info("proof.upload_ms", Date.now() - started);
+      }
+      setProofStage(
+        (selectedChore.aiAssessmentAvailable ?? selectedChore.aiReview) &&
+          !manual
+          ? t("chores.aiReviewing")
+          : t("chores.sendingParent"),
+      );
+      stage = "submit_chore";
+      if (__DEV__) console.info("[proof] submit_api:start", { manual });
+      const submittedChore = await submitChore({
         id: selectedChore.id,
-        data: { proofImageUrl: cdnProofUrl },
+        data: {
+          proofImageUrl: attempt.url,
+          submissionId: attempt.id,
+          requestParentReview: manual,
+        },
       });
+      refreshPet?.();
+      if (__DEV__) {
+        console.info("[proof] submit_api:ok", {
+          status: submittedChore.status,
+          aiRoute: submittedChore.aiRoute,
+          aiAttemptCount: submittedChore.aiAttemptCount,
+          elapsedMs: Date.now() - started,
+        });
+      }
+      stage = "handle_result";
+      const outcome = proofOutcome(submittedChore);
+      if (outcome.kind === "retry") {
+        setAiProblem(outcome.message);
+        return;
+      }
+      const kidChoresKey = getChoreControllerGetKidChoresQueryKey(
+        userId || "",
+        dayParams,
+      );
+      queryClient.setQueryData<ChoreDto[]>(kidChoresKey, (current) =>
+        current?.map((chore) =>
+          chore.id === submittedChore.id
+            ? { ...chore, ...submittedChore }
+            : chore,
+        ),
+      );
       setIsReviewModalVisible(false);
+      if (outcome.kind === "retake") {
+        setProofUri(null);
+        setSelectedChore(submittedChore);
+        setTimeout(() => setRetryAdvice(outcome.message), 350);
+        return;
+      }
       setSelectedChore(null);
       setProofUri(null);
-      setShowSuccess(true);
-      queryClient.invalidateQueries({
-        queryKey: getChoreControllerGetKidChoresQueryKey(userId || ""),
-      });
-      refetchMe();
-      setTimeout(() => setShowSuccess(false), 3000);
+      if (outcome.kind === "parent") {
+        setParentNoticeMessage(
+          submittedChore.aiAttemptCount === 3 &&
+            submittedChore.aiRoute === "VLM"
+            ? t("chores.aiParentAfterLimit")
+            : t("chores.proofSent"),
+        );
+        // Đóng modal xem ảnh trước khi mở thông báo kết quả.
+        setTimeout(() => setIsAiFallbackNoticeVisible(true), 350);
+      } else if (submittedChore.status === "APPROVED") {
+        setShowSuccess(true);
+        setTimeout(() => setShowSuccess(false), 3000);
+      }
+      if (submittedChore.status === "APPROVED")
+        void refetchMe({ cancelRefetch: false });
     } catch (error) {
-      Alert.alert("Lỗi", "Không thể nộp minh chứng. Vui lòng thử lại!");
+      if (__DEV__) {
+        console.error("[proof] submit:failed", {
+          stage,
+          status: axios.isAxiosError(error)
+            ? error.response?.status
+            : undefined,
+          code: axios.isAxiosError(error) ? error.code : undefined,
+          errorName: error instanceof Error ? error.name : "UnknownError",
+          elapsedMs: Date.now() - started,
+        });
+      }
+      Alert.alert(t("common.error"), t("chores.submitError"));
     } finally {
+      proofInFlight.current = false;
       setIsSubmittingProof(false);
     }
   };
@@ -409,31 +601,37 @@ export default function ChoresScreen() {
   };
 
   const allKidChores = chores && chores.length > 0 ? chores : [];
-  const rawChores = allKidChores
-    .filter((c: any) => {
-      const targetDate = new Date();
-      // Nếu đây là bản ghi Instance (thực tế từ DB)
-      if (c.baseChoreId) {
-        return isSameDay(new Date(c.dueDate), targetDate);
-      }
+  const todayInstances = React.useMemo(
+    () => instanceIds(chores || [], today),
+    [chores, today],
+  );
+  const rawChores = React.useMemo(
+    () =>
+      allKidChores
+        .filter((c: any) => {
+          const targetDate = today;
+          // Nếu đây là bản ghi Instance (thực tế từ DB)
+          if (c.baseChoreId) {
+            return isSameDay(new Date(c.dueDate), targetDate);
+          }
 
-      // Nếu đây là bản ghi Template lặp lại
-      if (Array.isArray(c.repeatSchedule) && c.repeatSchedule.length > 0) {
-        // Nếu đã có bản ghi Instance của Template này cho ngày hôm nay, ưu tiên hiển thị bản ghi Instance
-        const hasInstanceToday = allKidChores.some(
-          (inst: any) =>
-            inst.baseChoreId === c.id &&
-            inst.dueDate &&
-            isSameDay(new Date(inst.dueDate), targetDate),
-        );
-        if (hasInstanceToday) return false;
+          // Nếu đây là bản ghi Template lặp lại
+          if (Array.isArray(c.repeatSchedule) && c.repeatSchedule.length > 0) {
+            // Nếu đã có bản ghi Instance của Template này cho ngày hôm nay, ưu tiên hiển thị bản ghi Instance
+            const hasInstanceToday = todayInstances.has(c.id);
+            if (hasInstanceToday) return false;
 
-        return checkIsDateMatch(c, targetDate);
-      }
+            return checkIsDateMatch(c, targetDate);
+          }
 
-      return checkIsDateMatch(c, targetDate);
-    })
-    .map((c: any) => getEffectiveChore(c, new Date()));
+          return checkIsDateMatch(c, targetDate);
+        })
+        .map((c: any) => getEffectiveChore(c, today)),
+    [chores, todayInstances, today],
+  );
+  useEffect(() => {
+    if (chores) void syncDailyChoreAlarms(rawChores);
+  }, [rawChores, chores, language]);
   const activeTasks = rawChores.filter(
     (c: any) => c.status === "PENDING" || c.status === "REJECTED",
   );
@@ -456,158 +654,122 @@ export default function ChoresScreen() {
     return priorityA - priorityB;
   });
 
+  const checkIsOverdue = (
+    dueDateStr: string | undefined,
+    alarmTime: string | undefined,
+  ) => {
+    if (!dueDateStr) return false;
+    const dueDate = new Date(dueDateStr);
+    const today = new Date();
+    if (isBefore(startOfDay(dueDate), startOfDay(today))) return true;
+    if (isSameDay(dueDate, today)) {
+      if (!alarmTime) return false;
+      const [alarmHour, alarmMinute] = alarmTime.split(":").map(Number);
+      const currentHour = today.getHours();
+      const currentMinute = today.getMinutes();
+      if (currentHour > alarmHour) return true;
+      if (currentHour === alarmHour && currentMinute > alarmMinute) return true;
+      return false;
+    }
+    return false;
+  };
+
+  const renderTaskItem = (task: any) => {
+    const taskTime = task.alarmTime ? task.alarmTime : undefined;
+    const isOverdue = checkIsOverdue(task.dueDate, task.alarmTime);
+    const isCompleted =
+      task.status === "APPROVED" ||
+      task.status === "COMPLETED" ||
+      task.status === "SUBMITTED" ||
+      task.status === "WAITING_APPROVAL";
+
+    return (
+      <CompactTaskCard
+        key={task.id}
+        title={assignedChoreTitle(language, task)}
+        points={task.reward || task.starsReward || 0}
+        time={taskTime}
+        isOverdue={isOverdue}
+        imageUrl={
+          task.imageUrl || findChoreTemplateIcon(choreTemplates, task.title)
+        }
+        status={task.status}
+        reviewSource={task.reviewSource}
+        isCompleted={isCompleted}
+        requireProof={!!task.requireProof}
+        isVoiceOverEnabled={!!userObj?.isVoiceOver}
+        selectable={true}
+        onSelect={() => handleCompleteTask(task)}
+        onPress={() => handleTaskPress(task)}
+      />
+    );
+  };
+
   return (
     <View style={styles.container}>
       {/* Header Profile + Title + Tabs wrapped with bottom border */}
       <View className="bg-[#F8FAFC] border-b border-[#E2E8F0] pb-1">
-        <ProfileHeader
+        <KidProfileHeader
           kidId={userObj?.id}
           name={kidName}
           points={kidPoints}
           imageUrl={kidAvatar}
-          style={{ paddingTop: Math.max(insets.top, 16), paddingBottom: 8 }}
+          style={{ paddingBottom: 8 }}
         />
 
         {/* Main Header Title */}
         <View style={styles.titleContainer}>
-          <Text style={styles.mainTitle}>Nhiệm Vụ Hôm Nay</Text>
+          <Text style={styles.mainTitle}>{t("chores.today")}</Text>
+          <PetStreakEntry />
         </View>
       </View>
 
       {/* Chore List */}
-      <ScrollView
+      <SectionList
         showsVerticalScrollIndicator={false}
         style={styles.scrollArea}
         contentContainerStyle={{ paddingBottom: 100 }}
         refreshControl={
           <CustomRefreshControl refreshing={refreshing} onRefresh={onRefresh} />
         }
-      >
-        {isLoading ? (
-          <ActivityIndicator
-            size="large"
-            color={Colors.parent.primary}
-            style={{ marginTop: 40 }}
-          />
-        ) : displayTasks.length === 0 ? (
-          <View style={styles.emptyStateContainer}>
-            <LottieView
-              source={require("../../assets/lottie/empty_state.json")}
-              autoPlay
-              loop
-              style={{ width: 240, height: 240 }}
-            />
-            <Text style={styles.emptyText}>
-              Hiện chưa có nhiệm vụ nào hôm nay con nhé!
-            </Text>
-          </View>
-        ) : (
-          <View style={styles.list}>
-            {(() => {
-              const morningTasks: any[] = [];
-              const afternoonTasks: any[] = [];
-              const eveningTasks: any[] = [];
-              const anytimeTasks: any[] = [];
-
-              displayTasks.forEach((task: any) => {
-                const tod = task.timeOfDay || "ANYTIME";
-                if (tod === "MORNING") {
-                  morningTasks.push(task);
-                } else if (tod === "AFTERNOON") {
-                  afternoonTasks.push(task);
-                } else if (tod === "EVENING") {
-                  eveningTasks.push(task);
-                } else if (task.alarmTime) {
-                  const hour = parseInt(task.alarmTime.split(":")[0], 10);
-                  if (hour < 12) morningTasks.push(task);
-                  else if (hour < 18) afternoonTasks.push(task);
-                  else eveningTasks.push(task);
-                } else {
-                  anytimeTasks.push(task);
-                }
-              });
-
-              const checkIsOverdue = (
-                dueDateStr: string | undefined,
-                alarmTime: string | undefined,
-              ) => {
-                if (!dueDateStr) return false;
-                const dueDate = new Date(dueDateStr);
-                const today = new Date();
-                if (isBefore(startOfDay(dueDate), startOfDay(today)))
-                  return true;
-                if (isSameDay(dueDate, today)) {
-                  if (!alarmTime) return false;
-                  const [alarmHour, alarmMinute] = alarmTime
-                    .split(":")
-                    .map(Number);
-                  const currentHour = today.getHours();
-                  const currentMinute = today.getMinutes();
-                  if (currentHour > alarmHour) return true;
-                  if (currentHour === alarmHour && currentMinute > alarmMinute)
-                    return true;
-                  return false;
-                }
-                return false;
-              };
-
-              const renderTaskItem = (task: any) => {
-                const taskTime = task.alarmTime ? task.alarmTime : undefined;
-                const isOverdue = checkIsOverdue(task.dueDate, task.alarmTime);
-                const isCompleted =
-                  task.status === "APPROVED" ||
-                  task.status === "COMPLETED" ||
-                  task.status === "SUBMITTED" ||
-                  task.status === "WAITING_APPROVAL";
-
-                return (
-                  <CompactTaskCard
-                    key={task.id}
-                    title={task.title}
-                    points={task.reward || task.starsReward || 0}
-                    time={taskTime}
-                    isOverdue={isOverdue}
-                    imageUrl={task.imageUrl}
-                    status={task.status}
-                    isCompleted={isCompleted}
-                    requireProof={!!task.requireProof}
-                    isVoiceOverEnabled={!!userObj?.isVoiceOver}
-                    selectable={true}
-                    onSelect={() => handleCompleteTask(task)}
-                    onPress={() => handleTaskPress(task)}
-                  />
-                );
-              };
-
-              const renderSection = (
-                title: string,
-                icon: any,
-                tasks: any[],
-              ) => {
-                if (tasks.length === 0) return null;
-                return (
-                  <View style={styles.sectionContainer} key={title}>
-                    <View style={styles.sectionHeader}>
-                      <Text style={styles.sectionTitle}>{title}</Text>
-                      <Feather name={icon} size={14} color="#94A3B8" />
-                    </View>
-                    {tasks.map(renderTaskItem)}
-                  </View>
-                );
-              };
-
-              return (
-                <>
-                  {renderSection("BUỔI SÁNG", "sun", morningTasks)}
-                  {renderSection("BUỔI CHIỀU", "sun", afternoonTasks)}
-                  {renderSection("BUỔI TỐI", "moon", eveningTasks)}
-                  {renderSection("BẤT CỨ LÚC NÀO", "refresh-ccw", anytimeTasks)}
-                </>
-              );
-            })()}
+        sections={choreSections(displayTasks)}
+        keyExtractor={(item: any) => item.id}
+        stickySectionHeadersEnabled={false}
+        renderItem={({ item }) => renderTaskItem(item)}
+        renderSectionHeader={({ section }) => (
+          <View style={styles.sectionHeader}>
+            <Text style={styles.sectionTitle}>{t(section.title)}</Text>
+            <Feather name={section.icon} size={14} color="#94A3B8" />
           </View>
         )}
-      </ScrollView>
+        ListEmptyComponent={
+          isLoading ? (
+            <ActivityIndicator
+              size="large"
+              color={Colors.parent.primary}
+              style={{ marginTop: 40 }}
+            />
+          ) : choreLoadError ? (
+            <Text
+              accessibilityRole="button"
+              onPress={onRefresh}
+              style={styles.emptyText}
+            >
+              {t("chores.loadError")}
+            </Text>
+          ) : (
+            <View style={styles.emptyStateContainer}>
+              <LottieView
+                source={require("../../assets/lottie/empty_state.json")}
+                autoPlay
+                loop
+                style={{ width: 240, height: 240 }}
+              />
+              <Text style={styles.emptyText}>{t("chores.kidEmpty")}</Text>
+            </View>
+          )
+        }
+      />
 
       {/* Task Detail Modal */}
       <TaskDetailModal
@@ -622,20 +784,73 @@ export default function ChoresScreen() {
         isProcessing={isSubmittingProof}
       />
 
+      {/* Proof confirmation */}
+      <ConfirmBottomSheet
+        visible={isProofPromptVisible}
+        title={t("chores.proofRequired")}
+        message={t("chores.proofPrompt")}
+        cancelLabel={t("chores.later")}
+        confirmLabel={t("chores.captureNow")}
+        onCancel={() => {
+          setIsProofPromptVisible(false);
+          setSelectedChore(null);
+        }}
+        onConfirm={handleConfirmProof}
+      />
+
       {/* Proof Review Modal */}
       <ProofReviewModal
-        visible={isReviewModalVisible}
-        taskTitle={selectedChore?.title || ""}
+        visible={isReviewModalVisible && !ProofCamera}
+        taskTitle={
+          selectedChore ? assignedChoreTitle(language, selectedChore) : ""
+        }
         starsReward={selectedChore?.starsReward || selectedChore?.reward || 0}
         proofUri={proofUri}
+        progressLabel={proofStage}
         isSubmitting={isSubmittingProof}
-        onRetake={handleRetakeProof}
-        onSubmit={handleSubmitProof}
+        isAiReview={
+          !!selectedChore?.requireProof &&
+          !!(selectedChore?.aiAssessmentAvailable ?? selectedChore?.aiReview) &&
+          !!selectedChore?.aiChoreType
+        }
+        aiAttemptCount={selectedChore?.aiAttemptCount ?? 0}
+        onRetake={() => void handleLaunchCamera()}
+        problem={aiProblem}
+        onParentReview={() => void handleSubmitProof(true)}
+        onSubmit={() => void handleSubmitProof()}
         onClose={() => {
           setIsReviewModalVisible(false);
           setProofUri(null);
           setSelectedChore(null);
         }}
+      />
+
+      {ProofCamera && (
+        <ProofCamera onCapture={acceptProofPhoto} onClose={closeProofCamera} />
+      )}
+
+      <ConfirmBottomSheet
+        visible={!!retryAdvice}
+        title={t("chores.retakingHint")}
+        message={retryAdvice}
+        readMessageAloud={!!userObj?.isVoiceOver}
+        confirmLabel={t("chores.retakePhoto")}
+        cancelLabel={t("chores.later")}
+        onConfirm={handleConfirmProof}
+        onCancel={() => {
+          setRetryAdvice("");
+          setSelectedChore(null);
+        }}
+      />
+
+      <ConfirmBottomSheet
+        visible={isAiFallbackNoticeVisible}
+        title={t("chores.parentReview")}
+        message={parentNoticeMessage}
+        confirmLabel={t("common.close")}
+        confirmOnly
+        onCancel={() => setIsAiFallbackNoticeVisible(false)}
+        onConfirm={() => setIsAiFallbackNoticeVisible(false)}
       />
 
       {/* Success Celebration Overlay */}
@@ -648,7 +863,7 @@ export default function ChoresScreen() {
             style={{ width: 280, height: 280 }}
           />
           <Text style={styles.successText}>
-            Giỏi quá! Đã hoàn thành nhiệm vụ 🌟
+            {t("chores.completeCelebration")}
           </Text>
         </View>
       )}

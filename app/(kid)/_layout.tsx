@@ -3,11 +3,21 @@ import { Tabs } from "expo-router";
 import { Colors } from "../../src/constants/Colors";
 import { Ionicons } from "@expo/vector-icons";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
+import {
+  KidPetProvider,
+  KID_TAB_HEIGHT,
+} from "../../src/components/pet-streak/KidPetProvider";
+import { useAuthStore } from "../../src/store/useAuthStore";
+import { useTranslation } from "../../src/i18n/useTranslation";
 
 export default function KidTabLayout() {
+  const { t } = useTranslation();
   const insets = useSafeAreaInsets();
+  const kidId = useAuthStore((state) =>
+    state.role === "KID" ? state.userId : null,
+  );
 
-  return (
+  const tabs = (
     <Tabs
       screenOptions={{
         headerShown: false,
@@ -17,7 +27,7 @@ export default function KidTabLayout() {
           backgroundColor: Colors.parent.card,
           borderTopWidth: 0,
           elevation: 10,
-          height: 60 + insets.bottom,
+          height: KID_TAB_HEIGHT + insets.bottom,
           paddingBottom: 8 + insets.bottom,
           paddingTop: 8,
         },
@@ -26,7 +36,7 @@ export default function KidTabLayout() {
       <Tabs.Screen
         name="chores"
         options={{
-          title: "Nhiệm vụ",
+          title: t("chores.title"),
           tabBarIcon: ({ color }) => (
             <Ionicons name="checkmark-circle" size={28} color={color} />
           ),
@@ -35,7 +45,7 @@ export default function KidTabLayout() {
       <Tabs.Screen
         name="store"
         options={{
-          title: "Cửa hàng",
+          title: t("rewards.store"),
           tabBarIcon: ({ color }) => (
             <Ionicons name="gift" size={28} color={color} />
           ),
@@ -44,21 +54,20 @@ export default function KidTabLayout() {
       <Tabs.Screen
         name="family"
         options={{
-          title: "Gia đình",
+          title: t("family.title"),
           tabBarIcon: ({ color }) => (
             <Ionicons name="chatbubbles" size={28} color={color} />
           ),
         }}
       />
-      <Tabs.Screen
-        name="profile"
-        options={{
-          title: "Hồ sơ",
-          tabBarIcon: ({ color }) => (
-            <Ionicons name="person" size={28} color={color} />
-          ),
-        }}
-      />
     </Tabs>
+  );
+
+  return kidId ? (
+    <KidPetProvider key={kidId} kidId={kidId}>
+      {tabs}
+    </KidPetProvider>
+  ) : (
+    tabs
   );
 }

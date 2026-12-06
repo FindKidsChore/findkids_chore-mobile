@@ -1,3 +1,5 @@
+import { useTranslation } from "../../i18n/useTranslation";
+import { assignedChoreTitle } from "../../i18n/catalog";
 import React, { useState, useEffect, useRef } from "react";
 import {
   View,
@@ -25,6 +27,9 @@ interface TaskDetailModalProps {
   onClose: () => void;
   onComplete?: () => void;
   onApprove?: () => void;
+  onConfirmCompletion?: () => void;
+  onEdit?: () => void;
+  onDismiss?: () => void;
   onReject?: (feedback?: string) => void;
   isProcessing?: boolean;
 }
@@ -36,9 +41,13 @@ export const TaskDetailModal: React.FC<TaskDetailModalProps> = ({
   onClose,
   onComplete,
   onApprove,
+  onConfirmCompletion,
+  onEdit,
+  onDismiss,
   onReject,
   isProcessing = false,
 }) => {
+  const { t, language } = useTranslation();
   const insets = useSafeAreaInsets();
   const scrollViewRef = useRef<ScrollView>(null);
   const textInputRef = useRef<TextInput>(null);
@@ -92,6 +101,7 @@ export const TaskDetailModal: React.FC<TaskDetailModalProps> = ({
       visible={visible}
       animationType="slide"
       presentationStyle="pageSheet"
+      onDismiss={onDismiss}
       onRequestClose={() => {
         Keyboard.dismiss();
         onClose();
@@ -106,7 +116,7 @@ export const TaskDetailModal: React.FC<TaskDetailModalProps> = ({
           <View
             style={[styles.header, { paddingTop: Math.max(insets.top, 16) }]}
           >
-            <Text style={styles.headerTitle}>Chi Tiết Nhiệm Vụ</Text>
+            <Text style={styles.headerTitle}>{t("chores.detail")}</Text>
             <TouchableOpacity
               style={styles.closeBtn}
               onPress={() => {
@@ -136,11 +146,12 @@ export const TaskDetailModal: React.FC<TaskDetailModalProps> = ({
                     color="#DC2626"
                     style={{ marginRight: 6 }}
                   />
-                  <Text style={styles.rejectTitle}>Bố/mẹ yêu cầu làm lại</Text>
+                  <Text style={styles.rejectTitle}>
+                    {t("chores.parentRedo")}
+                  </Text>
                 </View>
                 <Text style={styles.rejectMessage}>
-                  {chore.parentFeedback ||
-                    "Nhiệm vụ chưa đạt yêu cầu, con hãy làm cẩn thận hơn nhé!"}
+                  {chore.parentFeedback || t("chores.tryCarefully")}
                 </Text>
               </View>
             )}
@@ -174,17 +185,24 @@ export const TaskDetailModal: React.FC<TaskDetailModalProps> = ({
             </View>
 
             {/* Title & Description */}
-            <Text style={styles.title}>{chore.title}</Text>
-            {!!chore.description && (
+            <Text style={styles.title}>
+              {assignedChoreTitle(language, chore)}
+            </Text>
+            {/* {!!chore.aiFeedback && (
+              <Text style={styles.description}>
+                AI (lượt {chore.aiAttemptCount}/3): {chore.aiFeedback}
+              </Text>
+            )} */}
+            {/* {!!chore.description && (
               <Text style={styles.description}>{chore.description}</Text>
-            )}
+            )} */}
 
             {/* Simple Info Pills Row */}
             <View style={styles.infoRow}>
               <View style={styles.infoCard}>
                 <Ionicons name="time-outline" size={18} color="#64748B" />
                 <Text style={styles.infoValue}>
-                  {timeLabelMap[chore.timeOfDay] || "Bất cứ lúc nào"}
+                  {timeLabelMap[chore.timeOfDay] || t("chores.anytimeLabel")}
                 </Text>
               </View>
 
@@ -199,7 +217,9 @@ export const TaskDetailModal: React.FC<TaskDetailModalProps> = ({
                   color={chore.requireProof ? "#3B82F6" : "#8CC63F"}
                 />
                 <Text style={styles.infoValue}>
-                  {chore.requireProof ? "Cần chụp ảnh" : "Không yêu cầu"}
+                  {chore.requireProof
+                    ? t("chores.photoNeeded")
+                    : t("chores.photoNotNeeded")}
                 </Text>
               </View>
             </View>
@@ -207,7 +227,9 @@ export const TaskDetailModal: React.FC<TaskDetailModalProps> = ({
             {/* Proof Image Preview if submitted */}
             {chore.proofImageUrl ? (
               <View style={styles.proofContainer}>
-                <Text style={styles.proofTitle}>Ảnh minh chứng đã nộp:</Text>
+                <Text style={styles.proofTitle}>
+                  {t("chores.submittedProof")}
+                </Text>
                 <Image
                   source={{ uri: chore.proofImageUrl }}
                   style={styles.proofImage}
@@ -225,10 +247,10 @@ export const TaskDetailModal: React.FC<TaskDetailModalProps> = ({
                   </View>
                   <View style={{ flex: 1 }}>
                     <Text style={styles.rejectInputTitle}>
-                      Yêu cầu bé làm lại nhiệm vụ
+                      {t("chores.askRedo")}
                     </Text>
                     <Text style={styles.rejectInputSubtitle}>
-                      Ghi chú rõ ràng giúp con hiểu và hoàn thành tốt hơn nhé!
+                      {t("chores.noteHelp")}
                     </Text>
                   </View>
                 </View>
@@ -237,7 +259,7 @@ export const TaskDetailModal: React.FC<TaskDetailModalProps> = ({
                   ref={textInputRef}
                   autoFocus={true}
                   style={styles.rejectTextInput}
-                  placeholder="VD: Con chụp ảnh mờ, chụp lại rõ hơn cho bố mẹ nhé!"
+                  placeholder={t("chores.noteExample")}
                   placeholderTextColor="#94A3B8"
                   value={feedbackText}
                   onChangeText={setFeedbackText}
@@ -260,7 +282,9 @@ export const TaskDetailModal: React.FC<TaskDetailModalProps> = ({
                     }}
                     disabled={isProcessing}
                   >
-                    <Text style={styles.secondaryBtnText}>Quay lại</Text>
+                    <Text style={styles.secondaryBtnText}>
+                      {t("common.back")}
+                    </Text>
                   </TouchableOpacity>
 
                   <TouchableOpacity
@@ -281,7 +305,7 @@ export const TaskDetailModal: React.FC<TaskDetailModalProps> = ({
                           color="#FFF"
                         />
                         <Text style={styles.confirmRejectText}>
-                          Xác nhận làm lại
+                          {t("chores.confirmRedo")}
                         </Text>
                       </>
                     )}
@@ -322,7 +346,7 @@ export const TaskDetailModal: React.FC<TaskDetailModalProps> = ({
                             style={{ marginRight: 8 }}
                           />
                           <Text style={styles.primaryBtnText}>
-                            Hoàn thành nhiệm vụ
+                            {t("chores.complete")}
                           </Text>
                         </>
                       )}
@@ -333,8 +357,8 @@ export const TaskDetailModal: React.FC<TaskDetailModalProps> = ({
                     <TouchableOpacity style={styles.disabledBtn} disabled>
                       <Text style={styles.disabledBtnText}>
                         {isApproved
-                          ? "Đã hoàn thành và nhận thưởng 🎉"
-                          : "Đang chờ duyệt"}
+                          ? t("chores.completedReward")
+                          : t("chores.reviewPending")}
                       </Text>
                     </TouchableOpacity>
                   )}
@@ -361,7 +385,9 @@ export const TaskDetailModal: React.FC<TaskDetailModalProps> = ({
                       color="#DC2626"
                       style={{ marginRight: 4 }}
                     />
-                    <Text style={styles.rejectBtnText}>Từ chối</Text>
+                    <Text style={styles.rejectBtnText}>
+                      {t("chores.reject")}
+                    </Text>
                   </TouchableOpacity>
 
                   <TouchableOpacity
@@ -379,7 +405,9 @@ export const TaskDetailModal: React.FC<TaskDetailModalProps> = ({
                           color="#FFF"
                           style={{ marginRight: 4 }}
                         />
-                        <Text style={styles.approveBtnText}>Duyệt ngay</Text>
+                        <Text style={styles.approveBtnText}>
+                          {t("chores.approveNow")}
+                        </Text>
                       </>
                     )}
                   </TouchableOpacity>
@@ -387,15 +415,31 @@ export const TaskDetailModal: React.FC<TaskDetailModalProps> = ({
               )}
 
               {role === "PARENT" && !isWaitingApproval && (
-                <TouchableOpacity
-                  style={styles.secondaryBtn}
-                  onPress={() => {
-                    Keyboard.dismiss();
-                    onClose();
-                  }}
-                >
-                  <Text style={styles.secondaryBtnText}>Đóng</Text>
-                </TouchableOpacity>
+                <>
+                  {onConfirmCompletion && (
+                    <TouchableOpacity
+                      style={styles.primaryBtn}
+                      onPress={onConfirmCompletion}
+                      disabled={isProcessing}
+                    >
+                      <Text style={styles.primaryBtnText}>
+                        {t("chores.confirmCompletion")}
+                      </Text>
+                    </TouchableOpacity>
+                  )}
+                  <TouchableOpacity
+                    style={styles.secondaryBtn}
+                    onPress={() => {
+                      Keyboard.dismiss();
+                      if (onEdit) onEdit();
+                      else onClose();
+                    }}
+                  >
+                    <Text style={styles.secondaryBtnText}>
+                      {t(onEdit ? "chores.edit" : "common.close")}
+                    </Text>
+                  </TouchableOpacity>
+                </>
               )}
             </View>
           )}

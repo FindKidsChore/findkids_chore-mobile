@@ -1,36 +1,11 @@
-# QUY TẮC ĐẶT TÊN VÀ CẤU TRÚC CODE (CODING STANDARDS & ARCHITECTURE) - FRONTEND
+# Coding Standards
 
-Để giữ cho mã nguồn dễ đọc, đồng bộ và dễ bảo trì, AI và Lập trình viên **BẮT BUỘC** tuân thủ các quy ước sau.
-
-## 1. Quy Ước Đặt Tên (Naming Conventions)
-
-- **Tên Component / Class / Interface / Type:** Sử dụng `PascalCase`. Ví dụ: `ChoreCard.tsx`, `UserProfile.tsx`, `IUser`, `CreateChorePayload`.
-- **Tên File (Non-component):** Sử dụng `kebab-case` cho các file hooks, utils, store. Ví dụ: `use-auth.ts`, `date-utils.ts`, `chore-store.ts`.
-- **Tên Biến, Hàm (Variables, Methods):** Sử dụng `camelCase`. Ví dụ: `handleLogin()`, `isAuthenticated`, `totalStars`.
-- **Tên Hằng số (Constants):** Sử dụng `UPPER_SNAKE_CASE`. Ví dụ: `MAX_STARS_REWARD = 100`, `API_BASE_URL`.
-
-## 2. Kiến Trúc Sạch (Clean Architecture & SRP)
-
-- **Phân tách Trách nhiệm (Separation of Concerns):**
-  - **UI Components:** Chỉ nhận `props` và render giao diện. Tuyệt đối không gọi API trực tiếp hoặc chứa logic xử lý state phức tạp nếu không cần thiết.
-  - **Custom Hooks (`hooks/`):** Chứa logic xử lý side-effects, gọi API (thông qua React Query), và tương tác với Global Store (Zustand). UI Components gọi hooks để lấy data và hàm xử lý.
-  - **Store (`store/`):** Nơi chứa Global State (Zustand). Chỉ lưu những state thực sự cần chia sẻ giữa nhiều component (như User Profile, Theme, Auth State).
-- **Single Responsibility Principle (SRP):** Mỗi Component hoặc hàm (Function) chỉ nên làm một việc duy nhất. Nếu Component quá 200 dòng, xem xét tách thành các component con nhỏ hơn.
-
-## 3. Quy tắc Comment Code
-
-- Chỉ viết Comment để giải thích **"TẠI SAO"** lại viết đoạn code như vậy (ví dụ: các Workaround cho lỗi trình duyệt, logic animation phức tạp, hoặc các Business Rule đặc biệt).
-- **Không** comment những thứ hiển nhiên (VD: `// Nút đăng nhập` ngay trên `<button>Login</button>`).
-- Bắt buộc dùng comment mô tả (`/** ... */`) (JSDoc/TSDoc) cho các Component dùng chung (Shared Components), Custom Hooks phức tạp, hoặc các Interface quan trọng.
-
-## 4. Kiến Trúc Next.js App Router (Nếu dùng Web)
-
-- Sử dụng `Server Components` mặc định để tối ưu SEO và tốc độ tải trang. Chỉ thêm `"use client"` khi component thực sự cần tương tác (onClick, useState, useEffect).
-- Tách biệt rõ ràng các file `page.tsx`, `layout.tsx`, `loading.tsx`, `error.tsx` theo chuẩn App Router.
-- Components đặt trong folder của route tương ứng nếu chỉ dùng riêng cho trang đó. Các component dùng chung đưa vào thư mục `components/shared` hoặc `components/ui`.
-
-## 5. Kiến Trúc Expo / React Native (Nếu dùng Mobile)
-
-- Sử dụng Navigation chuẩn của Expo Router.
-- Xử lý Animation thông qua `React Native Reanimated`. Luôn dùng `useSharedValue` và `useAnimatedStyle` để đảm bảo animation chạy mượt mà trên UI Thread 60fps.
-- Luôn kiểm tra giao diện trên cả iOS (SafeArea, KeyboardAvoidingView) và Android.
+- Stack: Expo 57, React Native 0.86, Expo Router và TypeScript strict. Không áp dụng quy ước Next.js, Turborepo hoặc `apps/mobile`/`packages/ts-types`.
+- Route nằm trong `app/`; logic dùng lại nằm trong `src/`.
+- Component/type dùng `PascalCase`; biến, hàm và hook dùng `camelCase`. Giữ convention tên file của khu vực đang sửa.
+- Tránh `any`; ưu tiên type Orval hoặc type cục bộ. Dùng `unknown` rồi thu hẹp kiểu cho dữ liệu chưa tin cậy.
+- Tách component/hook khi giảm trách nhiệm hoặc tăng khả năng kiểm thử; không dùng giới hạn số dòng cứng.
+- Comment giải thích lý do, invariant hoặc workaround, không diễn giải code hiển nhiên.
+- Chỉ dùng API đúng phiên bản dependency hiện tại, đặc biệt Reanimated 4 và Expo 57.
+- Không sửa code sinh trong `src/api/` bằng tay nếu có thể sửa OpenAPI rồi chạy `npm run generate:api`.
+- Sau thay đổi TypeScript, chạy tối thiểu `npm run lint`; kiểm thử thiết bị thật cho camera, audio/video, notification và call.
