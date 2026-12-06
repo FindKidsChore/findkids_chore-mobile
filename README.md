@@ -96,11 +96,17 @@ _(Lệnh này sẽ tiến hành biên dịch mã native và khởi chạy ứng 
 
 ### 4. Cập nhật lại API Client (Khi Backend thay đổi)
 
-Chạy từ thư mục gốc Mobile. Lệnh tổng quát đọc Swagger của Core đang chạy tại `http://localhost:3000/api/docs-json`.
+Chạy từ thư mục gốc Mobile và chọn nguồn Swagger cần dùng. `generate:api` mặc định dùng Local.
 
 ```bash
-npm run generate:api
+npm run generate:api:local
+# Hoặc đọc hợp đồng đang được deploy trên production:
+npm run generate:api:production
 ```
+
+Swagger UI tại `http://localhost:3000/api/docs` hoặc `https://api.finkidschore.site/api/docs` có mục **Servers** để chọn Local/Production khi thử API. Trên điện thoại, `localhost` là chính thiết bị; dùng cấu hình LAN/emulator để gọi backend trên máy tính.
+
+Lựa chọn nguồn sinh client độc lập với môi trường chạy app. Để test app với production, đặt `EXPO_PUBLIC_ENV=PRO` và `EXPO_PUBLIC_API_URL_PRO=https://api.finkidschore.site` trong `.env`, sau đó khởi động lại Metro bằng `npx expo start --clear`. Việc chọn server trên Swagger UI không đổi môi trường của app.
 
 Các client chuyên biệt đọc file OpenAPI từ repo Backend đặt cạnh repo Mobile. Sau khi xuất hợp đồng ở Backend, chạy lệnh phù hợp với phần API đã đổi.
 

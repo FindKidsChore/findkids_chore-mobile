@@ -1,6 +1,5 @@
 import { useTranslation } from "../../src/i18n/useTranslation";
 import React, { useRef, useState } from "react";
-import axios from "axios";
 import { authControllerSocialLogin } from "../../src/api/authentication/authentication";
 import { googleWebClientId } from "../../src/configs/envConfig";
 import { getGoogleIdToken } from "../../src/services/googleSignIn";
@@ -13,7 +12,6 @@ import {
   Platform,
   Alert,
   Keyboard,
-  TextInput,
 } from "react-native";
 import { useRouter } from "expo-router";
 import { AntDesign } from "@expo/vector-icons";
@@ -28,8 +26,6 @@ export default function LoginScreen() {
   const insets = useSafeAreaInsets();
 
   const [googleBusy, setGoogleBusy] = useState(false);
-  const [googleToken, setGoogleToken] = useState<string | null>(null);
-  const [birthday, setBirthday] = useState("");
   const googleInFlight = useRef(false);
 
   const handleGoogle = async () => {
@@ -40,34 +36,14 @@ export default function LoginScreen() {
       return;
     }
 
-    let birthDate: string | undefined;
-    if (googleToken) {
-      const value = birthday.trim();
-      const date = new Date(value + "T00:00:00.000Z");
-      if (
-        !/^\d{4}-\d{2}-\d{2}$/.test(value) ||
-        !Number.isFinite(date.getTime()) ||
-        date.toISOString().slice(0, 10) !== value ||
-        date > new Date()
-      ) {
-        Alert.alert(t("auth.invalidBirthday"), t("auth.birthdayFormat"));
-        return;
-      }
-      birthDate = date.toISOString();
-    }
-
     googleInFlight.current = true;
     setGoogleBusy(true);
-    let token = googleToken;
     try {
-      if (!token) {
-        token = await getGoogleIdToken(googleWebClientId);
-        if (!token) return;
-      }
+      const token = await getGoogleIdToken(googleWebClientId);
+      if (!token) return;
       const data = await authControllerSocialLogin({
         provider: "GOOGLE",
         token,
-        birthday: birthDate,
       });
       useAuthStore
         .getState()
@@ -78,20 +54,8 @@ export default function LoginScreen() {
           data.user.fullName,
           data.user.avatarUrl,
         );
-      setGoogleToken(null);
       if (data.user.role !== APP_ROLES.PARENT) router.replace("/(kid)/chores");
-    } catch (error) {
-      if (
-        axios.isAxiosError(error) &&
-        error.response?.data?.message ===
-          "Birthday is required to create a new account" &&
-        token
-      ) {
-        setGoogleToken(token);
-        return;
-      }
-      if (axios.isAxiosError(error) && error.response?.status === 401)
-        setGoogleToken(null);
+    } catch {
       Alert.alert(t("auth.googleSignIn"), t("auth.googleError"));
     } finally {
       googleInFlight.current = false;
@@ -127,46 +91,23 @@ export default function LoginScreen() {
         )}
 
         {Platform.OS === "android" && (
-          <>
-            {googleToken && (
-              <TextInput
-                style={styles.birthdayInput}
-                accessibilityLabel={t("common.birthday")}
-                placeholder={t("auth.birthdayPlaceholder")}
-                value={birthday}
-                onChangeText={setBirthday}
-                editable={!googleBusy}
-              />
-            )}
-            <PrimaryButton
-              title="Google"
-              style={[styles.btn, styles.btnGoogle]}
-              onPress={() => void handleGoogle()}
-              disabled={googleBusy}
-              accessibilityRole="button"
-            >
-              <AntDesign
-                name="google"
-                size={20}
-                color="#000"
-                style={styles.icon}
-              />
-              <Text style={[styles.btnText, styles.btnTextGoogle]}>
-                {googleBusy
-                  ? t("auth.connecting")
-                  : googleToken
-                    ? t("auth.createAccount")
-                    : t("auth.google")}
-              </Text>
-            </PrimaryButton>
-            {googleToken && !googleBusy && (
-              <PrimaryButton
-                title={t("common.cancel")}
-                variant="secondary"
-                onPress={() => setGoogleToken(null)}
-              />
-            )}
-          </>
+          <PrimaryButton
+            title="Google"
+            style={[styles.btn, styles.btnGoogle]}
+            onPress={() => void handleGoogle()}
+            disabled={googleBusy}
+            accessibilityRole="button"
+          >
+            <AntDesign
+              name="google"
+              size={20}
+              color="#000"
+              style={styles.icon}
+            />
+            <Text style={[styles.btnText, styles.btnTextGoogle]}>
+              {googleBusy ? t("auth.connecting") : t("auth.google")}
+            </Text>
+          </PrimaryButton>
         )}
         <PrimaryButton
           title="Email"
@@ -206,14 +147,6 @@ export default function LoginScreen() {
 }
 
 const styles = StyleSheet.create({
-  birthdayInput: {
-    minHeight: 48,
-    paddingHorizontal: 16,
-    backgroundColor: "#FFF",
-    color: "#0F172A",
-    borderRadius: 12,
-    marginBottom: 8,
-  },
   overlay: {
     flex: 1,
     justifyContent: "flex-end",
