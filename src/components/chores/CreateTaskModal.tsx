@@ -40,6 +40,7 @@ import DateTimePicker from "@react-native-community/datetimepicker";
 import { ensureUploadedUrl } from "../../api/upload";
 import { format } from "date-fns";
 import { uuid } from "expo-modules-core";
+import { choreStartIso } from "../../utils/chore-day";
 import type {
   AiChoreType,
   CreateChoreBatchDto,
@@ -268,7 +269,7 @@ export function CreateTaskModal({
         catalogTemplateId,
         kidIds: [...selectedKidIds].sort(),
         starsReward: points,
-        dueDate: new Date(startDate).toISOString(),
+        dueDate: choreStartIso(startDate),
         timeOfDay: timeOfDayEnum,
         alarmTime: alarmTimeStr,
         requireProof: requirePhoto,
@@ -328,7 +329,7 @@ export function CreateTaskModal({
       }}
     >
       <KeyboardAvoidingView
-        behavior={Platform.OS === "ios" ? "padding" : undefined}
+        behavior={Platform.OS === "ios" ? "padding" : "height"}
         style={{ flex: 1 }}
       >
         <View style={styles.modalContainer}>
@@ -376,12 +377,18 @@ export function CreateTaskModal({
               { paddingBottom: Math.max(insets.bottom + 16, 40) },
             ]}
             showsVerticalScrollIndicator={false}
+            keyboardShouldPersistTaps="handled"
+            keyboardDismissMode={
+              Platform.OS === "ios" ? "interactive" : "on-drag"
+            }
           >
             {/* Icon Selection */}
             <View style={styles.iconSelection}>
               <TouchableOpacity
                 style={styles.iconCircle}
                 onPress={() => setIsIconPickerVisible(true)}
+                accessibilityRole="button"
+                accessibilityLabel={t("chores.changeTaskIcon")}
               >
                 {selectedIconUrl ? (
                   <Image
@@ -408,9 +415,10 @@ export function CreateTaskModal({
 
             {/* Input Group 1 */}
             <View style={styles.inputGroup}>
-              <View style={styles.inputRow}>
+              <View style={styles.taskNameGroup}>
                 <TextInput
-                  style={[styles.textInput, { fontWeight: "500" }]}
+                  style={[styles.textInput, styles.nameInput]}
+                  accessibilityLabel={t("chores.name")}
                   placeholder={t("chores.name")}
                   placeholderTextColor={Colors.parent.textMuted}
                   value={taskName}
@@ -425,11 +433,15 @@ export function CreateTaskModal({
                 />
                 <TouchableOpacity
                   style={styles.templateBtn}
-                  onPress={() => setIsTemplatePickerVisible(true)}
+                  onPress={() => {
+                    Keyboard.dismiss();
+                    setIsTemplatePickerVisible(true);
+                  }}
+                  accessibilityRole="button"
                 >
                   <Ionicons
                     name="search"
-                    size={20}
+                    size={18}
                     color={Colors.parent.secondary}
                   />
                   <Text style={styles.templateText}>
@@ -440,7 +452,9 @@ export function CreateTaskModal({
               <View style={styles.divider} />
               <View style={styles.inputRow}>
                 <TextInput
-                  style={styles.textInput}
+                  style={[styles.textInput, styles.notesInput]}
+                  accessibilityLabel={t("chores.notes")}
+                  multiline
                   placeholder={t("chores.notes")}
                   placeholderTextColor={Colors.parent.textMuted}
                   value={notes}
@@ -480,6 +494,8 @@ export function CreateTaskModal({
                 style={styles.pointBtn}
                 activeOpacity={1}
                 onPress={handleDecrementPoints}
+                accessibilityRole="button"
+                accessibilityLabel={t("chores.decreaseStars")}
               >
                 <Entypo
                   name="minus"
@@ -497,6 +513,8 @@ export function CreateTaskModal({
                 style={styles.pointBtn}
                 activeOpacity={1}
                 onPress={handleIncrementPoints}
+                accessibilityRole="button"
+                accessibilityLabel={t("chores.increaseStars")}
               >
                 <Entypo name="plus" size={24} color={Colors.parent.success} />
               </TouchableOpacity>
@@ -655,10 +673,14 @@ export function CreateTaskModal({
             {/* Verification Settings */}
             <View style={styles.inputGroup}>
               <View style={styles.inputRow}>
-                <Text style={styles.rowLabel}>{t("chores.proofPhoto")}</Text>
+                <View style={styles.settingLabel}>
+                  <Ionicons name="camera-outline" size={20} color="#64748B" />
+                  <Text style={styles.rowLabel}>{t("chores.proofPhoto")}</Text>
+                </View>
                 <View style={{ height: 32, justifyContent: "center" }}>
                   <Switch
                     value={requirePhoto}
+                    accessibilityLabel={t("chores.proofPhoto")}
                     onValueChange={(val) => {
                       setRequirePhoto(val);
                       if (!val) setRequireAI(false);
@@ -677,10 +699,14 @@ export function CreateTaskModal({
                 <>
                   <View style={styles.divider} />
                   <View style={styles.inputRow}>
-                    <Text style={styles.rowLabel}>{t("chores.useAi")}</Text>
+                    <View style={styles.settingLabel}>
+                      <Ionicons name="sparkles" size={18} color="#8B5CF6" />
+                      <Text style={styles.rowLabel}>{t("chores.useAi")}</Text>
+                    </View>
                     <View style={{ height: 32, justifyContent: "center" }}>
                       <Switch
                         value={requireAI}
+                        accessibilityLabel={t("chores.useAi")}
                         onValueChange={setRequireAI}
                         trackColor={{
                           false: "#E2E8F0",
@@ -767,6 +793,7 @@ const styles = StyleSheet.create({
     backgroundColor: "#F3F4F6", // Lighter gray for background
   },
   modalHeader: {
+    flexShrink: 0,
     flexDirection: "row",
     justifyContent: "space-between",
     alignItems: "center",
@@ -776,6 +803,8 @@ const styles = StyleSheet.create({
   },
   headerBtn: {
     padding: 8,
+    minHeight: 44,
+    justifyContent: "center",
     minWidth: 60,
     maxWidth: "40%",
   },
@@ -851,7 +880,9 @@ const styles = StyleSheet.create({
     alignItems: "center",
     justifyContent: "space-between",
     paddingHorizontal: 16,
-    height: 56,
+    minHeight: 56,
+    paddingVertical: 8,
+    gap: 12,
   },
   divider: {
     height: 1,
@@ -862,25 +893,45 @@ const styles = StyleSheet.create({
     flex: 1,
     ...Typography.bodyMedium,
     color: Colors.parent.text,
-    height: "100%",
-    marginRight: 10,
+    minHeight: 40,
+    paddingVertical: 8,
+  },
+  taskNameGroup: {
+    paddingHorizontal: 16,
+    paddingTop: 8,
+    paddingBottom: 12,
+    gap: 4,
+  },
+  nameInput: {
+    flex: 0,
+    fontWeight: "500",
+    minHeight: 44,
+  },
+  notesInput: {
+    minHeight: 56,
+    maxHeight: 120,
+    textAlignVertical: "top",
   },
   templateBtn: {
     flexDirection: "row",
     alignItems: "center",
-    gap: 4,
-    flexShrink: 0,
+    gap: 6,
+    alignSelf: "flex-start",
+    minHeight: 44,
+    paddingHorizontal: 12,
+    borderRadius: 12,
+    backgroundColor: "#FFF7ED",
   },
   templateText: {
     ...Typography.bodySmall,
     color: Colors.parent.secondary,
-    fontSize: 16,
+    fontSize: 14,
     fontWeight: "500",
   },
 
   sectionLabel: {
     ...Typography.bodySmall,
-    color: "#9CA3AF",
+    color: "#64748B",
     marginBottom: 8,
     marginLeft: 8,
     textTransform: "uppercase",
@@ -920,6 +971,13 @@ const styles = StyleSheet.create({
     ...Typography.bodyMedium,
     color: Colors.parent.text,
     fontWeight: 400,
+    flexShrink: 1,
+  },
+  settingLabel: {
+    flex: 1,
+    flexDirection: "row",
+    alignItems: "center",
+    gap: 10,
   },
   grayPill: {
     paddingHorizontal: 14,
@@ -931,13 +989,16 @@ const styles = StyleSheet.create({
     color: Colors.parent.text,
   },
   valueWithIcon: {
+    flexShrink: 1,
+    maxWidth: "52%",
     flexDirection: "row",
     alignItems: "center",
     gap: 4,
   },
   valueText: {
+    flexShrink: 1,
     ...Typography.bodyMedium,
-    color: "#9CA3AF",
+    color: "#64748B",
   },
   daysContainer: {
     flexDirection: "row",

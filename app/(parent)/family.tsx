@@ -90,7 +90,6 @@ export default function FamilyScreen() {
       type: "text",
       unreadCount: groupThread?.unreadCount || 0,
       isOnline: true,
-      roleEmoji: "👨‍👩‍👧‍👦",
     };
   }, [familyData, threads, userId, t, language]);
 
@@ -129,9 +128,6 @@ export default function FamilyScreen() {
 
     mappedMembers.forEach(({ member, threadId, thread }) => {
       const displayName = member.displayName ?? member.name;
-      let roleEmoji = "🧑";
-      if (member.role === "PARENT") roleEmoji = "👨‍🔧";
-      if (member.role === "KID") roleEmoji = "👧";
 
       const isMyLastMessage = thread?.lastMessageSenderId === userId;
       const displayMessage =
@@ -151,7 +147,6 @@ export default function FamilyScreen() {
         type: "text",
         unreadCount: thread?.unreadCount || 0,
         isOnline: member.status === "ONLINE", // Cần field thật nếu có
-        roleEmoji,
       });
     });
 

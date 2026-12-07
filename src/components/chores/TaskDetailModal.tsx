@@ -1,6 +1,6 @@
 import { useTranslation } from "../../i18n/useTranslation";
 import { assignedChoreTitle } from "../../i18n/catalog";
-import React, { useState, useEffect, useRef } from "react";
+import React, { useState, useEffect } from "react";
 import {
   View,
   Text,
@@ -12,7 +12,6 @@ import {
   TextInput,
   KeyboardAvoidingView,
   Platform,
-  TouchableWithoutFeedback,
   Keyboard,
 } from "react-native";
 import { Ionicons } from "@expo/vector-icons";
@@ -49,41 +48,16 @@ export const TaskDetailModal: React.FC<TaskDetailModalProps> = ({
 }) => {
   const { t, language } = useTranslation();
   const insets = useSafeAreaInsets();
-  const scrollViewRef = useRef<ScrollView>(null);
-  const textInputRef = useRef<TextInput>(null);
   const [showRejectInput, setShowRejectInput] = useState(false);
   const [feedbackText, setFeedbackText] = useState("");
 
   useEffect(() => {
-    if (!visible) {
-      setShowRejectInput(false);
-      setFeedbackText("");
-    }
+    setShowRejectInput(false);
+    setFeedbackText("");
   }, [visible, chore?.id]);
-
-  useEffect(() => {
-    if (showRejectInput) {
-      const timer1 = setTimeout(() => {
-        textInputRef.current?.focus();
-      }, 50);
-      const timer2 = setTimeout(() => {
-        textInputRef.current?.focus();
-        scrollViewRef.current?.scrollToEnd({ animated: true });
-      }, 250);
-      return () => {
-        clearTimeout(timer1);
-        clearTimeout(timer2);
-      };
-    }
-  }, [showRejectInput]);
 
   if (!chore) return null;
 
-  const isPending = chore.status === "PENDING";
-  const isAcceptedOrInProgress =
-    chore.status === "IN_PROGRESS" ||
-    chore.status === "ACCEPTED" ||
-    chore.status === "REJECTED";
   const isWaitingApproval =
     chore.status === "WAITING_APPROVAL" || chore.status === "SUBMITTED";
   const isApproved = chore.status === "APPROVED";
@@ -109,7 +83,7 @@ export const TaskDetailModal: React.FC<TaskDetailModalProps> = ({
     >
       <KeyboardAvoidingView
         style={styles.overlay}
-        behavior={Platform.OS === "ios" ? "padding" : undefined}
+        behavior={Platform.OS === "ios" ? "padding" : "height"}
       >
         <View style={styles.modalContainer}>
           {/* Header Bar */}
@@ -124,17 +98,24 @@ export const TaskDetailModal: React.FC<TaskDetailModalProps> = ({
                 onClose();
               }}
               disabled={isProcessing}
+              accessibilityRole="button"
+              accessibilityLabel={t("common.close")}
             >
               <Ionicons name="close" size={24} color="#64748B" />
             </TouchableOpacity>
           </View>
 
           <ScrollView
-            ref={scrollViewRef}
             style={styles.contentScroll}
-            contentContainerStyle={styles.scrollContent}
+            contentContainerStyle={[
+              styles.scrollContent,
+              { paddingBottom: Math.max(insets.bottom + 16, 24) },
+            ]}
             showsVerticalScrollIndicator={false}
             keyboardShouldPersistTaps="handled"
+            keyboardDismissMode={
+              Platform.OS === "ios" ? "interactive" : "on-drag"
+            }
           >
             {/* Rejected Warning Banner */}
             {isRejected && (
@@ -156,8 +137,13 @@ export const TaskDetailModal: React.FC<TaskDetailModalProps> = ({
               </View>
             )}
 
-            {/* Chore Avatar / Icon Circle Header */}
-            <View style={styles.avatarSection}>
+            {/* Compact the task identity while the feedback form is open. */}
+            <View
+              style={[
+                styles.avatarSection,
+                showRejectInput && styles.avatarSectionCompact,
+              ]}
+            >
               <View style={styles.avatarCircle}>
                 {chore.imageUrl ? (
                   <Image
@@ -185,7 +171,9 @@ export const TaskDetailModal: React.FC<TaskDetailModalProps> = ({
             </View>
 
             {/* Title & Description */}
-            <Text style={styles.title}>
+            <Text
+              style={[styles.title, showRejectInput && styles.titleCompact]}
+            >
               {assignedChoreTitle(language, chore)}
             </Text>
             {/* {!!chore.aiFeedback && (
@@ -198,31 +186,29 @@ export const TaskDetailModal: React.FC<TaskDetailModalProps> = ({
             )} */}
 
             {/* Simple Info Pills Row */}
-            <View style={styles.infoRow}>
-              <View style={styles.infoCard}>
-                <Ionicons name="time-outline" size={18} color="#64748B" />
-                <Text style={styles.infoValue}>
-                  {timeLabelMap[chore.timeOfDay] || t("chores.anytimeLabel")}
-                </Text>
-              </View>
+            {!showRejectInput && (
+              <View style={styles.infoRow}>
+                <View style={styles.infoCard}>
+                  <Ionicons name="time-outline" size={18} color="#64748B" />
+                  <Text style={styles.infoValue}>
+                    {timeLabelMap[chore.timeOfDay] || t("chores.anytimeLabel")}
+                  </Text>
+                </View>
 
-              <View style={styles.infoCard}>
-                <Ionicons
-                  name={
-                    chore.requireProof
-                      ? "camera-outline"
-                      : "checkmark-circle-outline"
-                  }
-                  size={18}
-                  color={chore.requireProof ? "#3B82F6" : "#8CC63F"}
-                />
-                <Text style={styles.infoValue}>
-                  {chore.requireProof
-                    ? t("chores.photoNeeded")
-                    : t("chores.photoNotNeeded")}
-                </Text>
+                <View style={styles.infoCard}>
+                  <Ionicons
+                    name="camera-outline"
+                    size={18}
+                    color={chore.requireProof ? "#3B82F6" : "#64748B"}
+                  />
+                  <Text style={styles.infoValue}>
+                    {chore.requireProof
+                      ? t("chores.photoNeeded")
+                      : t("chores.photoNotNeeded")}
+                  </Text>
+                </View>
               </View>
-            </View>
+            )}
 
             {/* Proof Image Preview if submitted */}
             {chore.proofImageUrl ? (
@@ -233,13 +219,22 @@ export const TaskDetailModal: React.FC<TaskDetailModalProps> = ({
                 <Image
                   source={{ uri: chore.proofImageUrl }}
                   style={styles.proofImage}
-                  resizeMode="cover"
+                  resizeMode="contain"
                 />
               </View>
             ) : null}
+          </ScrollView>
 
-            {/* PARENT REJECT INPUT INSIDE SCROLLVIEW - GORGEOUS CANDY WARNING CARD */}
-            {role === "PARENT" && isWaitingApproval && showRejectInput && (
+          {/* Keep feedback above the keyboard; the proof preview scrolls separately. */}
+          {role === "PARENT" && isWaitingApproval && showRejectInput && (
+            <ScrollView
+              style={styles.rejectScroll}
+              contentContainerStyle={[
+                styles.rejectScrollContent,
+                { paddingBottom: Math.max(insets.bottom, 20) },
+              ]}
+              keyboardShouldPersistTaps="handled"
+            >
               <View style={styles.rejectInputBox}>
                 <View style={styles.rejectHeaderRow}>
                   <View style={styles.rejectIconBadge}>
@@ -256,8 +251,7 @@ export const TaskDetailModal: React.FC<TaskDetailModalProps> = ({
                 </View>
 
                 <TextInput
-                  ref={textInputRef}
-                  autoFocus={true}
+                  autoFocus
                   style={styles.rejectTextInput}
                   placeholder={t("chores.noteExample")}
                   placeholderTextColor="#94A3B8"
@@ -266,11 +260,7 @@ export const TaskDetailModal: React.FC<TaskDetailModalProps> = ({
                   multiline
                   returnKeyType="done"
                   blurOnSubmit={true}
-                  onFocus={() => {
-                    setTimeout(() => {
-                      scrollViewRef.current?.scrollToEnd({ animated: true });
-                    }, 200);
-                  }}
+                  accessibilityLabel={t("chores.askRedo")}
                   onSubmitEditing={() => Keyboard.dismiss()}
                 />
                 <View style={styles.rejectButtonsRow}>
@@ -312,10 +302,10 @@ export const TaskDetailModal: React.FC<TaskDetailModalProps> = ({
                   </TouchableOpacity>
                 </View>
               </View>
-            )}
-          </ScrollView>
+            </ScrollView>
+          )}
 
-          {/* Action Buttons Footer - Hidden when entering reject reason in scrollview */}
+          {/* Action buttons are replaced by the feedback form while rejecting. */}
           {!showRejectInput && (
             <View
               style={[
@@ -372,10 +362,6 @@ export const TaskDetailModal: React.FC<TaskDetailModalProps> = ({
                     style={styles.rejectBtn}
                     onPress={() => {
                       setShowRejectInput(true);
-                      setTimeout(() => {
-                        textInputRef.current?.focus();
-                        scrollViewRef.current?.scrollToEnd({ animated: true });
-                      }, 150);
                     }}
                     disabled={isProcessing}
                   >
@@ -457,7 +443,7 @@ const styles = StyleSheet.create({
   modalContainer: {
     flex: 1,
     backgroundColor: "#FFF",
-    paddingBottom: 24,
+    minHeight: 0,
   },
   dragHandle: {
     width: 40,
@@ -469,6 +455,7 @@ const styles = StyleSheet.create({
     marginBottom: 4,
   },
   header: {
+    flexShrink: 0,
     flexDirection: "row",
     alignItems: "center",
     justifyContent: "space-between",
@@ -487,9 +474,14 @@ const styles = StyleSheet.create({
     padding: 6,
     borderRadius: 20,
     backgroundColor: "#F8FAFC",
+    minHeight: 44,
+    minWidth: 44,
+    alignItems: "center",
+    justifyContent: "center",
   },
   contentScroll: {
     flex: 1,
+    minHeight: 0,
   },
   scrollContent: {
     padding: 20,
@@ -579,6 +571,13 @@ const styles = StyleSheet.create({
     lineHeight: 24,
     marginBottom: 20,
   },
+  titleCompact: {
+    fontSize: 18,
+    marginBottom: 12,
+  },
+  avatarSectionCompact: {
+    display: "none",
+  },
   infoRow: {
     flexDirection: "row",
     justifyContent: "center",
@@ -603,6 +602,8 @@ const styles = StyleSheet.create({
     marginTop: 6,
   },
   infoValue: {
+    flexShrink: 1,
+    textAlign: "center",
     fontSize: 14,
     fontWeight: "600",
     color: "#334155",
@@ -624,6 +625,8 @@ const styles = StyleSheet.create({
     overflow: "hidden",
   },
   footer: {
+    gap: 12,
+    flexShrink: 0,
     paddingHorizontal: 20,
     paddingTop: 12,
     paddingBottom: 20,
@@ -632,6 +635,7 @@ const styles = StyleSheet.create({
     backgroundColor: "#FFF",
   },
   primaryBtn: {
+    minHeight: 48,
     flexDirection: "row",
     alignItems: "center",
     justifyContent: "center",
@@ -694,6 +698,7 @@ const styles = StyleSheet.create({
     color: "#FFF",
   },
   secondaryBtn: {
+    minHeight: 48,
     alignItems: "center",
     justifyContent: "center",
     backgroundColor: "#F8FAFC",
@@ -715,12 +720,18 @@ const styles = StyleSheet.create({
     borderWidth: 1.5,
     borderColor: "#FECDD3",
     marginTop: 16,
-    marginBottom: 24,
     shadowColor: "#F43F5E",
     shadowOffset: { width: 0, height: 4 },
     shadowOpacity: 0.08,
     shadowRadius: 12,
     elevation: 2,
+  },
+  rejectScroll: {
+    flexGrow: 0,
+    flexShrink: 1,
+  },
+  rejectScrollContent: {
+    paddingHorizontal: 20,
   },
   rejectHeaderRow: {
     flexDirection: "row",
@@ -756,6 +767,7 @@ const styles = StyleSheet.create({
     fontSize: 14,
     color: "#0F172A",
     minHeight: 74,
+    maxHeight: 160,
     textAlignVertical: "top",
     marginBottom: 14,
     shadowColor: "#000",
@@ -769,6 +781,7 @@ const styles = StyleSheet.create({
     gap: 10,
   },
   secondaryBtnSmall: {
+    minHeight: 48,
     flex: 1,
     alignItems: "center",
     justifyContent: "center",
@@ -779,6 +792,7 @@ const styles = StyleSheet.create({
     paddingVertical: 12,
   },
   confirmRejectBtn: {
+    minHeight: 48,
     flex: 1.3,
     flexDirection: "row",
     alignItems: "center",

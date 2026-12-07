@@ -5,88 +5,118 @@
  * The FindKids Chore API documentation
  * OpenAPI spec version: 1.0
  */
-import {
-  useMutation
-} from '@tanstack/react-query';
+import { useMutation } from "@tanstack/react-query";
 import type {
   MutationFunction,
   QueryClient,
   UseMutationOptions,
-  UseMutationResult
-} from '@tanstack/react-query';
+  UseMutationResult,
+} from "@tanstack/react-query";
 
 import type {
   PresignedUrlsDto,
-  PresignedUrlsResponseDto
-} from '../endpoints.schemas';
+  PresignedUrlsResponseDto,
+  UploadControllerGetPresignedUrls429,
+  UploadControllerGetPresignedUrls503,
+} from "../endpoints.schemas";
 
-import { customInstance } from '.././axios';
-
-
-
+import { customInstance } from ".././axios";
 
 /**
  * @summary Get AWS S3 presigned upload URLs (Supports 1 to N files concurrently)
  */
 export const uploadControllerGetPresignedUrls = (
-    presignedUrlsDto: PresignedUrlsDto,
- signal?: AbortSignal
+  presignedUrlsDto: PresignedUrlsDto,
+  signal?: AbortSignal,
 ) => {
-      
-      
-      return customInstance<PresignedUrlsResponseDto>(
-      {url: `/api/v1/upload/presigned-urls`, method: 'POST',
-      headers: {'Content-Type': 'application/json', },
-      data: presignedUrlsDto, signal
-    },
-      );
-    }
-  
+  return customInstance<PresignedUrlsResponseDto>({
+    url: `/api/v1/upload/presigned-urls`,
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    data: presignedUrlsDto,
+    signal,
+  });
+};
 
+export const getUploadControllerGetPresignedUrlsMutationOptions = <
+  TError =
+    | void
+    | void
+    | UploadControllerGetPresignedUrls429
+    | UploadControllerGetPresignedUrls503,
+  TContext = unknown,
+>(options?: {
+  mutation?: UseMutationOptions<
+    Awaited<ReturnType<typeof uploadControllerGetPresignedUrls>>,
+    TError,
+    { data: PresignedUrlsDto },
+    TContext
+  >;
+}): UseMutationOptions<
+  Awaited<ReturnType<typeof uploadControllerGetPresignedUrls>>,
+  TError,
+  { data: PresignedUrlsDto },
+  TContext
+> => {
+  const mutationKey = ["uploadControllerGetPresignedUrls"];
+  const { mutation: mutationOptions } = options
+    ? options.mutation &&
+      "mutationKey" in options.mutation &&
+      options.mutation.mutationKey
+      ? options
+      : { ...options, mutation: { ...options.mutation, mutationKey } }
+    : { mutation: { mutationKey } };
 
-export const getUploadControllerGetPresignedUrlsMutationOptions = <TError = void | void,
-    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof uploadControllerGetPresignedUrls>>, TError,{data: PresignedUrlsDto}, TContext>, }
-): UseMutationOptions<Awaited<ReturnType<typeof uploadControllerGetPresignedUrls>>, TError,{data: PresignedUrlsDto}, TContext> => {
+  const mutationFn: MutationFunction<
+    Awaited<ReturnType<typeof uploadControllerGetPresignedUrls>>,
+    { data: PresignedUrlsDto }
+  > = (props) => {
+    const { data } = props ?? {};
 
-const mutationKey = ['uploadControllerGetPresignedUrls'];
-const {mutation: mutationOptions} = options ?
-      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
-      options
-      : {...options, mutation: {...options.mutation, mutationKey}}
-      : {mutation: { mutationKey, }};
+    return uploadControllerGetPresignedUrls(data);
+  };
 
-      
+  return { mutationFn, ...mutationOptions };
+};
 
+export type UploadControllerGetPresignedUrlsMutationResult = NonNullable<
+  Awaited<ReturnType<typeof uploadControllerGetPresignedUrls>>
+>;
+export type UploadControllerGetPresignedUrlsMutationBody = PresignedUrlsDto;
+export type UploadControllerGetPresignedUrlsMutationError =
+  | void
+  | void
+  | UploadControllerGetPresignedUrls429
+  | UploadControllerGetPresignedUrls503;
 
-      const mutationFn: MutationFunction<Awaited<ReturnType<typeof uploadControllerGetPresignedUrls>>, {data: PresignedUrlsDto}> = (props) => {
-          const {data} = props ?? {};
-
-          return  uploadControllerGetPresignedUrls(data,)
-        }
-
-        
-
-
-  return  { mutationFn, ...mutationOptions }}
-
-    export type UploadControllerGetPresignedUrlsMutationResult = NonNullable<Awaited<ReturnType<typeof uploadControllerGetPresignedUrls>>>
-    export type UploadControllerGetPresignedUrlsMutationBody = PresignedUrlsDto
-    export type UploadControllerGetPresignedUrlsMutationError = void | void
-
-    /**
+/**
  * @summary Get AWS S3 presigned upload URLs (Supports 1 to N files concurrently)
  */
-export const useUploadControllerGetPresignedUrls = <TError = void | void,
-    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof uploadControllerGetPresignedUrls>>, TError,{data: PresignedUrlsDto}, TContext>, }
- , queryClient?: QueryClient): UseMutationResult<
-        Awaited<ReturnType<typeof uploadControllerGetPresignedUrls>>,
-        TError,
-        {data: PresignedUrlsDto},
-        TContext
-      > => {
+export const useUploadControllerGetPresignedUrls = <
+  TError =
+    | void
+    | void
+    | UploadControllerGetPresignedUrls429
+    | UploadControllerGetPresignedUrls503,
+  TContext = unknown,
+>(
+  options?: {
+    mutation?: UseMutationOptions<
+      Awaited<ReturnType<typeof uploadControllerGetPresignedUrls>>,
+      TError,
+      { data: PresignedUrlsDto },
+      TContext
+    >;
+  },
+  queryClient?: QueryClient,
+): UseMutationResult<
+  Awaited<ReturnType<typeof uploadControllerGetPresignedUrls>>,
+  TError,
+  { data: PresignedUrlsDto },
+  TContext
+> => {
+  const mutationOptions =
+    getUploadControllerGetPresignedUrlsMutationOptions(options);
 
-      const mutationOptions = getUploadControllerGetPresignedUrlsMutationOptions(options);
-
-      return useMutation(mutationOptions, queryClient);
-    }
-    
+  return useMutation(mutationOptions, queryClient);
+};

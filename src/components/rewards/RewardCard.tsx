@@ -92,11 +92,24 @@ export function RewardCard({
                   onPress={onRedeem}
                   disabled={isRedeeming || disabled}
                   activeOpacity={0.7}
+                  accessibilityRole="button"
+                  accessibilityLabel={`${buttonText}: ${name}`}
+                  accessibilityState={{
+                    disabled: isRedeeming || disabled,
+                    busy: isRedeeming,
+                  }}
                 >
                   {isRedeeming ? (
                     <ActivityIndicator size="small" color="#F97316" />
                   ) : (
-                    <Text style={styles.redeemBtnText}>{buttonText}</Text>
+                    <Text
+                      style={[
+                        styles.redeemBtnText,
+                        disabled && styles.unavailableText,
+                      ]}
+                    >
+                      {buttonText}
+                    </Text>
                   )}
                 </TouchableOpacity>
               )
@@ -182,6 +195,7 @@ const styles = StyleSheet.create({
   },
   details: {
     flex: 1,
+    minWidth: 0,
     justifyContent: "center",
   },
   name: {
@@ -191,6 +205,8 @@ const styles = StyleSheet.create({
     marginBottom: 8,
   },
   redeemBtn: {
+    minHeight: 44,
+    justifyContent: "center",
     backgroundColor: "#FFEDD5", // Light orange matching Image 1
     paddingHorizontal: 12,
     paddingVertical: 6,
@@ -198,14 +214,18 @@ const styles = StyleSheet.create({
     alignSelf: "flex-start", // Fit to text
   },
   redeemBtnDisabled: {
-    opacity: 0.6,
+    backgroundColor: "#F1F5F9",
   },
   redeemBtnText: {
     ...Typography.bodySmall,
-    color: "#F97316", // Orange text
+    color: "#C2410C",
     fontWeight: "bold",
   },
+  unavailableText: {
+    color: "#64748B",
+  },
   pointsBadge: {
+    flexShrink: 0,
     flexDirection: "row",
     alignItems: "center",
     gap: 4,

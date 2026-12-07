@@ -22,7 +22,13 @@ import type {
 } from "@tanstack/react-query";
 
 import type {
+  LedgerControllerCreateManualTransaction429,
+  LedgerControllerCreateManualTransaction503,
   LedgerControllerGetHistoryParams,
+  LedgerControllerResetBalance429,
+  LedgerControllerResetBalance503,
+  LedgerControllerTransferStars429,
+  LedgerControllerTransferStars503,
   ManualTransactionDto,
   ManualTransactionResponseDto,
   TransactionDto,
@@ -49,7 +55,12 @@ export const ledgerControllerCreateManualTransaction = (
 };
 
 export const getLedgerControllerCreateManualTransactionMutationOptions = <
-  TError = void | void | void,
+  TError =
+    | void
+    | void
+    | void
+    | LedgerControllerCreateManualTransaction429
+    | LedgerControllerCreateManualTransaction503,
   TContext = unknown,
 >(options?: {
   mutation?: UseMutationOptions<
@@ -91,13 +102,22 @@ export type LedgerControllerCreateManualTransactionMutationResult = NonNullable<
 export type LedgerControllerCreateManualTransactionMutationBody =
   ManualTransactionDto;
 export type LedgerControllerCreateManualTransactionMutationError =
-  void | void | void;
+  | void
+  | void
+  | void
+  | LedgerControllerCreateManualTransaction429
+  | LedgerControllerCreateManualTransaction503;
 
 /**
  * @summary Parent manually adds or deducts stars for a kid (EARN or PENALTY)
  */
 export const useLedgerControllerCreateManualTransaction = <
-  TError = void | void | void,
+  TError =
+    | void
+    | void
+    | void
+    | LedgerControllerCreateManualTransaction429
+    | LedgerControllerCreateManualTransaction503,
   TContext = unknown,
 >(
   options?: {
@@ -395,7 +415,12 @@ export const ledgerControllerTransferStars = (
 };
 
 export const getLedgerControllerTransferStarsMutationOptions = <
-  TError = void | void | void,
+  TError =
+    | void
+    | void
+    | void
+    | LedgerControllerTransferStars429
+    | LedgerControllerTransferStars503,
   TContext = unknown,
 >(options?: {
   mutation?: UseMutationOptions<
@@ -435,13 +460,23 @@ export type LedgerControllerTransferStarsMutationResult = NonNullable<
   Awaited<ReturnType<typeof ledgerControllerTransferStars>>
 >;
 export type LedgerControllerTransferStarsMutationBody = TransferStarsDto;
-export type LedgerControllerTransferStarsMutationError = void | void | void;
+export type LedgerControllerTransferStarsMutationError =
+  | void
+  | void
+  | void
+  | LedgerControllerTransferStars429
+  | LedgerControllerTransferStars503;
 
 /**
  * @summary Kid transfers stars to another kid in the family
  */
 export const useLedgerControllerTransferStars = <
-  TError = void | void | void,
+  TError =
+    | void
+    | void
+    | void
+    | LedgerControllerTransferStars429
+    | LedgerControllerTransferStars503,
   TContext = unknown,
 >(
   options?: {
@@ -479,7 +514,11 @@ export const ledgerControllerResetBalance = (
 };
 
 export const getLedgerControllerResetBalanceMutationOptions = <
-  TError = void | void,
+  TError =
+    | void
+    | void
+    | LedgerControllerResetBalance429
+    | LedgerControllerResetBalance503,
   TContext = unknown,
 >(options?: {
   mutation?: UseMutationOptions<
@@ -519,13 +558,21 @@ export type LedgerControllerResetBalanceMutationResult = NonNullable<
   Awaited<ReturnType<typeof ledgerControllerResetBalance>>
 >;
 
-export type LedgerControllerResetBalanceMutationError = void | void;
+export type LedgerControllerResetBalanceMutationError =
+  | void
+  | void
+  | LedgerControllerResetBalance429
+  | LedgerControllerResetBalance503;
 
 /**
  * @summary Parent resets kid star balance to zero
  */
 export const useLedgerControllerResetBalance = <
-  TError = void | void,
+  TError =
+    | void
+    | void
+    | LedgerControllerResetBalance429
+    | LedgerControllerResetBalance503,
   TContext = unknown,
 >(
   options?: {

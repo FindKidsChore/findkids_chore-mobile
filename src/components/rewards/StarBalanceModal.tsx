@@ -260,9 +260,13 @@ export function StarBalanceModal({
         <View
           style={[styles.modalHeader, { paddingTop: Math.max(insets.top, 16) }]}
         >
-          <TouchableOpacity onPress={onClose} style={styles.headerBtn}>
+          <TouchableOpacity
+            onPress={onClose}
+            style={styles.headerBtn}
+            accessibilityRole="button"
+            accessibilityLabel={t("common.back")}
+          >
             <Ionicons name="chevron-back" size={24} color="#F59E0B" />
-            <Text style={styles.backText}>{t("common.back")}</Text>
           </TouchableOpacity>
           <Text style={styles.modalTitle}>{t("stars.balance")}</Text>
           <View style={styles.headerRight} />
@@ -278,22 +282,33 @@ export function StarBalanceModal({
                 resizeMode="cover"
               />
             </View>
-            <Text style={styles.kidName}>{kidName}</Text>
+            <View style={styles.profileCopy}>
+              <Text style={styles.kidName} numberOfLines={2}>
+                {kidName}
+              </Text>
 
-            <TouchableOpacity
-              style={styles.pointsBadge}
-              onPress={handlePressStar}
-              activeOpacity={0.7}
-            >
-              <Text style={styles.pointsNumber}>{points}</Text>
-              <LottieView
-                ref={lottieRef}
-                source={require("../../../assets/lottie/star.json")}
-                autoPlay={true}
-                loop={false}
-                style={{ width: 32, height: 32, transform: [{ scale: 3.0 }] }}
-              />
-            </TouchableOpacity>
+              <TouchableOpacity
+                style={styles.pointsBadge}
+                onPress={handlePressStar}
+                activeOpacity={0.7}
+              >
+                <Text
+                  style={styles.pointsNumber}
+                  numberOfLines={1}
+                  adjustsFontSizeToFit
+                  minimumFontScale={0.7}
+                >
+                  {new Intl.NumberFormat(language).format(points)}
+                </Text>
+                <LottieView
+                  ref={lottieRef}
+                  source={require("../../../assets/lottie/star.json")}
+                  autoPlay={true}
+                  loop={false}
+                  style={{ width: 32, height: 32, transform: [{ scale: 2 }] }}
+                />
+              </TouchableOpacity>
+            </View>
           </View>
 
           {/* Action Buttons (Parent Only) */}
@@ -302,12 +317,17 @@ export function StarBalanceModal({
               <TouchableOpacity
                 style={styles.actionBtn}
                 onPress={() => setAdjustModalVisible(true)}
+                accessibilityRole="button"
               >
                 <Text style={styles.actionIcon}>+/-</Text>
                 <Text style={styles.actionText}>{t("stars.adjust")}</Text>
               </TouchableOpacity>
 
-              <TouchableOpacity style={styles.actionBtn} onPress={handleReset}>
+              <TouchableOpacity
+                style={styles.actionBtn}
+                onPress={handleReset}
+                accessibilityRole="button"
+              >
                 <Ionicons
                   name="refresh"
                   size={20}
@@ -325,7 +345,11 @@ export function StarBalanceModal({
             <View style={styles.historyHeader}>
               <Text style={styles.sectionTitle}>{t("stars.history")}</Text>
               {isParent && (
-                <TouchableOpacity onPress={handleClearHistory}>
+                <TouchableOpacity
+                  onPress={handleClearHistory}
+                  style={styles.clearButton}
+                  accessibilityRole="button"
+                >
                   <Text style={styles.clearText}>{t("stars.clear")}</Text>
                 </TouchableOpacity>
               )}
@@ -335,6 +359,7 @@ export function StarBalanceModal({
               <TouchableOpacity
                 style={styles.filterBox}
                 onPress={() => setFilterVisible(true)}
+                accessibilityRole="button"
               >
                 <Text style={styles.filterText}>
                   {
@@ -372,9 +397,20 @@ export function StarBalanceModal({
                       color={Colors.parent.primary}
                     />
                   ) : isLoadingError ? (
-                    <Text style={styles.emptyText}>
-                      {t("stars.historyError")}
-                    </Text>
+                    <>
+                      <Text style={styles.emptyText}>
+                        {t("stars.historyError")}
+                      </Text>
+                      <TouchableOpacity
+                        style={styles.clearButton}
+                        accessibilityRole="button"
+                        onPress={() => void refetch()}
+                      >
+                        <Text style={styles.filterText}>
+                          {t("common.retry")}
+                        </Text>
+                      </TouchableOpacity>
+                    </>
                   ) : (
                     <>
                       <LottieView
@@ -481,15 +517,13 @@ const styles = StyleSheet.create({
     flexDirection: "row",
     alignItems: "center",
     padding: 8,
-    minWidth: 80,
-    marginLeft: -8,
-  },
-  backText: {
-    ...Typography.bodyLarge,
-    fontFamily: "Roboto",
-    color: "#F59E0B",
+    width: 44,
+    height: 44,
+    justifyContent: "center",
   },
   modalTitle: {
+    flex: 1,
+    textAlign: "center",
     ...Typography.h3,
     fontFamily: "Roboto",
     color: Colors.parent.text,
@@ -497,7 +531,7 @@ const styles = StyleSheet.create({
     fontWeight: "bold",
   },
   headerRight: {
-    minWidth: 80,
+    width: 44,
   },
   contentContainer: {
     flex: 1,
@@ -505,13 +539,21 @@ const styles = StyleSheet.create({
     paddingTop: 16,
   },
   profileSection: {
+    flexDirection: "row",
+    gap: 16,
     alignItems: "center",
-    marginBottom: 24,
+    marginBottom: 20,
+    paddingHorizontal: 8,
+  },
+  profileCopy: {
+    flex: 1,
+    minWidth: 0,
   },
   avatarCircle: {
-    width: 80,
-    height: 80,
-    borderRadius: 40,
+    flexShrink: 0,
+    width: 64,
+    height: 64,
+    borderRadius: 32,
     backgroundColor: "#FFF",
     borderWidth: 1,
     borderColor: "#E2E8F0",
@@ -522,7 +564,6 @@ const styles = StyleSheet.create({
     shadowOpacity: 0.05,
     shadowRadius: 4,
     elevation: 2,
-    marginBottom: 12,
     overflow: "hidden",
   },
   avatarImg: {
@@ -536,11 +577,13 @@ const styles = StyleSheet.create({
     marginBottom: 4,
   },
   pointsBadge: {
+    minHeight: 44,
     flexDirection: "row",
     alignItems: "center",
     gap: 8,
   },
   pointsNumber: {
+    flexShrink: 1,
     ...Typography.h2,
     fontFamily: "Roboto",
     color: Colors.parent.secondary,
@@ -553,6 +596,8 @@ const styles = StyleSheet.create({
     paddingHorizontal: 8,
   },
   actionBtn: {
+    minHeight: 52,
+    paddingHorizontal: 12,
     flex: 1,
     backgroundColor: "#FFF",
     borderRadius: 12,
@@ -564,8 +609,8 @@ const styles = StyleSheet.create({
     shadowOpacity: 0.05,
     shadowRadius: 2,
     elevation: 1,
-    flexDirection: "column",
-    gap: 4,
+    flexDirection: "row",
+    gap: 8,
   },
   actionIcon: {
     ...Typography.bodyLarge,
@@ -574,6 +619,8 @@ const styles = StyleSheet.create({
     fontWeight: "bold",
   },
   actionText: {
+    flexShrink: 1,
+    textAlign: "center",
     ...Typography.bodyMedium,
     fontFamily: "Roboto",
     color: Colors.parent.primary,
@@ -604,13 +651,19 @@ const styles = StyleSheet.create({
   clearText: {
     ...Typography.bodyMedium,
     fontFamily: "Roboto",
-    color: "#94A3B8",
+    color: "#64748B",
+  },
+  clearButton: {
+    minHeight: 44,
+    justifyContent: "center",
+    paddingHorizontal: 8,
   },
   filterContainer: {
     marginBottom: 16,
     paddingHorizontal: 8,
   },
   filterBox: {
+    minHeight: 44,
     flexDirection: "row",
     alignItems: "center",
     backgroundColor: "#F1F5F9",

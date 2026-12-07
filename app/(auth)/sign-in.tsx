@@ -155,6 +155,7 @@ export default function SignInScreen() {
           <TouchableOpacity
             accessibilityRole="link"
             accessibilityLabel={t("auth.goToSignUp")}
+            style={styles.footerLink}
           >
             <Text style={styles.registerText}>{t("auth.signUpNow")}</Text>
           </TouchableOpacity>
@@ -200,7 +201,7 @@ const styles = StyleSheet.create({
   },
   forgotText: {
     ...Typography.bodyMedium,
-    color: "#8DC63F", // Using app's primary green color
+    color: "#4D7C0F",
     fontWeight: "600",
   },
   loginBtn: {
@@ -222,6 +223,8 @@ const styles = StyleSheet.create({
   },
   footer: {
     flexDirection: "row",
+    flexWrap: "wrap",
+    alignItems: "center",
     justifyContent: "center",
     paddingBottom: 40,
     marginTop: 24,
@@ -230,9 +233,10 @@ const styles = StyleSheet.create({
     ...Typography.bodyMedium,
     color: "#64748B",
   },
+  footerLink: { minHeight: 44, justifyContent: "center", paddingHorizontal: 4 },
   registerText: {
     ...Typography.bodyMedium,
-    color: "#8DC63F",
+    color: "#4D7C0F",
     fontWeight: "bold",
   },
 });

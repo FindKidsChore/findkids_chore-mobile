@@ -42,6 +42,8 @@ export const ChoreFilterTabs: React.FC<ChoreFilterTabsProps> = ({
           isActive && styles.tabItemActive,
         ]}
         onPress={() => onTabChange(tab.key)}
+        accessibilityRole="tab"
+        accessibilityState={{ selected: isActive }}
       >
         <Text
           style={[styles.tabText, isActive && styles.tabTextActive]}
@@ -94,6 +96,7 @@ const styles = StyleSheet.create({
     gap: 8,
   },
   tabItem: {
+    minHeight: 44,
     flexDirection: "row",
     alignItems: "center",
     justifyContent: "center",

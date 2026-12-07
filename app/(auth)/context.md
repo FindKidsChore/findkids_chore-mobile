@@ -34,6 +34,8 @@ Dự án áp dụng cơ chế **Sliding Session** (Session trượt) Stateless b
   - Trường `birthday` (chuỗi ISO DateTime) là **không bắt buộc (Optional)** đối với luồng đăng ký của Phụ huynh. Khi tạo thành viên (bé) thì chủ gia đình mới phải nhập. Do đó không cần force nhập ngày sinh ở màn hình Đăng ký/Social Login của Phụ huynh.
 - **Lỗi Type Mismatch từ API:** Khi làm việc với DTO sinh tự động, API trả về string `Role` có thể bị lỗi type. Phải sử dụng ép kiểu trực tiếp bằng `.toLowerCase() as Role` (như đã áp dụng tại `join.tsx`).
 - **Tối ưu Layout (AuthLayout):**
+  - Màn nhập mã mời đặt ô nhập trước hướng dẫn, dùng `footer` của `AuthLayout` để giữ nút tham gia phía trên bàn phím. `OtpInput` dùng ô nhập thật có `opacity: 0` để tránh Android hiện lặp chuỗi số dưới các ô minh họa; giữ nguyên vùng chạm và ref để mở lại bàn phím.
+  - Trên Android, `KeyboardAvoidingView` với `behavior="height"` thu vùng nội dung khi bàn phím mở; tắt `enableOnAndroid` của `KeyboardAwareScrollView` để tránh cộng khoảng trống bàn phím hai lần. Vùng nội dung bên trong dùng `flexGrow` để form dài vẫn cuộn tới ô cuối và nút thao tác. iOS tiếp tục dùng cơ chế cuộn theo bàn phím của `KeyboardAwareScrollView`.
   - Mọi màn hình Auth đều phải được bọc trong `<AuthLayout>`. Tham số `extraScrollHeight` truyền vào layout để tinh chỉnh khoảng cách đẩy bàn phím riêng cho từng màn (ví dụ: login cần đẩy nhiều hơn do form dài).
   - Tiêu đề (Title) trong Header cố định được bọc trong một `View` sử dụng `StyleSheet.absoluteFill` kết hợp `alignItems: 'center'`. Để tránh chữ quá dài đè lên nút "Quay lại" (Back btn), chúng ta sử dụng `paddingHorizontal: 100` kết hợp với `numberOfLines={1}`.
 - **Tuỳ chỉnh Font:**

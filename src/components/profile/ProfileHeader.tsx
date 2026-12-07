@@ -4,7 +4,6 @@ import {
   View,
   Text,
   StyleSheet,
-  Animated,
   DeviceEventEmitter,
   Image,
   Platform,
@@ -59,7 +58,7 @@ export function ProfileHeader({
   const lastAwardedTimestampRef = useRef<number>(0);
   const prevPointsRef = useRef<number>(points);
   const hasLoadedInitialPointsRef = useRef<boolean>(points > 0);
-  const prevNameRef = useRef<string>(name);
+  const prevProfileRef = useRef(kidId ?? name);
   const slotIntervalRef = useRef<any>(null);
 
   const statusBarHeight =
@@ -134,12 +133,22 @@ export function ProfileHeader({
   // Theo dõi prop points thay đổi (khi refetch từ DB hoặc socket sự kiện duyệt nhiệm vụ)
   useEffect(() => {
     const prevPoints = prevPointsRef.current;
-    const prevName = prevNameRef.current;
+    const profileKey = kidId ?? name;
     const now = Date.now();
     const timeSinceLastAward = now - lastAwardedTimestampRef.current;
 
     // Kiểm tra có phải chuyển đổi hồ sơ bé khác không (khi đổi bé trên ProfileSwitcherModal)
-    const isProfileSwitched = name !== prevName;
+    const isProfileSwitched = profileKey !== prevProfileRef.current;
+
+    if (isProfileSwitched) {
+      if (slotIntervalRef.current) {
+        clearInterval(slotIntervalRef.current);
+        slotIntervalRef.current = null;
+      }
+      lastAwardedTimestampRef.current = 0;
+      hasLoadedInitialPointsRef.current = points > 0;
+      setIsStarBalanceVisible(false);
+    }
 
     // Kiểm tra có phải lần đầu tiên tải dữ liệu điểm số từ API không (0 -> số thực tế)
     const isInitialDataLoad =
@@ -163,12 +172,16 @@ export function ProfileHeader({
       triggerStarAward(prevPoints, points);
     } else if (points !== prevPoints || isProfileSwitched) {
       // Khi vừa vào màn hình, chuyển bé, hoặc điểm giảm -> Cập nhật số trực tiếp KHÔNG chạy Slot Machine
+      if (slotIntervalRef.current) {
+        clearInterval(slotIntervalRef.current);
+        slotIntervalRef.current = null;
+      }
       setOptimisticPoints(points);
     }
 
     prevPointsRef.current = points;
-    prevNameRef.current = name;
-  }, [points, name, triggerStarAward]);
+    prevProfileRef.current = profileKey;
+  }, [points, kidId, name, triggerStarAward]);
 
   // Lắng nghe sự kiện cộng sao in-app (hiệu ứng bay sao từ thẻ nhiệm vụ tới Header)
   useEffect(() => {
@@ -202,7 +215,7 @@ export function ProfileHeader({
         disabled={!onPressProfile}
         accessibilityRole={onPressProfile ? "button" : undefined}
         accessibilityLabel={
-          onPressProfile && onBack ? t("statistics.switchChild", { name }) : onPressProfile ? `Mở tài khoản của ${name}` : undefined
+          onPressProfile ? t("profile.openAccount", { name }) : undefined
         }
       >
         <Image
@@ -214,8 +227,12 @@ export function ProfileHeader({
           style={styles.avatarImage}
         />
         <Text
-          style={[styles.profileName, { color: theme.textColor }, onBack && styles.profileTitleWithBack]}
-          numberOfLines={onBack ? 1 : undefined}
+          style={[
+            styles.profileName,
+            { color: theme.textColor },
+            onBack && styles.profileTitleWithBack,
+          ]}
+          numberOfLines={1}
         >
           {name}
         </Text>
@@ -228,6 +245,10 @@ export function ProfileHeader({
         ref={pillRef}
         style={styles.coinPill}
         onPress={() => setIsStarBalanceVisible(true)}
+        disabled={!kidId}
+        accessibilityRole="button"
+        accessibilityLabel={t("stars.openBalance", { name, count: points })}
+        accessibilityState={{ disabled: !kidId }}
         onLayout={() => {
           const tryMeasure = (attempts = 0) => {
             pillRef.current?.measure(
@@ -271,7 +292,7 @@ export function ProfileHeader({
         onClose={() => setIsStarBalanceVisible(false)}
         kidId={kidId}
         kidName={name}
-        points={optimisticPoints}
+        points={points}
         avatarUrl={
           imageUrl ||
           `https://ui-avatars.com/api/?name=${encodeURIComponent(name || "Bé")}&background=FEF3C7&color=F59E0B`
@@ -299,11 +320,16 @@ const styles = StyleSheet.create({
     paddingBottom: 16,
   },
   profileBtn: {
+    flex: 1,
+    minWidth: 0,
+    minHeight: 48,
+    marginRight: 12,
     flexDirection: "row",
     alignItems: "center",
     gap: 8,
   },
   avatarImage: {
+    flexShrink: 0,
     width: 44,
     height: 44,
     borderRadius: 22,
@@ -312,11 +338,14 @@ const styles = StyleSheet.create({
     backgroundColor: "#FFF",
   },
   profileName: {
+    flexShrink: 1,
     ...Typography.bodyMedium,
     fontWeight: "bold",
     fontSize: 20,
   },
   coinPill: {
+    flexShrink: 0,
+    minHeight: 48,
     flexDirection: "row",
     alignItems: "center",
     backgroundColor: "#FFF",

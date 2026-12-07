@@ -1,7 +1,14 @@
 import { useTranslation } from "../../i18n/useTranslation";
 import { HapticTouchableOpacity as TouchableOpacity } from "../../../src/components/ui/HapticTouchableOpacity";
 import React, { useRef } from "react";
-import { View, Text, StyleSheet, Animated } from "react-native";
+import {
+  View,
+  Text,
+  StyleSheet,
+  Animated,
+  KeyboardAvoidingView,
+  Platform,
+} from "react-native";
 import { KeyboardAwareScrollView } from "react-native-keyboard-aware-scroll-view";
 import { useRouter } from "expo-router";
 import { AntDesign } from "@expo/vector-icons";
@@ -13,6 +20,7 @@ interface AuthLayoutProps {
   subtitle?: string;
   extraScrollHeight?: number;
   children: React.ReactNode;
+  footer?: React.ReactNode;
   scrollRef?: React.Ref<any>;
 }
 
@@ -21,6 +29,7 @@ export function AuthLayout({
   subtitle,
   extraScrollHeight = 20,
   children,
+  footer,
   scrollRef,
 }: AuthLayoutProps) {
   const { t } = useTranslation();
@@ -47,7 +56,12 @@ export function AuthLayout({
   });
 
   return (
-    <View style={styles.container}>
+    <KeyboardAvoidingView
+      style={styles.container}
+      behavior={
+        Platform.OS === "android" ? "height" : footer ? "padding" : undefined
+      }
+    >
       {/* Header */}
       <Animated.View
         style={[
@@ -64,15 +78,16 @@ export function AuthLayout({
         ]}
       >
         <Animated.View
+          pointerEvents="none"
           style={[
             StyleSheet.absoluteFill,
             {
               paddingTop: Math.max(insets.top, 16),
               paddingBottom: 12,
+              paddingHorizontal: 100,
               alignItems: "center",
               justifyContent: "center",
               zIndex: 1,
-              pointerEvents: "none",
               opacity: headerTitleOpacity,
             },
           ]}
@@ -96,10 +111,13 @@ export function AuthLayout({
 
       <KeyboardAwareScrollView
         ref={scrollRef as any}
-        contentContainerStyle={{ flexGrow: 1, paddingBottom: 24 }}
+        contentContainerStyle={{
+          flexGrow: 1,
+          paddingBottom: Math.max(insets.bottom + 16, 24),
+        }}
         keyboardShouldPersistTaps="handled"
         showsVerticalScrollIndicator={false}
-        enableOnAndroid={true}
+        enableOnAndroid={false}
         extraScrollHeight={extraScrollHeight}
         onScroll={Animated.event(
           [{ nativeEvent: { contentOffset: { y: scrollY } } }],
@@ -115,7 +133,17 @@ export function AuthLayout({
           {children}
         </View>
       </KeyboardAwareScrollView>
-    </View>
+      {footer && (
+        <View
+          style={[
+            styles.footer,
+            { paddingBottom: Math.max(insets.bottom, 16) },
+          ]}
+        >
+          {footer}
+        </View>
+      )}
+    </KeyboardAvoidingView>
   );
 }
 
@@ -125,8 +153,16 @@ const styles = StyleSheet.create({
     backgroundColor: "#FFF",
   },
   inner: {
-    flex: 1,
+    flexGrow: 1,
     paddingHorizontal: 24,
+  },
+  footer: {
+    flexShrink: 0,
+    paddingTop: 12,
+    paddingHorizontal: 24,
+    borderTopWidth: 1,
+    borderTopColor: "#F1F5F9",
+    backgroundColor: "#FFF",
   },
   header: {
     flexDirection: "row",
@@ -140,6 +176,8 @@ const styles = StyleSheet.create({
     elevation: 2,
   },
   backBtn: {
+    minHeight: 48,
+    minWidth: 44,
     flexDirection: "row",
     alignItems: "center",
     paddingVertical: 12,
@@ -167,7 +205,7 @@ const styles = StyleSheet.create({
   },
   subtitle: {
     ...Typography.bodyMedium,
-    color: "#94A3B8",
+    color: "#64748B",
     marginBottom: 32,
     lineHeight: 24,
     textAlign: "center",
