@@ -272,7 +272,7 @@ export function AddRewardModal({
       onRequestClose={handleClose}
     >
       <KeyboardAvoidingView
-        behavior={Platform.OS === "ios" ? "padding" : undefined}
+        behavior={Platform.OS === "ios" ? "padding" : "height"}
         style={{ flex: 1 }}
       >
         <View style={styles.modalContainer}>
@@ -319,6 +319,7 @@ export function AddRewardModal({
                 </Text>
               </TouchableOpacity>
             )}
+            {isReadOnly && <View style={styles.headerBtn} />}
           </View>
 
           <ScrollView
@@ -328,6 +329,10 @@ export function AddRewardModal({
               { paddingBottom: Math.max(insets.bottom + 16, 40) },
             ]}
             showsVerticalScrollIndicator={false}
+            keyboardShouldPersistTaps="handled"
+            keyboardDismissMode={
+              Platform.OS === "ios" ? "interactive" : "on-drag"
+            }
           >
             {/* Icon Selection */}
             <View style={styles.iconSelection}>
@@ -556,6 +561,9 @@ const styles = StyleSheet.create({
   headerBtn: {
     padding: 8,
     minWidth: 60,
+    minHeight: 44,
+    maxWidth: "32%",
+    justifyContent: "center",
   },
   cancelText: {
     ...Typography.bodyLarge,
@@ -571,6 +579,8 @@ const styles = StyleSheet.create({
     color: Colors.parent.secondary,
   },
   modalTitle: {
+    flex: 1,
+    textAlign: "center",
     ...Typography.h3,
     color: Colors.parent.text,
     fontSize: 18,
@@ -627,25 +637,32 @@ const styles = StyleSheet.create({
     alignItems: "center",
     justifyContent: "space-between",
     paddingHorizontal: 16,
-    height: 56,
+    minHeight: 56,
+    paddingVertical: 8,
+    gap: 12,
   },
   textInput: {
     flex: 1,
-    height: "100%",
+    minHeight: 40,
+    paddingVertical: 8,
     ...Typography.bodyLarge,
     color: Colors.parent.text,
   },
   rowLabel: {
+    flexShrink: 1,
     ...Typography.bodyLarge,
     color: Colors.parent.text,
     fontWeight: "500",
   },
   valueWithIcon: {
+    flexShrink: 1,
+    maxWidth: "48%",
     flexDirection: "row",
     alignItems: "center",
     gap: 4,
   },
   valueText: {
+    flexShrink: 1,
     ...Typography.bodyMedium,
     color: Colors.parent.textMuted,
   },

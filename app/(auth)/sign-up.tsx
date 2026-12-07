@@ -185,6 +185,7 @@ export default function SignUpScreen() {
           onPress={() => router.back()}
           accessibilityRole="link"
           accessibilityLabel={t("auth.goToSignIn")}
+          style={styles.footerLink}
         >
           <Text style={styles.loginText}>{t("auth.signIn")}</Text>
         </TouchableOpacity>
@@ -243,6 +244,8 @@ const styles = StyleSheet.create({
   },
   footer: {
     flexDirection: "row",
+    flexWrap: "wrap",
+    alignItems: "center",
     justifyContent: "center",
     paddingBottom: 40,
   },
@@ -250,9 +253,10 @@ const styles = StyleSheet.create({
     ...Typography.bodyMedium,
     color: "#64748B",
   },
+  footerLink: { minHeight: 44, justifyContent: "center", paddingHorizontal: 4 },
   loginText: {
     ...Typography.bodyMedium,
-    color: "#8DC63F",
+    color: "#4D7C0F",
     fontWeight: "bold",
   },
 });

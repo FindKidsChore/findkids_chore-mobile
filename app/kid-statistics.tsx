@@ -12,9 +12,9 @@ import { Ionicons } from "@expo/vector-icons";
 import { Redirect, Stack, useLocalSearchParams, useRouter } from "expo-router";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { useAnalyticsControllerGetChildStatistics } from "../src/api/child-statistics/child-statistics";
-import type { FamilyMemberDto } from "../src/api/endpoints.schemas";
 import { useFamilyControllerGetFamilyDetails } from "../src/api/family-management/family-management";
 import { ProfileHeader } from "../src/components/profile/ProfileHeader";
+import { getStarBalance } from "../src/utils/star-balance";
 import { ProfileSwitcherModal } from "../src/components/profile/ProfileSwitcherModal";
 import { StatisticsCalendar } from "../src/components/statistics/StatisticsCalendar";
 import { StatisticsCards } from "../src/components/statistics/StatisticsCards";
@@ -32,10 +32,6 @@ import { useAuthStore } from "../src/store/useAuthStore";
 
 const palette = Colors.parent;
 const presets = ["week", "month", "year"] as const;
-
-function starBalance(member: FamilyMemberDto & { starBalance?: number }) {
-  return member.starBalance ?? member.stars ?? 0;
-}
 
 export default function KidStatistics() {
   const { kidId } = useLocalSearchParams<{ kidId?: string }>();
@@ -115,7 +111,7 @@ function StatisticsScreen({ initialKidId }: { initialKidId?: string }) {
           key={kid.id}
           kidId={kid.id}
           name={kid.displayName || kid.name}
-          points={starBalance(kid)}
+          points={getStarBalance(kid)}
           imageUrl={kid.avatarUrl}
           onBack={goBack}
           onPressProfile={() => setProfilesOpen(true)}
@@ -250,7 +246,7 @@ function StatisticsScreen({ initialKidId }: { initialKidId?: string }) {
           id: member.id,
           name: member.displayName || member.name,
           imageUrl: member.avatarUrl,
-          points: starBalance(member),
+          points: getStarBalance(member),
         }))}
         onSelectChild={(id) => {
           setSelectedKidId(id);

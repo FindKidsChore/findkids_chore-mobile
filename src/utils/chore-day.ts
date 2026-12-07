@@ -1,3 +1,8 @@
+// A calendar selection is midnight on the device, rather than midnight UTC.
+export function choreStartIso(day: string) {
+  return new Date(`${day}T00:00:00`).toISOString();
+}
+
 export function choreWindow(date: Date) {
   const start = new Date(date);
   start.setHours(0, 0, 0, 0);

@@ -28,6 +28,7 @@ import { ParentScreen } from "../../src/components/layout/ParentScreen";
 import { Typography } from "../../src/constants/Typography";
 import { Colors } from "../../src/constants/Colors";
 import { ProfileHeader } from "../../src/components/profile/ProfileHeader";
+import { getStarBalance } from "../../src/utils/star-balance";
 import { ProfileSwitcherModal } from "../../src/components/profile/ProfileSwitcherModal";
 import { CreateRewardModal } from "../../src/components/rewards/CreateRewardModal";
 import { AddRewardModal } from "../../src/components/rewards/AddRewardModal";
@@ -349,12 +350,7 @@ export default function RewardsScreen() {
         <ProfileHeader
           kidId={currentKid?.id}
           name={currentKid?.name || "Bé Bo"}
-          points={
-            currentKid?.starBalance ||
-            currentKid?.points ||
-            (currentKid as any)?.stars ||
-            0
-          }
+          points={getStarBalance(currentKid)}
           imageUrl={currentKid?.avatarUrl}
           onPressProfile={() => setIsProfileModalVisible(true)}
           theme={{ pillBg: "#FFF", textColor: "#000", iconColor: "#000" }}
@@ -630,8 +626,7 @@ export default function RewardsScreen() {
             ? kids.map((k: any) => ({
                 id: k.id,
                 name: k.name || "",
-                points: k.stars || 0,
-                tasksCount: 0,
+                points: getStarBalance(k),
                 imageUrl: k.avatarUrl,
               }))
             : mockChildren

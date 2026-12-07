@@ -204,7 +204,7 @@ export default function KidProfileScreen() {
   return (
     <KeyboardAvoidingView
       style={styles.container}
-      behavior={Platform.OS === "ios" ? "padding" : undefined}
+      behavior={Platform.OS === "ios" ? "padding" : "height"}
     >
       {/* Header */}
       <View
@@ -213,6 +213,8 @@ export default function KidProfileScreen() {
         <TouchableOpacity
           style={styles.headerLeft}
           onPress={() => router.back()}
+          accessibilityRole="button"
+          accessibilityLabel={t("common.back")}
         >
           <Ionicons
             name="chevron-back"
@@ -352,6 +354,7 @@ export default function KidProfileScreen() {
             <View style={{ height: 32, justifyContent: "center" }}>
               <Switch
                 value={isVoiceOverEnabled}
+                accessibilityLabel={t("family.voiceOver")}
                 onValueChange={handleToggleVoiceOver}
                 disabled={!canEdit}
                 trackColor={{ false: "#E5E5EA", true: Colors.parent.primary }}

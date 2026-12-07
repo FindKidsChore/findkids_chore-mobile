@@ -8,7 +8,8 @@ import {
   Image,
   ActivityIndicator,
   TouchableOpacity,
-  Platform,
+  ScrollView,
+  useWindowDimensions,
 } from "react-native";
 import { Ionicons } from "@expo/vector-icons";
 import { Colors } from "../../constants/Colors";
@@ -49,6 +50,7 @@ export const ProofReviewModal: React.FC<ProofReviewModalProps> = ({
 }) => {
   const { t } = useTranslation();
   const insets = useSafeAreaInsets();
+  const { width, height } = useWindowDimensions();
   if (!visible || !proofUri) return null;
 
   return (
@@ -63,10 +65,7 @@ export const ProofReviewModal: React.FC<ProofReviewModalProps> = ({
           style={[
             styles.content,
             {
-              paddingBottom: Math.max(
-                insets.bottom + 16,
-                Platform.OS === "android" ? 64 : 40,
-              ),
+              paddingBottom: Math.max(insets.bottom + 16, 24),
             },
           ]}
         >
@@ -77,41 +76,64 @@ export const ProofReviewModal: React.FC<ProofReviewModalProps> = ({
               onPress={onClose}
               disabled={isSubmitting}
               style={styles.closeBtn}
+              accessibilityRole="button"
+              accessibilityLabel={t("common.close")}
+              accessibilityState={{ disabled: isSubmitting }}
             >
               <Ionicons name="close" size={24} color="#64748B" />
             </TouchableOpacity>
           </View>
 
-          {/* Task info */}
-          <View style={styles.taskInfo}>
-            <Text style={styles.taskTitle} numberOfLines={1}>
-              {taskTitle}
-            </Text>
-            <View style={styles.rewardBadge}>
-              <Text style={styles.rewardText}>{starsReward}</Text>
-              <Ionicons name="star" size={16} color={Colors.parent.secondary} />
+          <ScrollView
+            style={styles.body}
+            showsVerticalScrollIndicator={false}
+            contentContainerStyle={styles.bodyContent}
+          >
+            {/* Task info */}
+            <View style={styles.taskInfo}>
+              <Text style={styles.taskTitle} numberOfLines={2}>
+                {taskTitle}
+              </Text>
+              <View style={styles.rewardBadge}>
+                <Text style={styles.rewardText}>{starsReward}</Text>
+                <Ionicons
+                  name="star"
+                  size={16}
+                  color={Colors.parent.secondary}
+                />
+              </View>
             </View>
-          </View>
 
-          {isAiReview && (
-            <Text style={styles.attemptText}>
-              {t("chores.reviewAttempt")} {Math.min(aiAttemptCount + 1, 3)}/3
+            {isAiReview && (
+              <Text style={styles.attemptText}>
+                {t("chores.reviewAttempt")} {Math.min(aiAttemptCount + 1, 3)}/3
+              </Text>
+            )}
+
+            {/* Image Preview Container */}
+            <View
+              style={[
+                styles.imageContainer,
+                { height: Math.min(width - 40, height * 0.36) },
+              ]}
+            >
+              <Image
+                source={{ uri: proofUri }}
+                style={styles.previewImage}
+                resizeMode="contain"
+              />
+            </View>
+
+            {/* Helper hint */}
+            <Text
+              style={[styles.hintText, !!problem && styles.problemText]}
+              accessibilityLiveRegion="polite"
+            >
+              {isSubmitting
+                ? progressLabel || t("common.loading")
+                : problem || t("chores.proofClear")}
             </Text>
-          )}
-
-          {/* Image Preview Container */}
-          <View style={styles.imageContainer}>
-            <Image
-              source={{ uri: proofUri }}
-              style={styles.previewImage}
-              resizeMode="cover"
-            />
-          </View>
-
-          {/* Helper hint */}
-          <Text style={styles.hintText}>
-            {isSubmitting ? progressLabel : problem || t("chores.proofClear")}
-          </Text>
+          </ScrollView>
 
           {/* Actions */}
           <View style={styles.actions}>
@@ -119,6 +141,7 @@ export const ProofReviewModal: React.FC<ProofReviewModalProps> = ({
               style={styles.retakeBtn}
               onPress={onRetake}
               disabled={isSubmitting}
+              accessibilityRole="button"
             >
               <Ionicons
                 name={
@@ -143,6 +166,11 @@ export const ProofReviewModal: React.FC<ProofReviewModalProps> = ({
               ]}
               onPress={onSubmit}
               disabled={isSubmitting}
+              accessibilityRole="button"
+              accessibilityState={{
+                disabled: isSubmitting,
+                busy: isSubmitting,
+              }}
             >
               {isSubmitting ? (
                 <ActivityIndicator color="#FFF" />
@@ -160,16 +188,19 @@ export const ProofReviewModal: React.FC<ProofReviewModalProps> = ({
               )}
             </TouchableOpacity>
           </View>
-          {/* {!!problem && onParentReview && (
+          {!!problem && onParentReview && (
             <TouchableOpacity
               accessibilityRole="button"
-              style={styles.retakeBtn}
+              style={styles.parentReviewBtn}
               disabled={isSubmitting}
               onPress={onParentReview}
             >
-              <Text style={styles.retakeBtnText}>Gửi phụ huynh duyệt</Text>
+              <Ionicons name="people-outline" size={20} color="#475569" />
+              <Text style={styles.retakeBtnText}>
+                {t("chores.sendToParent")}
+              </Text>
             </TouchableOpacity>
-          )} */}
+          )}
         </View>
       </View>
     </Modal>
@@ -183,6 +214,10 @@ const styles = StyleSheet.create({
     justifyContent: "flex-end",
   },
   content: {
+    maxHeight: "94%",
+    width: "100%",
+    maxWidth: 560,
+    alignSelf: "center",
     backgroundColor: "#FFFFFF",
     borderTopLeftRadius: 24,
     borderTopRightRadius: 24,
@@ -190,18 +225,32 @@ const styles = StyleSheet.create({
     paddingBottom: 36,
   },
   header: {
+    flexShrink: 0,
     flexDirection: "row",
     justifyContent: "space-between",
     alignItems: "center",
     marginBottom: 16,
   },
   headerTitle: {
+    flex: 1,
+    marginRight: 12,
     fontSize: 18,
     fontWeight: "bold",
     color: "#0F172A",
   },
   closeBtn: {
-    padding: 4,
+    minHeight: 44,
+    minWidth: 44,
+    alignItems: "center",
+    justifyContent: "center",
+    backgroundColor: "#F8FAFC",
+    borderRadius: 22,
+  },
+  body: {
+    flexShrink: 1,
+  },
+  bodyContent: {
+    paddingBottom: 12,
   },
   taskInfo: {
     flexDirection: "row",
@@ -234,7 +283,7 @@ const styles = StyleSheet.create({
     color: Colors.parent.secondary,
   },
   attemptText: {
-    color: Colors.parent.primary,
+    color: "#8B5CF6",
     fontSize: 14,
     fontWeight: "600",
     marginBottom: 12,
@@ -242,7 +291,6 @@ const styles = StyleSheet.create({
   },
   imageContainer: {
     width: "100%",
-    aspectRatio: 1,
     borderRadius: 16,
     overflow: "hidden",
     backgroundColor: "#F1F5F9",
@@ -258,13 +306,23 @@ const styles = StyleSheet.create({
     fontSize: 13,
     color: "#64748B",
     textAlign: "center",
-    marginBottom: 20,
+    lineHeight: 20,
+  },
+  problemText: {
+    color: "#9A3412",
+    backgroundColor: "#FFF7ED",
+    textAlign: "left",
+    borderRadius: 12,
+    padding: 12,
   },
   actions: {
+    flexShrink: 0,
     flexDirection: "row",
     gap: 12,
   },
   retakeBtn: {
+    minHeight: 52,
+    paddingHorizontal: 10,
     flex: 1,
     flexDirection: "row",
     alignItems: "center",
@@ -275,11 +333,15 @@ const styles = StyleSheet.create({
     gap: 6,
   },
   retakeBtnText: {
+    flexShrink: 1,
+    textAlign: "center",
     fontSize: 15,
     fontWeight: "600",
     color: "#475569",
   },
   submitBtn: {
+    minHeight: 52,
+    paddingHorizontal: 10,
     flex: 1.5,
     flexDirection: "row",
     alignItems: "center",
@@ -298,8 +360,22 @@ const styles = StyleSheet.create({
     opacity: 0.7,
   },
   submitBtnText: {
+    flexShrink: 1,
+    textAlign: "center",
     fontSize: 15,
     fontWeight: "bold",
     color: "#FFFFFF",
+  },
+  parentReviewBtn: {
+    minHeight: 48,
+    marginTop: 12,
+    flexDirection: "row",
+    alignItems: "center",
+    justifyContent: "center",
+    gap: 8,
+    borderWidth: 1,
+    borderColor: "#E2E8F0",
+    borderRadius: 14,
+    paddingHorizontal: 12,
   },
 });

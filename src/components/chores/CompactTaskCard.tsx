@@ -18,6 +18,7 @@ import { Colors } from "../../constants/Colors";
 import LottieView from "lottie-react-native";
 import { useFocusEffect } from "expo-router";
 import { SpeechButton } from "../ui/SpeechButton";
+import { ChoreAiBadge } from "./ChoreAiBadge";
 
 export interface CompactTaskCardProps {
   title: string;
@@ -28,6 +29,7 @@ export interface CompactTaskCardProps {
   selectable?: boolean;
   status?: string;
   reviewSource?: ReviewSource | null;
+  aiReview?: boolean;
   isCompleted?: boolean;
   requireProof?: boolean;
   isVoiceOverEnabled?: boolean;
@@ -47,6 +49,7 @@ export function CompactTaskCard({
   selectable = false,
   status,
   reviewSource,
+  aiReview = false,
   isCompleted = false,
   requireProof = false,
   isVoiceOverEnabled = false,
@@ -84,6 +87,12 @@ export function CompactTaskCard({
     isChecked && (status === "PENDING" || status === "REJECTED" || !status);
   const isWaiting =
     isOptimisticWaiting || (!isChecked && status === "WAITING_APPROVAL");
+  const showRedoBadge = status === "REJECTED" && !isDone;
+  const showWaitingBadge =
+    status === "WAITING_APPROVAL" || status === "SUBMITTED";
+  const showApprovedBadge = status === "APPROVED";
+  const aiApproved = showApprovedBadge && reviewSource === "AI";
+  const showAiBadge = aiReview || aiApproved;
 
   const [coordinates, setCoordinates] = useState({ x: 100, y: 100 });
 
@@ -135,6 +144,7 @@ export function CompactTaskCard({
       {(selectable || isDone || onPressCheck) && (
         <TouchableOpacity
           ref={checkBtnRef}
+          hitSlop={8}
           style={styles.checkButton}
           onPress={() => {
             Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
@@ -220,48 +230,43 @@ export function CompactTaskCard({
               </Text>
             </View>
           ) : null}
-          {status === "REJECTED" && !isDone && (
-            <View style={styles.statusBadgeRejected}>
-              <Ionicons name="refresh-circle" size={12} color="#DC2626" />
-              <Text style={styles.statusBadgeTextRejected}>
-                {t("chores.needsRedo")}
-              </Text>
+          {(showRedoBadge ||
+            showWaitingBadge ||
+            showApprovedBadge ||
+            showAiBadge) && (
+            <View style={styles.badgesRow}>
+              {showRedoBadge && (
+                <View style={styles.statusBadgeRejected}>
+                  <Ionicons name="refresh-circle" size={12} color="#DC2626" />
+                  <Text style={styles.statusBadgeTextRejected}>
+                    {t("chores.needsRedo")}
+                  </Text>
+                </View>
+              )}
+              {showWaitingBadge && (
+                <View style={styles.statusBadgeWaiting}>
+                  <Ionicons name="time-outline" size={12} color="#D97706" />
+                  <Text style={styles.statusBadgeTextWaiting}>
+                    {t("chores.waitingApproval")}
+                  </Text>
+                </View>
+              )}
+              {showApprovedBadge && (
+                <View style={styles.statusBadgeApproved}>
+                  <Ionicons name="checkmark-circle" size={12} color="#15803D" />
+                  <Text style={styles.statusBadgeTextApproved}>
+                    {t(
+                      reviewSource === "PARENT"
+                        ? "chores.parentApproved"
+                        : "common.done",
+                    )}
+                  </Text>
+                </View>
+              )}
+              {showAiBadge && <ChoreAiBadge approved={aiApproved} />}
             </View>
           )}
-          {(status === "WAITING_APPROVAL" || status === "SUBMITTED") &&
-            (!isDone || !!onPressCheck) && (
-              <View style={styles.statusBadgeWaiting}>
-                <Ionicons name="time-outline" size={12} color="#D97706" />
-                <Text style={styles.statusBadgeTextWaiting}>
-                  {t("chores.waitingApproval")}
-                </Text>
-              </View>
-            )}
-          {status === "APPROVED" && (
-            <View style={styles.statusBadgeApproved}>
-              <Ionicons name="checkmark-circle" size={12} color="#15803D" />
-              <Text style={styles.statusBadgeTextApproved}>
-                {t(
-                  reviewSource === "PARENT"
-                    ? "chores.parentApproved"
-                    : "common.done",
-                )}
-              </Text>
-            </View>
-          )}
-          {status === "APPROVED" && reviewSource === "AI" && (
-            <View
-              style={styles.statusBadgeApproved}
-              accessible
-              accessibilityLabel={t("chores.aiApproved")}
-            >
-              <Ionicons name="sparkles" size={12} color="#15803D" />
-              <Text style={styles.statusBadgeTextApproved}>
-                {t("chores.aiApproved")}
-              </Text>
-            </View>
-          )}
-          <Text style={styles.title} numberOfLines={1}>
+          <Text style={styles.title} numberOfLines={2}>
             {title}
           </Text>
         </View>
@@ -292,6 +297,7 @@ const styles = StyleSheet.create({
     marginBottom: 12,
   },
   checkButton: {
+    minHeight: 48,
     paddingRight: 12,
     justifyContent: "center",
   },
@@ -341,6 +347,13 @@ const styles = StyleSheet.create({
     flex: 1,
     justifyContent: "center",
   },
+  badgesRow: {
+    flexDirection: "row",
+    alignItems: "center",
+    flexWrap: "wrap",
+    gap: 6,
+    marginBottom: 4,
+  },
   timeRow: {
     flexDirection: "row",
     alignItems: "center",
@@ -376,7 +389,7 @@ const styles = StyleSheet.create({
     paddingVertical: 2,
     borderRadius: 8,
     alignSelf: "flex-start",
-    marginBottom: 2,
+    minHeight: 20,
     gap: 4,
   },
   statusBadgeTextRejected: {
@@ -392,7 +405,7 @@ const styles = StyleSheet.create({
     paddingVertical: 2,
     borderRadius: 8,
     alignSelf: "flex-start",
-    marginBottom: 2,
+    minHeight: 20,
     gap: 4,
   },
   statusBadgeTextWaiting: {
@@ -408,7 +421,7 @@ const styles = StyleSheet.create({
     paddingVertical: 2,
     borderRadius: 8,
     alignSelf: "flex-start",
-    marginBottom: 2,
+    minHeight: 20,
     gap: 4,
   },
   statusBadgeTextApproved: {

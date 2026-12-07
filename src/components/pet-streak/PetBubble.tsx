@@ -34,7 +34,10 @@ const ARTWORK = {
 };
 
 export function getPetArtwork(pet: PetStreakStatusDto, size = PET_SIZE) {
-  const key = pet.state === "FROZEN" ? "frozen" : pet.phase || 1;
+  if (pet.phase === 0 || pet.state === "LOCKED" || pet.state === "LOST") {
+    return undefined;
+  }
+  const key = pet.state === "FROZEN" ? "frozen" : pet.phase;
   // Bounds are the visible pixels across every animation frame, plus 2 px.
   const {
     source,
@@ -54,7 +57,7 @@ export function getPetArtwork(pet: PetStreakStatusDto, size = PET_SIZE) {
 interface PetBubbleProps {
   pet: PetStreakStatusDto;
   name: string;
-  artwork: ReturnType<typeof getPetArtwork>;
+  artwork: NonNullable<ReturnType<typeof getPetArtwork>>;
   position: PetPosition;
   bounds: { left: number; top: number; right: number; bottom: number };
   onMove: (position: PetPosition) => void;

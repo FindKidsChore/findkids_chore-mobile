@@ -13,6 +13,8 @@ export const profileScreenStyles = StyleSheet.create({
     paddingBottom: 16,
   },
   headerLeft: {
+    minHeight: 44,
+    minWidth: 0,
     flex: 1,
     flexDirection: "row",
     alignItems: "center",
@@ -97,6 +99,7 @@ export const profileScreenStyles = StyleSheet.create({
     minHeight: 52,
   },
   rowLabel: {
+    flexShrink: 1,
     fontSize: 16,
     color: "#000",
     fontWeight: "500",

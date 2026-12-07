@@ -25,6 +25,8 @@ import type {
   ChoreControllerDeleteChoreParams,
   ChoreControllerGetFamilyChoresParams,
   ChoreControllerGetKidChoresParams,
+  ChoreControllerSubmitChore429,
+  ChoreControllerSubmitChore503,
   ChoreControllerUpdateChoreParams,
   ChoreDto,
   ChoreTemplateDto,
@@ -717,7 +719,13 @@ export const choreControllerSubmitChore = (
 };
 
 export const getChoreControllerSubmitChoreMutationOptions = <
-  TError = void | void | void | void,
+  TError =
+    | void
+    | void
+    | void
+    | void
+    | ChoreControllerSubmitChore429
+    | ChoreControllerSubmitChore503,
   TContext = unknown,
 >(options?: {
   mutation?: UseMutationOptions<
@@ -757,13 +765,25 @@ export type ChoreControllerSubmitChoreMutationResult = NonNullable<
   Awaited<ReturnType<typeof choreControllerSubmitChore>>
 >;
 export type ChoreControllerSubmitChoreMutationBody = SubmitChoreDto;
-export type ChoreControllerSubmitChoreMutationError = void | void | void | void;
+export type ChoreControllerSubmitChoreMutationError =
+  | void
+  | void
+  | void
+  | void
+  | ChoreControllerSubmitChore429
+  | ChoreControllerSubmitChore503;
 
 /**
  * @summary Kid submits a chore (Kid only)
  */
 export const useChoreControllerSubmitChore = <
-  TError = void | void | void | void,
+  TError =
+    | void
+    | void
+    | void
+    | void
+    | ChoreControllerSubmitChore429
+    | ChoreControllerSubmitChore503,
   TContext = unknown,
 >(
   options?: {
@@ -787,7 +807,7 @@ export const useChoreControllerSubmitChore = <
 };
 
 /**
- * @summary Parent reviews a chore (Parent only)
+ * @summary Review a submission or directly confirm completion (Parent only)
  */
 export const choreControllerReviewChore = (
   id: string,
@@ -802,7 +822,7 @@ export const choreControllerReviewChore = (
 };
 
 export const getChoreControllerReviewChoreMutationOptions = <
-  TError = void | void | void | void,
+  TError = void | void | void | void | void,
   TContext = unknown,
 >(options?: {
   mutation?: UseMutationOptions<
@@ -842,13 +862,14 @@ export type ChoreControllerReviewChoreMutationResult = NonNullable<
   Awaited<ReturnType<typeof choreControllerReviewChore>>
 >;
 export type ChoreControllerReviewChoreMutationBody = ReviewChoreDto;
-export type ChoreControllerReviewChoreMutationError = void | void | void | void;
+export type ChoreControllerReviewChoreMutationError =
+  void | void | void | void | void;
 
 /**
- * @summary Parent reviews a chore (Parent only)
+ * @summary Review a submission or directly confirm completion (Parent only)
  */
 export const useChoreControllerReviewChore = <
-  TError = void | void | void | void,
+  TError = void | void | void | void | void,
   TContext = unknown,
 >(
   options?: {

@@ -18,6 +18,8 @@ Giao diện, giọng đọc và thông báo của Bé dùng Tiếng Việt. Khi 
 
 ## Thú cưng
 
+- Trước khi mở khóa (`LOCKED`, giai đoạn 0), màn chi tiết chỉ hiển thị ổ khóa, hướng dẫn đạt chuỗi 3 ngày và tiến độ; không chạy animation hoặc hiện nút ẩn/hiện thú cưng. Animation chỉ dùng giai đoạn đã mở do backend trả về, không thay giai đoạn 0 bằng giai đoạn 1. Chuỗi hiện tại có thể thấp hơn 3 sau khi đứt chuỗi, nhưng thú cưng đã mở vẫn được giữ theo kỷ lục.
+
 Thú cưng có thể kéo thả trên ba tab. Chạm vào thú cưng hoặc mục **Thú cưng** ở tab **Nhiệm vụ** để mở màn chi tiết. Hoạt ảnh, số ngày chuỗi, biểu tượng cúp và thanh tiến độ như `3/30` nằm trong cùng khung. Màn chi tiết vẫn mở được khi hình thú cưng đang ẩn hoặc thú cưng chưa mở khóa.
 
 - **Tên dùng chung trên các thiết bị.** **Đổi tên** gọi `PATCH /api/v1/pet-streak/name`. Tên lấy từ backend khi mở màn thú cưng và khi quay lại ứng dụng. Lưu tên trống sẽ dùng lại **Thú cưng**. Nếu hồ sơ chưa từng lưu tên trên backend, ô **Đổi tên** điền sẵn tên cũ của thiết bị nếu có, để bé có thể bấm **Lưu** và dùng tên đó trên các thiết bị khác.

@@ -69,7 +69,11 @@ export default function SettingsScreen() {
     onPress,
     isDestructive = false,
   }: any) => (
-    <TouchableOpacity style={styles.settingItem} onPress={onPress}>
+    <TouchableOpacity
+      style={styles.settingItem}
+      onPress={onPress}
+      accessibilityRole="button"
+    >
       <View style={styles.settingItemLeft}>
         <View style={[styles.iconContainer, { backgroundColor: iconBgColor }]}>
           <Ionicons name={iconName} size={18} color={iconColor} />
@@ -260,6 +264,8 @@ const styles = StyleSheet.create({
     backgroundColor: "#ffffff",
   },
   settingItemLeft: {
+    flex: 1,
+    minWidth: 0,
     flexDirection: "row",
     alignItems: "center",
   },
@@ -288,6 +294,7 @@ const styles = StyleSheet.create({
     marginLeft: 2,
   },
   settingTitle: {
+    flexShrink: 1,
     fontSize: 16,
     color: "#1c1c1e",
     fontWeight: "500",
@@ -296,10 +303,15 @@ const styles = StyleSheet.create({
     color: "#ff3b30",
   },
   settingItemRight: {
+    flexShrink: 1,
+    maxWidth: "44%",
+    marginLeft: 12,
     flexDirection: "row",
     alignItems: "center",
   },
   settingValue: {
+    flexShrink: 1,
+    textAlign: "right",
     fontSize: 15,
     color: "#8e8e93",
     marginRight: 8,

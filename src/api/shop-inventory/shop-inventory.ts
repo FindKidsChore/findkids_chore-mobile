@@ -25,6 +25,8 @@ import type {
   CreateShopItemDto,
   EquipItemDto,
   InventoryDto,
+  ShopControllerBuyItem429,
+  ShopControllerBuyItem503,
   ShopControllerBuyItemParams,
   ShopControllerGetInventoryParams,
   ShopControllerGetShopItemsParams,
@@ -466,7 +468,7 @@ export const shopControllerBuyItem = (
 };
 
 export const getShopControllerBuyItemMutationOptions = <
-  TError = void | void,
+  TError = void | void | ShopControllerBuyItem429 | ShopControllerBuyItem503,
   TContext = unknown,
 >(options?: {
   mutation?: UseMutationOptions<
@@ -506,13 +508,14 @@ export type ShopControllerBuyItemMutationResult = NonNullable<
   Awaited<ReturnType<typeof shopControllerBuyItem>>
 >;
 
-export type ShopControllerBuyItemMutationError = void | void;
+export type ShopControllerBuyItemMutationError =
+  void | void | ShopControllerBuyItem429 | ShopControllerBuyItem503;
 
 /**
  * @summary Kid buys an item from the shop (Kid only)
  */
 export const useShopControllerBuyItem = <
-  TError = void | void,
+  TError = void | void | ShopControllerBuyItem429 | ShopControllerBuyItem503,
   TContext = unknown,
 >(
   options?: {
