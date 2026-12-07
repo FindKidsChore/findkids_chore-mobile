@@ -1,0 +1,29 @@
+{
+  "project_info": {
+    "project_number": "859466436972",
+    "project_id": "findkidschore",
+    "storage_bucket": "findkidschore.firebasestorage.app"
+  },
+  "client": [
+    {
+      "client_info": {
+        "mobilesdk_app_id": "1:859466436972:android:d982a990d1c5583afda349",
+        "android_client_info": {
+          "package_name": "com.findkidschore.mobile"
+        }
+      },
+      "oauth_client": [],
+      "api_key": [
+        {
+          "current_key": "AIzaSyDpzzqbRjAYsR-k3yRcdOZGOpZ96DmGzIs"
+        }
+      ],
+      "services": {
+        "appinvite_service": {
+          "other_platform_oauth_client": []
+        }
+      }
+    }
+  ],
+  "configuration_version": "1"
+}
