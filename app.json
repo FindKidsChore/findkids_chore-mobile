@@ -5,10 +5,10 @@
     "scheme": "findkidschore",
     "version": "1.0.0",
     "orientation": "portrait",
-    "icon": "./assets/FinKidsChoreIcon.png",
+    "icon": "./assets/icon.png",
     "userInterfaceStyle": "light",
     "notification": {
-      "icon": "./assets/FinKidsChoreIcon.png"
+      "icon": "./assets/android-icon-monochrome.png"
     },
     "ios": {
       "supportsTablet": true,
@@ -22,7 +22,9 @@
       "googleServicesFile": "./google-services.json",
       "adaptiveIcon": {
         "backgroundColor": "#FFFFFF",
-        "foregroundImage": "./assets/FinKidsChoreIcon.png"
+        "foregroundImage": "./assets/android-icon-foreground.png",
+        "backgroundImage": "./assets/android-icon-background.png",
+        "monochromeImage": "./assets/android-icon-monochrome.png"
       },
       "predictiveBackGestureEnabled": false,
       "package": "com.findkidschore.mobile",
@@ -52,7 +54,22 @@
     "plugins": [
       "expo-font",
       "expo-router",
-      "expo-splash-screen",
+      [
+        "expo-splash-screen",
+        {
+          "image": "./assets/splash-icon.png",
+          "imageWidth": 240,
+          "resizeMode": "contain",
+          "backgroundColor": "#FFFDD0"
+        }
+      ],
+      [
+        "expo-camera",
+        {
+          "cameraPermission": "Ứng dụng FindKids Chore cần quyền sử dụng camera để chụp ảnh minh chứng.",
+          "barcodeScannerEnabled": false
+        }
+      ],
       [
         "expo-image-picker",
         {
