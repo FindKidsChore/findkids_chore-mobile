@@ -5,13 +5,7 @@ yarn-error.log
 yarn-debug.log
 .pnpm-debug.log
 
-# Turborepo
-.turbo/
-
-# Next.js
-.next/
-out/
-build/
+android/
 
 # Expo / React Native
 .expo/
@@ -48,3 +42,10 @@ coverage/
 .agents/**/.env
 .agents/cache/
 .agents/logs/
+contex.md
+
+/plans/
+
+google-services.json
+docs
+scripts

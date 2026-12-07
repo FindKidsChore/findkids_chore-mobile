@@ -1,23 +1,59 @@
-# 🤖 AI Assistant Entrypoint
+# FindKids Chore Mobile — Agent Guide
 
-Welcome to the **FindKids Chore Frontend (FE)** workspace!
+## Repository scope
 
-This is a Turborepo Monorepo containing:
+This repository is the Expo/React Native client for Parent and Kid roles. It is not a Turborepo and does not currently contain a Next.js app.
 
-- `apps/web` (Next.js - Admin & Parent Dashboard)
-- `apps/mobile` (Expo React Native - Parent & Kids App)
+Core stack: Expo 57, React Native 0.86, Expo Router, TypeScript strict mode, NativeWind 4, Zustand, TanStack Query, Orval, Axios, Socket.IO, LiveKit and Expo Notifications.
 
-## 📌 Bắt Buộc (Critical Instructions for AI)
+For implementation work, use `.agents/skills/findkids-mobile-development/SKILL.md`.
 
-Trước khi viết hoặc sửa đổi bất cứ dòng code nào trong dự án này, AI **BẮT BUỘC** phải đọc và tuân thủ các tài liệu chỉ dẫn nằm trong thư mục `.agents/`:
+## Source of truth
 
-1. **[Kỹ năng Cốt lõi - BẮT BUỘC ĐỌC](file://./.agents/skills/FINDKIDS_FE_SKILL.md)**
-   Đây là tài liệu quan trọng nhất quy định về Tech Stack, cấu trúc State Management (Zustand, React Query) và Architecture.
-2. **Quy tắc Môi Trường**: Xem `file://./.agents/rules/env-standards.md`.
-3. **Quy tắc Giao tiếp API**: Xem `file://./.agents/rules/api-integration.md`.
-4. **Quy tắc Kiểu dữ liệu**: Xem `file://./.agents/rules/typing-zod.md`.
-5. **Quy trình Phát triển (AI Workflow)**: ĐỌC KỸ `file://./.agents/workflows/ai-development-workflow.md` về quy trình lập kế hoạch và chuyển nhánh trước khi code.
-6. **Quy trình Code (Workflows khác)**: Xem các file trong `file://./.agents/workflows/` (Ví dụ: tạo UI Component).
-7. **Quy tắc Mã nguồn (Git Flow)**: Xem `file://./.agents/rules/git-standards.md`.
+- Runtime code and installed package versions take precedence over old planning documents.
+- REST contracts are generated under `src/api/`; do not hand-edit generated Orval files.
+- Backend contract changes belong in `E:/FC/FINDKIDS_CHORE-BE` first, followed by Swagger/Orval regeneration.
+- Documentation explains intent but may lag behind code; update it when behavior materially changes.
+- Do not reintroduce the removed level system, Family Feed/Locket or Parent Threads.
 
-Tuyệt đối không sử dụng kiến thức mặc định để thiết kế cấu trúc thư mục. Mọi cấu trúc phải tuân theo tài liệu chuẩn trong `.agents/`.
+## Working rules
+
+- Preserve unrelated user changes in the dirty worktree.
+- Do not create branches, commit, push, rewrite history or modify `task.md` unless requested.
+- Prefer focused changes and avoid unrelated refactors.
+- Never expose `.env`, JWTs, OAuth tokens, LiveKit tokens, push tokens or Firebase server credentials.
+- Do not edit `google-services.json` unless the task explicitly concerns Firebase configuration.
+- Use `apply_patch` for manual file edits.
+
+## Architecture boundaries
+
+- Expo Router screens live in `app/`; reusable UI belongs in `src/components/`.
+- Server state uses TanStack Query/Orval. Zustand is for intentional client state, not a duplicate API cache.
+- Keep native/device operations in focused hooks or services when practical.
+- Treat Socket.IO, push and deep links as duplicate delivery channels; dedupe by stable identifiers.
+- Call cleanup must be idempotent across back navigation, unmount, reconnect and remote hangup.
+- Never store PINs or provider credentials in AsyncStorage/Zustand.
+
+## UI expectations
+
+- Preserve the existing distinct Parent and Kid design languages.
+- Respect safe areas, Android back behavior, keyboard avoidance, 44–48dp touch targets and accessibility labels.
+- Include loading, empty, error, retry and offline/reconnect states for network-backed screens.
+- Prefer existing shared components and design tokens before adding abstractions.
+
+## Verification
+
+```powershell
+npx tsc --noEmit
+npm run lint
+```
+
+For notifications, LiveKit, camera, microphone, native configuration or deep links, document the required development-build/device test. Do not claim device verification unless it actually ran.
+
+## Documentation map
+
+- Architecture: `docs/architecture/`
+- Feature design: `docs/03-Thiet_Ke_Tinh_Nang/`
+- Deep dives: `docs/04-Bao_Cao_Chuyen_Sau/`
+- Release plans: `docs/plans/`
+- Model usage: `docs/CODEX_MODEL_USAGE_GUIDE.md`

@@ -1,0 +1,99 @@
+import { create } from "zustand";
+
+export type CallType = "AUDIO" | "VIDEO";
+export type CallMode = "DIRECT" | "GROUP";
+export type CallStatus =
+  | "IDLE"
+  | "PREPARING"
+  | "OUTGOING_RINGING"
+  | "INCOMING_RINGING"
+  | "CONNECTING"
+  | "CONNECTED"
+  | "REJECTED"
+  | "BUSY"
+  | "MISSED"
+  | "FAILED"
+  | "ENDED";
+
+export interface CallSession {
+  callId: string;
+  threadId: string;
+  roomName: string;
+  callerId: string;
+  callerName: string;
+  callerAvatarUrl?: string;
+  displayName?: string;
+  displayAvatarUrl?: string;
+  callType: CallType;
+  callMode: CallMode;
+}
+
+interface LiveKitCredentials {
+  token: string;
+  wsUrl: string;
+}
+
+interface CallState {
+  status: CallStatus;
+  session: CallSession | null;
+  credentials: LiveKitCredentials | null;
+  errorMessage: string | null;
+  connectedAt: number | null;
+  setPreparingCall: (session: CallSession) => void;
+  setIncomingCall: (session: CallSession) => void;
+  setOutgoingCall: (session: CallSession) => void;
+  setConnecting: () => void;
+  setCredentials: (credentials: LiveKitCredentials) => void;
+  setConnected: () => void;
+  setTerminalStatus: (
+    status: Extract<
+      CallStatus,
+      "REJECTED" | "BUSY" | "MISSED" | "FAILED" | "ENDED"
+    >,
+    errorMessage?: string,
+  ) => void;
+  resetCallState: () => void;
+}
+
+const INITIAL_STATE = {
+  status: "IDLE" as const,
+  session: null,
+  credentials: null,
+  errorMessage: null,
+  connectedAt: null,
+};
+
+export const useCallStore = create<CallState>((set) => ({
+  ...INITIAL_STATE,
+  setPreparingCall: (session) =>
+    set({
+      status: "PREPARING",
+      session,
+      credentials: null,
+      errorMessage: null,
+      connectedAt: null,
+    }),
+  setIncomingCall: (session) =>
+    set({
+      status: "INCOMING_RINGING",
+      session,
+      credentials: null,
+      errorMessage: null,
+      connectedAt: null,
+    }),
+  setOutgoingCall: (session) =>
+    set({
+      status: "OUTGOING_RINGING",
+      session,
+      credentials: null,
+      errorMessage: null,
+      connectedAt: null,
+    }),
+  setConnecting: () => set({ status: "CONNECTING", errorMessage: null }),
+  setCredentials: (credentials) => set({ credentials }),
+  setConnected: () =>
+    set({ status: "CONNECTED", connectedAt: Date.now(), errorMessage: null }),
+  setTerminalStatus: (status, errorMessage) =>
+    set({ status, errorMessage: errorMessage || null }),
+  resetCallState: () => set(INITIAL_STATE),
+}));

@@ -1,10 +1,14 @@
+---
+description:
+---
+
 # WORKFLOW: QUY TRÌNH QUẢN LÝ MÃ NGUỒN (GIT COMMIT & PR)
 
 Để giữ cho lịch sử mã nguồn của dự án Monorepo luôn sạch sẽ và dễ dò lỗi, AI và Lập trình viên phải tuân thủ chuẩn Conventional Commits.
 
 ## 1. Cấu trúc Commit Message
 
-Bắt buộc dùng định dạng: `<type>(<scope>): <mô tả tiếng Anh/Việt>`
+Bắt buộc dùng định dạng: `<type>(<scope>): <mô tả tiếng Anh>`
 
 ### Các `type` hợp lệ:
 

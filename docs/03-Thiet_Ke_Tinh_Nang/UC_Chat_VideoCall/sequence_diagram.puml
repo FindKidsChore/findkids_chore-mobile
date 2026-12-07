@@ -1,0 +1,38 @@
+@startuml UC_Chat_VideoCall_FE_Sequence
+title Sơ đồ Tuần tự FE - Signaling, State và LiveKit
+header Frontend Mobile - UC_Chat_VideoCall
+skinparam style strictuml
+
+actor User
+boundary ChatScreen
+control CallStore as "Zustand CallStore"
+control Signaling as "useCallSignaling"
+control RestAPI as "NestJS REST API"
+control Socket as "Socket.IO Gateway"
+boundary CallScreen
+control LiveKit as "LiveKit SFU"
+
+User -> ChatScreen: Nhấn gọi Audio/Video
+ChatScreen -> CallStore: setPreparingCall(session)
+ChatScreen -> ChatScreen: requestCallPermissions()
+ChatScreen -> RestAPI: GET /chat/call/token
+RestAPI --> ChatScreen: token + wsUrl
+ChatScreen -> CallStore: setOutgoingCall + setCredentials
+ChatScreen -> Socket: call_initiate(session)
+ChatScreen -> CallScreen: router.push(/call)
+CallScreen -> LiveKit: connect(token, wsUrl)
+
+Socket --> Signaling: call_accepted(callId)
+Signaling -> CallStore: setConnected()
+CallScreen -> LiveKit: publish audio/video
+LiveKit --> CallScreen: remote tracks
+
+loop Mỗi 25 giây khi CONNECTED
+  CallScreen -> Socket: call_heartbeat(callId)
+end
+
+User -> CallScreen: Nhấn kết thúc
+CallScreen -> Socket: call_end(callId)
+CallScreen -> LiveKit: disconnect()
+CallScreen -> CallStore: ENDED -> IDLE
+@enduml

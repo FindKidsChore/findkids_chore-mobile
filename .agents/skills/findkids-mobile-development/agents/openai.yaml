@@ -1,0 +1,4 @@
+interface:
+  display_name: "FindKids Mobile"
+  short_description: "Build and verify the FindKids Expo app"
+  default_prompt: "Use $findkids-mobile-development to implement and verify this Expo mobile change."

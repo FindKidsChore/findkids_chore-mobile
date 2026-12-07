@@ -1,0 +1,80 @@
+{
+  "expo": {
+    "name": "FindKids Chore",
+    "slug": "findkidscore",
+    "scheme": "findkidschore",
+    "version": "1.0.0",
+    "orientation": "portrait",
+    "icon": "./assets/FinKidsChoreIcon.png",
+    "userInterfaceStyle": "light",
+    "notification": {
+      "icon": "./assets/FinKidsChoreIcon.png"
+    },
+    "ios": {
+      "supportsTablet": true,
+      "bundleIdentifier": "com.findkidschore.mobile",
+      "infoPlist": {
+        "ITSAppUsesNonExemptEncryption": false
+      }
+    },
+    "android": {
+      "googleServicesFile": "./google-services.json",
+      "adaptiveIcon": {
+        "backgroundColor": "#E6F4FE",
+        "foregroundImage": "./assets/android-icon-foreground.png",
+        "backgroundImage": "./assets/android-icon-background.png",
+        "monochromeImage": "./assets/android-icon-monochrome.png"
+      },
+      "predictiveBackGestureEnabled": false,
+      "package": "com.findkidschore.mobile",
+      "softwareKeyboardLayoutMode": "resize"
+    },
+    "web": {
+      "favicon": "./assets/favicon.png"
+    },
+    "backgroundColor": "#FFFDD0",
+    "splash": {
+      "image": "./assets/splash-icon.png",
+      "resizeMode": "contain",
+      "backgroundColor": "#FFFDD0"
+    },
+    "plugins": [
+      "expo-font",
+      "expo-router",
+      "expo-splash-screen",
+      [
+        "expo-image-picker",
+        {
+          "photosPermission": "Ứng dụng FindKids Chore cần quyền truy cập thư viện ảnh của bạn.",
+          "cameraPermission": "Ứng dụng FindKids Chore cần quyền sử dụng camera của bạn."
+        }
+      ],
+      [
+        "expo-audio",
+        {
+          "microphonePermission": "Ứng dụng FindKids Chore cần quyền truy cập micrô để thu âm lời nhắn giọng nói."
+        }
+      ],
+      "@react-native-community/datetimepicker",
+      "expo-image",
+      "expo-status-bar",
+      "expo-video",
+      [
+        "expo-notifications",
+        {
+          "icon": "./assets/android-icon-monochrome.png",
+          "color": "#84CC16",
+          "defaultChannel": "default"
+        }
+      ],
+      "@livekit/react-native-expo-plugin",
+      "@config-plugins/react-native-webrtc"
+    ],
+    "extra": {
+      "router": {},
+      "eas": {
+        "projectId": "b4913447-eae7-4981-b6f9-6c2aa93c8537"
+      }
+    }
+  }
+}

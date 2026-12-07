@@ -1,0 +1,303 @@
+# FindKids Chore - Mobile App Context
+
+Đây là file ngữ cảnh (context) dành cho dự án Mobile App của hệ sinh thái FindKids Chore.
+
+## 1. Tổng quan Dự án (Project Overview)
+
+- Ứng dụng quản lý việc nhà và trả thưởng thông minh dành cho gia đình.
+- Hỗ trợ 2 luồng người dùng chính: Phụ huynh (Parent) và Trẻ em (Kid).
+
+## AI duyệt ảnh nhiệm vụ (bản tích hợp hiện tại)
+
+- `CreateTaskModal` và `EditTaskModal` cho phụ huynh chọn `aiChoreType` từ bảy mã hỗ trợ; mẫu nhiệm vụ tương ứng điền sẵn mã. Đây là mã nghiệp vụ cố định, không suy ra từ tên nhiệm vụ người dùng có thể sửa. `aiReview` chỉ được gửi là `true` khi vừa bật ảnh minh chứng, vừa bật AI và có mã hỗ trợ.
+- Sau khi bé nộp ảnh, Backend/FastAPI quyết định: kết quả đủ tin cậy được `APPROVED` với `reviewSource = AI`; mọi kết quả không rõ hoặc lỗi AI chuyển `WAITING_APPROVAL` cho phụ huynh, không tự từ chối. Mobile không tự tính confidence hay cộng sao.
+- `CompactTaskCard` chỉ hiển thị nhãn **“AI đã duyệt”** khi `status === APPROVED` và `reviewSource === AI`; cả màn Parent `approval.tsx` và Kid `chores.tsx` truyền metadata này từ API.
+- Contract Chore được xuất từ Swagger Backend sang `docs/api-specs/chores.openapi.json` và sinh bằng `npm run generate:api:chores`/`orval.chores.config.js` vào `src/api/chores-management/`. Không sửa file Orval sinh tự động. Tích hợp ảnh thật và môi trường có database/CDN vẫn cần kiểm thử thiết bị.
+
+## 2. Công nghệ cốt lõi (Tech Stack)
+
+- **Framework**: Expo / React Native
+- **Ngôn ngữ**: TypeScript
+- **Điều hướng (Routing)**: Expo Router (File-based Routing, thư mục `app/`)
+- **Quản lý trạng thái (State Management)**: Zustand (cho Client State như `useAuthStore`)
+- **Tương tác API & Caching**: TanStack React Query + Orval (tự động tạo hooks từ OpenAPI)
+- **UI / Styling**: NativeWind (Tailwind CSS cho React Native) + StyleSheet truyền thống
+- **Icon / Font**: `@expo/vector-icons`, tuỳ chỉnh phông chữ Fredoka / Typography.
+
+## 3. Cấu trúc thư mục (Directory Structure)
+
+- `app/`: Định nghĩa các màn hình (screens) và luồng điều hướng (routing).
+  - `(auth)/`: Luồng đăng nhập, đăng ký, tham gia gia đình.
+  - `(parent)/`: Giao diện dành cho Phụ huynh (Duyệt việc, Giao việc, Gia đình, Cài đặt).
+  - `(kid)/`: Giao diện dành cho Trẻ em (Xem việc, Nộp minh chứng).
+- `src/`: Mã nguồn tái sử dụng.
+  - `api/`: Hooks và types được gen ra bởi Orval từ Swagger/OpenAPI.
+  - `components/`: Các UI components tái sử dụng (ví dụ: `TaskCard`, `ProfileHeader`, `WeekCalendarStrip`, `ParentScreen`).
+  - `constants/`: Các hằng số về Màu sắc (Colors), Phông chữ (Typography).
+  - `hooks/`: Custom hooks (auth, v.v.).
+  - `store/`: Quản lý state toàn cục (Zustand).
+
+## 4. Tình trạng hiện tại & Các tính năng đã triển khai (Current State)
+
+- **Giao diện Phụ huynh**:
+  - `approval.tsx`: Màn hình duyệt việc đã được thiết kế lại UI hoàn chỉnh. Bao gồm:
+    - Thanh điều hướng Tab ngang 3 Tab Candy-style UI (`Tất cả`, `Nhiệm vụ`, `Cần duyệt`) dàn đều 100% chiều rộng màn hình.
+    - Danh sách nhiệm vụ tự động nhóm theo thời gian (Buổi Sáng, Buổi Chiều, Buổi Tối, Bất cứ lúc nào) với icon tương ứng.
+    - Tính năng "Duyệt nhanh" khi bấm vào nút viền đứt nét ở bên trái nhiệm vụ.
+  - Tích hợp Modal chuyển đổi hồ sơ bé (`ProfileSwitcherModal`) từ dạng Bottom Sheet mượt mà khi nhấn vào Profile Góc trái.
+  - `assign.tsx`: Màn hình giao việc.
+  - `family.tsx` (Tab Gia đình): Hiện tại được giữ lại để định hướng phát triển thành giao diện **Chat Gia đình (Family Chat)**.
+  - `settings.tsx`: Màn hình cài đặt chung. Đã tích hợp luồng chuyển hướng (Stack) cho mục "Gia đình".
+  - `family-settings.tsx`: Màn hình "Cài đặt Gia đình" (truy cập từ Cài đặt). Được thiết kế riêng dạng Stack Screen trượt ngang, giao diện chuẩn iOS Settings với hai phân nhóm: NGƯỜI LỚN (Chủ sở hữu) và EM BÉ (danh sách các bé).
+  - Đã xử lý SafeArea (khu vực tai thỏ) cho Header để giao diện không bị lẹm vào status bar của thiết bị Android/iOS.
+- **Giao diện Trẻ em**:
+  - `chores.tsx`: Màn hình xem nhiệm vụ tinh gọn, không còn thanh Tab lọc phức tạp phía trên, hiển thị duy nhất 1 danh sách việc nhà cần làm với 100% thẻ `CompactTaskCard` ở chế độ `selectable={true}` cho phép nộp bài trực tiếp (loại bỏ trạng thái `IN_PROGRESS` cũ). Hỗ trợ cảnh báo minh chứng chụp ảnh và hiệu ứng ăn mừng hoàn thành (Lottie offline 100%).
+- **Thành phần UI**:
+  - `CompactTaskCard`: Thẻ UI nhiệm vụ dạng rút gọn sạch sẽ, hỗ trợ cảnh báo quá hạn.
+  - `CreateTaskModal`: Modal "Nhiệm vụ mới" được nâng cấp toàn diện:
+    - Đồng bộ thời gian thông minh: tự động gán giờ khi bật công tắc "Thời gian", tự động snap (kéo về) ranh giới thời gian hợp lệ nếu chọn sai giờ trong một buổi, ép hiển thị 24 giờ trên DateTimePicker native.
+    - Tích hợp tính năng "Sử dụng mẫu có sẵn" (`TemplatePickerModal` dạng Bottom Sheet với 25 mẫu mặc định) tự động điền dữ liệu (Tên, Số sao, Icon).
+    - Cập nhật tùy chọn lặp lại "Vào Những Ngày Cụ Thể" (chọn từng ngày trong tuần bằng giao diện trực quan).
+    - Thêm hộp thoại xác nhận thông minh khi hủy tạo nhiệm vụ (dùng `ActionSheetIOS` trên iOS và `Alert` trên Android).
+    - Thêm hiệu ứng xúc giác (Haptics) và tinh chỉnh độ phản hồi (`activeOpacity`) cho các nút tương tác.
+    - Thêm tùy chọn "Sử dụng AI để kiểm tra" (gắn với cờ `aiReview` trên backend), chỉ hiển thị khi bật "Ảnh xác minh".
+    - Ứng dụng đồng nhất font chữ Roboto thay cho Fredoka ở toàn bộ modal.
+  - Cập nhật thêm bộ font chữ Roboto và tinh chỉnh typography.
+  - Đã khắc phục các lỗi về style bị trùng lặp.
+  - Khắc phục lỗi TypeScript với API (bổ sung type xử lý `dueDate` cho `ChoreDto`).
+  - Căn chỉnh khoảng cách tối ưu giữa tiêu đề lịch và các phần tử UI khác.
+  - **Cập nhật UI tinh chỉnh (Gần đây nhất)**:
+    - `Fix Bug Lịch hiển thị Nhiệm vụ Lặp lại (`approval.tsx`)`: Nâng cấp hàm `checkIsDateMatch` hỗ trợ kiểm tra mảng lặp lại `repeatSchedule` (`MON`, `TUE`, `WED`, ...). Các nhiệm vụ lặp lại "Mỗi ngày" hoặc "Ngày cụ thể" giờ đây sẽ xuất hiện chính xác 100% trên dải Lịch tuần ở tất cả các ngày tiếp theo bắt đầu từ ngày tạo (`dueDate`), không bị biến mất như trước.
+    - `Background Gradient Onboarding (`index.tsx`)`: Đổi hướng dải màu theo chuẩn góc phản chiếu: Màu Amber Gold (`secondary`: `#FBBF24` ➔ `#FDE047`) tỏa từ góc trên bên trái (`start={{ x: 0, y: 0 }}`) chiếu chéo xuống kết hợp màu Lime Green (`primary`: `#D9F99D` ➔ `#84CC16`) từ góc dưới bên phải (`end={{ x: 1, y: 1 }}`) chiếu lên, tạo tương phảnCandy-style vô cùng rực rỡ và hài hòa.
+    - `WeekCalendarStrip`: Tách biệt phần Tiêu đề thứ (`CN`, `TH 2`, ..., `TH 7`) thành một hàng tĩnh cố định 100% ở phía trên; chỉ duy nhất hàng chứa các nút số ngày tròn phía dưới mới trượt chuyển tuần khi vuốt trái/phải (`ScrollView` swipe), tạo cảm giác ổn định chuẩn Native App.
+    - `Calendar Header & Nút Hôm nay thông minh`: Định vị động nút "Hôm nay": Nếu ngày chọn nằm trong Quá khứ ➔ Nút `"Hôm nay ->"` (Icon mũi tên phải) nằm bên PHẢI (`right-4`); nếu ngày chọn nằm trong Tương lai ➔ Nút `"<- Hôm nay"` (Icon mũi tên trái) nằm bên TRÁI (`left-4`).
+    - `ProfileHeader`: Đổi avatar từ dạng text emoji sang dùng thẻ `<Image>` (hỗ trợ `imageUrl`), sử dụng ảnh placeholder động từ `ui-avatars.com` nếu chưa có ảnh. Tăng kích thước Avatar lên **44px** (bo tròn 22px). Chuẩn hóa khoảng cách an toàn `paddingTop` và `paddingBottom: 12px` đồng nhất trong `ProfileHeader.tsx`. Đồng bộ sử dụng chung 100% `<ProfileHeader />` và state chọn bé giữa cả 2 màn hình **Nhiệm vụ** (`approval.tsx`) và **Phần thưởng** (`rewards.tsx`).
+      - **Fix Bug Avatar Bé Trong Modal Số Dư Sao (`StarBalanceModal.tsx` & `ProfileHeader.tsx`)**: Cập nhật `ProfileHeader` truyền đầy đủ prop `avatarUrl` (ảnh bé từ `imageUrl` hoặc fallback động từ `ui-avatars.com`) xuống `StarBalanceModal`; đồng thời loại bỏ emoji tĩnh `👦🏻` trong modal, tự động fallback và hiển thị ảnh đại diện của bé bo tròn với `resizeMode="cover"` chuẩn Candy-style UI.
+      - **Sửa lỗi hiển thị (+/-) Số Dư Sao (`StarBalanceModal.tsx` & Backend `shop.service.ts`)**: Cài đặt bổ sung thư viện `react-native-toast-message`. Sửa lỗi thiếu icon bằng `Ionicons` thay vì ảnh tĩnh. Khắc phục lỗi Logic: Cập nhật Backend (`shop.service.ts`) lưu `amount` của `SPEND` thành số âm (`-item.priceStars`) để nhất quán với Ledger. Đồng thời nâng cấp Frontend hiển thị đúng dấu `-` và màu đỏ (`Colors.parent.danger`) cho các giao dịch `SPEND/PENALTY`, dấu `+` màu xanh cho `EARN`, bọc `Math.abs()` để hiển thị an toàn với cả dữ liệu cũ.
+      - **Nâng cấp Hiệu ứng Ngôi sao Lottie & Slot Machine Effect (Mới nhất)**: Cấu hình `<LottieView>` với `autoPlay={true}`, `loop={false}` để animation ngôi sao tự động chạy 1 lần chào mừng khi vừa vào màn hình rồi dừng lại ở frame cuối rực rỡ, không gây xao nhãng lặp lại. Khi nhận sự kiện cộng sao (từ `DeviceEventEmitter.addListener('STAR_ARRIVED')` hoặc khi prop `points` tăng sau khi duyệt việc), hệ thống tự động gọi `lottieRef.current.reset()` ➔ `play()` để chạy animation đúng 1 lần thông báo cho bé: _"Sao của em vừa được cộng thêm thành công!"_. Đồng thời kích hoạt **Slot Machine Effect (Rolling Number Counter)** đếm số tuần tự (50ms/step) kết hợp Haptic Feedback (`Haptics.impactAsync(Light)` / `notificationAsync(Success)`). Giữ nguyên kích thước thẻ viên thuốc `coinPill` ở mức bình thường (`scale = 1`, không phóng to) giúp giao diện gọn gàng ổn định. Xóa text thừa `StarLo`. Bổ sung kiểm tra cờ `isInitialDataLoad` (`!hasLoadedInitialPointsRef.current && prevPoints === 0`) và `isProfileSwitched` (`name !== prevName`) giúp ngăn chặn hiệu ứng Slot Machine chạy thừa khi vừa vào màn hình tải dữ liệu lần đầu hoặc khi chuyển đổi hồ sơ bé.
+    - `Ưu tiên bé được chọn lên đầu & Giữ thứ tự cố định (`KidSelector.tsx`)`: Bổ sung prop `initialKidId` cho `KidSelector`. Khi mở Modal, bé đang focus ở Header (vd: Bé An Khóc nhè) được tự động đưa lên vị trí **đầu tiên** ở mục "Giao cho" và tô sáng sẵn; đồng thời fix dứt điểm dependency array của `useEffect` trong Modal (chỉ chạy 1 lần khi `visible: true`), giúp việc chuyển chọn bé khác trong Modal hoàn toàn ổn định và không bị giật/reset về lại bé ban đầu.
+    - `Fix Bug Nút "Xong" khi sửa Option Select (`EditTaskModal.tsx`)`: Bổ sung toàn bộ các trường lựa chọn (`repeatType`, `selectedDays`, `startDate`, `timeOfDay`, `alarmTime`) vào logic tính toán `hasChanges`. Nhờ đó, khi phụ huynh chỉ thay đổi các lựa chọn Select/Picker mà không sửa chữ TextInput, nút **"Xong"** vẫn lập tức được kích hoạt (Active) màu xanh chuẩn xác.
+    - `ProfileSwitcherModal` (Hồ sơ các bé): Đồng bộ sử dụng thẻ `<Image>` cho avatar của các bé tương tự như Header.
+    - `CompactTaskCard`: Đổi hình nền của icon nhiệm vụ thành dạng tròn (circle) màu trắng với viền xám nhạt. Đồng bộ màu sao và vòng tròn check theo `Colors.parent` (secondary/primary) thay vì `Colors.task`, đồng thời tinh chỉnh giảm độ đậm (fontWeight: '400') của tiêu đề nhiệm vụ để giao diện trông thanh thoát hơn.
+    - `Hiệu ứng (Animations)`: Gỡ bỏ hiệu ứng sao bay và nổ hạt (SparkleEffect) do thiếu ổn định, đưa về luồng hoạt động đơn giản (cộng sao trực tiếp lên header kèm nháy scale nhẹ) để đảm bảo độ mượt mà tuyệt đối. Loại bỏ hoàn toàn Celebration Overlay thừa ở màn hình Phụ huynh (`approval.tsx`) khi duyệt nhiệm vụ, giúp Phụ huynh duyệt nhanh liên tục không bị gián đoạn hay che chắn màn hình (**Anti-Inflation UI**).
+    - Khắc phục lỗi TypeScript (`points` vs `stars`) tại màn hình `rewards.tsx`.
+    - Đồng bộ logic hiển thị dữ liệu giả (`mockChildren`) ở Modal danh sách bé giữa màn hình Nhiệm vụ và Phần thưởng khi dữ liệu API rỗng, tránh hiện tượng màn hình hiển thị bất nhất.
+    - Chuẩn hoá toàn bộ lề (padding ngang) của luồng Phụ huynh từ 24px xuống 16px (thông qua `ParentScreen`, `ProfileHeader`, `-mx-4`) để giao diện Header không bị thục quá sâu và thẳng hàng hoàn hảo với các Tabs/Lịch.
+    - `rewards.tsx` & `CreateRewardModal`: Xây dựng giao diện danh sách phần thưởng, màn hình trống (Empty State) và Modal tạo phần thưởng mới. Tách danh sách mẫu (24 mẫu) sang file `src/constants/RewardTemplate.tsx` giúp code gọn gàng. Đồng bộ thiết kế chữ đậm (`fontWeight: 'bold'`) cho tiêu đề, nút "Thêm phần thưởng tùy chỉnh" và tên phần thưởng để đồng nhất với form Nhiệm vụ. Sửa lỗi đường dẫn icon 404 (ví dụ đổi `slide.png` sang `playground.png`).
+    - Khắc phục lỗi TypeScript (`Property 'points' does not exist on type 'RewardTemplate'`) tại màn hình `rewards.tsx` bằng cách loại bỏ việc truy cập thuộc tính `points` không tồn tại khi phụ huynh chọn mẫu phần thưởng từ `CreateRewardModal`.
+    - Khắc phục lỗi Modal danh sách mẫu không mở lại được khi bấm "Quay lại" từ `AddRewardModal` (do gọi nhầm state setter `setIsCreateModalVisible` thành `setIsRewardModalVisible`) tại màn hình `rewards.tsx`.
+    - `AddRewardModal`: Khắc phục lỗi TypeScript type narrowing do dead code gây ra ở biến `hasChanges`. Tích hợp thư viện `@react-native-picker/picker` để thay thế ScrollView thủ công bằng Native Wheel Picker (UIPickerView) trên iOS cho chức năng chọn số ngày Tùy chỉnh (tối đa 30 ngày).
+    - Gỡ bỏ hoàn toàn tính năng vuốt (swipe-to-delete) sử dụng `react-native-gesture-handler` và `react-native-reanimated` tại `CompactTaskCard` để khắc phục triệt để lỗi crash ứng dụng, đưa giao diện thẻ về trạng thái hiển thị nguyên bản, tối giản và ổn định nhất.
+    - Xây dựng `EditTaskModal` cho phép bấm vào các nhiệm vụ đang chờ (PENDING) để chỉnh sửa và xóa trực tiếp thay vì vuốt.
+    - Tối ưu `EditTaskModal`: Nút "Xong" tự động đổi màu Cam khi có dữ liệu thay đổi, bật cảnh báo xác nhận khi bấm "Hủy" nếu đang chỉnh sửa dở dang. Thay thế `ActionSheetIOS` bằng `Alert.alert` gốc để khắc phục lỗi mất nút Hủy trên thiết bị iOS.
+    - Tối ưu `CreateTaskModal`: Áp dụng `Alert.alert` tương tự để đồng nhất giao diện iOS. Tự động dọn dẹp, làm trống (`resetForm`) toàn bộ dữ liệu form khi bấm "Hủy" hoặc tạo thành công, đảm bảo form luôn mới trong lần mở tiếp theo.
+    - Tối ưu `TaskDetailModal`: Gỡ bỏ hoàn toàn nút bấm legacy "Nhận việc" (`onAccept` prop và logic gọi `acceptChore`) do đã loại bỏ trạng thái `IN_PROGRESS`, khi bé mở nhiệm vụ `PENDING` chỉ tập trung vào mô tả, phần thưởng sao và hướng dẫn nộp bài/chụp ảnh minh chứng.
+    - Tối ưu `ChoreFilterTabs`: Chuẩn hóa bố cục dàn đều 3 Tab ("Tất cả", "Nhiệm vụ", "Cần duyệt") trên toàn chiều rộng màn hình (`equalWidth = true`, `flex: 1`), đảm bảo cân đối trên mọi thiết bị.
+    - **Tinh gọn Tab "Tất cả" & Lottie Phụ huynh (`approval.tsx`)**:
+      - Ẩn toàn bộ nhiệm vụ đã nhận thưởng (`status === "APPROVED"`) khỏi danh sách hiển thị và bộ đếm tab "Tất cả" (`ALL`) cũng như bộ đếm trên modal chuyển đổi bé (`ProfileSwitcherModal`), giữ danh sách việc nhà hàng ngày luôn tinh gọn.
+      - Thay thế màn hình trống đơn điệu bằng hiệu ứng Lottie (`empty_state.json` offline) kèm lời nhắn _"Hiện chưa có nhiệm vụ nào trong ngày này!"_.
+      - Tích hợp hiệu ứng Lottie ăn mừng (`parent_success.json`) ngay sau khi phụ huynh bấm "Duyệt ngay 🌟" trong Modal chi tiết nhiệm vụ (với bộ đệm thời gian 250ms chờ modal đóng mượt mà).
+    - Phóng to các icon ở thanh điều hướng dưới cùng (Bottom Tabs) của cả Phụ huynh và Bé từ size 24 lên 28 để dễ nhìn hơn.
+    - **Đồng bộ màu sắc toàn hệ thống**: Thống nhất mã màu `primary` (`#84CC16` - Xanh lá) và `secondary` (`#F59E0B` - Cam) cho luồng Phụ huynh (`Colors.parent`) áp dụng xuyên suốt ứng dụng (đặc biệt là tab Nhiệm vụ).
+    - Đồng bộ màu icon Ngôi sao thưởng thành vàng ánh sao (`#FFC107`) qua biến `Colors.parent.warning` trên tất cả màn hình (ProfileHeader, Thẻ nhiệm vụ, ProfileSwitcherModal, v.v.).
+    - Gỡ bỏ thư viện `react-native-modal` và chuyển sang dùng `Modal` gốc của `react-native` để đảm bảo độ tương thích và tránh lỗi hiển thị chéo phiên bản (theo đúng AGENTS rule).
+    - Khắc phục lỗi lệch dọc (misalignment) của component `Switch` trên thiết bị iOS bằng cách bọc trong `View` có chiều cao cố định (32px) và dùng `alignSelf: 'center'`. Đã đồng bộ cách xử lý này ở các màn hình như `kid-profile`, `family` và các Modal (Tạo/Sửa nhiệm vụ).
+    - Tối ưu màn hình Tham gia Gia đình (`join.tsx`) & component `OtpInput`:
+      - Xử lý triệt để lỗi không hiện bàn phím OS và không hiện menu "Dán" (Paste) mặc định bằng cách phủ một thẻ `TextInput` gốc (chỉnh màu trong suốt `transparent`, `opacity: 1`) lên toàn bộ vùng bấm OTP. Kỹ thuật này giúp kích hoạt hoàn hảo bàn phím số (number-pad) và context menu chuẩn của cả iOS lẫn Android.
+      - Gỡ bỏ hoàn toàn bộ phím ảo tự chế `CustomNumpad` để nhường chỗ cho trải nghiệm bàn phím native.
+      - Khắc phục lỗi xuất hiện mảng trắng lớn bên dưới màn hình khi bàn phím bật lên bằng cách gỡ bỏ logic tự động cuộn (`scrollToEnd`) ép buộc bằng tay; nhường quyền kiểm soát độ cao cuộn hoàn toàn cho `KeyboardAwareScrollView` mặc định xử lý một cách chuẩn xác.
+      - Thêm logic tự động gửi (auto-submit) khi người dùng nhập hoặc dán đủ 6 số, giúp chuyển trạng thái nút sang "ĐANG XỬ LÝ..." ngay lập tức để trải nghiệm mượt mà hơn.
+    - **Cập nhật Tạo Hồ Sơ Bé & Bộ Chọn Ngày Tái Sử Dụng (Mới nhất)**:
+      - **Tạo Hồ Sơ Bé (`CreateKidProfileModal`)**: Xây dựng Modal tạo hồ sơ bé mới kết nối API `POST /api/v1/family/members` (`useFamilyControllerCreateFamilyMember`). Cho phép chọn avatar, nhập tên bé và chọn ngày sinh.
+      - **Bóc tách Hằng số Avatar (`MockAvatars.ts`)**: Đã chuyển mảng danh sách mock avatar ra file hằng số riêng `src/constants/MockAvatars.ts` để phục vụ bảo trì và thay đổi dữ liệu sau này.
+      - **Đồng bộ Giao diện chuẩn (Reference Matching Rule)**: Thiết kế `CreateKidProfileModal` chuẩn clone 100% theo layout, header padding, background `#F3F4F6` của `CreateTaskModal`. Cập nhật quy tắc tái sử dụng giao diện vào file `.agents/rules/ui-components.md`.
+      - **Bóc tách Component Bộ Chọn Ngày (`DatePickerModal`)**: Xây dựng UI Component độc lập `src/components/ui/DatePickerModal.tsx` sử dụng `react-native-calendars` (thuần JS) giúp hoạt động trơn tru 100% trên cả iOS và Android mà không bị xung đột Native Modal hay giật lag.
+        - **Thanh chọn năm thông minh (Year Selector)**: Tích hợp thanh cuộn ngang chọn năm sinh (Pills Chip) giúp chọn nhanh năm sinh bằng 1 chạm thay vì phải bấm lùi từng tháng.
+        - **Cấu hình linh hoạt**: Hỗ trợ truyền `minYear`, `maxYear`, `title` để tái sử dụng cho cả luồng Trẻ em (`minYear={2008}`) lẫn Phụ huynh (`minYear={1950}`).
+      - **Khắc phục các lỗi Modal & Freeze UI trên iOS/Android**:
+        - Sửa lỗi `SplashScreen.hideAsync()` bị crash khi hot reload (`.catch()`).
+        - Khắc phục triệt để lỗi đứng/treo ứng dụng trên iOS do lồng Modal quá sâu (Nested Modals) bằng cách tổ chức lại cây phân cấp Component và tự động thu bàn phím (`Keyboard.dismiss()`) trước khi mở popup.
+      - **Đồng bộ Dữ liệu Danh sách Gia đình & Phân vai trò (Chủ sở hữu vs Thành viên) (Mới nhất)**:
+        - **Khắc phục hiển thị danh sách thành viên**: Đồng bộ đọc cả 2 thuộc tính `users` và `members` từ API trả về (`familyData?.users || familyData?.members`) tại `family-settings.tsx`, `approval.tsx` giúp ứng dụng render danh sách Phụ huynh và Bé chính xác 100%.
+        - **Phân định Vai trò Chủ sở hữu (Owner) vs Thành viên**: Cập nhật `family-settings.tsx` hiển thị vai trò dựa trên cờ `isOwner` nhận từ Cơ sở dữ liệu. Phụ huynh khởi tạo gia đình nhận nhãn "Chủ sở hữu", Phụ huynh gia nhập sau nhận nhãn "Thành viên".
+        - **Quản lý Trạng thái Tài khoản Bé (`AccountStatus`)**:
+          - **`PENDING`**: Hiển thị Badge màu cam **"ĐANG CHỜ"** ở danh sách Gia đình (`family-settings.tsx`) và thẻ **"LỜI MỜI ĐANG CHỜ"** dưới Avatar màn hình Hồ sơ bé (`kid-profile.tsx`) đối với bé chưa từng đăng nhập bằng mã mời.
+          - **`ACTIVE`**: Tự động ẩn toàn bộ Badge màu cam ngay sau khi bé đăng nhập thành công.
+        - **Cài đặt Lồng tiếng (`isVoiceOver`)**: Công tắc Bật/Tắt lồng tiếng được đồng bộ trực tiếp với CSDL qua API `useFamilyControllerUpdateKidProfile`. Tích hợp logic cảnh báo chờ duyệt cho luồng Phụ huynh quản lý.
+        - **Khắc phục Lỗi Tràn Giao Diện & Đồng bộ Avatar (`ProfileSwitcherModal`)**:
+          - Bọc danh sách các bé bằng `ScrollView` có `maxHeight: 360` giúp cuộn mượt mà khi danh sách bé dài mà không bị tràn màn hình.
+          - Kết nối lưu và gửi `avatarUrl` từ form `CreateKidProfileModal` lên API `addFamilyMember`.
+          - Tự động lấy avatar fallback từ hằng số `MockAvatars` khi `avatarUrl` rỗng, đảm bảo avatar hoạt hình sinh động được hiển thị đồng nhất 100% ở màn Gia đình, Modal chuyển hồ sơ và các thẻ Nhiệm vụ.
+      - **Tự động Gửi Thông tin Thiết bị trong Request Header (`axios.ts`)**:
+        - Cập nhật `AXIOS_INSTANCE.interceptors.request`: Tự động nhận diện nền tảng (`Platform.OS`) và gán các header `x-device-name` (ví dụ: `"iPhone App"`, `"Android App"`, `"Browser on Windows"`) và `x-device-type` (`"MOBILE"` / `"WEB"`).
+      - **Hệ thống Nén, Tải Ảnh AWS S3 & Helper Tái Sử Dụng (`ensureUploadedUrl`) (Mới nhất)**:
+        - **Helper tái sử dụng toàn app (`ensureUploadedUrl`)**: Xây dựng hàm helper async trong `src/api/upload.ts` tự động kiểm tra loại đường dẫn: Nếu là đường dẫn ảnh cục bộ trên máy (`file://`, `ph://`, `content://`), tự động xin Presigned URL từ Backend và đẩy lên AWS S3; nếu đã là đường dẫn CDN CloudFront (`https://...`), giữ nguyên không gọi lại API.
+        - **Tối ưu nén ảnh & Đổi tên file chống trùng lặp**: Nén chất lượng 50% (`quality: 0.5`) và xén tỉ lệ 1:1 từ camera/thư viện giúp giảm dung lượng ảnh từ 5MB-10MB xuống còn ~150KB-250KB, tiết kiệm băng thông và tăng tốc upload S3. Đổi tên file độc nhất ở cả Client (`avatar_timestamp_random.jpg`) lẫn Backend (`user_id_timestamp_uuid.jpg`) chống trùng lặp/ghi đè file trên AWS S3.
+        - **Cơ chế Upload Trì hoãn (Lazy Upload on Submit)**: Khi chọn/chụp ảnh từ `IconPickerModal`, ứng dụng chỉ lưu tạm đường dẫn xem trước cục bộ (Preview UI). Chỉ khi người dùng chính thức bấm nút **"Thêm"**, `ensureUploadedUrl` mới kích hoạt upload ảnh lên S3. Nếu bấm "Hủy", không phát sinh file rác trên S3.
+        - **Sửa triệt để UI Bo tròn Avatar**: Đã đổi icon chỉnh sửa thành cây bút (`edit`), bổ sung `overflow: 'hidden'`, `resizeMode: 'cover'` và `borderRadius` 100% cho cả khung xem trước lớn lẫn danh sách Avatar mẫu, loại bỏ hoàn toàn viền vuông bị lòi ra ngoài.
+        - **Hoàn thiện Tính năng Thêm Nhiệm vụ cho bé (Create Task Flow) (Mới nhất)**:
+          - Chuyển nhánh phát triển song song `feature/create-task-flow` trên cả 2 repository (Mobile & Backend).
+          - Bổ sung trường `imageUrl String?` vào model `AssignedChore` (Prisma/PostgreSQL) và Zod Schema `CreateChoreSchema` ở `@findkids/ts-types`.
+          - Tự động sinh lại client API Orval (`npm run generate:api`).
+          - Ánh xạ và truyền 100% dữ liệu form từ `CreateTaskModal.tsx` lên API Backend NestJS (`title`, `description`, `kidId`, `starsReward`, `imageUrl`, `dueDate`, `timeOfDay`, `alarmTime`, `requireProof`, `aiReview`, `repeatSchedule`).
+          - Fix triệt để 4 lỗi UI/UX & Data Logic: Ép `format(new Date(), 'yyyy-MM-dd')` GMT+7 cho Lịch focus đúng ngày hiện tại; xử lý state `selectedKidId` động và đếm số `tasksCount` thực tế trong `ProfileSwitcherModal`; tự động phân giải ID avatar mẫu Dicebear (`getAvatarUrl`); ép `resizeMode: 'cover'` & `overflow: 'hidden'` tràn viền tròn xoe 100% cho tất cả Avatar/Icon (`CreateTaskModal`, `EditTaskModal`, `CompactTaskCard`).
+        - **Refactor Layout Input Tên Nhiệm Vụ & Nút Template (`CreateTaskModal.tsx` & `EditTaskModal.tsx`)**:
+          - **Căn chỉnh chiều dọc**: Đồng bộ `alignItems: 'center'` trên `inputRow` đảm bảo `TextInput` và nút "Sử dụng mẫu có sẵn" thẳng hàng tuyệt đối.
+          - **Ràng buộc Spacing & Flex**: Thiết lập `flexShrink: 0` cho `templateBtn` (Wrap Content/Cố định vị trí bên phải), bổ sung `marginRight: 10` cho `textInput` tạo khoảng cách thông thoáng và cho phép `TextInput` mở rộng (`flex: 1`) chiếm trọn không gian còn lại.
+          - **Hiển thị Single-line & Trút gọn dấu 3 chấm (`...`)**: Bổ sung `numberOfLines={1}`, `multiline={false}`, `ellipsizeMode="tail"` ép ô nhập tên nhiệm vụ luôn nằm trên 1 dòng duy nhất, tự động hiển thị dấu `...` ở cuối khi text quá dài và ngắt focus, tránh vỡ khung UI.
+        - **Bóc tách Component dùng chung Ngày & Lặp lại (`DateRepeatSection.tsx`)**:
+          - Tách phần giao diện chọn "Ngày bắt đầu", "Lặp lại" và danh sách nút chọn "Các ngày cụ thể trong tuần" thành component tái sử dụng `src/components/chores/DateRepeatSection.tsx`.
+          - Tích hợp và gọi `DateRepeatSection` dùng chung vào cả `CreateTaskModal.tsx` và `EditTaskModal.tsx`, kết nối đồng bộ cùng `CalendarModal` giúp giữ giao diện và trải nghiệm chọn lịch/thứ lặp lại nhất quán tuyệt đối.
+        - **Bóc tách Component Chọn Bé Giao Việc (`KidSelector.tsx`)**:
+          - Tách hàng chọn bé "Giao cho" (ScrollView ngang các chip tên bé) thành component dùng chung `src/components/chores/KidSelector.tsx`.
+          - Tích hợp `<KidSelector />` vào cả `CreateTaskModal.tsx` và `EditTaskModal.tsx`, tự động đồng bộ danh sách bé từ gia đình (`useFamilyControllerGetFamilyDetails`) và gán `selectedKidId` tương ứng.
+        - **Ẩn công tắc Thời gian khi chọn "Bất cứ lúc nào" (`CreateTaskModal.tsx` & `EditTaskModal.tsx`)**:
+          - Ràng buộc điều kiện `timeOfDay !== 'Bất cứ lúc nào'`: Tự động ẩn hàng công tắc bật/tắt "Thời gian" và dòng chú thích hint text khi phụ huynh chọn khung giờ "Bất cứ lúc nào".
+          - Tự động đặt lại trạng thái `hasTime` / `isTimeEnabled` về `false` khi chọn "Bất cứ lúc nào".
+        - **Cải tổ Giao diện Kids App & Thông báo Realtime kèm Minh chứng Crop/Review (Mới nhất)**:
+          - **Đồng bộ Tab Layout (`app/(kid)/_layout.tsx`)**: Đổi màu `tabBarActiveTintColor: '#8CC63F'` (Xanh lá `Colors.parent.primary`), đồng bộ icon chuẩn với Phụ huynh (`chores` - `checkmark-circle`, `store` - `gift`, `family` - `chatbubbles`, `profile` - `person`).
+          - **Giao diện Nhiệm Vụ Hôm Nay (`app/(kid)/chores.tsx`)**: Chuyển sang nền Slate sáng `#F8FAFC` / `#F1F5F9`. Kết nối API `useAuthControllerGetMe()` hiển thị thông tin thực của bé trên `ProfileHeader` (ẩn dấu mũi tên xuống & khóa modal chuyển hồ sơ). Loại bỏ dải Lịch ở trên, thay bằng Tiêu đề **"Nhiệm Vụ Hôm Nay"** và phân nhóm nhiệm vụ theo 4 buổi (Sáng, Chiều, Tối, Bất cứ lúc nào) bằng `CompactTaskCard`.
+          - **Bóc tách Component Tab Lọc Dùng Chung (`ChoreFilterTabs.tsx`)**: Bóc tách phần giao diện và logic hiển thị các Tab lọc (Tất cả, Đang chờ, Đã nhận, Cần duyệt) thành component tái sử dụng `src/components/chores/ChoreFilterTabs.tsx`. Tích hợp component này vào cả 2 màn hình Phụ huynh (`approval.tsx` - 4 tabs) và Trẻ em (`chores.tsx` - 3 tabs) tuân thủ nguyên tắc DRY.
+          - **Thông báo Realtime WebSocket (`KidRealtimeNotificationBanner.tsx`)**: Lắng nghe sự kiện `'chore_created'` qua `useSocket()`. Khi phụ huynh giao việc mới, ứng dụng lập tức tự động refetch dữ liệu (`invalidateQueries`), phát phản hồi Haptics và hiển thị Banner thông báo trượt Candy-style từ cạnh trên màn hình với Logo ứng dụng và lời nhắn: `"[Tên bé] ơi, [Tên bố/mẹ] vừa thêm nhiệm vụ mới hãy vào xem nhé"`.
+          - **Chụp & Crop Minh chứng Native (`ImagePicker.launchCameraAsync`)**: Khi hoàn thành nhiệm vụ `requireProof: true`, ứng dụng kích hoạt máy ảnh native với chế độ chỉnh sửa/crop (`allowsEditing: true`, `quality: 0.5`) giúp bé tự do cắt xén góc ảnh rõ nhất và tiết kiệm tối đa dung lượng storage.
+          - **Tối ưu Tự Động Ánh Xạ Icon Mẫu (`CompactTaskCard.tsx` & Backend `chore.service.ts`)**: Sửa hàm `getKidChores` ở Backend cho phép tải toàn bộ việc nhà của trẻ (bao gồm cả công việc lặp lại). Bổ sung cơ chế tự động dò tìm và ánh xạ icon từ danh sách mẫu (`CHORE_TEMPLATES`) trong trường hợp trường `imageUrl` của bản ghi trong DB bị trống, giúp 100% nhiệm vụ như _"Đọc một cuốn sách"_, _"Rửa mặt"_, _"Dọn dẹp phòng"_... luôn hiển thị icon hình ảnh rực rỡ và đẹp mắt.
+          - **Đồng bộ Icon & Sửa Logic Cảnh Báo Hủy Form (`CreateTaskModal.tsx`)**: Chuẩn hóa toàn bộ icon về bộ `Ionicons` (tránh lỗi trắng icon của `MaterialIcons` khi xóa cache Metro). Sửa lại biến `hasChanges` trong `handleClose` giúp nút "Hủy" chỉ mở popup cảnh báo khi thực sự có thay đổi từ người dùng, khắc phục hoàn toàn lỗi nảy popup cảnh báo khi vừa mở form chưa nhập dữ liệu.
+          - **Tối ưu Cấu hình Kết Nối Socket (`useSocket.ts`)**: Cấu hình `transports: ['polling', 'websocket']` kết hợp với `reconnectionAttempts: 5` và `reconnectionDelay: 1000`, khắc phục triệt để lỗi transient `[Error: websocket error]` trên React Native khi khởi tạo kết nối Socket.IO ban đầu.
+          - **Đồng bộ Số Lượng Nhiệm Vụ Theo Ngày (`app/(kid)/chores.tsx`)**: Bổ sung logic `checkIsDateMatch(chore, new Date())` lọc đúng các nhiệm vụ thuộc ngày **Hôm nay** (cho cả nhiệm vụ 1 lần và nhiệm vụ định kỳ lặp lại), giúp con số badge "Đang chờ" hiển thị đồng nhất 100% giữa màn hình Phụ huynh và Bé.
+          - **Tích hợp Thông Báo Hệ Thống Native OS (`notificationService.ts` & `expo-notifications`)**: Tích hợp module `expo-notifications` xin quyền thông báo từ hệ điều hành (Android Channel MAX importance & iOS Lockscreen alert). Khi nhận sự kiện WebSocket `chore_created`, ứng dụng phát ngay một **Thông báo Hệ thống Native** trên Màn hình khóa / Thanh thông báo (Lockscreen Notification Shade) giúp thay thế hoàn toàn banner nội bộ in-app, hoạt động chuẩn xác 100% ngoài hệ điều hành ngay cả khi điện thoại tắt màn hình hoặc đang khóa (Sleep mode).
+          - **Khắc phục triệt để lỗi Double Notification (`EventsGateway.emitToFamily` & `chores.tsx`)**: Loại bỏ lệnh broadcast lặp thừa trong `EventsGateway.emitToFamily` trên Backend khi đã gửi vào Room gia đình (`familyId`); đồng thời bổ sung cơ chế chống dội (Deduplication theo ID & Timestamp trong 3 giây) tại `chores.tsx` đảm bảo thiết bị di động chỉ hiển thị 1 thông báo duy nhất.
+          - **Hệ thống Quy trình Thực thi Nhiệm vụ Hoàn chỉnh & `TaskDetailModal.tsx` (Mới nhất)**:
+            - **Chu trình trạng thái (Task Lifecycle)**: Hoàn thiện trọn vẹn luồng trạng thái từ `PENDING` ➔ `IN_PROGRESS` (`ACCEPTED`) ➔ `WAITING_APPROVAL` (`SUBMITTED`) ➔ `APPROVED` / `REJECTED`.
+            - **`TaskDetailModal.tsx` đa năng (Kid & Parent)**:
+              - **Nâng cấp sang chuẩn Native PageSheet Modal với Avatar Circle Header**: Chuẩn hóa toàn bộ `TaskDetailModal` hiển thị cao theo chuẩn **Native PageSheet Modal** (`presentationStyle="pageSheet"`, không dùng prop `transparent`) của hệ điều hành iOS/Android, đồng nhất layout 100% với `CreateTaskModal` và `EditTaskModal`. Tích hợp `useSafeAreaInsets` cho thanh Header, gỡ bỏ giới hạn chiều cao `maxHeight: 420` giúp nội dung cuộn rộng rãi và nút thao tác luôn cố định chuẩn ở phía đáy màn hình. Khung Avatar tròn 80x80 px chính giữa đỉnh kèm huy hiệu sao thưởng floating pill sắc nét.
+              - **4 Tabs hợp ngữ cảnh cho Bé (`Tất cả`, `Đang chờ`, `Đã nhận`, `Hoàn thành`)**: Bổ sung tab **"Hoàn thành"** (`COMPLETED`) để chứa toàn bộ các nhiệm vụ bé đã hoàn thành gửi sang phụ huynh (`WAITING_APPROVAL`, `SUBMITTED`, `APPROVED`). Khi bé vừa nộp bài, nhiệm vụ lập tức di chuyển sang tab "Hoàn thành" với huy hiệu **"Chờ duyệt ⏳"** hoặc **"Đã nhận thưởng 🎉"**.
+              - Với **Trẻ em (`role="KID"`)**: Nhấn vào nhiệm vụ ở tab "Đang chờ" hiển thị nút **"Nhận nhiệm vụ 🚀"** (`acceptChore`), chuyển nhiệm vụ sang tab "Đã nhận". Ở tab "Đã nhận", hiển thị nút **"Hoàn thành nhiệm vụ ✨"**; nếu `requireProof: true` kích hoạt camera chụp/crop ảnh minh chứng và mở `ProofReviewModal`, nếu không có minh chứng gọi `submitChore` trực tiếp và chúc mừng.
+              - Với **Phụ huynh (`role="PARENT"`)**: Nhấn vào nhiệm vụ ở tab "Cần duyệt" hiển thị đầy đủ thông tin, ảnh minh chứng đã nộp (hiển thị tỷ lệ chuẩn 1:1 `aspectRatio: 1` sắc nét, dễ quan sát), nút **"Duyệt ngay 🌟"** và **"Từ chối ❌"**. Khi từ chối, modal hiển thị khung nhập lời nhắn (`parentFeedback`) trên cả iOS và Android (tránh phụ thuộc `Alert.prompt` chỉ hỗ trợ iOS), giúp bé biết lý do sửa lại.
+            - **Cảnh báo làm lại ("Cần làm lại 🔄")**: Khi Phụ huynh từ chối nhiệm vụ, thẻ nhiệm vụ `CompactTaskCard` ở tab "Đã nhận" của bé hiển thị huy hiệu đỏ "Cần làm lại 🔄", khi bấm vào `TaskDetailModal` sẽ hiển thị khung cảnh báo và lời nhắn của bố mẹ.
+            - **Đồng bộ Realtime toàn diện (5 sự kiện Socket.IO)**: Lắng nghe 100% các sự kiện `'chore_created'`, `'chore_accepted'`, `'chore_submitted'`, `'chore_reviewed'`, `'chore_updated'` ở cả ứng dụng Phụ huynh và Bé; tự động refetch dữ liệu và hiển thị thông báo ngay lập tức trên cả UI lẫn hệ thống OS.
+          - **Tích hợp Độ Rung Thực Hữu (`Haptics.impactAsync`) khi Bấm Vào Các Ngày trên Lịch (`WeekCalendarStrip.tsx`, `CalendarModal.tsx`, `DatePickerModal.tsx`) (Mới nhất)**:
+            - Tích hợp `Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light)` trực tiếp vào sự kiện `onPress` của từng nút số ngày tròn (26, 27, 28, 29, 30, 31, 1...) trên Dải Lịch Tuần (`WeekCalendarStrip.tsx`).
+            - Nâng cấp phản hồi từ `selectionAsync()` (vốn rất nhẹ và dễ bị vô hiệu hóa trên Android) sang `impactAsync(Light)` đảm bảo 100% bấm chọn bất kỳ ngày nào cũng phát độ rung vật lý nẩy, rõ ràng và đã tay trên cả iOS lẫn Android.
+          - **Hoàn Thiện 5 Yêu Cầu Real-Time, Mã Mời & Data Flow (Mới nhất)**:
+            - **Mục 1 & 3 (Sockets tại App Bố Mẹ)**: Thêm listener `chore_accepted`, `chore_submitted`, `chore_updated` kết hợp `queryClient.invalidateQueries` tại `approval.tsx` ➔ Khi con nhận việc hoặc nộp bài, ứng dụng Phụ huynh tự động cập nhật và nhảy badge "Cần duyệt" real-time.
+            - **Mục 2 (UI Kids Tab Tất Cả)**: Cài đặt `selectable={false}` cho thẻ nhiệm vụ ở tab "Tất cả" (`ALL`) trong `chores.tsx`, chỉ hiện nút check tròn ở tab "Đã nhận" (`ACCEPTED`), bấm vào thẻ ở tab "Tất cả" sẽ mở `TaskDetailModal` xem chi tiết.
+            - **Mục 4 (Mã Mời Dùng 1 Lần)**: Cập nhật Backend NestJS `auth.service.ts` tự động xóa bản ghi `inviteRecord` khỏi DB ngay khi người dùng nhập mã gia nhập thành công.
+            - **Mục 5 (Tự Động Cộng Sao Màn Hình Bé)**: Gọi `refetchMe()` khi nhận sự kiện `chore_reviewed` (`status === 'APPROVED'`) tại `chores.tsx` ➔ Số sao trên Header của bé lập tức nhảy số tăng trực tiếp ngay khi Bố/Mẹ bấm "Duyệt ngay 🌟".
+            - **Thống Nhất Giao Diện Nhiệm Vụ (Bỏ Tab "Tất cả" cho cả Bố Mẹ và Bé)**:
+              - **Bé (`chores.tsx`)**: Bỏ tab "Tất cả" (`ALL`), chuẩn hóa 3 tab theo đúng vòng đời nhiệm vụ: **"Đang chờ"** (`PENDING`, tab mặc định), **"Đã nhận"** (`ACCEPTED`) và **"Hoàn thành"** (`COMPLETED`). Bổ sung đường viền dưới `border-b border-[#E2E8F0]` phân cách sắc nét khối Header với danh sách nhiệm vụ.
+              - **Phụ huynh (`approval.tsx`)**: Bỏ tab "Tất cả" (`ALL`), chuẩn hóa 4 tab theo đúng vòng đời quản lý: **"Đang chờ"** (`PENDING`, tab mặc định), **"Đã nhận"** (`ACCEPTED`), **"Cần duyệt"** (`APPROVAL`) và **"Hoàn thành"** (`COMPLETED`). Đảm bảo các nhiệm vụ đã duyệt vẫn hiển thị rõ ràng trong tab Hoàn thành mà không bị trôi mất. Bổ sung đường viền dưới `border-b border-[#E2E8F0]` phân cách sắc nét khối Header với danh sách nhiệm vụ.
+              - **Tối Ưu Hiển Thị & Tự Động Cuộn Thanh Tab (`ChoreFilterTabs.tsx`)**:
+                - Tối ưu màu sắc cho tab chưa chọn (Inactive Tab): Chuyển từ xám nhạt (`#F1F5F9`) sang tông xám Slate dịu mắt vừa phải (`#E8EEF5`) kèm đường viền đồng màu sắc nét giúp tab nổi bật rõ ràng, không bị nhạt chìm trên nền trắng nhưng cũng không bị quá đậm thô.
+                - Căn chỉnh khoảng cách thoáng đãng: Tăng `paddingTop` và `paddingBottom` giữa khối tiêu đề Header ("Nhiệm Vụ Hôm Nay" / Lịch tuần) với thanh Tab giúp bố cục không bị sát nhạt, tạo cảm giác rộng rãi và dễ bấm hơn trên cả iOS lẫn Android.
+                - Tích hợp cơ chế tự động cuộn (Auto-scroll Centering): Tự động tính toán vị trí (`onLayout` ref) và cuộn mượt mà (`animated: true`) tab đang chọn về giữa màn hình khi bấm hoặc chuyển tab, không cần vuốt tay thủ công với các tab bị khuất cạnh.
+              - **Đơn Giản Hóa Giao Diện Chi Tiết Nhiệm Vụ (`TaskDetailModal.tsx`)**:
+                - Bỏ kiểu nút trang trí cồng kềnh (hai ô vuông viền thô gây nhầm lẫn là nút bấm, chữ bị xuống dòng mất thẩm mỹ).
+                - Chuẩn hóa thành **2 thẻ thông tin pill nhỏ gọn hàng ngang** (`[ 🕒 Bất cứ lúc nào ] [ 📷 Cần chụp ảnh ]`), loại bỏ các emoji đuôi thừa thãi, dùng typography tinh gọn (`fontSize: 14`).
+                - Đồng thời chuẩn hóa 2 nút hành động (`Từ chối` / `Duyệt ngay`) thành kiểu nút phẳng phong cách Candy tinh tế, bỏ viền và bóng đổ gắt.
+              - **Đồng Bộ Real-time Số Sao Bé Trên Header Bố Mẹ (`approval.tsx`)**:
+                - Khắc phục lỗi khi Bố Mẹ duyệt nhiệm vụ thành công hoặc nhận socket event `chore_reviewed` thì số sao trên Header không tự cộng.
+              - **Khắc Phục Lỗi Bàn Phím Che Khuất Khung Nhập Lý Do Từ Chối (`TaskDetailModal.tsx`)**:
+                - Tuân thủ quy tắc Xử lý Bàn phím & Giao diện Form (`keyboard-handling-guidelines.md`): bọc toàn bộ Bottom Sheet Modal bằng `KeyboardAvoidingView` (`behavior="height"` trên Android, `"padding"` trên iOS) kết hợp lớp nền tuyệt đối `StyleSheet.absoluteFill` (tự ẩn bàn phím `Keyboard.dismiss()`).
+                - **Nâng Cấp Giao Diện Candy Warning Card & Khắc Phục Lỗi Cuộn Kép (Double Scroll Displacement)**:
+                  - **Thiết kế Candy Warning Card**: Thay thế hộp hồng nhạt đơn điệu bằng Card sang trọng (`borderRadius: 24`, nền `#FFF5F5`, viền `#FECDD3`, đổ bóng tinh tế), tích hợp Ruby Icon Badge (`#FFE4E6`, icon cảnh báo), tiêu đề nổi bật _"Yêu cầu bé làm lại nhiệm vụ"_ cùng subtitle hướng dẫn. Hai nút thao tác **"Quay lại"** và **"Xác nhận làm lại"** (màu Rose 500 `#F43F5E` rực rỡ kèm icon refresh và shadow glow) được bo góc 16px, bổ sung `marginBottom: 24` để không bao giờ bị cắt viền đáy.
+                  - **Sửa lỗi cuộn kép & Khắc phục lỗi chưa tự động Focus vào TextArea khi nhấn Từ chối**:
+                    - **Vấn đề cũ**: Khi Bố Mẹ nhấn nút "Từ chối", con trỏ chuột không tự động nhảy vào ô nhập liệu (TextArea) mà người dùng vẫn phải chạm tay lần thứ 2 mới hiện bàn phím. Nguyên nhân do bên trong React Native Bottom Sheet Modal, gọi lệnh `.focus()` đơn lẻ trong callback `onPress` bị bridge Native (iOS UIKit / Android EditText) bỏ qua do Component đang trong quá trình mount hoặc animation mở rộng Modal.
+                    - **Giải pháp - Cơ chế Autofocus 3 lớp (3-Layer Autofocus Architecture)**:
+                      - _Lớp 1 (`autoFocus={true}`)_: Gắn trực tiếp thuộc tính `autoFocus={true}` vào thẻ `<TextInput>`, yêu cầu hệ điều hành tự động bật bàn phím ngay khi native view được khởi tạo.
+                      - _Lớp 2 (`useEffect` ở 50ms)_: Sử dụng `useEffect([showRejectInput])` gọi `textInputRef.current?.focus()` ở mốc `50ms` để chốt chặn bảo hiểm trước khi token sự kiện chạm của iOS hết hạn.
+                      - _Lớp 3 (`useEffect` ở 250ms + `scrollToEnd`)_: Ở mốc `250ms` (ngay sau khi animation bàn phím hoàn tất), gọi `.focus()` lần cuối cùng đồng thời thực thi `scrollViewRef.current?.scrollToEnd({ animated: true })`, đảm bảo 100% con trỏ đang nhấp nháy sẵn trong ô nhập và toàn bộ thẻ Candy Warning Card nằm đẹp mắt phía trên bàn phím ảo mà không bị che khuất hay trôi mất.
+                - Nguyên nhân: Hooks cũ chỉ gọi `refetch()` cho danh sách công việc (`GetFamilyChores`) mà bỏ quên `GetFamilyDetails` (dữ liệu thành viên/số sao).
+                - Giải pháp: Bổ sung `refetchFamily()` và invalidate query key `getFamilyControllerGetFamilyDetailsQueryKey()` vào tất cả callback `onSuccess` khi duyệt/từ chối nhiệm vụ, pull-to-refresh và listener socket realtime.
+                - **Kiến trúc Realtime & Từ khóa Báo cáo Đồ án (Buzzwords)**:
+                  - Áp dụng mô hình **Event-driven Cache Invalidation (Signal-to-Invalidate)** giữa WebSocket (Socket.io) và TanStack Query.
+                  - Socket đóng vai trò kênh tín hiệu báo hiệu thay đổi (Signal Trigger), ngay sau đó Frontend thực hiện `invalidateQueries` / `refetch` để lấy bản sao dữ liệu chuẩn xác (Canonical Data) từ Server API.
+              - **Nâng Cấp Luồng Yêu Cầu Làm Lại Nhiệm Vụ & Đồng Bộ Socket Realtime (Mới nhất)**:
+                - **Cải tiến cơ chế Phát Kép (Dual-Emit) trong `events.gateway.ts` (Backend)**: Bổ sung fallback broadcast `server.emit(event, { ...payload, familyId })` đồng thời với `server.to(familyId).emit(...)` trong `emitToFamily`, đảm bảo khi Bé làm lại và nộp bài (`chore_submitted`), ứng dụng Phụ huynh luôn nhận được sự kiện real-time kể cả khi socket tạm thời chưa re-join vào Room gia đình.
+                - **Tự động làm mới khi Focus trang (`useFocusEffect` - Expo Router)**: Bổ sung hook `useFocusEffect` vào màn hình Phụ huynh (`approval.tsx`) và màn hình Bé (`chores.tsx`), đảm bảo khi chuyển đổi giữa các tab/trang, TanStack Query tự động refetch toàn bộ danh sách công việc và thông tin thành viên, loại bỏ hoàn toàn dữ liệu cache cũ.
+                - **Khắc phục lỗi tồn đọng nội dung từ chối trong `TaskDetailModal.tsx`**:
+                  - Frontend: Thêm `useEffect` tự động reset `showRejectInput = false` và `feedbackText = ''` khi modal đóng (`visible === false`) hoặc đổi nhiệm vụ (`chore.id`), tránh tình trạng mở nhiệm vụ vừa làm lại vẫn bị dính textarea với lý do từ chối cũ.
+                  - Backend (`chore.service.ts`): Cập nhật tự động xóa sạch `parentFeedback: null` trong cơ sở dữ liệu khi Bé nộp lại bài (`WAITING_APPROVAL`) hoặc khi nhiệm vụ được duyệt (`APPROVED`), đảm bảo lịch sử từ chối cũ được dọn dẹp triệt để.
+              - **Thay thế Hoạt Hình Lottie Thân Thiện Với Trẻ Em (`chores.tsx`)**:
+                - Thay thế animation Lottie người lớn làm việc văn phòng (`lf20_QpolL2.json`) tại trạng thái danh sách nhiệm vụ trống bằng animation Lottie chú mèo hoạt hình đáng yêu (`https://assets8.lottiefiles.com/packages/lf20_z9ed2jna.json`), tạo cảm giác vui tươi, ngộ nghĩnh và phù hợp lứa tuổi trẻ em.
+                  - Bảo đảm nguyên tắc **Single Source of Truth** từ Server Database, loại bỏ hoàn toàn hiện tượng **Client-Server State Drift** (lệch dữ liệu cục bộ giữa máy con/bố mẹ) mà không gây bất cứ ảnh hưởng nào tới hiệu năng mạng.
+          - **Hoàn Thiện 7 Nâng Cấp UI/UX & Đồng Bộ Logic Realtime (Mới nhất)**:
+            - **1. Xóa Nhiệm Vụ Realtime & Triệt Tiêu Thông Báo Phiền**:
+              - Backend (`chore.service.ts`): Thêm phát sự kiện WebSocket Realtime `'chore_deleted'` đến toàn gia đình sau khi xóa `assignedChore` khỏi DB, tuyệt đối không gửi Push Notification báo tới thiết bị của Kids.
+              - Frontend (`approval.tsx`, `chores.tsx`): Lắng nghe `socket.on("chore_deleted", ...)` để tự động xóa nhiệm vụ khỏi danh sách trên cả 2 ứng dụng tức thì mà không hiển thị banner/thông báo phiền bé.
+            - **2. Đồng Bộ ProfileHeader Giữa Các Tab Phụ Huynh (`useFamilyStore.ts`)**:
+              - Bổ sung `selectedKidId` và `setSelectedKidId` vào Zustand Store `useFamilyStore.ts`.
+              - Cả 2 Tab "Nhiệm vụ" (`approval.tsx`) và Tab "Phần thưởng" (`rewards.tsx`) dùng chung Zustand State và gọi `refetchFamily()` qua `useFocusEffect`, đảm bảo tên bé, avatar và số sao luôn đồng bộ 100% khi chuyển tab.
+            - **3. Tắt Mặc Định Yêu Cầu Ảnh Minh Chứng Khi Tạo Nhiệm Vụ**:
+              - Đổi giá trị khởi tạo `requirePhoto = false` trong `CreateTaskModal.tsx` và trong hàm `resetForm()`.
+            - **4. Xử Lý Ngầm Mặc Định Lặp Lại "Mỗi Ngày" Khi Bỏ Chọn Hết Thứ (Không Giật UI)**:
+              - Trong `CreateTaskModal.tsx` và `EditTaskModal.tsx`: Giữ nguyên UI trong lúc chọn/bỏ chọn. Khi người dùng bỏ chọn toàn bộ các thứ (`selectedDays.length === 0`) và nhấn "Thêm/Lưu", hệ thống tự động xử lý ngầm gửi mảng 7 ngày `["MON", "TUE", "WED", "THU", "FRI", "SAT", "SUN"]` lên API mà không bị giật/nhảy giao diện.
+            - **5. Đóng Gói Lottie Local Assets 100% Offline (Sửa Lỗi Load iOS & Bổ Sung Cho Bố Mẹ)**:
+              - Đóng gói trực tiếp 3 file Lottie JSON vào thư mục `assets/lottie/`: `celebration.json` (Ăn mừng bé hoàn thành), `empty_state.json` (Linh vật tím tung hứng bóng khi danh sách rỗng) và `parent_success.json` (Hiệu ứng Duyệt & thưởng sao cho Phụ huynh).
+              - Dùng `source={require("../../assets/lottie/...")}` giúp ứng dụng chạy cực mượt, 100% Offline, không phụ thuộc mạng và sửa dứt điểm lỗi không load được Lottie trên iOS.
+            - **6. Alert Xác Nhận Chụp Ảnh & Khắc Phục Lỗi Kết Nối Camera Minh Chứng (`chores.tsx`)**:
+              - Trong `chores.tsx`: Khi trẻ nhấn nút tròn checked trên thẻ nhiệm vụ có yêu cầu minh chứng (`requireProof`, `requireImageProof` hoặc `proofRequired` là `true`), hiển thị Alert _"Yêu cầu minh chứng 📸"_ hướng dẫn bé trước khi bật Camera.
+              - **Cơ chế chống xung đột UIViewController/Modal Hierarchy (3-Stage Timing Buffer)**: Sửa dứt điểm lỗi không bật được máy ảnh trên iOS/Android khi bấm "Chụp ảnh ngay 📷". Cập nhật `handleLaunchCamera` sử dụng `ImagePicker.MediaTypeOptions.Images`, đồng thời bọc `setTimeout(..., 400)` giữa các chuyển tiếp Đóng Modal -> Mở Alert -> Bật Native Camera, bảo đảm modal cũ đóng hoàn toàn trước khi hệ điều hành khởi chạy camera native.
+            - **7. Phân Loại Thư Mục Upload AWS S3 Chuẩn Xác (`chores/`)**:
+              - Cập nhật `uploadAvatarDirectly` và `ensureUploadedUrl` trong `src/api/upload.ts` truyền linh hoạt tham số `folder = 'chores'` đến Presigned URL API, đảm bảo ảnh minh chứng lưu đúng vào thư mục `chores/` trên AWS S3 thay vì bị chui nhầm vào `avatars/`.
+          - **Loại Bỏ Trạng Thái IN_PROGRESS & Đơn Giản Hóa Luồng Giao Việc (Mới nhất)**:
+            - **Vòng đời nhiệm vụ tinh gọn (`ChoreStatus`)**: Gỡ bỏ hoàn toàn `IN_PROGRESS` trong Prisma Schema DB `schema.prisma` và mã nguồn Frontend/Backend. Nhiệm vụ do Bố/Mẹ giao mặc định ở trạng thái `PENDING` ("Đang chờ làm") và sẵn sàng để bé tick chọn/nộp bài ngay lập tức. Gỡ bỏ endpoint `@Put(':id/accept')` và hàm `acceptChore` khỏi Backend.
+            - **Cấu trúc 3 Tab Phụ huynh (`approval.tsx`)**: Chuẩn hóa thành 3 Tab: **"Nhiệm vụ"** (`PENDING`, `REJECTED`), **"Cần duyệt"** (`WAITING_APPROVAL`, `SUBMITTED`) và **"Tất cả"** (`ALL`). Tại Tab Tất cả, các nhiệm vụ đang chờ duyệt sẽ tự động hiện nhãn huy hiệu **"Chờ duyệt ⏳"**.
+            - **Giao diện Bé tinh gọn (`chores.tsx`)**: Bỏ hoàn toàn thanh Tab lọc phía trên, hiển thị duy nhất 1 danh sách việc nhà cần làm với 100% thẻ `CompactTaskCard` ở chế độ `selectable={true}` cho phép nộp bài trực tiếp.
+            - **Làm Sạch Modal Chi Tiết Nhiệm Vụ (`TaskDetailModal.tsx`)**: Loại bỏ hoàn toàn nút bấm legacy **"Nhận việc"** (`onAccept` prop và logic gọi `acceptChore`), đảm bảo khi bé mở xem chi tiết nhiệm vụ ở trạng thái `PENDING`, giao diện chỉ tập trung hiển thị thông tin mô tả, phần thưởng sao và hướng dẫn nộp bài/chụp ảnh minh chứng mà không bị dư thừa thao tác nhận việc cũ.
+            - **Bố Cục Tab Phụ Huynh Đều & Đẹp Mắt (`ChoreFilterTabs.tsx`)**: Tối ưu layout dàn đều 3 Tab ("Nhiệm vụ", "Cần duyệt", "Tất cả") trên toàn chiều rộng màn hình (`equalWidth = true`, `flex: 1` cho từng tab button), đảm bảo giao diện Candy-style cân đối 100% trên cả thiết bị màn hình nhỏ lẫn màn hình lớn.
+            - **Bảo Lưu Trạng Thái Chờ Duyệt Thực Tế (`getEffectiveChore` & `checkIsDateMatch` tại `approval.tsx` và `chores.tsx`) (Mới nhất)**:
+              - **Vấn đề cũ**: Hàm `getEffectiveChore` kiểm tra khác ngày `dueDate` (ngày khởi tạo ban đầu) đối với nhiệm vụ lặp lại và tự động ép trạng thái về `PENDING`, dẫn đến khi bé nhấn Hoàn thành (`submitChore`), mặc dù DB đã cập nhật `WAITING_APPROVAL` / `SUBMITTED`, giao diện Phụ huynh vẫn bị ghi đè thành `PENDING` và không hiển thị bên tab **"Cần duyệt"**.
+              - **Giải pháp**: Bổ sung điều kiện kiểm tra ưu tiên giữ nguyên trạng thái thực tế nếu nhiệm vụ đang ở `WAITING_APPROVAL`, `SUBMITTED`, hoặc `REJECTED` trong cả `checkIsDateMatch` và `getEffectiveChore`. Đảm bảo 100% khi bé nộp bài, nhiệm vụ lập tức nhảy sang tab **"Cần duyệt"** trên ứng dụng Phụ huynh bất kể ngày hiển thị trên dải lịch.
+            - **Sắp Xếp Nhiệm Vụ 4 Cấp Ưu Tiên Đồng Bộ Màn Hình Phụ Huynh & Trẻ Em (`app/(parent)/approval.tsx` & `app/(kid)/chores.tsx`) (Mới nhất)**:
+              - Áp dụng ma trận `STATUS_PRIORITY` tự động sắp xếp danh sách nhiệm vụ theo đúng 4 cấp ưu tiên từ trên xuống dưới trong từng phân nhóm buổi (Sáng, Chiều, Tối, Bất cứ lúc nào) trên cả 2 màn hình Phụ huynh và Trẻ em:
+                1. `REJECTED` (Cần làm lại / Bị từ chối) ➔ **TOP #1** (Ưu tiên hàng đầu trên cùng).
+                2. `PENDING` (Đang chờ làm) ➔ **TOP #2** (Kế tiếp phía trên).
+                3. `WAITING_APPROVAL` (Chờ duyệt) ➔ **BOTTOM #1** (Xếp phía dưới).
+                4. `APPROVED` (Đã duyệt & nhận sao) ➔ **BOTTOM #2** (Dưới cùng).
+            - **Khắc Phục Lỗi Vuốt Trở Lại Màn Hình Onboarding/Login (`app/_layout.tsx`, `approval.tsx`, `chores.tsx`) (Mới nhất)**:
+              - **Vấn đề**: Sau khi đăng nhập hoặc nhập mã gia nhập gia đình thành công, người dùng có thể thực hiện thao tác vuốt từ cạnh trái màn hình (iOS edge swipe gesture) để kéo trượt màn hình chính (`(parent)` / `(kid)`) làm lộ màn hình Onboarding/Sign-in bên dưới.
+              - **Giải pháp**: Cấu hình `gestureEnabled: false` cho Root Stack (`(parent)`, `(kid)`, `index`, `(auth)`) trong `app/_layout.tsx` nhằm vô hiệu hóa hoàn toàn vuốt chuyển trang ở cấp ứng dụng chính (chỉ giữ `gestureEnabled: true` cho các màn hình cài đặt phụ như `family-settings`, `kid-profile`, `set-pin`). Đồng thời tích hợp `BackHandler` vô hiệu hóa nút Back cứng trên Android tại màn hình chính `approval.tsx` và `chores.tsx`.
+            - **Khắc Phục Triệt Để Lỗi Phải Nhấn Xóa Task 2 Lần (`chore.service.ts` & `EditTaskModal.tsx`) (Mới nhất)**:
+              - **Vấn đề**: Khi xóa một nhiệm vụ lặp lại, hệ thống cũ chỉ xóa bản ghi Instance (`id`), khiến giao diện rơi lại bản ghi Template gốc (`baseChoreId`) nên nhiệm vụ vẫn xuất hiện trên màn hình và người dùng phải bấm xóa lần thứ 2 mới xóa được Template gốc.
+              - **Giải pháp**:
+                - Backend (`chore.service.ts`): Cập nhật `deleteChore` sử dụng `deleteMany` tự động xóa triệt để cả bản ghi chỉ định, bản ghi gốc Template VÀ tất cả Instance con liên quan trong 1 truy vấn duy nhất.
+                - Frontend (`EditTaskModal.tsx`): Định hướng ID xóa về `task.baseChoreId || task.id`, gọi `invalidateQueries` khi xóa thành công và vô hiệu hóa nút bấm (`disabled={deleteMutation.isPending}`) kèm ActivityIndicator loading tránh bấm lặp. Xóa thành công 100% trong đúng 1 lần bấm.
+            - **Gỡ Bỏ Thông Báo Banner Nội Bộ In-App (`KidRealtimeNotificationBanner.tsx`, `ParentRealtimeNotificationBanner.tsx`) (Mới nhất)**:
+              - Gỡ bỏ toàn bộ thành phần Banner nổi tự chế rơi từ đỉnh màn hình và state `realtimeNotify` khỏi ứng dụng di động, tập trung 100% sử dụng hệ thống **Thông báo OS Native (`expo-notifications`)** hiển thị ở Màn hình khóa và Thanh thông báo điện thoại.
+            - **Chuẩn Hóa Thư Mục & Tên File AWS S3 Chuẩn Gợi Ý 1 (`src/api/upload.ts`, `CreateTaskModal.tsx`, `EditTaskModal.tsx`, `chores.tsx`) (Mới nhất)**:
+              - Bổ sung `UploadContextOptions` (`category`, `targetUserId`, `choreId`) truyền lên Backend khi xin cấp Presigned URL S3.
+              - Phân loại đường dẫn S3 Key phân cấp siêu sạch bóc tách dễ dàng:
+                - Profile Avatar: `avatars/users/<user_id>/avatar-<timestamp>.<ext>`
+                - Task Icon: `avatars/chores/<chore_id>/icon-<timestamp>.<ext>`
+                - Chore Proof: `chores/users/<user_id>/tasks/<chore_id>/proof-<timestamp>.<ext>`
+            - **Cải tiến Trải nghiệm Thẻ Nhiệm vụ (`CompactTaskCard.tsx`) & Hồ sơ Bé (Mới nhất)**:
+              - Tích hợp **Text-to-Speech** (Đọc tên nhiệm vụ bằng giọng nói `vi-VN`) với `expo-speech`, kèm hiệu ứng rung Haptics thông qua nút bấm hình Loa (hiển thị khi bật cờ `isVoiceOver`).
+              - Hiển thị Placeholder **Icon Camera** tinh tế trên thẻ nhiệm vụ nếu tính năng `requireProof` được yêu cầu, nhắc nhở bé cần chụp ảnh minh chứng.
+              - Nâng cấp `family.tsx` với **Pull-to-Refresh** (`RefreshControl`) cho phép làm mới dữ liệu gia đình nhanh chóng.
+              - Khắc phục lỗi cấu trúc DTO gửi lên khi cập nhật hồ sơ bé (`updateKidMutation`), hỗ trợ gán trạng thái bé (`PENDING`, `ACTIVE`) trong hiển thị UI.
+              - Tùy chỉnh App Icon cho Notification Push của Android qua `app.json` (`notification.icon`, `notification.color`).
+
+## 6. Kế hoạch Tính năng Tương lai (Roadmap / Saved Notes)
+
+- **Tính năng "Xin đổi việc / Báo bận" (Option B - Kid Task Response)**:
+  - Hiện tại: Bé không có nút "Từ chối" phẳng ở tab "Đang chờ" nhằm tuân thủ tinh thần rèn luyện kỷ luật nhiệm vụ do bố mẹ giao.
+  - Dự kiến phát triển (Roadmap): Bổ sung nút **"Xin đổi việc / Báo bận"** tại Modal chi tiết nhiệm vụ khi ở trạng thái `PENDING`. Bé có thể chọn nhanh lý do (VD: _"Con bận học"_, _"Con mệt"_) để gửi thông báo về cho Bố/Mẹ xem xét đổi công việc hoặc hủy.
+- **Tính năng "Lịch sử nhận thưởng & Thống kê nhiệm vụ" (Task History Roadmap)**:
+  - Hiện tại: Các nhiệm vụ sau khi được phụ huynh duyệt (`status === 'APPROVED'`) được tự động ẩn khỏi tab "Tất cả" (`ALL`) trên màn hình `approval.tsx` để giữ danh sách việc nhà mỗi ngày luôn tinh gọn.
+  - Dự kiến phát triển (Roadmap): Xây dựng một màn hình/tab riêng **"Lịch sử nhận thưởng"** cho phép Bố/Mẹ tra cứu lại toàn bộ các nhiệm vụ đã hoàn thành theo từng ngày/tuần/tháng, kèm thống kê tổng số sao đã thưởng cho từng bé.
+
+    - **Tích hợp Custom Reward (AddRewardModal.tsx)**: Xây dựng modal thêm phần thưởng tùy chỉnh ở luồng Phụ huynh (tái sử dụng UI chuẩn của CreateTaskModal). Cho phép chọn Icon, tên phần thưởng, số sao. Kết nối với useShopControllerCreateCustomReward và ensureUploadedUrl để tự động đẩy ảnh lên S3 và gọi API. Hỗ trợ tính năng điền sẵn (pre-fill) từ danh sách mẫu.
+
+- **Yêu cầu bổ sung cho Backend (BE) - Hệ thống Phần thưởng (Rewards System)**:
+  - **[ĐÃ HOÀN THÀNH] API Tạo Phần thưởng**: Hoàn thiện endpoint `POST /api/v1/shop` để nhận và lưu trữ thông tin phần thưởng do phụ huynh tạo. Đã bổ sung trường `targetKidId` để hỗ trợ tạo phần thưởng dành riêng cho 1 bé cụ thể, đồng thời tự động phát sự kiện Socket `reward_created` và Push Notification đến thiết bị của bé.
+  - **[ĐÃ HOÀN THÀNH] Xóa/Sửa Phần thưởng**: Đã bổ sung API `PUT /api/v1/shop/:id` và `DELETE /api/v1/shop/:id` để phụ huynh có thể quản lý, chỉnh sửa hoặc xóa phần thưởng đã tạo.
+  - **[ĐÃ HOÀN THÀNH] Prisma Schema**: Cập nhật Model `ShopItem` với đầy đủ các trường `targetKidId` và thiết lập relation với bảng `User`, đảm bảo truy vấn nhanh và chính xác phần thưởng của từng bé.
+  - **[ĐÃ HOÀN THÀNH] API Đổi thưởng (Redeem)**: Xây dựng luồng API `POST /api/v1/shop/:itemId/buy` cho phép trẻ em dùng số sao tích lũy để đổi phần thưởng. Hệ thống sử dụng Transaction an toàn của Prisma để trừ sao, đưa vật phẩm vào túi đồ (Inventory) và ghi log lịch sử. Đã bổ sung cơ chế gửi thông báo Realtime (Socket + Push Notification) đến Phụ huynh khi bé mua phần thưởng.
+  - **[ĐÃ HOÀN THÀNH] Quản lý trạng thái thưởng**: Xây dựng API `PUT /api/v1/shop/inventory/:id/deliver` để phụ huynh duyệt/xác nhận (trao quà) sau khi trẻ em đổi phần thưởng, hệ thống tự động báo ngược lại cho bé biết đã nhận được quà.
+
+## Call production readiness (2026-10-17)
+
+- `CallRoom` gửi heartbeat mỗi 25 giây khi đã kết nối; backend giữ phiên bằng TTL 90 giây. UI hiển thị trạng thái đang kết nối lại khi LiveKit chuyển sang `reconnecting`.
+- Thiết bị đăng ký native push token tại `POST /notifications/device-token`. Notification `INCOMING_CALL` được khôi phục qua `GET /chat/call/session/:callId` trước khi hiện incoming-call banner, kể cả khi mở app từ notification.
+- Màn hình `/call-history` đọc lịch sử bền vững từ `GET /chat/call/history` và có thể lọc theo `threadId` từ header phòng chat.
+- Expo Go chỉ phù hợp kiểm tra luồng trong app. Incoming-call UI cấp hệ điều hành, CallKit/ConnectionService và Picture-in-Picture cần development build/native configuration riêng.
