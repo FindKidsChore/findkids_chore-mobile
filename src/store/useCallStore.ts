@@ -22,6 +22,7 @@ export interface CallSession {
   callerId: string;
   callerName: string;
   callerAvatarUrl?: string;
+  // Local presentation: the peer for a direct call, or the family for a group.
   displayName?: string;
   displayAvatarUrl?: string;
   callType: CallType;
@@ -76,7 +77,16 @@ export const useCallStore = create<CallState>((set) => ({
   setIncomingCall: (session) =>
     set({
       status: "INCOMING_RINGING",
-      session,
+      // Signaling may retain the caller device's display fields for its callee.
+      // On this receiving device the direct-call peer is always the caller.
+      session:
+        session.callMode === "DIRECT"
+          ? {
+              ...session,
+              displayName: session.callerName,
+              displayAvatarUrl: session.callerAvatarUrl,
+            }
+          : session,
       credentials: null,
       errorMessage: null,
       connectedAt: null,

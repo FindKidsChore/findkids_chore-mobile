@@ -30,6 +30,7 @@
     "generate:api:pet-streak": "orval --config orval.pet-streak.config.js",
     "generate:api:reward-templates": "orval --config orval.reward-templates.config.js",
     "test:chore-dates": "node --test tests/chore-day.test.cjs",
+    "test:call-session": "node --test tests/call-session.test.cjs",
     "postinstall": "patch-package",
     "prepare": "husky",
     "lint": "eslint"

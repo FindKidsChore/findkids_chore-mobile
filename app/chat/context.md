@@ -131,6 +131,7 @@ Thư mục `app/chat` chứa các màn hình và logic liên quan đến tính n
 
 - Bổ sung trạng thái `PREPARING` để khóa thao tác trong lúc xin quyền và lấy LiveKit token, tránh double tap tạo nhiều phiên gọi.
 - Phiên gọi đi lưu riêng `displayName`/`displayAvatarUrl` của người đối diện; màn hình không còn hiển thị nhầm tên người gọi.
+- `setIncomingCall` chuẩn hóa `displayName`/`displayAvatarUrl` của cuộc gọi riêng từ `callerName`/`callerAvatarUrl`. Payload signaling có thể giữ thông tin hiển thị của máy gọi dành cho người nhận, nên máy nhận phải đổi góc nhìn này trước khi lưu phiên. Màn gọi đầy đủ và bubble thu nhỏ cùng dùng dữ liệu đã chuẩn hóa; nếu người gọi thiếu avatar thì dùng ảnh mặc định, không dùng ảnh của người nhận. Cuộc gọi nhóm giữ thông tin hiển thị gia đình.
 - `CallScreen` được tách thành `CallRoom`, `CallStage`, `CallControls`, `CallStatus`, `ParticipantAvatar` và các hook timer/signaling; mỗi component giữ một trách nhiệm và dưới 200 dòng.
 - Call surface sử dụng dark theme, gradient/scrim, status bar sáng, avatar pulse khi đổ chuông và đồng hồ thời lượng sau khi kết nối.
 - Điều khiển hỗ trợ mic, camera, đổi camera trước/sau, trạng thái disabled, touch target tối thiểu 48px, accessibility label/state và haptic feedback.
