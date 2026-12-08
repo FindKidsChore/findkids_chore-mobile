@@ -29,12 +29,17 @@ interface NativeCallProps {
   onMinimize: () => void;
   onExpand: () => void;
   onEnded: () => void;
+  onCancelPreparation: () => void;
 }
 
+const TERMINAL_STATUSES = ["REJECTED", "BUSY", "MISSED", "FAILED", "ENDED"];
+
 const NativeCall = lazy(async () => {
-  const { AudioSession, LiveKitRoom, registerGlobals } =
+  const { LiveKitRoom, registerGlobals } =
     await import("@livekit/react-native");
   const { CallRoom } = await import("./CallRoom");
+  const { createCallAudioSession } =
+    await import("../../services/callAudioSession");
   registerGlobals();
 
   const Content = ({
@@ -46,7 +51,15 @@ const NativeCall = lazy(async () => {
     onMinimize,
     onExpand,
     onEnded,
+    onCancelPreparation,
   }: NativeCallProps) => {
+    const { t } = useTranslation();
+    const [audio, setAudio] = useState<{
+      session: ReturnType<typeof createCallAudioSession>;
+      speakerEnabled: boolean;
+    } | null>(null);
+    const status = useCallStore((state) => state.status);
+    const errorMessage = useCallStore((state) => state.errorMessage);
     const setTerminalStatus = useCallStore((state) => state.setTerminalStatus);
     const handleError = useCallback(() => {
       if (useCallStore.getState().session?.callId === callId) {
@@ -61,22 +74,62 @@ const NativeCall = lazy(async () => {
 
     useEffect(() => {
       let disposed = false;
-      void AudioSession.startAudioSession()
-        .then(() => {
-          if (disposed) return AudioSession.stopAudioSession();
+      const session = createCallAudioSession();
+      void session.ready
+        .then((initialRoute) => {
+          if (!disposed && initialRoute) setAudio({ session, ...initialRoute });
         })
         .catch(() => {
+          void session
+            .stop()
+            .catch(() =>
+              console.warn("Không thể đóng phiên âm thanh cuộc gọi."),
+            );
           if (!disposed && useCallStore.getState().session?.callId === callId) {
             setTerminalStatus("FAILED", "Không thể mở âm thanh cuộc gọi.");
           }
         });
       return () => {
         disposed = true;
-        void AudioSession.stopAudioSession().catch(() =>
-          console.warn("Không thể đóng phiên âm thanh cuộc gọi."),
-        );
+        void session
+          .stop()
+          .catch(() => console.warn("Không thể đóng phiên âm thanh cuộc gọi."));
       };
     }, [callId, setTerminalStatus]);
+
+    useEffect(() => {
+      if (audio || !TERMINAL_STATUSES.includes(status)) return;
+      const timeout = setTimeout(onEnded, 1_200);
+      return () => clearTimeout(timeout);
+    }, [audio, onEnded, status]);
+
+    if (!audio) {
+      return (
+        <View
+          style={{
+            flex: 1,
+            backgroundColor: "#101827",
+            justifyContent: "center",
+            alignItems: "center",
+          }}
+        >
+          {!TERMINAL_STATUSES.includes(status) && (
+            <ActivityIndicator size="large" color="#A3E635" />
+          )}
+          <Text style={{ color: "white", marginTop: 16 }}>
+            {errorMessage || t("call.preparing")}
+          </Text>
+          <Pressable
+            accessibilityRole="button"
+            accessibilityLabel={t("call.cancel")}
+            onPress={onCancelPreparation}
+            style={{ padding: 20, minHeight: 48 }}
+          >
+            <Text style={{ color: "white" }}>{t("call.cancel")}</Text>
+          </Pressable>
+        </View>
+      );
+    }
 
     return (
       <LiveKitRoom
@@ -92,6 +145,8 @@ const NativeCall = lazy(async () => {
       >
         <CallRoom
           callId={callId}
+          audioSession={audio.session}
+          initialSpeakerEnabled={audio.speakerEnabled}
           minimized={minimized}
           onMinimize={onMinimize}
           onExpand={onExpand}
@@ -132,7 +187,15 @@ export function CallOverlay() {
   };
   const cancelBeforeReady = () => {
     closedCallIdRef.current = session.callId;
-    socket?.emit("call_cancel", { callId: session.callId });
+    const status = useCallStore.getState().status;
+    socket?.emit(
+      status === "PREPARING" || status === "OUTGOING_RINGING"
+        ? "call_cancel"
+        : session.callMode === "GROUP"
+          ? "call_leave"
+          : "call_end",
+      { callId: session.callId },
+    );
     resetCallState();
     leaveCallScreen();
   };
@@ -202,6 +265,7 @@ export function CallOverlay() {
           onMinimize={handleMinimize}
           onExpand={handleExpand}
           onEnded={handleEnded}
+          onCancelPreparation={cancelBeforeReady}
         />
       </Suspense>
     </View>

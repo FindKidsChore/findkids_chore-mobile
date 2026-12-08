@@ -80,6 +80,15 @@ export async function registerForPushNotificationsAsync() {
   }
 
   try {
+    // Android 13 requires a channel before requesting notification permission.
+    if (Platform.OS === "android") {
+      await Notifications.setNotificationChannelAsync("default", {
+        name: translateCurrent("notifications.newTaskChannel"),
+        importance: Notifications.AndroidImportance.MAX,
+        vibrationPattern: [0, 250, 250, 250],
+        lightColor: "#8CC63F",
+      });
+    }
     const { status: existingStatus } =
       await Notifications.getPermissionsAsync();
     let finalStatus = existingStatus;
@@ -101,13 +110,6 @@ export async function registerForPushNotificationsAsync() {
     }
 
     if (Platform.OS === "android") {
-      await Notifications.setNotificationChannelAsync("default", {
-        name: translateCurrent("notifications.newTaskChannel"),
-        importance: Notifications.AndroidImportance.MAX,
-        vibrationPattern: [0, 250, 250, 250],
-        lightColor: "#8CC63F",
-        sound: undefined,
-      });
       await Notifications.setNotificationChannelAsync("incoming-calls", {
         name: translateCurrent("notifications.incomingCall"),
         importance: Notifications.AndroidImportance.MAX,
@@ -124,8 +126,10 @@ export async function registerForPushNotificationsAsync() {
     }
 
     return true;
-  } catch (error) {
-    console.error("Lỗi khởi tạo quyền thông báo:", error);
+  } catch {
+    console.warn(
+      "Không thể khởi tạo quyền hoặc đăng ký thiết bị nhận thông báo.",
+    );
     return false;
   }
 }

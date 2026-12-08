@@ -15,6 +15,7 @@ import { Colors } from "../src/constants/Colors";
 import { usePushPreferences } from "../src/hooks/use-push-preferences";
 import { useTranslation } from "../src/i18n/useTranslation";
 import { APP_ROLES, useAuthStore } from "../src/store/useAuthStore";
+import { nativeIncomingCall } from "../src/services/nativeIncomingCall";
 
 const palette = Colors.parent;
 const choices = [true, false] as const;
@@ -125,6 +126,18 @@ export default function NotificationSettings() {
         <Text style={styles.error} accessibilityLiveRegion="polite">
           {t("settings.notificationsSaveError")}
         </Text>
+      )}
+      {nativeIncomingCall && (
+        <Pressable
+          style={[styles.card, styles.row, { marginTop: 20 }]}
+          accessibilityRole="button"
+          onPress={() =>
+            void nativeIncomingCall?.openSettings().catch(() => {})
+          }
+        >
+          <Text style={styles.label}>{t("call.lockScreenPermission")}</Text>
+          <Ionicons name="open-outline" size={22} color={palette.text} />
+        </Pressable>
       )}
     </SafeAreaView>
   );

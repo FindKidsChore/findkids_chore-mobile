@@ -105,6 +105,7 @@ export const CallControls = ({
           icon={speakerEnabled ? "volume-high" : "volume-medium"}
           label={speakerEnabled ? "Tắt loa ngoài" : "Bật loa ngoài"}
           selected={speakerEnabled}
+          light={speakerEnabled}
           disabled={disabled}
           large
           onPress={onToggleSpeaker}
@@ -142,6 +143,7 @@ export const CallControls = ({
         icon={speakerEnabled ? "volume-high" : "volume-medium"}
         label={speakerEnabled ? "Tắt loa ngoài" : "Bật loa ngoài"}
         selected={speakerEnabled}
+        light={speakerEnabled}
         disabled={disabled}
         onPress={onToggleSpeaker}
       />

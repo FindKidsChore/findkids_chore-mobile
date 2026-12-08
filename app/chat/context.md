@@ -1,5 +1,12 @@
 # Bối Cảnh (Context) - Phân hệ Chat
 
+## Cuộc gọi Android trên màn hình khóa
+
+- Module Expo local `modules/findkids-incoming-call` nhận FCM data-only, hiển thị CallStyle với Nhận/Từ chối và activity native có thể bật màn hình khi khóa. Plugin `plugins/withIncomingCalls.js` thay entry point FCM của Expo bằng subclass, vẫn chuyển thông báo thường và token refresh về Expo. `expo-notifications` phải build từ source cùng module.
+- Worker và Core cần cập nhật cùng bản APK: push có `recipientId`, `callId`, hạn chuông gốc 60 giây; các push kết thúc chỉ dọn UI. Native chống trùng và ghi nhớ các call đã đóng để push đến trễ không bật lại màn hình. Không lưu JWT native; endpoint HTTP từ chối cần có trên Core trước khi cài client mới.
+- Nhận qua native đợi auth/Socket, đọc lại phiên từ server, rồi dùng luồng accept hiện có. Từ chối native gửi HTTP có JWT tới `POST /chat/call/:callId/reject` ngay cả khi Socket ngắt; server kiểm tra lời mời/gia đình. Chỉ xóa pending sau phản hồi HTTP, lỗi mạng thử lại trong hạn chuông. Nhận yêu cầu Android mở khóa trước khi vào app; Từ chối không cần mở khóa. Khi app vẫn đang mở dùng banner hiện có. Quyền full-screen Android 14+ có hướng dẫn và liên kết trong cài đặt thông báo.
+- Cần APK mới, paired Core/Worker release và kiểm thử hai máy thật. Ma trận kiểm thử và giới hạn khi Android đã hủy process (auth của app hiện chỉ ở RAM) nằm ở `modules/findkids-incoming-call/README.md`.
+
 Thư mục `app/chat` chứa các màn hình và logic liên quan đến tính năng Trò chuyện gia đình (Family Chat) bao gồm giao diện phòng chat, danh sách chat, ghi âm và nhắn tin.
 
 ## Cấu trúc
@@ -120,7 +127,7 @@ Thư mục `app/chat` chứa các màn hình và logic liên quan đến tính n
 
 ### Hoàn thiện Call Lifecycle & Native Media (Mới nhất)
 
-- `registerGlobals()` được gọi đúng một lần ở Root Layout; `AudioSession` được start/stop theo vòng đời màn hình gọi.
+- `registerGlobals()` được gọi đúng một lần khi tải `NativeCall` trong `CallOverlay`; `AudioSession` được start/stop theo vòng đời màn hình gọi.
 - Mobile xin quyền microphone/camera trước khi xin token và phát chuông, ngăn cuộc gọi ma khi thiết bị không đủ quyền.
 - `useCallStore` dùng state machine rõ ràng (`OUTGOING_RINGING`, `INCOMING_RINGING`, `CONNECTING`, `CONNECTED`, các terminal states) thay cho các boolean rời rạc.
 - LiveKit token chỉ lưu tạm trong Zustand, không truyền qua URL/navigation history.
@@ -137,7 +144,8 @@ Thư mục `app/chat` chứa các màn hình và logic liên quan đến tính n
 - Điều khiển hỗ trợ mic, camera, đổi camera trước/sau, trạng thái disabled, touch target tối thiểu 48px, accessibility label/state và haptic feedback.
 - Incoming banner tính vị trí bằng safe-area inset, hiển thị avatar thật và khóa nút kèm spinner trong lúc nhận cuộc gọi.
 - `ChatHeader` hỗ trợ light/dark mode, bỏ avatar/số thành viên/trạng thái online giả và chuẩn hóa vùng chạm cho các nút gọi.
-- Chưa thêm nút loa ngoài vì dependency LiveKit/Expo hiện tại không cung cấp API audio-route đa nền tảng đủ ổn định; tránh tạo điều khiển chỉ thay đổi hình thức mà không đổi đầu ra âm thanh thật.
+- Nút loa ngoài dùng API audio route của LiveKit. `callAudioSession` cấu hình chế độ communication và ưu tiên Bluetooth → tai nghe dây → loa thoại → loa ngoài trước khi mount/kết nối `LiveKitRoom`. Trên iOS, policy native và default output cùng ưu tiên loa thoại; tắt loa ngoài sẽ bỏ override speaker. Bật loa có nền sáng, tắt loa trả về tai nghe đang kết nối hoặc loa thoại; thiết bị chỉ có loa ngoài sẽ báo không có đầu ra thay thế. Chỉ đổi trạng thái nút sau khi API chọn route hoàn tất.
+- Khởi tạo, chuyển route và dọn audio session được xếp tuần tự để cleanup muộn của cuộc gọi cũ không dừng âm thanh cuộc gọi mới. Chờ Android quét được đầu ra trước khi mở phòng và các điều khiển. Test unit `node --test tests/call-audio-session.test.cjs` giả lập SDK; cần kiểm tra APK thật trên hai máy: gọi đi/đến, bật/tắt loa nhiều lần, kết thúc rồi gọi lại, và tai nghe dây/Bluetooth nếu có. Unit test không xác nhận đường âm thanh phần cứng.
 
 ### Audit Call Lifecycle
 

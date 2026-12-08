@@ -27,6 +27,7 @@ export interface CallSession {
   displayAvatarUrl?: string;
   callType: CallType;
   callMode: CallMode;
+  createdAt?: string;
 }
 
 interface LiveKitCredentials {
@@ -40,6 +41,9 @@ interface CallState {
   credentials: LiveKitCredentials | null;
   errorMessage: string | null;
   connectedAt: number | null;
+  answerRequested: boolean;
+  requestAnswer: () => void;
+  clearAnswerRequest: () => void;
   setPreparingCall: (session: CallSession) => void;
   setIncomingCall: (session: CallSession) => void;
   setOutgoingCall: (session: CallSession) => void;
@@ -62,12 +66,16 @@ const INITIAL_STATE = {
   credentials: null,
   errorMessage: null,
   connectedAt: null,
+  answerRequested: false,
 };
 
 export const useCallStore = create<CallState>((set) => ({
   ...INITIAL_STATE,
+  requestAnswer: () => set({ answerRequested: true }),
+  clearAnswerRequest: () => set({ answerRequested: false }),
   setPreparingCall: (session) =>
     set({
+      answerRequested: false,
       status: "PREPARING",
       session,
       credentials: null,
@@ -76,6 +84,7 @@ export const useCallStore = create<CallState>((set) => ({
     }),
   setIncomingCall: (session) =>
     set({
+      answerRequested: false,
       status: "INCOMING_RINGING",
       // Signaling may retain the caller device's display fields for its callee.
       // On this receiving device the direct-call peer is always the caller.
@@ -93,6 +102,7 @@ export const useCallStore = create<CallState>((set) => ({
     }),
   setOutgoingCall: (session) =>
     set({
+      answerRequested: false,
       status: "OUTGOING_RINGING",
       session,
       credentials: null,

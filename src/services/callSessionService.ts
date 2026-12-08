@@ -11,6 +11,7 @@ interface ServerCallSession {
   callType: CallType;
   callMode: CallMode;
   status: "RINGING" | "CONNECTED";
+  createdAt?: string;
 }
 
 export const getCallSession = (callId: string) =>
@@ -30,4 +31,5 @@ export const toIncomingCallSession = (
   callerAvatarUrl: session.callerAvatarUrl,
   callType: session.callType,
   callMode: session.callMode,
+  createdAt: session.createdAt,
 });

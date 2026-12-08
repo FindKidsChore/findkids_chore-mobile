@@ -1,4 +1,9 @@
 {
+  "call.relative": "Family member",
+  "call.lockScreenPermission": "Calls on the lock screen",
+  "call.lockScreenPermissionBody": "Allow FindKids Chore to display full-screen notifications so you can see incoming calls and answer or decline while your phone is locked.",
+  "call.openSettings": "Open settings",
+  "call.later": "Later",
   "common.yesterday": "Yesterday",
   "chat.you": "You: {message}",
   "chat.greet": "Say hello to {name}!",

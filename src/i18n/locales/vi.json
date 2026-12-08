@@ -1,4 +1,9 @@
 {
+  "call.relative": "Người thân",
+  "call.lockScreenPermission": "Cuộc gọi trên màn hình khóa",
+  "call.lockScreenPermissionBody": "Cho phép FindKids Chore hiển thị thông báo toàn màn hình để thấy người gọi và nút nhận hoặc từ chối khi điện thoại đang khóa.",
+  "call.openSettings": "Mở cài đặt",
+  "call.later": "Để sau",
   "common.yesterday": "Hôm qua",
   "chat.you": "Bạn: {message}",
   "chat.greet": "Hãy gửi lời chào đầu tiên đến {name} nhé!",

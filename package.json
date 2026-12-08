@@ -7,7 +7,8 @@
     "autolinking": {
       "android": {
         "buildFromSource": [
-          "expo-camera"
+          "expo-camera",
+          "expo-notifications"
         ]
       },
       "ios": {
@@ -25,12 +26,14 @@
     "generate:api": "orval --project local",
     "generate:api:local": "orval --project local",
     "generate:api:production": "orval --project production",
+    "generate:api:call-actions": "orval --config orval.call-actions.config.js",
     "generate:api:chores": "orval --config orval.chores.config.js",
     "generate:api:profile-settings": "orval --config orval.profile-settings.config.js",
     "generate:api:pet-streak": "orval --config orval.pet-streak.config.js",
     "generate:api:reward-templates": "orval --config orval.reward-templates.config.js",
     "test:chore-dates": "node --test tests/chore-day.test.cjs",
     "test:call-session": "node --test tests/call-session.test.cjs",
+    "test:incoming-calls": "node --test tests/incoming-call-actions.test.cjs",
     "postinstall": "patch-package",
     "prepare": "husky",
     "lint": "eslint"
