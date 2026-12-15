@@ -1,5 +1,11 @@
 import { useEffect, useRef } from "react";
-import { StyleSheet, TouchableOpacity } from "react-native";
+import {
+  Alert,
+  Linking,
+  Platform,
+  StyleSheet,
+  TouchableOpacity,
+} from "react-native";
 import { Ionicons } from "@expo/vector-icons";
 import * as Haptics from "expo-haptics";
 import * as Speech from "expo-speech";
@@ -28,27 +34,74 @@ export function SpeechButton({
   );
 
   const speak = async () => {
+    if (!text.trim()) return;
     void Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Medium).catch(
       () => {},
     );
-    const request = stopOnClose ? { owner } : undefined;
+    const request = { owner };
+    activeFeedback = request;
     const clear = () => {
-      if (request && activeFeedback === request) activeFeedback = undefined;
+      if (activeFeedback === request) activeFeedback = undefined;
+    };
+    const reportError = () => {
+      if (activeFeedback !== request) return;
+      clear();
+      Alert.alert(
+        language === "vi" ? "Chưa thể đọc thành tiếng" : "Unable to read aloud",
+        language === "vi"
+          ? "Hãy chọn bộ đọc có hỗ trợ tiếng Việt và tải giọng tiếng Việt trong cài đặt Chuyển văn bản thành giọng nói. Sau khi đổi bộ đọc, đóng và mở lại ứng dụng."
+          : "Choose an engine with an English voice in text-to-speech settings. After changing the engine, close and reopen the app.",
+        [
+          { text: language === "vi" ? "Đóng" : "Close", style: "cancel" },
+          ...(Platform.OS === "android"
+            ? [
+                {
+                  text:
+                    language === "vi"
+                      ? "Mở cài đặt giọng đọc"
+                      : "Open speech settings",
+                  onPress: () => {
+                    void Linking.sendIntent(
+                      "com.android.settings.TTS_SETTINGS",
+                    ).catch(() => {
+                      Alert.alert(
+                        language === "vi"
+                          ? "Mở cài đặt điện thoại"
+                          : "Open phone settings",
+                        language === "vi"
+                          ? "Tìm mục Chuyển văn bản thành giọng nói để chọn giọng đọc."
+                          : "Find Text-to-speech to choose a voice.",
+                      );
+                    });
+                  },
+                },
+              ]
+            : []),
+        ],
+      );
     };
     try {
-      if (request) {
-        activeFeedback = request;
-        await Speech.stop();
-        if (activeFeedback !== request) return;
+      const voices = await Speech.getAvailableVoicesAsync();
+      if (activeFeedback !== request) return;
+      const voice = voices.find(
+        (voice) => voice.language.toLowerCase().split(/[-_]/)[0] === language,
+      );
+      if (!voice) {
+        reportError();
+        return;
       }
+      await Speech.stop();
+      if (activeFeedback !== request) return;
       Speech.speak(text, {
         language,
+        ...(voice && { voice: voice.identifier }),
+        volume: 1,
         onDone: clear,
         onStopped: clear,
-        onError: clear,
+        onError: reportError,
       });
     } catch {
-      clear();
+      reportError();
     }
   };
 

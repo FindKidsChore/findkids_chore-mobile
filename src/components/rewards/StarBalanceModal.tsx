@@ -51,6 +51,8 @@ const HISTORY_FILTERS = [
 
 const isDetailTransaction = (transaction: TransactionDto) =>
   transaction.type === "SPEND" ||
+  (transaction.type === "PENALTY" &&
+    transaction.description?.startsWith("Chưa hoàn thành:") === true) ||
   (transaction.type === "EARN" &&
     transaction.description?.trim().startsWith("Hoàn thành việc nhà") === true);
 

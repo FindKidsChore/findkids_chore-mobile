@@ -13,11 +13,14 @@ import {
   KeyboardAvoidingView,
   Platform,
   Keyboard,
+  Alert,
 } from "react-native";
 import { Ionicons } from "@expo/vector-icons";
 import { HapticTouchableOpacity as TouchableOpacity } from "../ui/HapticTouchableOpacity";
 import { Colors } from "../../constants/Colors";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
+import DateTimePickerModal from "react-native-modal-datetime-picker";
+import { ChoreTimeHelp } from "./DeadlineSettings";
 
 interface TaskDetailModalProps {
   visible: boolean;
@@ -29,7 +32,8 @@ interface TaskDetailModalProps {
   onConfirmCompletion?: () => void;
   onEdit?: () => void;
   onDismiss?: () => void;
-  onReject?: (feedback?: string) => void;
+  onReject?: (feedback?: string, retryDueDate?: string) => void;
+  onExtendDeadline?: (retryDueDate: string) => void;
   isProcessing?: boolean;
 }
 
@@ -44,16 +48,28 @@ export const TaskDetailModal: React.FC<TaskDetailModalProps> = ({
   onEdit,
   onDismiss,
   onReject,
+  onExtendDeadline,
   isProcessing = false,
 }) => {
   const { t, language } = useTranslation();
   const insets = useSafeAreaInsets();
   const [showRejectInput, setShowRejectInput] = useState(false);
   const [feedbackText, setFeedbackText] = useState("");
+  const [retryDeadline, setRetryDeadline] = useState<Date | null>(null);
+  const [deadlinePicker, setDeadlinePicker] = useState(false);
+  const [notesExpanded, setNotesExpanded] = useState(false);
+  const vi = language === "vi";
+  const validRetry = (date: Date) => {
+    const hour = new Date(date.getTime() + 7 * 3600000).getUTCHours();
+    return date.getTime() >= Date.now() + 30 * 60000 && hour >= 8 && hour < 21;
+  };
 
   useEffect(() => {
     setShowRejectInput(false);
     setFeedbackText("");
+    setRetryDeadline(null);
+    setDeadlinePicker(false);
+    setNotesExpanded(false);
   }, [visible, chore?.id]);
 
   if (!chore) return null;
@@ -61,14 +77,53 @@ export const TaskDetailModal: React.FC<TaskDetailModalProps> = ({
   const isWaitingApproval =
     chore.status === "WAITING_APPROVAL" || chore.status === "SUBMITTED";
   const isApproved = chore.status === "APPROVED";
+  const isExpired = chore.status === "EXPIRED";
   const isRejected = chore.status === "REJECTED";
 
   const timeLabelMap: Record<string, string> = {
-    MORNING: "Buổi sáng",
-    AFTERNOON: "Buổi chiều",
-    EVENING: "Buổi tối",
-    ANYTIME: "Bất cứ lúc nào",
+    MORNING: vi ? "Buổi sáng" : "Morning",
+    AFTERNOON: vi ? "Buổi chiều" : "Afternoon",
+    EVENING: vi ? "Buổi tối" : "Evening",
+    ANYTIME: vi ? "Bất cứ lúc nào" : "Anytime",
   };
+  const formatDate = (value: string | undefined, timeOnly = false) => {
+    if (!value || !Number.isFinite(new Date(value).getTime())) return "—";
+    return new Date(value).toLocaleString(vi ? "vi-VN" : "en-GB", {
+      timeZone: "Asia/Ho_Chi_Minh",
+      hour: "2-digit",
+      minute: "2-digit",
+      hour12: false,
+      ...(!timeOnly
+        ? {
+            day: "2-digit" as const,
+            month: "2-digit" as const,
+            year: "numeric" as const,
+          }
+        : {}),
+    });
+  };
+  const statusLabel = isApproved
+    ? vi
+      ? "Đã hoàn thành"
+      : "Completed"
+    : isWaitingApproval
+      ? vi
+        ? "Chờ duyệt"
+        : "Awaiting review"
+      : isRejected
+        ? vi
+          ? "Cần làm lại"
+          : "Needs another try"
+        : isExpired
+          ? vi
+            ? "Đã hết hạn"
+            : "Expired"
+          : vi
+            ? "Chờ thực hiện"
+            : "To do";
+  const notes =
+    typeof chore.description === "string" ? chore.description.trim() : "";
+  const longNotes = notes.length > 140 || notes.split("\n").length > 3;
 
   return (
     <Modal
@@ -117,7 +172,6 @@ export const TaskDetailModal: React.FC<TaskDetailModalProps> = ({
               Platform.OS === "ios" ? "interactive" : "on-drag"
             }
           >
-            {/* Rejected Warning Banner */}
             {isRejected && (
               <View style={styles.rejectBanner}>
                 <View style={styles.rejectHeader}>
@@ -176,14 +230,46 @@ export const TaskDetailModal: React.FC<TaskDetailModalProps> = ({
             >
               {assignedChoreTitle(language, chore)}
             </Text>
-            {/* {!!chore.aiFeedback && (
-              <Text style={styles.description}>
-                AI (lượt {chore.aiAttemptCount}/3): {chore.aiFeedback}
-              </Text>
-            )} */}
-            {/* {!!chore.description && (
-              <Text style={styles.description}>{chore.description}</Text>
-            )} */}
+            {!showRejectInput && (
+              <View
+                style={[
+                  styles.statusBadge,
+                  (isExpired || isRejected) && styles.statusBadgeTinted,
+                  isExpired && {
+                    backgroundColor: Colors.choreStatus.expired.background,
+                  },
+                  isRejected && {
+                    backgroundColor: Colors.choreStatus.rejected.background,
+                  },
+                ]}
+              >
+                <View
+                  style={[
+                    styles.statusDot,
+                    {
+                      backgroundColor: isExpired
+                        ? Colors.choreStatus.expired.text
+                        : isRejected
+                          ? Colors.choreStatus.rejected.text
+                          : isApproved
+                            ? "#65A30D"
+                            : "#3B82F6",
+                    },
+                  ]}
+                />
+                <Text
+                  style={[
+                    styles.statusText,
+                    isExpired && { color: Colors.choreStatus.expired.text },
+                    isRejected && {
+                      color: Colors.choreStatus.rejected.text,
+                    },
+                  ]}
+                >
+                  {statusLabel}
+                </Text>
+              </View>
+            )}
 
             {/* Simple Info Pills Row */}
             {!showRejectInput && (
@@ -208,6 +294,174 @@ export const TaskDetailModal: React.FC<TaskDetailModalProps> = ({
                   </Text>
                 </View>
               </View>
+            )}
+
+            {!showRejectInput && (
+              <>
+                <View style={styles.detailCard}>
+                  <View style={styles.cardHeading}>
+                    <View style={styles.cardIcon}>
+                      <Ionicons
+                        name="calendar-outline"
+                        size={20}
+                        color="#65A30D"
+                      />
+                    </View>
+                    <Text style={styles.cardTitle}>
+                      {vi ? "Thời gian thực hiện" : "Schedule"}
+                    </Text>
+                  </View>
+                  <Text style={styles.cardCaption}>
+                    {vi ? "Giờ Việt Nam" : "Vietnam time"}
+                  </Text>
+                  <View style={styles.deadlineRow}>
+                    <Text style={styles.rowLabel}>
+                      {vi
+                        ? chore.retryDueDate
+                          ? "Hạn làm lại"
+                          : "Hạn hoàn thành"
+                        : chore.retryDueDate
+                          ? "Redo deadline"
+                          : "Deadline"}
+                    </Text>
+                    <Text style={styles.rowValue}>
+                      {formatDate(chore.retryDueDate ?? chore.dueDate)}
+                    </Text>
+                  </View>
+                  {role === "PARENT" && isRejected && onExtendDeadline && (
+                    <TouchableOpacity
+                      accessibilityRole="button"
+                      onPress={() => setDeadlinePicker(true)}
+                      disabled={isProcessing}
+                      style={styles.inlineAction}
+                    >
+                      <Ionicons
+                        name="calendar-number-outline"
+                        size={18}
+                        color="#4D7C0F"
+                      />
+                      <Text style={styles.linkText}>
+                        {vi
+                          ? "Chọn hạn làm lại mới"
+                          : "Choose a new redo deadline"}
+                      </Text>
+                    </TouchableOpacity>
+                  )}
+                </View>
+
+                {(chore.penaltyEnabled || isExpired) && !isApproved && (
+                  <View style={styles.detailCard}>
+                    <View style={styles.cardHeading}>
+                      <View
+                        style={[
+                          styles.cardIcon,
+                          { backgroundColor: "#FFF7ED" },
+                        ]}
+                      >
+                        <Ionicons
+                          name="notifications-outline"
+                          size={20}
+                          color="#D97706"
+                        />
+                      </View>
+                      <Text style={styles.cardTitle}>
+                        {vi ? "Nhắc nhở và sao" : "Reminders and stars"}
+                      </Text>
+                      <ChoreTimeHelp topic="penalty" />
+                    </View>
+                    {isExpired ? (
+                      <Text style={styles.noteText}>
+                        {vi
+                          ? `Mức phạt: ${chore.penaltyPlanned ?? 0} sao · Đã trừ: ${chore.penaltyActual ?? 0} sao`
+                          : `Planned: ${chore.penaltyPlanned ?? 0} stars · Deducted: ${chore.penaltyActual ?? 0} stars`}
+                      </Text>
+                    ) : (
+                      <>
+                        <View style={styles.reminderRow}>
+                          <Text style={styles.rowLabel}>
+                            {vi ? "Đã gửi nhắc nhở" : "Reminders sent"}
+                          </Text>
+                          <View style={styles.reminderProgress}>
+                            {[1, 2, 3].map((step) => (
+                              <View
+                                key={step}
+                                style={[
+                                  styles.progressDot,
+                                  step <= (chore.reminderCount ?? 0) &&
+                                    styles.progressDotFilled,
+                                ]}
+                              />
+                            ))}
+                            <Text style={styles.rowValue}>
+                              {chore.reminderCount ?? 0}/3
+                            </Text>
+                          </View>
+                        </View>
+                        {isWaitingApproval ? (
+                          <Text style={styles.cardCaption}>
+                            {vi
+                              ? "Tạm dừng trừ sao trong lúc chờ duyệt"
+                              : "Penalties paused while awaiting review"}
+                          </Text>
+                        ) : chore.penaltyEligibleAt ? (
+                          <Text style={styles.cardCaption}>
+                            {vi
+                              ? "Xét trừ sao sớm nhất: "
+                              : "Earliest penalty: "}
+                            {formatDate(chore.penaltyEligibleAt)}
+                          </Text>
+                        ) : null}
+                      </>
+                    )}
+                  </View>
+                )}
+
+                {!!notes && (
+                  <View style={styles.detailCard}>
+                    <View style={styles.cardHeading}>
+                      <View style={styles.cardIcon}>
+                        <Ionicons
+                          name="document-text-outline"
+                          size={20}
+                          color="#65A30D"
+                        />
+                      </View>
+                      <Text style={styles.cardTitle}>
+                        {vi ? "Ghi chú của phụ huynh" : "Parent's note"}
+                      </Text>
+                    </View>
+                    <Text
+                      style={styles.noteText}
+                      numberOfLines={notesExpanded ? undefined : 3}
+                    >
+                      {notes}
+                    </Text>
+                    {longNotes && (
+                      <TouchableOpacity
+                        accessibilityRole="button"
+                        accessibilityState={{ expanded: notesExpanded }}
+                        onPress={() => setNotesExpanded(!notesExpanded)}
+                        style={styles.inlineAction}
+                      >
+                        <Text style={styles.linkText}>
+                          {notesExpanded
+                            ? vi
+                              ? "Thu gọn"
+                              : "Show less"
+                            : vi
+                              ? "Xem thêm"
+                              : "Read more"}
+                        </Text>
+                        <Ionicons
+                          name={notesExpanded ? "chevron-up" : "chevron-down"}
+                          size={16}
+                          color="#4D7C0F"
+                        />
+                      </TouchableOpacity>
+                    )}
+                  </View>
+                )}
+              </>
             )}
 
             {/* Proof Image Preview if submitted */}
@@ -263,6 +517,29 @@ export const TaskDetailModal: React.FC<TaskDetailModalProps> = ({
                   accessibilityLabel={t("chores.askRedo")}
                   onSubmitEditing={() => Keyboard.dismiss()}
                 />
+                <TouchableOpacity
+                  accessibilityRole="button"
+                  disabled={isProcessing}
+                  onPress={() => setDeadlinePicker(true)}
+                  style={{
+                    minHeight: 48,
+                    justifyContent: "center",
+                    padding: 12,
+                  }}
+                >
+                  <Text>
+                    {retryDeadline
+                      ? `${vi ? "Hạn làm lại: " : "Redo deadline: "}${retryDeadline.toLocaleString(vi ? "vi-VN" : "en-GB")} (${vi ? "giờ thiết bị" : "device time"})`
+                      : vi
+                        ? "Chọn ngày và giờ hạn làm lại (bắt buộc)"
+                        : "Choose a redo date and time (required)"}
+                  </Text>
+                </TouchableOpacity>
+                <Text>
+                  {vi
+                    ? "Chọn hạn cách hiện tại ít nhất 30 phút, trong 08:00–21:00 giờ Việt Nam. Gợi ý thêm 60 phút; bạn có thể chọn ngày hôm sau."
+                    : "Choose at least 30 minutes ahead, within 08:00–21:00 Vietnam time. Suggested: 60 minutes later; tomorrow is also available."}
+                </Text>
                 <View style={styles.rejectButtonsRow}>
                   <TouchableOpacity
                     style={styles.secondaryBtnSmall}
@@ -281,7 +558,16 @@ export const TaskDetailModal: React.FC<TaskDetailModalProps> = ({
                     style={styles.confirmRejectBtn}
                     onPress={() => {
                       Keyboard.dismiss();
-                      if (onReject) onReject(feedbackText);
+                      if (!retryDeadline || !validRetry(retryDeadline)) {
+                        Alert.alert(
+                          vi
+                            ? "Hạn làm lại chưa hợp lệ"
+                            : "Invalid redo deadline",
+                        );
+                        return;
+                      }
+                      if (onReject)
+                        onReject(feedbackText, retryDeadline.toISOString());
                     }}
                     disabled={isProcessing}
                   >
@@ -316,7 +602,7 @@ export const TaskDetailModal: React.FC<TaskDetailModalProps> = ({
               {/* KID ROLES */}
               {role === "KID" && (
                 <>
-                  {!isWaitingApproval && !isApproved && (
+                  {!isWaitingApproval && !isApproved && !isExpired && (
                     <TouchableOpacity
                       style={[
                         styles.primaryBtn,
@@ -430,12 +716,104 @@ export const TaskDetailModal: React.FC<TaskDetailModalProps> = ({
             </View>
           )}
         </View>
+        <DateTimePickerModal
+          isVisible={deadlinePicker}
+          mode="datetime"
+          date={retryDeadline ?? new Date(Date.now() + 3600000)}
+          minimumDate={new Date(Date.now() + 30 * 60000)}
+          onCancel={() => setDeadlinePicker(false)}
+          onConfirm={(date) => {
+            setDeadlinePicker(false);
+            if (!validRetry(date)) {
+              Alert.alert(
+                vi
+                  ? "Chọn hạn ít nhất 30 phút sau, trong 08:00–21:00 giờ Việt Nam"
+                  : "Choose at least 30 minutes ahead, within 08:00–21:00 Vietnam time",
+              );
+              return;
+            }
+            setRetryDeadline(date);
+            if (!showRejectInput && isRejected)
+              onExtendDeadline?.(date.toISOString());
+          }}
+        />
       </KeyboardAvoidingView>
     </Modal>
   );
 };
 
 const styles = StyleSheet.create({
+  detailCard: {
+    backgroundColor: "#FFFFFF",
+    borderRadius: 20,
+    padding: 16,
+    borderWidth: 1,
+    borderColor: "#E8EDF2",
+    marginBottom: 12,
+  },
+  cardHeading: { flexDirection: "row", alignItems: "center", gap: 10 },
+  cardIcon: {
+    width: 36,
+    height: 36,
+    borderRadius: 12,
+    backgroundColor: "#F0F9E8",
+    alignItems: "center",
+    justifyContent: "center",
+  },
+  cardTitle: { flex: 1, fontSize: 15, fontWeight: "700", color: "#1E293B" },
+  cardCaption: { fontSize: 12, lineHeight: 18, color: "#64748B", marginTop: 8 },
+  deadlineRow: {
+    gap: 6,
+    marginTop: 14,
+    paddingTop: 14,
+    borderTopWidth: 1,
+    borderTopColor: "#F1F5F9",
+  },
+  rowLabel: { fontSize: 14, lineHeight: 20, color: "#64748B", flexShrink: 1 },
+  rowValue: {
+    fontSize: 15,
+    lineHeight: 22,
+    fontWeight: "700",
+    color: "#1E293B",
+  },
+  reminderRow: {
+    flexDirection: "row",
+    alignItems: "center",
+    justifyContent: "space-between",
+    gap: 12,
+    marginTop: 12,
+  },
+  reminderProgress: { flexDirection: "row", alignItems: "center", gap: 6 },
+  progressDot: {
+    width: 8,
+    height: 8,
+    borderRadius: 4,
+    backgroundColor: "#E2E8F0",
+  },
+  progressDotFilled: { backgroundColor: "#F59E0B" },
+  noteText: { fontSize: 14, lineHeight: 22, color: "#475569", marginTop: 12 },
+  inlineAction: {
+    minHeight: 48,
+    flexDirection: "row",
+    alignItems: "center",
+    gap: 6,
+    alignSelf: "flex-start",
+  },
+  linkText: { fontSize: 14, fontWeight: "600", color: "#4D7C0F" },
+  statusBadge: {
+    flexDirection: "row",
+    gap: 6,
+    alignItems: "center",
+    alignSelf: "center",
+    marginBottom: 20,
+  },
+  statusDot: { width: 7, height: 7, borderRadius: 4 },
+  statusBadgeTinted: {
+    paddingHorizontal: 12,
+    paddingVertical: 6,
+    borderRadius: 20,
+  },
+  statusText: { fontSize: 13, fontWeight: "600", color: "#64748B" },
   overlay: {
     flex: 1,
     backgroundColor: "#FFF",
@@ -482,6 +860,7 @@ const styles = StyleSheet.create({
   contentScroll: {
     flex: 1,
     minHeight: 0,
+    backgroundColor: "#F8FAFC",
   },
   scrollContent: {
     padding: 20,
@@ -640,12 +1019,12 @@ const styles = StyleSheet.create({
     alignItems: "center",
     justifyContent: "center",
     backgroundColor: "#8CC63F",
-    borderRadius: 20,
+    borderRadius: 16,
     paddingVertical: 14,
-    elevation: 4,
+    elevation: 0,
     shadowColor: "#8CC63F",
     shadowOffset: { width: 0, height: 4 },
-    shadowOpacity: 0.3,
+    shadowOpacity: 0,
     shadowRadius: 8,
   },
   primaryBtnText: {

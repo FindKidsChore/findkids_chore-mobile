@@ -2,8 +2,10 @@ import { HapticTouchableOpacity as TouchableOpacity } from "../../../src/compone
 import React from "react";
 import { View, Text, StyleSheet, Modal, Dimensions } from "react-native";
 import { Feather } from "@expo/vector-icons";
+import { useTranslation } from "../../i18n/useTranslation";
 
-export type DropdownOption = string | { label: string; value: string };
+export type DropdownOption =
+  string | { label: string; value: string; disabled?: boolean };
 
 interface DropdownMenuProps {
   visible: boolean;
@@ -24,6 +26,7 @@ export function DropdownMenu({
   onSelect,
   title,
 }: DropdownMenuProps) {
+  const { t } = useTranslation();
   return (
     <Modal
       visible={visible}
@@ -31,11 +34,14 @@ export function DropdownMenu({
       animationType="fade"
       onRequestClose={onClose}
     >
-      <TouchableOpacity
-        style={styles.overlay}
-        activeOpacity={1}
-        onPress={onClose}
-      >
+      <View style={styles.overlay}>
+        <TouchableOpacity
+          style={StyleSheet.absoluteFill}
+          activeOpacity={1}
+          onPress={onClose}
+          accessibilityLabel={t("common.close")}
+          accessibilityRole="button"
+        />
         <View style={styles.menuContainer}>
           {title && (
             <View style={styles.titleContainer}>
@@ -47,6 +53,7 @@ export function DropdownMenu({
             const label = isString ? opt : opt.label;
             const value = isString ? opt : opt.value;
             const isSelected = value === selectedValue;
+            const isDisabled = !isString && !!opt.disabled;
 
             return (
               <TouchableOpacity
@@ -54,14 +61,22 @@ export function DropdownMenu({
                 style={[
                   styles.menuItem,
                   index < options.length - 1 && styles.borderBottom,
+                  isDisabled && styles.disabledItem,
                 ]}
+                disabled={isDisabled}
+                accessibilityRole="button"
+                accessibilityLabel={label}
+                accessibilityState={{
+                  disabled: isDisabled,
+                  selected: isSelected,
+                }}
                 onPress={() => {
                   onSelect(value);
                   onClose();
                 }}
               >
                 <View style={styles.iconContainer}>
-                  {isSelected && (
+                  {isSelected && !isDisabled && (
                     <Feather name="check" size={18} color="#000" />
                   )}
                 </View>
@@ -69,6 +84,7 @@ export function DropdownMenu({
                   style={[
                     styles.optionText,
                     isSelected && styles.selectedOptionText,
+                    isDisabled && styles.disabledOptionText,
                   ]}
                 >
                   {label}
@@ -77,7 +93,7 @@ export function DropdownMenu({
             );
           })}
         </View>
-      </TouchableOpacity>
+      </View>
     </Modal>
   );
 }
@@ -135,4 +151,6 @@ const styles = StyleSheet.create({
   selectedOptionText: {
     fontWeight: "500",
   },
+  disabledItem: { backgroundColor: "#F8FAFC" },
+  disabledOptionText: { color: "#94A3B8" },
 });

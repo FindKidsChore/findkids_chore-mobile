@@ -48,6 +48,7 @@ import { ProofSourceSheet } from "../../src/components/chores/ProofSourceSheet";
 import type { ProofPhoto } from "../../src/components/chores/ProofCameraModal";
 import { useFocusEffect } from "expo-router";
 import { TaskDetailModal } from "../../src/components/chores/TaskDetailModal";
+import { resolveChoreDetail } from "../../src/utils/chore-detail";
 import { isSameDay, isBefore, startOfDay } from "date-fns";
 import {
   ChoreFilterTabs,
@@ -271,6 +272,8 @@ export default function ChoresScreen() {
       console.log("🔔 [SOCKET RECEIVED chore update]:", data);
       if (!data || !data.kidId || data.kidId === userId) {
         refreshKidChores();
+        if (data?.status === "EXPIRED")
+          void refetchMe({ cancelRefetch: false });
       }
     };
 
@@ -853,13 +856,15 @@ export default function ChoresScreen() {
       {/* Task Detail Modal */}
       <TaskDetailModal
         visible={detailModalVisible}
-        chore={detailChore}
+        chore={resolveChoreDetail(detailChore, rawChores)}
         role="KID"
         onClose={() => {
           setDetailModalVisible(false);
           setDetailChore(null);
         }}
-        onComplete={() => handleCompleteTask(detailChore)}
+        onComplete={() =>
+          handleCompleteTask(resolveChoreDetail(detailChore, rawChores))
+        }
         isProcessing={isSubmittingProof}
       />
 

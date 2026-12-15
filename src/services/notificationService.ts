@@ -11,10 +11,18 @@ const choreNoticeTypes = new Set([
   "CHORE_APPROVED",
   "CHORE_REJECTED",
   "CHORE_REMINDER",
+  "CHORE_OVERDUE_REMINDER",
+  "CHORE_EXPIRED",
+  "CHORE_PENALTY_PAUSED",
+  "CHORE_DEADLINE_UPDATED",
 ]);
 const recentChoreNotices = new Map<string, number>();
 
-export function claimChoreNotice(type: unknown, choreId: unknown) {
+export function claimChoreNotice(
+  type: unknown,
+  choreId: unknown,
+  eventId?: unknown,
+) {
   if (
     typeof type !== "string" ||
     !choreNoticeTypes.has(type) ||
@@ -25,7 +33,7 @@ export function claimChoreNotice(type: unknown, choreId: unknown) {
   for (const [key, until] of recentChoreNotices) {
     if (until <= now) recentChoreNotices.delete(key);
   }
-  const key = `${useAuthStore.getState().userId}:${type}:${choreId}`;
+  const key = `${useAuthStore.getState().userId}:${type}:${choreId}:${typeof eventId === "string" ? eventId : ""}`;
   if (recentChoreNotices.has(key)) return false;
   recentChoreNotices.set(key, now + 10000);
   return true;
@@ -54,7 +62,11 @@ try {
       const userId = useAuthStore.getState().userId;
       const show =
         (!data?.recipientId || data.recipientId === userId) &&
-        claimChoreNotice(data?.type, data?.choreId ?? data?.taskId);
+        claimChoreNotice(
+          data?.type,
+          data?.choreId ?? data?.taskId,
+          data?.eventId,
+        );
       return {
         shouldShowAlert: show,
         shouldPlaySound: show,
