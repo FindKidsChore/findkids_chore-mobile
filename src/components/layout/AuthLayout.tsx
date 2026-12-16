@@ -22,6 +22,7 @@ interface AuthLayoutProps {
   children: React.ReactNode;
   footer?: React.ReactNode;
   scrollRef?: React.Ref<any>;
+  titleContent?: React.ReactNode;
 }
 
 export function AuthLayout({
@@ -31,6 +32,7 @@ export function AuthLayout({
   children,
   footer,
   scrollRef,
+  titleContent,
 }: AuthLayoutProps) {
   const { t } = useTranslation();
   const router = useRouter();
@@ -58,8 +60,11 @@ export function AuthLayout({
   return (
     <KeyboardAvoidingView
       style={styles.container}
+      // Native modal stacks do not consistently resize their content on Android.
+      // Reserve the keyboard area once when there is a fixed action footer.
+      enabled={Platform.OS === "ios" || !!footer}
       behavior={
-        Platform.OS === "android" ? "height" : footer ? "padding" : undefined
+        footer ? (Platform.OS === "android" ? "height" : "padding") : undefined
       }
     >
       {/* Header */}
@@ -110,6 +115,7 @@ export function AuthLayout({
       </Animated.View>
 
       <KeyboardAwareScrollView
+        style={{ flex: 1 }}
         ref={scrollRef as any}
         contentContainerStyle={{
           flexGrow: 1,
@@ -128,7 +134,7 @@ export function AuthLayout({
         bounces={true}
       >
         <View style={[styles.inner, { paddingTop: 16 }]}>
-          <Text style={styles.largeTitle}>{title}</Text>
+          {titleContent ?? <Text style={styles.largeTitle}>{title}</Text>}
           {subtitle && <Text style={styles.subtitle}>{subtitle}</Text>}
           {children}
         </View>
