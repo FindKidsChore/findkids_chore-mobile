@@ -4,6 +4,7 @@ import {
   Linking,
   Platform,
   StyleSheet,
+  Text,
   TouchableOpacity,
 } from "react-native";
 import { Ionicons } from "@expo/vector-icons";
@@ -16,9 +17,13 @@ let activeFeedback: { owner: symbol } | undefined;
 export function SpeechButton({
   text,
   stopOnClose = false,
+  accessibilityLabel,
+  label,
 }: {
   text: string;
   stopOnClose?: boolean;
+  accessibilityLabel?: string;
+  label?: string;
 }) {
   const { t, language } = useTranslation();
   const owner = useRef(Symbol()).current;
@@ -107,15 +112,21 @@ export function SpeechButton({
 
   return (
     <TouchableOpacity
-      style={[styles.button, stopOnClose && styles.feedbackButton]}
+      style={[
+        styles.button,
+        stopOnClose && styles.feedbackButton,
+        !!label && styles.labeledButton,
+      ]}
       activeOpacity={0.6}
       accessibilityRole="button"
-      accessibilityLabel={t(
-        stopOnClose ? "chores.listenAiFeedback" : "chores.listenTask",
-      )}
+      accessibilityLabel={
+        accessibilityLabel ??
+        t(stopOnClose ? "chores.listenAiFeedback" : "chores.listenTask")
+      }
       onPress={speak}
     >
       <Ionicons name="volume-high" size={28} color="#F97316" />
+      {!!label && <Text style={styles.label}>{label}</Text>}
     </TouchableOpacity>
   );
 }
@@ -123,4 +134,11 @@ export function SpeechButton({
 const styles = StyleSheet.create({
   button: { paddingLeft: 12, justifyContent: "center", alignItems: "center" },
   feedbackButton: { minWidth: 44, minHeight: 44 },
+  labeledButton: {
+    flexDirection: "row",
+    gap: 8,
+    paddingHorizontal: 12,
+    paddingVertical: 8,
+  },
+  label: { color: "#92400E", fontSize: 14, fontWeight: "600", flexShrink: 1 },
 });

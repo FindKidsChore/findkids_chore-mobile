@@ -39,7 +39,10 @@ function setup({
         cleanup = fn();
       },
     },
-    "react/jsx-runtime": { jsx: (type, props) => ({ type, props }) },
+    "react/jsx-runtime": {
+      jsx: (type, props) => ({ type, props }),
+      jsxs: (type, props) => ({ type, props }),
+    },
     "react-native": {
       StyleSheet: { create: (x) => x },
       TouchableOpacity: "button",

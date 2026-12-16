@@ -21,6 +21,7 @@ import { useCallStore } from "../../store/useCallStore";
 import { KidPetContext } from "./KidPetContext";
 import { getPetArtwork, PetBubble } from "./PetBubble";
 import { PetStreakSheet } from "./PetStreakSheet";
+import { AchievementCelebration } from "../achievements/AchievementCelebration";
 import {
   defaultPetPreferences,
   loadPetPreferences,
@@ -173,6 +174,9 @@ export function KidPetProvider({
         }}
       >
         {children}
+        <AchievementCelebration
+          allowed={surfaceVisible && !detailsOpen && !keyboardVisible}
+        />
         {showBubble && data && artwork && (
           <View pointerEvents="box-none" style={styles.overlay}>
             <PetBubble

@@ -28,6 +28,7 @@
     "generate:api:production": "orval --project production",
     "generate:api:call-actions": "orval --config orval.call-actions.config.js",
     "generate:api:chores": "orval --config orval.chores.config.js",
+    "generate:api:achievements": "orval --config orval.achievements.config.js",
     "generate:api:profile-settings": "orval --config orval.profile-settings.config.js",
     "generate:api:pet-streak": "orval --config orval.pet-streak.config.js",
     "generate:api:reward-templates": "orval --config orval.reward-templates.config.js",

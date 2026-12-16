@@ -24,6 +24,11 @@ export function useMessageNotificationNavigation() {
         (data?.recipientId && data.recipientId !== userId)
       )
         return;
+      if (data?.type === "BADGE_UNLOCKED" && role === "KID") {
+        lastHandled.current = identifier;
+        router.navigate("/kid-achievements");
+        return;
+      }
       if (
         data?.type === "CHAT_MESSAGE" &&
         typeof data.threadId === "string" &&
