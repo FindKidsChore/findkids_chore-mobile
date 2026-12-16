@@ -170,6 +170,14 @@ Khác với giao diện của Bé (sống động, thay đổi theo thời gian)
 
 ## Giao diện hồ sơ và kho huy hiệu của bé (16/12/2026)
 
+### Đồng bộ sau xóa hồ sơ
+
+- Root dùng `useProfileLifecycle`: nghe thu hồi hồ sơ/phiên, invalidate dữ liệu gia đình khi có thành viên bị xóa, kiểm tra lại khi foreground/reconnect. 401 của token cũ không đăng xuất phiên mới. Hồ sơ đang mở bị xóa từ thiết bị khác sẽ quay về cài đặt gia đình.
+- Khi phiên bị thu hồi: hủy query, xóa cache, reset call, xóa sở thích thú cưng của đúng User và hủy nhắc local của ứng dụng. Bước dọn bất đồng bộ không được xóa nhắc của User vừa đăng nhập khác.
+- Chủ tự xóa cũng dọn dữ liệu thiết bị; response muộn không được thao tác lên tài khoản khác đã đăng nhập sau đó.
+- Chat giữ lịch sử với người đã xóa, hiển thị tên trung tính/không dùng avatar cũ, ẩn composer và khóa gọi. Backend vẫn là nơi kiểm tra quyền, không dựa vào việc FE ẩn nút.
+- Payload API giữ nguyên; đã kiểm tra TypeScript/lint và test lifecycle. Chưa dùng hồ sơ thật để thử xóa trên điện thoại.
+
 - `KidProfileHeader` dùng sheet nền kem: avatar viền vàng, tên bé, số sao thật, thẻ mở kho huy hiệu, nút tiếp tục nhiệm vụ và đăng xuất dạng chữ. Luồng xác nhận đăng xuất được giữ. iOS đợi sheet đóng qua `onDismiss` trước khi chuyển trang.
 - Route `/kid-achievements` dành cho KID, hiển thị 7 huy hiệu hoạt động trong ba nhóm từ `src/constants/Achievements.ts`; giữ 3 PNG chưa dùng trong assets. Ưu tiên URL S3 từ API, lỗi tải dùng PNG cục bộ. Lưới ba cột hoặc hai cột khi màn hình hẹp/cỡ chữ lớn; có thu gọn nhóm, lọc Đã đạt và sheet chi tiết/giọng đọc.
 - Đã nối API thật qua Orval: tiến độ, tổng đã đạt, ngày nhận và nhãn Mới. Backend quyết định cấp huy hiệu, không cộng thêm sao. Socket/reconnect/foreground tải lại query theo bé. Popup gom huy hiệu chưa xem, chờ camera/modal/cuộc gọi đóng; xác nhận mới ghi nhận đã xem, mạng lỗi có thể để sau. Không dùng hoạt ảnh JSON và không khôi phục hệ thống level.

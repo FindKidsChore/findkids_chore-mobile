@@ -580,5 +580,7 @@
   "welcome.buyToy": "Buy a toy",
   "welcome.playground": "Go to the playground",
   "welcome.specialDinner": "Special dinner",
-  "welcome.money": "Money"
+  "welcome.money": "Money",
+  "profile.deletedMember": "Deleted member",
+  "profile.historyReadOnly": "This profile was deleted. You can still view your chat history."
 }

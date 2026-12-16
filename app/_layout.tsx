@@ -24,6 +24,7 @@ console.warn = (...args) => {
 import { useAuthControllerGetMe } from "../src/api/language/language";
 import { useLanguageSync } from "../src/i18n/useLanguageSync";
 import { useMessageNotificationNavigation } from "../src/hooks/use-message-notification-navigation";
+import { useProfileLifecycle } from "../src/hooks/useProfileLifecycle";
 import { useFamilyControllerGetFamilyDetails } from "../src/api/family-management/family-management";
 
 function RootLayoutNav() {
@@ -44,6 +45,7 @@ function RootLayoutNav() {
   });
   useLanguageSync(userProfile, dataUpdatedAt);
   useMessageNotificationNavigation();
+  useProfileLifecycle();
 
   // Fetch family details to check if any KID members exist — used to decide
   // whether the parent still needs to complete onboarding.
@@ -55,7 +57,12 @@ function RootLayoutNav() {
   });
 
   useEffect(() => {
-    if (userProfile && token) {
+    if (
+      userProfile &&
+      token &&
+      useAuthStore.getState().token === token &&
+      useAuthStore.getState().userId === userProfile.id
+    ) {
       const userName =
         (userProfile as any).fullName || (userProfile as any).name;
       setAuth(
@@ -70,7 +77,12 @@ function RootLayoutNav() {
   }, [userProfile]);
 
   useEffect(() => {
-    if (isAxiosError(error) && error.response?.status === 401) {
+    if (
+      token &&
+      isAxiosError(error) &&
+      error.response?.status === 401 &&
+      error.config?.headers?.Authorization === `Bearer ${token}`
+    ) {
       logout(); // Invalid or expired token
     }
   }, [error]);

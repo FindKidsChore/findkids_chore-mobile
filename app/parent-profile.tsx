@@ -17,6 +17,7 @@ import { isAxiosError } from "axios";
 import { format, parseISO } from "date-fns";
 import { useTranslation } from "../src/i18n/useTranslation";
 import { useAuthStore } from "../src/store/useAuthStore";
+import { clearProfileDeviceData } from "../src/utils/clear-profile-device-data";
 import { Colors } from "../src/constants/Colors";
 import { HapticTouchableOpacity as TouchableOpacity } from "../src/components/ui/HapticTouchableOpacity";
 import { AvatarImage } from "../src/components/ui/AvatarImage";
@@ -225,10 +226,13 @@ function ProfileFields({
   const deleteProfile = async () => {
     if (!profile?.canDelete || busy || deleteInFlight.current) return;
     deleteInFlight.current = true;
+    const actorId = useAuthStore.getState().userId;
     setDeleteError(undefined);
     try {
       await remove.mutateAsync({ parentId: profile.id });
+      if (useAuthStore.getState().userId !== actorId) return;
       if (self) {
+        void clearProfileDeviceData(profile.id);
         await queryClient.cancelQueries();
         logout();
         queryClient.clear();

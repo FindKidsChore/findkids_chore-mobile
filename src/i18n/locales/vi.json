@@ -580,5 +580,7 @@
   "welcome.buyToy": "Mua một món đồ chơi",
   "welcome.playground": "Đi đến sân chơi",
   "welcome.specialDinner": "Bữa tối đặc biệt",
-  "welcome.money": "Tiền"
+  "welcome.money": "Tiền",
+  "profile.deletedMember": "Thành viên đã xóa",
+  "profile.historyReadOnly": "Hồ sơ này đã bị xóa. Bạn vẫn có thể xem lịch sử trò chuyện."
 }

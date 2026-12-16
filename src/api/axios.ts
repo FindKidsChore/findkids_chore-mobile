@@ -3,6 +3,7 @@ import { Platform } from "react-native";
 import { useAuthStore } from "../store/useAuthStore";
 import { getApiUrl } from "../configs/envConfig";
 import { getLanguage } from "../i18n/locale";
+import { sessionEvents } from "../utils/session-events";
 
 // Dynamically determine the API URL based on environment (emulator vs physical device)
 export const AXIOS_INSTANCE = Axios.create({
@@ -55,6 +56,14 @@ AXIOS_INSTANCE.interceptors.response.use(
     return response;
   },
   (error) => {
+    const token = useAuthStore.getState().token;
+    if (
+      token &&
+      error.response?.status === 401 &&
+      error.config?.headers?.Authorization === `Bearer ${token}`
+    ) {
+      sessionEvents.invalidate(token);
+    }
     return Promise.reject(error);
   },
 );

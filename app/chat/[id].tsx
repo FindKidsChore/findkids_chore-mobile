@@ -111,11 +111,15 @@ export default function ChatRoomScreen() {
     ? undefined
     : chatId.split("_").find((id) => id !== userId);
   const peer = familyData?.members.find((member) => member.id === peerId);
-  const chatAvatar = peer
-    ? peer.avatarUrl
-    : (params.avatar as string | undefined);
-  const chatName =
-    peer?.displayName ?? peer?.name ?? ((params.name as string) || "Chat");
+  const deletedPeer = !isGroup && !!familyData && !peer;
+  const chatAvatar = deletedPeer
+    ? undefined
+    : peer
+      ? peer.avatarUrl
+      : (params.avatar as string | undefined);
+  const chatName = deletedPeer
+    ? t("profile.deletedMember")
+    : (peer?.displayName ?? peer?.name ?? ((params.name as string) || "Chat"));
   const [isAudioMode, setIsAudioMode] = useState(role === APP_ROLES.KID);
   const [isRecording, setIsRecording] = useState(false);
 
@@ -137,6 +141,7 @@ export default function ChatRoomScreen() {
   const startCall = useStartCall(socket);
 
   const handleCall = async (type: "AUDIO" | "VIDEO") => {
+    if (deletedPeer) return;
     await startCall({
       threadId: chatId,
       displayName: chatName,
@@ -312,6 +317,10 @@ export default function ChatRoomScreen() {
       onError: () => void;
     },
   ) => {
+    if (deletedPeer) {
+      handlers.onError();
+      return;
+    }
     void sendMediaMessage(args).then(handlers.onSuccess, handlers.onError);
   };
   const { mutate: markAsRead } = useChatControllerMarkAsRead();
@@ -349,14 +358,17 @@ export default function ChatRoomScreen() {
       const senderInfo = memberMap[msg.senderId];
 
       let senderName = chatName;
-      const avatar = isMe
-        ? undefined
-        : senderInfo?.avatarUrl || (isGroup ? undefined : chatAvatar);
+      const avatar =
+        isMe || !senderInfo
+          ? undefined
+          : senderInfo?.avatarUrl || (isGroup ? undefined : chatAvatar);
 
       if (senderInfo) {
         senderName = isMe ? "Mình" : senderInfo.name;
       } else if (isMe) {
         senderName = "Mình";
+      } else if (msg.senderId !== "SYSTEM") {
+        senderName = t("profile.deletedMember");
       }
 
       let isRead = false;
@@ -536,8 +548,8 @@ export default function ChatRoomScreen() {
         callToChatMessage(
           call,
           userId || "",
-          memberMap[call.callerId]?.name || chatName,
-          memberMap[call.callerId]?.avatarUrl || chatAvatar,
+          memberMap[call.callerId]?.name || t("profile.deletedMember"),
+          memberMap[call.callerId]?.avatarUrl,
         ),
       )
       .filter((call): call is Message => call !== null);
@@ -1025,7 +1037,7 @@ export default function ChatRoomScreen() {
         isGroup={isGroup}
         insets={insets}
         onCall={handleCall}
-        isCallDisabled={callStatus !== "IDLE"}
+        isCallDisabled={deletedPeer || callStatus !== "IDLE"}
         onOpenCallHistory={() =>
           router.push({
             pathname: "/call-history",
@@ -1110,34 +1122,42 @@ export default function ChatRoomScreen() {
         )}
       />
 
-      <QuickReplies onSelect={(text) => handleSend(text)} />
+      {deletedPeer ? (
+        <Text style={{ padding: 18, textAlign: "center", color: "#78716C" }}>
+          {t("profile.historyReadOnly")}
+        </Text>
+      ) : (
+        <QuickReplies onSelect={(text) => handleSend(text)} />
+      )}
 
-      <ChatInputFooter
-        message={message}
-        setMessage={setMessage}
-        isAudioMode={isAudioMode}
-        setIsAudioMode={setIsAudioMode}
-        isRecording={isRecording}
-        setIsRecording={setIsRecording}
-        isMenuExpanded={isMenuExpanded}
-        toggleMenu={toggleMenu}
-        handleSend={handleSend}
-        handleSendHeart={handleSendHeart}
-        handleSendAudio={handleSendAudio}
-        handleSendMedia={handleSendMedia}
-        insets={insets}
-        onTyping={() => {
-          socket?.emit("typing", { threadId: chatId, isTyping: true });
+      {!deletedPeer && (
+        <ChatInputFooter
+          message={message}
+          setMessage={setMessage}
+          isAudioMode={isAudioMode}
+          setIsAudioMode={setIsAudioMode}
+          isRecording={isRecording}
+          setIsRecording={setIsRecording}
+          isMenuExpanded={isMenuExpanded}
+          toggleMenu={toggleMenu}
+          handleSend={handleSend}
+          handleSendHeart={handleSendHeart}
+          handleSendAudio={handleSendAudio}
+          handleSendMedia={handleSendMedia}
+          insets={insets}
+          onTyping={() => {
+            socket?.emit("typing", { threadId: chatId, isTyping: true });
 
-          if (typingTimeoutRef.current) {
-            clearTimeout(typingTimeoutRef.current);
-          }
+            if (typingTimeoutRef.current) {
+              clearTimeout(typingTimeoutRef.current);
+            }
 
-          typingTimeoutRef.current = setTimeout(() => {
-            socket?.emit("typing", { threadId: chatId, isTyping: false });
-          }, 2000);
-        }}
-      />
+            typingTimeoutRef.current = setTimeout(() => {
+              socket?.emit("typing", { threadId: chatId, isTyping: false });
+            }, 2000);
+          }}
+        />
+      )}
       {viewerInitialIndex !== null && (
         <MediaGalleryViewer
           media={allMedia}
