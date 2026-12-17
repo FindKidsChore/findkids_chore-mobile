@@ -217,7 +217,6 @@ export default function RewardsScreen() {
   );
 
   const handleAddReward = () => {
-    Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Medium);
     setEditingRewardId(undefined);
     setIsRewardModalVisible(true);
   };
@@ -605,6 +604,7 @@ export default function RewardsScreen() {
           ]}
         >
           <TouchableOpacity
+            haptic={false}
             style={[
               styles.addButton,
               {

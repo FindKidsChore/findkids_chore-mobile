@@ -27,6 +27,7 @@ import { Colors } from "../../src/constants/Colors";
 import {
   useChoreControllerGetFamilyChores,
   useChoreControllerReviewChore,
+  useChoreControllerUpdateChore,
   useChoreControllerDeleteChore,
   useChoreControllerGetTemplates,
   getChoreControllerGetFamilyChoresQueryKey,
@@ -47,6 +48,7 @@ import { CreateTaskModal } from "../../src/components/chores/CreateTaskModal";
 import { ConfirmBottomSheet } from "../../src/components/ui/ConfirmBottomSheet";
 import { EditTaskModal } from "../../src/components/chores/EditTaskModal";
 import { TaskDetailModal } from "../../src/components/chores/TaskDetailModal";
+import { resolveChoreDetail } from "../../src/utils/chore-detail";
 import { OnboardingInviteModal } from "../../src/components/onboarding/OnboardingInviteModal";
 import { useSocket } from "../../src/hooks/useSocket";
 import { useQueryClient } from "@tanstack/react-query";
@@ -83,6 +85,7 @@ export default function ApprovalScreen() {
   const { data: family, refetch: refetchFamily } =
     useFamilyControllerGetFamilyDetails();
   const reviewMutation = useChoreControllerReviewChore();
+  const extendMutation = useChoreControllerUpdateChore();
   const deleteMutation = useChoreControllerDeleteChore();
 
   const [modalVisible, setModalVisible] = useState(false);
@@ -250,13 +253,18 @@ export default function ApprovalScreen() {
     );
   };
 
-  const handleRejectTask = (chore: any, feedback?: string) => {
+  const handleRejectTask = (
+    chore: any,
+    feedback?: string,
+    retryDueDate?: string,
+  ) => {
     if (!chore) return;
     reviewMutation.mutate(
       {
         id: chore.id,
         data: {
           status: "REJECTED",
+          retryDueDate,
           parentFeedback:
             feedback || "Nhiệm vụ chưa đạt yêu cầu, con làm lại nhé!",
         },
@@ -267,6 +275,7 @@ export default function ApprovalScreen() {
           setDetailModalVisible(false);
           Alert.alert(t("chores.redoRequested"), t("chores.redoSent"));
         },
+        onError: () => Alert.alert(t("common.error"), t("common.retry")),
       },
     );
   };
@@ -373,6 +382,8 @@ export default function ApprovalScreen() {
         .map((c: any) => getEffectiveChore(c, selectedDate)),
     [chores, currentKid?.id, selectedDate, selectedInstances],
   );
+
+  const liveDetailChore = resolveChoreDetail(detailChore, safeChores);
 
   // Ma trận ưu tiên thứ tự từ trên xuống dưới cho Phụ huynh:
   // 1. REJECTED (Bị từ chối/yêu cầu làm lại) -> HÀNG ĐẦU (#1)
@@ -678,6 +689,7 @@ export default function ApprovalScreen() {
 
       {/* FAB - Thêm nhiệm vụ */}
       <TouchableOpacity
+        haptic={false}
         style={styles.fab}
         onPress={() => setModalVisible(true)}
       >
@@ -734,7 +746,7 @@ export default function ApprovalScreen() {
 
       <TaskDetailModal
         visible={detailModalVisible}
-        chore={detailChore}
+        chore={liveDetailChore}
         role="PARENT"
         onDismiss={() => {
           const action = afterDetailDismiss.current;
@@ -745,19 +757,37 @@ export default function ApprovalScreen() {
           setDetailModalVisible(false);
           setDetailChore(null);
         }}
-        onApprove={() => handleApproveTask(detailChore)}
+        onApprove={() => handleApproveTask(liveDetailChore)}
         onConfirmCompletion={
-          detailChore && canConfirmTask(detailChore)
-            ? () => closeDetailThen(() => openCompletion(detailChore))
+          liveDetailChore && canConfirmTask(liveDetailChore)
+            ? () => closeDetailThen(() => openCompletion(liveDetailChore))
             : undefined
         }
         onEdit={
-          detailChore?.status === "PENDING"
-            ? () => openEditFromDetail(detailChore)
+          liveDetailChore?.status === "PENDING"
+            ? () => openEditFromDetail(liveDetailChore)
             : undefined
         }
-        onReject={(feedback) => handleRejectTask(detailChore, feedback)}
-        isProcessing={reviewMutation.isPending}
+        onReject={(feedback, retryDueDate) =>
+          handleRejectTask(liveDetailChore, feedback, retryDueDate)
+        }
+        onExtendDeadline={
+          liveDetailChore?.status === "REJECTED"
+            ? (retryDueDate) =>
+                extendMutation.mutate(
+                  { id: liveDetailChore.id, data: { dueDate: retryDueDate } },
+                  {
+                    onSuccess: () => {
+                      refreshFamilyChores();
+                      setDetailModalVisible(false);
+                    },
+                    onError: () =>
+                      Alert.alert(t("common.error"), t("common.retry")),
+                  },
+                )
+            : undefined
+        }
+        isProcessing={reviewMutation.isPending || extendMutation.isPending}
       />
 
       <ConfirmBottomSheet

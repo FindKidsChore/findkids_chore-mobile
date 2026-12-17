@@ -1,6 +1,6 @@
 import { useTranslation } from "../../src/i18n/useTranslation";
 import { HapticTouchableOpacity as TouchableOpacity } from "../../src/components/ui/HapticTouchableOpacity";
-import React, { useState, useRef } from "react";
+import React, { useState, useRef, useEffect } from "react";
 import {
   View,
   Text,
@@ -8,8 +8,10 @@ import {
   StyleSheet,
   Keyboard,
   Alert,
+  Image,
+  useWindowDimensions,
 } from "react-native";
-import { useRouter, Link } from "expo-router";
+import { useRouter } from "expo-router";
 import { Feather } from "@expo/vector-icons";
 import { Typography } from "../../src/constants/Typography";
 import { PrimaryButton } from "../../src/components/ui/PrimaryButton";
@@ -32,8 +34,27 @@ export default function SignUpScreen() {
   const emailRef = useRef<TextInput>(null);
   const passwordRef = useRef<TextInput>(null);
   const confirmPasswordRef = useRef<TextInput>(null);
+  const { height } = useWindowDimensions();
+  const [keyboardVisible, setKeyboardVisible] = useState(() =>
+    Keyboard.isVisible(),
+  );
+  const compact = keyboardVisible || height < 600;
+
+  useEffect(() => {
+    const show = Keyboard.addListener("keyboardDidShow", () =>
+      setKeyboardVisible(true),
+    );
+    const hide = Keyboard.addListener("keyboardDidHide", () =>
+      setKeyboardVisible(false),
+    );
+    return () => {
+      show.remove();
+      hide.remove();
+    };
+  }, []);
 
   const handleRegister = () => {
+    if (isPending) return;
     Keyboard.dismiss();
     if (!fullName || !email || !password) {
       Alert.alert(t("common.error"), t("auth.requiredFields"));
@@ -66,13 +87,64 @@ export default function SignUpScreen() {
   };
 
   return (
-    <AuthLayout title={t("auth.signUp")} extraScrollHeight={20}>
+    <AuthLayout
+      title={t("auth.signUp")}
+      titleContent={
+        <View style={[styles.brand, compact && styles.brandCompact]}>
+          <Image
+            source={require("../../assets/icon.png")}
+            style={compact ? styles.logoCompact : styles.logo}
+            resizeMode="contain"
+            accessibilityLabel="FindKids Chore"
+          />
+          <View style={[styles.brandCopy, compact && styles.brandCopyCompact]}>
+            <Text style={styles.brandName}>FindKids Chore</Text>
+            <Text style={styles.title}>{t("auth.signUp")}</Text>
+          </View>
+        </View>
+      }
+      footer={
+        <View>
+          <PrimaryButton
+            title={isPending ? t("auth.processing") : t("auth.signUpNow")}
+            style={styles.registerBtn}
+            textStyle={styles.registerBtnText}
+            onPress={handleRegister}
+            disabled={isPending}
+            accessibilityRole="button"
+            accessibilityLabel={t("auth.signUpNow")}
+            accessibilityHint={t("auth.signUpHint")}
+          />
+          <View style={styles.footer}>
+            <Text style={styles.footerText}>
+              {t("auth.alreadyHaveAccount")}{" "}
+            </Text>
+            <TouchableOpacity
+              haptic={false}
+              onPress={() => router.back()}
+              accessibilityRole="link"
+              accessibilityLabel={t("auth.goToSignIn")}
+              style={styles.footerLink}
+            >
+              <Text style={styles.loginText}>{t("auth.signIn")}</Text>
+            </TouchableOpacity>
+          </View>
+        </View>
+      }
+    >
       {/* Form */}
       <View style={styles.form}>
-        <Text style={styles.label}>{t("auth.fullName")}</Text>
-        <View style={styles.inputContainer}>
+        <Text style={[styles.label, compact && styles.labelCompact]}>
+          {t("auth.fullName")}
+        </Text>
+        <View
+          style={[
+            styles.inputContainer,
+            compact && styles.inputContainerCompact,
+          ]}
+        >
           <TextInput
-            style={styles.input}
+            style={[styles.input, compact && styles.inputCompact]}
             placeholder={t("auth.fullNamePlaceholder")}
             placeholderTextColor="#94A3B8"
             autoFocus={true}
@@ -86,11 +158,18 @@ export default function SignUpScreen() {
           />
         </View>
 
-        <Text style={styles.label}>Email</Text>
-        <View style={styles.inputContainer}>
+        <Text style={[styles.label, compact && styles.labelCompact]}>
+          Email
+        </Text>
+        <View
+          style={[
+            styles.inputContainer,
+            compact && styles.inputContainerCompact,
+          ]}
+        >
           <TextInput
             ref={emailRef}
-            style={styles.input}
+            style={[styles.input, compact && styles.inputCompact]}
             placeholder={t("auth.emailPlaceholder")}
             placeholderTextColor="#94A3B8"
             keyboardType="email-address"
@@ -104,11 +183,18 @@ export default function SignUpScreen() {
           />
         </View>
 
-        <Text style={styles.label}>{t("auth.password")}</Text>
-        <View style={styles.inputContainer}>
+        <Text style={[styles.label, compact && styles.labelCompact]}>
+          {t("auth.password")}
+        </Text>
+        <View
+          style={[
+            styles.inputContainer,
+            compact && styles.inputContainerCompact,
+          ]}
+        >
           <TextInput
             ref={passwordRef}
-            style={styles.input}
+            style={[styles.input, compact && styles.inputCompact]}
             placeholder={t("auth.createPassword")}
             placeholderTextColor="#94A3B8"
             secureTextEntry={!showPassword}
@@ -135,11 +221,18 @@ export default function SignUpScreen() {
           </TouchableOpacity>
         </View>
 
-        <Text style={styles.label}>{t("auth.confirmPassword")}</Text>
-        <View style={styles.inputContainer}>
+        <Text style={[styles.label, compact && styles.labelCompact]}>
+          {t("auth.confirmPassword")}
+        </Text>
+        <View
+          style={[
+            styles.inputContainer,
+            compact && styles.inputContainerCompact,
+          ]}
+        >
           <TextInput
             ref={confirmPasswordRef}
-            style={styles.input}
+            style={[styles.input, compact && styles.inputCompact]}
             placeholder={t("auth.confirmPasswordPlaceholder")}
             placeholderTextColor="#94A3B8"
             secureTextEntry={!showConfirmPassword}
@@ -166,37 +259,28 @@ export default function SignUpScreen() {
             />
           </TouchableOpacity>
         </View>
-
-        <PrimaryButton
-          title={isPending ? t("auth.processing") : t("auth.signUpNow")}
-          style={styles.registerBtn}
-          textStyle={styles.registerBtnText}
-          onPress={handleRegister}
-          accessibilityRole="button"
-          accessibilityLabel={t("auth.signUpNow")}
-          accessibilityHint={t("auth.signUpHint")}
-        />
-      </View>
-
-      {/* Footer */}
-      <View style={styles.footer}>
-        <Text style={styles.footerText}>{t("auth.alreadyHaveAccount")} </Text>
-        <TouchableOpacity
-          onPress={() => router.back()}
-          accessibilityRole="link"
-          accessibilityLabel={t("auth.goToSignIn")}
-          style={styles.footerLink}
-        >
-          <Text style={styles.loginText}>{t("auth.signIn")}</Text>
-        </TouchableOpacity>
       </View>
     </AuthLayout>
   );
 }
 
 const styles = StyleSheet.create({
+  brand: { alignItems: "center", gap: 8, marginBottom: 28, marginTop: 8 },
+  brandCompact: {
+    flexDirection: "row",
+    justifyContent: "center",
+    gap: 12,
+    marginBottom: 12,
+    marginTop: 0,
+  },
+  logo: { width: 112, height: 112 },
+  logoCompact: { width: 52, height: 52 },
+  brandCopy: { alignItems: "center", gap: 4 },
+  brandCopyCompact: { alignItems: "flex-start" },
+  brandName: { fontSize: 14, fontWeight: "600", color: "#4D7C0F" },
+  title: { fontSize: 28, lineHeight: 36, fontWeight: "700", color: "#0F172A" },
   form: {
-    flex: 1,
+    paddingBottom: 8,
   },
   label: {
     ...Typography.bodyMedium,
@@ -210,9 +294,12 @@ const styles = StyleSheet.create({
     borderWidth: 1,
     borderColor: "#E2E8F0",
     borderRadius: 12,
-    marginBottom: 20,
+    marginBottom: 16,
     backgroundColor: "#F8FAFC",
   },
+  labelCompact: { marginBottom: 6 },
+  inputContainerCompact: { marginBottom: 10 },
+  inputCompact: { height: 48 },
   input: {
     flex: 1,
     height: 52,
@@ -225,7 +312,8 @@ const styles = StyleSheet.create({
   },
   registerBtn: {
     backgroundColor: "#8DC63F",
-    height: 56,
+    minHeight: 52,
+    paddingVertical: 12,
     borderRadius: 16,
     justifyContent: "center",
     alignItems: "center",
@@ -234,8 +322,6 @@ const styles = StyleSheet.create({
     shadowOpacity: 0.3,
     shadowRadius: 8,
     elevation: 4,
-    marginTop: 12,
-    marginBottom: 32,
   },
   registerBtnText: {
     ...Typography.bodyLarge,
@@ -247,7 +333,8 @@ const styles = StyleSheet.create({
     flexWrap: "wrap",
     alignItems: "center",
     justifyContent: "center",
-    paddingBottom: 40,
+    minHeight: 44,
+    marginTop: 4,
   },
   footerText: {
     ...Typography.bodyMedium,

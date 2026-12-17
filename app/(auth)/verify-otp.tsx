@@ -1,6 +1,14 @@
 import { useTranslation } from "../../src/i18n/useTranslation";
 import React, { useState, useRef, useEffect, useCallback } from "react";
-import { View, Text, Pressable, StyleSheet, Keyboard } from "react-native";
+import {
+  View,
+  Text,
+  Pressable,
+  StyleSheet,
+  Keyboard,
+  Image,
+  useWindowDimensions,
+} from "react-native";
 import { useRouter, useLocalSearchParams } from "expo-router";
 import { Typography } from "../../src/constants/Typography";
 import { PrimaryButton } from "../../src/components/ui/PrimaryButton";
@@ -24,7 +32,11 @@ export default function VerifyOtpScreen() {
   const { mutateAsync: sendOtp, isPending: isResending } =
     useAuthControllerSendOtp();
 
-  const scrollRef = useRef<any>(null);
+  const { height } = useWindowDimensions();
+  const [keyboardVisible, setKeyboardVisible] = useState(() =>
+    Keyboard.isVisible(),
+  );
+  const compact = keyboardVisible || height < 600;
   const resendDeadlineRef = useRef(Date.now() + 30_000);
   const autoResentRef = useRef(false);
   const resendInFlightRef = useRef(false);
@@ -78,20 +90,21 @@ export default function VerifyOtpScreen() {
     };
   }, [handleResend]);
 
-  // Listen to keyboard to push scroll up specifically for form
   useEffect(() => {
-    const showSub = Keyboard.addListener("keyboardDidShow", () => {
-      // Small delay to let keyboard appear
-      setTimeout(() => {
-        scrollRef.current?.scrollToEnd(true);
-      }, 100);
-    });
+    const showSub = Keyboard.addListener("keyboardDidShow", () =>
+      setKeyboardVisible(true),
+    );
+    const hideSub = Keyboard.addListener("keyboardDidHide", () =>
+      setKeyboardVisible(false),
+    );
     return () => {
       showSub.remove();
+      hideSub.remove();
     };
   }, []);
 
   const handleVerify = () => {
+    if (isPending) return;
     Keyboard.dismiss();
     if (!emailStr) {
       Alert.alert(t("common.error"), t("auth.emailMissing"));
@@ -134,20 +147,34 @@ export default function VerifyOtpScreen() {
   return (
     <AuthLayout
       title={t("auth.enterCode")}
-      subtitle={`Mã xác nhận 6 số đã được gửi đến email ${email || "của bạn"}.`}
-      extraScrollHeight={320}
-      scrollRef={scrollRef}
-    >
-      {/* Form */}
-      <View style={styles.form}>
-        {/* OTP Input */}
-        <OtpInput code={code} setCode={setCode} length={6} autoFocus={true} />
-
+      titleContent={
+        <View>
+          <View style={[styles.brand, compact && styles.brandCompact]}>
+            <Image
+              source={require("../../assets/icon.png")}
+              style={compact ? styles.logoCompact : styles.logo}
+              resizeMode="contain"
+              accessibilityLabel="FindKids Chore"
+            />
+            <View
+              style={[styles.brandCopy, compact && styles.brandCopyCompact]}
+            >
+              <Text style={styles.brandName}>FindKids Chore</Text>
+              <Text style={styles.title}>{t("auth.enterCode")}</Text>
+            </View>
+          </View>
+          <Text style={[styles.help, compact && styles.helpCompact]}>
+            {`Mã xác nhận 6 số đã được gửi đến email ${emailStr || "của bạn"}.`}
+          </Text>
+        </View>
+      }
+      footer={
         <PrimaryButton
           title={isPending ? t("auth.processing") : t("common.confirm")}
           style={[
             styles.loginBtn,
             code.length === 6 && { backgroundColor: "#F59E0B" },
+            (code.length < 6 || isPending) && styles.disabledBtn,
           ]}
           textStyle={styles.loginBtnText}
           onPress={handleVerify}
@@ -155,6 +182,11 @@ export default function VerifyOtpScreen() {
           accessibilityLabel={t("auth.verifyCode")}
           disabled={code.length < 6 || isPending}
         />
+      }
+    >
+      {/* Form */}
+      <View style={styles.form}>
+        <OtpInput code={code} setCode={setCode} length={6} autoFocus={true} />
 
         <View style={styles.resendContainer}>
           <Text style={styles.resendText} accessibilityLiveRegion="polite">
@@ -184,12 +216,35 @@ export default function VerifyOtpScreen() {
 }
 
 const styles = StyleSheet.create({
+  brand: { alignItems: "center", gap: 8, marginBottom: 20, marginTop: 8 },
+  brandCompact: {
+    flexDirection: "row",
+    justifyContent: "center",
+    gap: 12,
+    marginBottom: 12,
+    marginTop: 0,
+  },
+  logo: { width: 112, height: 112 },
+  logoCompact: { width: 52, height: 52 },
+  brandCopy: { alignItems: "center", gap: 4, flexShrink: 1 },
+  brandCopyCompact: { alignItems: "flex-start" },
+  brandName: { fontSize: 14, fontWeight: "600", color: "#4D7C0F" },
+  title: { fontSize: 28, lineHeight: 36, fontWeight: "700", color: "#0F172A" },
+  help: {
+    ...Typography.bodyMedium,
+    color: "#64748B",
+    textAlign: "center",
+    lineHeight: 24,
+    marginBottom: 28,
+  },
+  helpCompact: { marginBottom: 20 },
   form: {
-    flex: 1,
+    paddingBottom: 8,
   },
   loginBtn: {
     backgroundColor: "#8DC63F",
-    height: 56,
+    minHeight: 52,
+    paddingVertical: 12,
     borderRadius: 16,
     justifyContent: "center",
     alignItems: "center",
@@ -199,6 +254,7 @@ const styles = StyleSheet.create({
     shadowRadius: 8,
     elevation: 4,
   },
+  disabledBtn: { opacity: 0.5 },
   loginBtnText: {
     ...Typography.bodyLarge,
     color: "#FFF",
@@ -206,7 +262,6 @@ const styles = StyleSheet.create({
   },
   resendContainer: {
     alignItems: "center",
-    marginTop: 20,
   },
   resendText: {
     ...Typography.bodyMedium,

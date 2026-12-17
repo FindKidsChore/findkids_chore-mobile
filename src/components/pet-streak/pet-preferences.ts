@@ -15,6 +15,15 @@ export const defaultPetPreferences: PetPreferences = {
   name: "",
 };
 
+export function removePetPreferences(kidId: string) {
+  const key = preferenceKey(kidId);
+  if (Platform.OS === "web") globalThis.localStorage?.removeItem(key);
+  else {
+    const file = new File(Paths.document, key);
+    if (file.exists) file.delete();
+  }
+}
+
 const preferenceKey = (kidId: string) =>
   `be-bong-${encodeURIComponent(kidId)}.json`;
 

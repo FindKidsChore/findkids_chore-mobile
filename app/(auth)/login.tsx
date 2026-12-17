@@ -79,6 +79,7 @@ export default function LoginScreen() {
             <Text style={styles.sheetHint}>{t("auth.chooseMethod")}</Text>
           </View>
           <TouchableOpacity
+            haptic={false}
             style={styles.closeButton}
             onPress={() => router.back()}
             accessibilityRole="button"
@@ -132,6 +133,7 @@ export default function LoginScreen() {
             </PrimaryButton>
           )}
           <PrimaryButton
+            haptic={false}
             title={t("auth.emailSignIn")}
             accessibilityRole="button"
             accessibilityLabel={t("auth.emailSignIn")}
@@ -151,6 +153,7 @@ export default function LoginScreen() {
           </View>
 
           <PrimaryButton
+            haptic={false}
             title={t("auth.joinWithCode")}
             accessibilityRole="button"
             style={[styles.btn, styles.btnCode]}

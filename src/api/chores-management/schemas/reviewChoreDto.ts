@@ -9,6 +9,7 @@ import type { ReviewChoreDtoStatus } from "./reviewChoreDtoStatus";
 export interface ReviewChoreDto {
   status: ReviewChoreDtoStatus;
   parentFeedback?: string;
+  retryDueDate?: string;
   confirmCompletion?: boolean;
   targetDate?: string;
 }

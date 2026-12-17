@@ -22,10 +22,23 @@ import { Colors } from "../../constants/Colors";
 import { Typography } from "../../constants/Typography";
 import { Feather, Ionicons } from "@expo/vector-icons";
 import { format } from "date-fns";
-import { choreStartIso } from "../../utils/chore-day";
 import { IconPickerModal } from "./IconPickerModal";
 import { DateRepeatSection } from "./DateRepeatSection";
+import {
+  clampDeadlineTime,
+  normalizeStartDate,
+  normalizeStartTime,
+  isChorePeriodAvailable,
+} from "../../utils/chore-deadline";
+import {
+  DeadlineSettings,
+  ChoreTimeHelp,
+  chooseChoreStartDate,
+  choreDeadlineIso,
+  validDeadlineTime,
+} from "./DeadlineSettings";
 import { DropdownMenu } from "../ui/DropdownMenu";
+import { useChoreClock } from "../../hooks/use-chore-clock";
 import { CalendarModal } from "../ui/CalendarModal";
 import DateTimePickerModal from "react-native-modal-datetime-picker";
 import * as Haptics from "expo-haptics";
@@ -85,6 +98,8 @@ export function EditTaskModal({
   const [selectedTime, setSelectedTime] = useState(new Date());
 
   const [requirePhoto, setRequirePhoto] = useState(false);
+  const [penaltyEnabled, setPenaltyEnabled] = useState(false);
+  const [deadlineTime, setDeadlineTime] = useState("");
   const [requireAI, setRequireAI] = useState(false);
   const [aiChoreType, setAiChoreType] = useState<AiChoreType | null>(null);
 
@@ -94,6 +109,12 @@ export function EditTaskModal({
   const [isRepeatMenuVisible, setIsRepeatMenuVisible] = useState(false);
   const [isTimeOfDayMenuVisible, setIsTimeOfDayMenuVisible] = useState(false);
   const [isDatePickerVisible, setDatePickerVisibility] = useState(false);
+  const periodNow = useChoreClock(visible);
+  const periodAvailable = isChorePeriodAvailable(
+    startDate,
+    timeOfDay,
+    periodNow,
+  );
 
   // Reverse mapping for days of week
   const REVERSE_DAY_MAPPING: Record<string, number> = {
@@ -111,6 +132,8 @@ export function EditTaskModal({
     if (visible && task) {
       setTaskName(task.title || "");
       setNotes(task.description || "");
+      setPenaltyEnabled(!!task.penaltyEnabled);
+      setDeadlineTime(task.deadlineTime ?? "");
       setPoints(task.reward || task.starsReward || 1);
       setSelectedIconUrl(task.imageUrl || null);
 
@@ -229,6 +252,8 @@ export function EditTaskModal({
     : "";
 
   const hasChanges =
+    penaltyEnabled !== !!task?.penaltyEnabled ||
+    deadlineTime !== (task?.deadlineTime ?? "") ||
     taskName !== initialTaskName ||
     notes !== initialNotes ||
     points !== initialPoints ||
@@ -269,6 +294,15 @@ export function EditTaskModal({
 
   const handleUpdate = async (scope: RecurringChoreScope = "SINGLE") => {
     if (!taskName || !task?.id) return;
+    if (!isChorePeriodAvailable(startDate, timeOfDay)) {
+      Alert.alert(
+        language === "vi" ? "Buổi đã kết thúc" : "Period ended",
+        language === "vi"
+          ? "Chọn buổi chưa qua hoặc đổi ngày bắt đầu."
+          : "Choose an available period or another start date.",
+      );
+      return;
+    }
 
     try {
       setIsUploading(true);
@@ -286,7 +320,10 @@ export function EditTaskModal({
 
       // Map alarmTime
       const alarmTimeStr = isTimeEnabled
-        ? `${String(selectedTime.getHours()).padStart(2, "0")}:${String(selectedTime.getMinutes()).padStart(2, "0")}`
+        ? normalizeStartTime(
+            timeOfDay,
+            `${String(selectedTime.getHours()).padStart(2, "0")}:${String(selectedTime.getMinutes()).padStart(2, "0")}`,
+          )
         : undefined;
 
       // Map repeatSchedule
@@ -320,6 +357,13 @@ export function EditTaskModal({
         mappedDays = selectedDays.map((d) => DAY_MAPPING[d]);
       }
 
+      if (!isChorePeriodAvailable(startDate, timeOfDay)) {
+        throw new Error(
+          language === "vi"
+            ? "Buổi đã kết thúc. Chọn buổi khác hoặc đổi ngày bắt đầu."
+            : "The period has ended. Choose another period or start date.",
+        );
+      }
       updateMutation.mutate(
         {
           id: task.id,
@@ -328,9 +372,20 @@ export function EditTaskModal({
             title: taskName.trim(),
             kidId: selectedKidId || undefined,
             starsReward: points,
-            dueDate: choreStartIso(startDate),
+            dueDate:
+              task.status === "REJECTED"
+                ? undefined
+                : choreDeadlineIso(
+                    startDate,
+                    timeOfDay,
+                    deadlineTime,
+                    alarmTimeStr,
+                  ),
+            deadlineTime:
+              clampDeadlineTime(timeOfDay, deadlineTime, alarmTimeStr) || null,
+            penaltyEnabled,
             timeOfDay: timeOfDayEnum,
-            alarmTime: alarmTimeStr,
+            alarmTime: alarmTimeStr ?? "",
             requireProof: requirePhoto,
             aiReview: requirePhoto && requireAI && !!aiChoreType,
             aiChoreType,
@@ -438,7 +493,11 @@ export function EditTaskModal({
         <View
           style={[styles.modalHeader, { paddingTop: Math.max(insets.top, 16) }]}
         >
-          <TouchableOpacity onPress={handleClose} style={styles.headerBtn}>
+          <TouchableOpacity
+            haptic={false}
+            onPress={handleClose}
+            style={styles.headerBtn}
+          >
             <Text style={styles.cancelText}>{t("common.cancel")}</Text>
           </TouchableOpacity>
           <Text style={styles.modalTitle}>{t("chores.edit")}</Text>
@@ -447,6 +506,8 @@ export function EditTaskModal({
             disabled={
               !taskName ||
               !hasChanges ||
+              !periodAvailable ||
+              !validDeadlineTime(deadlineTime) ||
               updateMutation.isPending ||
               isUploading
             }
@@ -455,7 +516,10 @@ export function EditTaskModal({
             <Text
               style={[
                 styles.addText,
-                hasChanges && !updateMutation.isPending && !isUploading
+                hasChanges &&
+                periodAvailable &&
+                !updateMutation.isPending &&
+                !isUploading
                   ? styles.addTextActive
                   : {},
               ]}
@@ -484,6 +548,7 @@ export function EditTaskModal({
           {/* Icon Selection */}
           <View style={styles.iconSelection}>
             <TouchableOpacity
+              haptic={false}
               style={styles.iconCircle}
               onPress={() => setIsIconPickerVisible(true)}
               accessibilityRole="button"
@@ -596,27 +661,63 @@ export function EditTaskModal({
           {/* Time Section */}
           <View style={styles.inputGroup}>
             <TouchableOpacity
+              haptic={false}
               style={styles.inputRow}
               onPress={() => setIsTimeOfDayMenuVisible(true)}
             >
               <Text style={styles.rowLabel}>{t("chores.timeOfDay")}</Text>
               <View style={styles.valueWithIcon}>
-                <Text style={styles.valueText}>
+                <Text
+                  style={[
+                    styles.valueText,
+                    !periodAvailable && { color: "#DC2626" },
+                  ]}
+                >
                   {choreOptionLabel(language, timeOfDay)}
                 </Text>
                 <Feather name="chevron-down" size={16} color="#9CA3AF" />
               </View>
             </TouchableOpacity>
 
+            {!periodAvailable && (
+              <Text
+                accessibilityLiveRegion="polite"
+                style={{
+                  color: "#DC2626",
+                  fontSize: 13,
+                  paddingHorizontal: 16,
+                  paddingBottom: 8,
+                }}
+              >
+                {language === "vi"
+                  ? "Buổi đã qua. Chọn buổi khác hoặc đổi ngày."
+                  : "This period has ended. Choose another period or date."}
+              </Text>
+            )}
             {timeOfDay !== "Bất cứ lúc nào" && (
               <>
                 <View style={styles.divider} />
                 <View style={styles.inputRow}>
-                  <View>
-                    <Text style={styles.rowLabel}>{t("chores.time")}</Text>
+                  <View style={{ flex: 1 }}>
+                    <View
+                      style={{ flexDirection: "row", alignItems: "center" }}
+                    >
+                      <Text style={styles.rowLabel}>
+                        {language === "vi" ? "Giờ bắt đầu" : "Start time"}
+                      </Text>
+                      <ChoreTimeHelp topic="reminder" />
+                    </View>
                     {isTimeEnabled && (
                       <TouchableOpacity
+                        haptic={false}
                         onPress={() => setDatePickerVisibility(true)}
+                        accessibilityRole="button"
+                        accessibilityLabel={
+                          language === "vi"
+                            ? "Chọn giờ bắt đầu"
+                            : "Choose start time"
+                        }
+                        style={{ minHeight: 44, justifyContent: "center" }}
                       >
                         <Text
                           style={{
@@ -635,7 +736,12 @@ export function EditTaskModal({
                       value={isTimeEnabled}
                       onValueChange={(val) => {
                         setIsTimeEnabled(val);
-                        if (val) setDatePickerVisibility(true);
+                        if (val) {
+                          setSelectedTime(
+                            normalizeStartDate(timeOfDay, selectedTime),
+                          );
+                          setDatePickerVisibility(true);
+                        }
                       }}
                       trackColor={{
                         false: "#E2E8F0",
@@ -649,10 +755,20 @@ export function EditTaskModal({
                 </View>
               </>
             )}
+            <DeadlineSettings
+              enabled={penaltyEnabled}
+              onEnabled={setPenaltyEnabled}
+              time={deadlineTime}
+              onTime={setDeadlineTime}
+              period={timeOfDay}
+              startTime={
+                isTimeEnabled
+                  ? `${String(selectedTime.getHours()).padStart(2, "0")}:${String(selectedTime.getMinutes()).padStart(2, "0")}`
+                  : undefined
+              }
+              disabled={updateMutation.isPending}
+            />
           </View>
-          {timeOfDay !== "Bất cứ lúc nào" && (
-            <Text style={styles.hintText}>{t("chores.reminderHelp")}</Text>
-          )}
 
           {/* Verification Section */}
           <View style={styles.inputGroup}>
@@ -706,6 +822,7 @@ export function EditTaskModal({
           <View style={{ height: 40 }} />
 
           <TouchableOpacity
+            haptic={false}
             style={[
               styles.deleteButtonContainer,
               deleteMutation.isPending && { opacity: 0.5 },
@@ -759,13 +876,29 @@ export function EditTaskModal({
         visible={isTimeOfDayMenuVisible}
         onClose={() => setIsTimeOfDayMenuVisible(false)}
         options={["Bất cứ lúc nào", "Buổi sáng", "Buổi chiều", "Buổi tối"].map(
-          (value) => ({ value, label: choreOptionLabel(language, value) }),
+          (value) => {
+            const disabled = !isChorePeriodAvailable(
+              startDate,
+              value,
+              periodNow,
+            );
+            return {
+              value,
+              disabled,
+              label: `${choreOptionLabel(language, value)}${disabled ? (language === "vi" ? " · Đã qua" : " · Ended") : ""}`,
+            };
+          },
         )}
         selectedValue={timeOfDay}
         onSelect={(selectedVal) => {
+          if (!isChorePeriodAvailable(startDate, selectedVal)) return;
           setTimeOfDay(selectedVal);
           if (selectedVal === "Bất cứ lúc nào") {
             setIsTimeEnabled(false);
+          } else if (isTimeEnabled) {
+            setSelectedTime(
+              chooseChoreStartDate(selectedVal, selectedTime, language),
+            );
           }
         }}
       />
@@ -775,7 +908,7 @@ export function EditTaskModal({
         mode="time"
         date={selectedTime}
         onConfirm={(date: any) => {
-          setSelectedTime(date);
+          setSelectedTime(chooseChoreStartDate(timeOfDay, date, language));
           setDatePickerVisibility(false);
           setIsTimeEnabled(true);
         }}

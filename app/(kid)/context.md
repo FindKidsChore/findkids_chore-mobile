@@ -4,6 +4,9 @@ AI Vision v2: khả năng đánh giá do Core trả theo loại việc. Mỗi �
 
 Tài liệu này ghi lại các quyết định thiết kế và tính năng cốt lõi cho phần giao diện của Bé (thư mục `(kid)`).
 
+- Danh sách nhiệm vụ sắp xếp theo trạng thái, hạn hoàn thành và ID cố định. Không dùng số lượt AI hoặc thời điểm cập nhật để đổi vị trí thẻ. Các nhiệm vụ trùng tên/trùng hạn phải giữ vị trí sau khi chọn “Để sau” và tải lại, tránh mở nhầm nhiệm vụ khác rồi tưởng bộ đếm AI bị đặt lại. Số lượt còn lại luôn lấy từ `aiAttemptCount` của phản hồi backend cho đúng ID.
+- Kết quả chuyển ảnh cho phụ huynh dùng `ParentReviewNoticeSheet`: hình phong thư, lời nhắn ngắn, trạng thái chờ duyệt và nút “Con biết rồi”. Giải thích chi tiết thu gọn trong “Xem thêm”; nút nghe theo cấu hình lồng tiếng của bé và dừng khi đóng modal. Đây là trạng thái đã gửi, không hiển thị ăn mừng hoặc hứa đã được cộng sao.
+
 ## Ảnh minh chứng từ thư viện
 
 - Phụ huynh bật **Cho phép tải ảnh minh chứng** ngay dưới **Lồng tiếng** trong hồ sơ từng bé. Cấu hình `allowProofPhotoUpload` lưu trên backend, mặc định tắt; Mobile lấy lại qua API hồ sơ khi vào màn nhiệm vụ và quay lại ứng dụng.

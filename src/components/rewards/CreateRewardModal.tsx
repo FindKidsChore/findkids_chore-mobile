@@ -55,7 +55,6 @@ export function CreateRewardModal({
   };
 
   const handleCustomReward = () => {
-    Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Medium);
     if (onAddCustomReward) {
       onAddCustomReward();
     }
@@ -72,7 +71,11 @@ export function CreateRewardModal({
       <View style={styles.container}>
         {/* Header */}
         <View style={[styles.header, { paddingTop: Math.max(insets.top, 16) }]}>
-          <TouchableOpacity onPress={onClose} style={styles.headerBtnLeft}>
+          <TouchableOpacity
+            haptic={false}
+            onPress={onClose}
+            style={styles.headerBtnLeft}
+          >
             <Text style={styles.cancelText}>{t("common.cancel")}</Text>
           </TouchableOpacity>
           <Text style={styles.headerTitle}>{t("rewards.new")}</Text>
@@ -88,6 +91,7 @@ export function CreateRewardModal({
         >
           {/* Custom Reward Button */}
           <TouchableOpacity
+            haptic={false}
             style={styles.customBtn}
             onPress={handleCustomReward}
           >

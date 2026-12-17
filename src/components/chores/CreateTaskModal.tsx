@@ -33,14 +33,27 @@ import { APP_ROLES } from "../../store/useAuthStore";
 import { IconPickerModal } from "./IconPickerModal";
 import { TemplatePickerModal } from "./TemplatePickerModal";
 import { DateRepeatSection } from "./DateRepeatSection";
+import {
+  clampDeadlineTime,
+  normalizeStartDate,
+  normalizeStartTime,
+  isChorePeriodAvailable,
+} from "../../utils/chore-deadline";
+import {
+  DeadlineSettings,
+  ChoreTimeHelp,
+  chooseChoreStartDate,
+  choreDeadlineIso,
+  validDeadlineTime,
+} from "./DeadlineSettings";
 import { KidSelector } from "./KidSelector";
 import { DropdownMenu } from "../ui/DropdownMenu";
+import { useChoreClock } from "../../hooks/use-chore-clock";
 import { CalendarModal } from "../ui/CalendarModal";
 import DateTimePicker from "@react-native-community/datetimepicker";
 import { ensureUploadedUrl } from "../../api/upload";
 import { format } from "date-fns";
 import { uuid } from "expo-modules-core";
-import { choreStartIso } from "../../utils/chore-day";
 import type {
   AiChoreType,
   CreateChoreBatchDto,
@@ -68,6 +81,8 @@ export function CreateTaskModal({
   const [points, setPoints] = useState(1);
   const [hasTime, setHasTime] = useState(false);
   const [requirePhoto, setRequirePhoto] = useState(false);
+  const [penaltyEnabled, setPenaltyEnabled] = useState(true);
+  const [deadlineTime, setDeadlineTime] = useState("");
   const [requireAI, setRequireAI] = useState(false);
   const [aiChoreType, setAiChoreType] = useState<AiChoreType | null>(null);
   const [isIconPickerVisible, setIsIconPickerVisible] = useState(false);
@@ -110,10 +125,18 @@ export function CreateTaskModal({
     data: CreateChoreBatchDto;
   } | null>(null);
   const isBusy = isUploading || createMutation.isPending;
+  const periodNow = useChoreClock(visible);
+  const periodAvailable = isChorePeriodAvailable(
+    startDate,
+    timeOfDay,
+    periodNow,
+  );
   const canSubmit =
+    periodAvailable &&
     taskName.trim().length >= 2 &&
     selectedKidIds.length > 0 &&
     points > 0 &&
+    validDeadlineTime(deadlineTime) &&
     !isBusy;
 
   const isCurrentTaskAiReviewable = aiChoreType !== null;
@@ -132,6 +155,8 @@ export function CreateTaskModal({
     setPoints(1);
     setHasTime(false);
     setRequirePhoto(false);
+    setPenaltyEnabled(true);
+    setDeadlineTime("");
     setRequireAI(false);
     setSelectedIconUrl(null);
     setStartDate(format(new Date(), "yyyy-MM-dd"));
@@ -154,6 +179,7 @@ export function CreateTaskModal({
   };
 
   const handleTimeOfDayChange = (selectedVal: string) => {
+    if (!isChorePeriodAvailable(startDate, selectedVal)) return;
     setTimeOfDay(selectedVal);
     if (selectedVal === "Bất cứ lúc nào") {
       setHasTime(false);
@@ -161,26 +187,15 @@ export function CreateTaskModal({
       return;
     }
     if (hasTime) {
-      const currentHour = selectedTime.getHours();
-      const newTime = new Date(selectedTime);
-
-      if (selectedVal === "Buổi sáng" && currentHour >= 12) {
-        newTime.setHours(8, 0, 0, 0);
-        setSelectedTime(newTime);
-      } else if (
-        selectedVal === "Buổi chiều" &&
-        (currentHour < 12 || currentHour >= 18)
-      ) {
-        newTime.setHours(14, 0, 0, 0);
-        setSelectedTime(newTime);
-      } else if (selectedVal === "Buổi tối" && currentHour < 18) {
-        newTime.setHours(19, 0, 0, 0);
-        setSelectedTime(newTime);
-      }
+      setSelectedTime(
+        chooseChoreStartDate(selectedVal, selectedTime, language),
+      );
     }
   };
 
   const hasChanges = Boolean(
+    penaltyEnabled !== true ||
+    deadlineTime !== "" ||
     taskName.trim().length > 0 ||
     notes.trim().length > 0 ||
     points !== 1 ||
@@ -217,6 +232,15 @@ export function CreateTaskModal({
 
   const handleCreate = async () => {
     if (!canSubmit || inFlight.current) return;
+    if (!isChorePeriodAvailable(startDate, timeOfDay)) {
+      Alert.alert(
+        language === "vi" ? "Buổi đã kết thúc" : "Period ended",
+        language === "vi"
+          ? "Chọn buổi chưa qua hoặc đổi ngày bắt đầu."
+          : "Choose an available period or another start date.",
+      );
+      return;
+    }
     inFlight.current = true;
     Keyboard.dismiss();
 
@@ -230,7 +254,10 @@ export function CreateTaskModal({
 
       // Map alarmTime
       const alarmTimeStr = hasTime
-        ? `${String(selectedTime.getHours()).padStart(2, "0")}:${String(selectedTime.getMinutes()).padStart(2, "0")}`
+        ? normalizeStartTime(
+            timeOfDay,
+            `${String(selectedTime.getHours()).padStart(2, "0")}:${String(selectedTime.getMinutes()).padStart(2, "0")}`,
+          )
         : undefined;
 
       // Map repeatSchedule
@@ -269,7 +296,15 @@ export function CreateTaskModal({
         catalogTemplateId,
         kidIds: [...selectedKidIds].sort(),
         starsReward: points,
-        dueDate: choreStartIso(startDate),
+        dueDate: choreDeadlineIso(
+          startDate,
+          timeOfDay,
+          deadlineTime,
+          alarmTimeStr,
+        ),
+        deadlineTime:
+          clampDeadlineTime(timeOfDay, deadlineTime, alarmTimeStr) || null,
+        penaltyEnabled,
         timeOfDay: timeOfDayEnum,
         alarmTime: alarmTimeStr,
         requireProof: requirePhoto,
@@ -297,6 +332,13 @@ export function CreateTaskModal({
         setIsUploading(false);
       }
 
+      if (!isChorePeriodAvailable(startDate, timeOfDay)) {
+        throw new Error(
+          language === "vi"
+            ? "Buổi đã kết thúc. Chọn buổi khác hoặc đổi ngày bắt đầu."
+            : "The period has ended. Choose another period or start date.",
+        );
+      }
       const result = await createMutation.mutateAsync({
         data: previousRequest.current.data,
       });
@@ -341,6 +383,7 @@ export function CreateTaskModal({
             ]}
           >
             <TouchableOpacity
+              haptic={false}
               onPress={handleClose}
               disabled={isBusy}
               style={styles.headerBtn}
@@ -385,6 +428,7 @@ export function CreateTaskModal({
             {/* Icon Selection */}
             <View style={styles.iconSelection}>
               <TouchableOpacity
+                haptic={false}
                 style={styles.iconCircle}
                 onPress={() => setIsIconPickerVisible(true)}
                 accessibilityRole="button"
@@ -432,6 +476,7 @@ export function CreateTaskModal({
                   multiline={false}
                 />
                 <TouchableOpacity
+                  haptic={false}
                   style={styles.templateBtn}
                   onPress={() => {
                     Keyboard.dismiss();
@@ -539,12 +584,18 @@ export function CreateTaskModal({
             {/* Time Settings */}
             <View style={styles.inputGroup}>
               <TouchableOpacity
+                haptic={false}
                 style={styles.inputRow}
                 onPress={() => setIsTimeOfDayMenuVisible(true)}
               >
                 <Text style={styles.rowLabel}>{t("chores.timeOfDay")}</Text>
                 <View style={styles.valueWithIcon}>
-                  <Text style={styles.valueText}>
+                  <Text
+                    style={[
+                      styles.valueText,
+                      !periodAvailable && { color: "#DC2626" },
+                    ]}
+                  >
                     {choreOptionLabel(language, timeOfDay)}
                   </Text>
                   <Ionicons
@@ -555,31 +606,63 @@ export function CreateTaskModal({
                 </View>
               </TouchableOpacity>
 
+              {!periodAvailable && (
+                <Text
+                  accessibilityLiveRegion="polite"
+                  style={{
+                    color: "#DC2626",
+                    fontSize: 13,
+                    paddingHorizontal: 16,
+                    paddingBottom: 8,
+                  }}
+                >
+                  {language === "vi"
+                    ? "Buổi đã qua. Chọn buổi khác hoặc đổi ngày."
+                    : "This period has ended. Choose another period or date."}
+                </Text>
+              )}
               {timeOfDay !== "Bất cứ lúc nào" && (
                 <>
                   <View style={styles.divider} />
                   <View style={styles.inputRow}>
-                    <TouchableOpacity
-                      onPress={() => hasTime && setShowTimePicker(true)}
-                    >
-                      <Text style={styles.rowLabel}>{t("chores.time")}</Text>
-                      {hasTime && (
-                        <Text
-                          style={{
-                            color: Colors.parent.warning,
-                            fontSize: 13,
-                            marginTop: 4,
-                            fontWeight: "500",
-                          }}
-                        >
-                          {selectedTime.toLocaleTimeString([], {
-                            hour: "2-digit",
-                            minute: "2-digit",
-                            hour12: false,
-                          })}
+                    <View style={{ flex: 1 }}>
+                      <View
+                        style={{ flexDirection: "row", alignItems: "center" }}
+                      >
+                        <Text style={styles.rowLabel}>
+                          {language === "vi" ? "Giờ bắt đầu" : "Start time"}
                         </Text>
+                        <ChoreTimeHelp topic="reminder" />
+                      </View>
+                      {hasTime && (
+                        <TouchableOpacity
+                          haptic={false}
+                          accessibilityRole="button"
+                          accessibilityLabel={
+                            language === "vi"
+                              ? "Chọn giờ bắt đầu"
+                              : "Choose start time"
+                          }
+                          style={{ minHeight: 44, justifyContent: "center" }}
+                          onPress={() => setShowTimePicker(true)}
+                        >
+                          <Text
+                            style={{
+                              color: Colors.parent.warning,
+                              fontSize: 13,
+                              marginTop: 4,
+                              fontWeight: "500",
+                            }}
+                          >
+                            {selectedTime.toLocaleTimeString([], {
+                              hour: "2-digit",
+                              minute: "2-digit",
+                              hour12: false,
+                            })}
+                          </Text>
+                        </TouchableOpacity>
                       )}
-                    </TouchableOpacity>
+                    </View>
                     <View style={{ height: 32, justifyContent: "center" }}>
                       <Switch
                         value={hasTime}
@@ -589,29 +672,9 @@ export function CreateTaskModal({
                             if (Platform.OS === "android") {
                               setShowTimePicker(true);
                             }
-                            if (timeOfDay !== "Bất cứ lúc nào") {
-                              const currentHour = selectedTime.getHours();
-                              const newTime = new Date(selectedTime);
-                              if (
-                                timeOfDay === "Buổi sáng" &&
-                                currentHour >= 12
-                              ) {
-                                newTime.setHours(8, 0, 0, 0);
-                                setSelectedTime(newTime);
-                              } else if (
-                                timeOfDay === "Buổi chiều" &&
-                                (currentHour < 12 || currentHour >= 18)
-                              ) {
-                                newTime.setHours(14, 0, 0, 0);
-                                setSelectedTime(newTime);
-                              } else if (
-                                timeOfDay === "Buổi tối" &&
-                                currentHour < 18
-                              ) {
-                                newTime.setHours(19, 0, 0, 0);
-                                setSelectedTime(newTime);
-                              }
-                            }
+                            setSelectedTime(
+                              normalizeStartDate(timeOfDay, selectedTime),
+                            );
                           }
                         }}
                         trackColor={{
@@ -636,27 +699,9 @@ export function CreateTaskModal({
                             setShowTimePicker(false);
                           }
                           if (event.type === "set" && date) {
-                            const hour = date.getHours();
-                            const adjustedDate = new Date(date);
-
-                            if (timeOfDay !== "Bất cứ lúc nào") {
-                              if (timeOfDay === "Buổi sáng" && hour >= 12) {
-                                adjustedDate.setHours(11, 59, 0, 0);
-                              } else if (timeOfDay === "Buổi chiều") {
-                                if (hour < 12) {
-                                  adjustedDate.setHours(12, 0, 0, 0);
-                                } else if (hour >= 18) {
-                                  adjustedDate.setHours(17, 59, 0, 0);
-                                }
-                              } else if (
-                                timeOfDay === "Buổi tối" &&
-                                hour < 18
-                              ) {
-                                adjustedDate.setHours(18, 0, 0, 0);
-                              }
-                            }
-
-                            setSelectedTime(adjustedDate);
+                            setSelectedTime(
+                              chooseChoreStartDate(timeOfDay, date, language),
+                            );
                           }
                         }}
                         textColor="#000"
@@ -665,10 +710,20 @@ export function CreateTaskModal({
                   )}
                 </>
               )}
+              <DeadlineSettings
+                enabled={penaltyEnabled}
+                onEnabled={setPenaltyEnabled}
+                time={deadlineTime}
+                onTime={setDeadlineTime}
+                period={timeOfDay}
+                startTime={
+                  hasTime
+                    ? `${String(selectedTime.getHours()).padStart(2, "0")}:${String(selectedTime.getMinutes()).padStart(2, "0")}`
+                    : undefined
+                }
+                disabled={isBusy}
+              />
             </View>
-            {timeOfDay !== "Bất cứ lúc nào" && (
-              <Text style={styles.hintText}>{t("chores.reminderHelp")}</Text>
-            )}
 
             {/* Verification Settings */}
             <View style={styles.inputGroup}>
@@ -764,7 +819,18 @@ export function CreateTaskModal({
         visible={isTimeOfDayMenuVisible}
         onClose={() => setIsTimeOfDayMenuVisible(false)}
         options={["Bất cứ lúc nào", "Buổi sáng", "Buổi chiều", "Buổi tối"].map(
-          (value) => ({ value, label: choreOptionLabel(language, value) }),
+          (value) => {
+            const disabled = !isChorePeriodAvailable(
+              startDate,
+              value,
+              periodNow,
+            );
+            return {
+              value,
+              disabled,
+              label: `${choreOptionLabel(language, value)}${disabled ? (language === "vi" ? " · Đã qua" : " · Ended") : ""}`,
+            };
+          },
         )}
         selectedValue={timeOfDay}
         onSelect={handleTimeOfDayChange}

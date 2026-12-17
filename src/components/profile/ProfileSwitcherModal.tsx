@@ -73,6 +73,7 @@ export function ProfileSwitcherModal({
           <View style={styles.header}>
             <Text style={styles.headerTitle}>{t("profile.childProfiles")}</Text>
             <TouchableOpacity
+              haptic={false}
               style={styles.closeButton}
               onPress={onClose}
               accessibilityRole="button"
@@ -152,6 +153,7 @@ export function ProfileSwitcherModal({
 
           {allowAddChild && (
             <TouchableOpacity
+              haptic={false}
               style={styles.addButton}
               accessibilityRole="button"
               onPress={() => setIsCreateModalVisible(true)}

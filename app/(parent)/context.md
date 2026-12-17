@@ -2,13 +2,15 @@
 
 Tài liệu này ghi lại các quyết định thiết kế, UI/UX và cấu trúc Component cho phân hệ Phụ huynh `app/(parent)`.
 
+Phản hồi rung: các nút mở màn, quay lại, mở/đóng modal hoặc menu, xem chi tiết và mở website dùng `haptic={false}` trên `HapticTouchableOpacity`/`PrimaryButton`. Cấu hình này tắt cả rung nhấn và nhấn giữ cho nút đó; các nút thao tác khác giữ mặc định hiện tại. Các lời gọi rung trực tiếp khi mở giao diện cũng được bỏ, nhưng phản hồi lưu/duyệt/đổi thưởng, lựa chọn, ghi âm và hiệu ứng cộng sao chưa đổi trong bước này.
+
 Xác nhận đăng xuất ở `settings.tsx` dùng `ConfirmBottomSheet` chung với luồng đổi thưởng: Hủy/Đồng ý nằm ngang, nút Đồng ý dùng màu xanh chủ đạo; chỉ gọi API đăng xuất sau khi xác nhận.
 
 Hàng avatar và tên trong `settings.tsx` mở modal sửa tên phụ huynh và trường **Bé gọi bạn là**. Thẻ Cài đặt hiển thị tên hồ sơ. Gia đình, chat và cuộc gọi ưu tiên bí danh nếu có.
 
 Lịch sử giao dịch sao dùng chung cho Phụ huynh và Bé trong `StarBalanceModal`. Mô tả cũ bắt đầu bằng **Bought item** được hiển thị thành **Đã đổi** ở cả danh sách và chi tiết. Tên vật phẩm được giữ nguyên.
 
-Màn **Cài đặt** của Phụ huynh gồm nhóm hồ sơ và **Gia đình**, nhóm **Bắt đầu tuần vào**, **Ngôn ngữ**, **Thông báo**, và nhóm **Về chúng tôi**, **Đăng xuất**. Đã bỏ các mục **Giao diện**, **Mã PIN bảo mật** và **Câu hỏi thường gặp** khỏi danh sách. **Về chúng tôi** thay tên mục liên hệ cũ và hiện chưa có màn chi tiết.
+Màn **Cài đặt** của Phụ huynh gồm nhóm hồ sơ và **Gia đình**, nhóm **Bắt đầu tuần vào**, **Ngôn ngữ**, **Thông báo**, và nhóm **Về chúng tôi**, **Đăng xuất**. Đã bỏ các mục **Giao diện**, **Mã PIN bảo mật** và **Câu hỏi thường gặp** khỏi danh sách. **Về chúng tôi** mở `https://finkidschore.site/vi` bằng trình duyệt của thiết bị qua `Linking.openURL`; nếu không mở được, hiển thị thông báo lỗi theo ngôn ngữ ứng dụng.
 
 **Bắt đầu tuần vào** mở màn chọn **Chủ nhật** hoặc **Thứ hai**. Mặc định là **Chủ nhật**. Lựa chọn được lưu theo tài khoản phụ huynh trên thiết bị và áp dụng ngay cho dải lịch của tab **Nhiệm vụ**, giữ ngày đang chọn khi đổi thứ tự.
 
@@ -130,6 +132,7 @@ Khác với giao diện của Bé (sống động, thay đổi theo thời gian)
 - **Tùy chỉnh Giao diện Thẻ Nhiệm vụ (`CompactTaskCard`)**:
   - **Icon Camera ở Nút Check Nét Đứt:** Khi `requireProof === true` và nhiệm vụ chưa làm xong, tâm nút tròn nét đứt hiển thị icon camera màu xám (`Ionicons camera`). Khi làm xong sẽ thành dấu tích xanh.
   - **Icon Loa & Giọng đọc Native (`expo-speech`):** Khi `isVoiceOverEnabled === true`, hiển thị icon Loa màu cam bên phải card. Nhấn vào sẽ tạo độ rung Haptics và dùng `expo-speech` đọc giọng tiếng Việt tên nhiệm vụ.
+  - `SpeechButton` chọn giọng khớp ngôn ngữ UI từ danh sách giọng thực tế của engine, thay câu cũ khi bấm lại và báo lỗi kèm đường dẫn cài đặt TTS Android nếu thiếu giọng/lỗi tổng hợp. Không tăng âm lượng hệ thống. Kiểm tra trên A51 ngày 15/12/2026: engine Samsung thiếu tiếng Việt; đổi công cụ mặc định sang Google và mở lại app thì callback TTS hoàn tất. Sáu test mô phỏng kiểm tra thiếu giọng, lỗi native, chọn giọng, đóng feedback và bấm liên tiếp; chưa xác nhận âm thanh bằng bản ghi.
 - **Màn hình Đổi thưởng (`rewards.tsx`):**
   - **Tabs System:** Sử dụng `ChoreFilterTabs` tương tự như màn hình Nhiệm vụ, tách biệt phần quản lý cửa hàng (Tab "Cửa hàng") và phần duyệt quà (Tab "Chờ trao").
   - **Duyệt quà thực tế (Real Rewards):** Phụ huynh cần phải thấy được những quà mà bé đã mua. Ta lấy được danh sách thông qua hook `useShopControllerGetInventory({ kidId: currentKid.id })`, lọc theo `item.type === 'REAL_REWARD'` và trạng thái `PENDING`. Số lượng này được hiển thị đính kèm (Badge) ngay trên Tab "Chờ trao".
@@ -150,3 +153,34 @@ Khác với giao diện của Bé (sống động, thay đổi theo thời gian)
 
 - Đã nối luồng AI duyệt ảnh: form tạo tự lấy `aiChoreType` từ mẫu có nhãn AI, form sửa giữ loại AI đã lưu và không cho chọn loại thủ công; chỉ bật AI khi cần ảnh và loại việc được hỗ trợ. `approval.tsx` truyền `reviewSource` vào `CompactTaskCard`; nhãn “AI đã duyệt” chỉ hiện cho `APPROVED` + `reviewSource === AI`, không dựa riêng vào `aiReview`. Cần kiểm thử thêm trên thiết bị và bộ ảnh thật trước khi coi là hoàn tất triển khai.
 - **Thống kê từng bé:** Từ **Hồ sơ bé → Xem thống kê** mở màn `kid-statistics.tsx` trong stack điều hướng. Báo cáo mở ở tuần hiện tại của bé, hỗ trợ đổi hồ sơ, kỳ tuần, kỳ 30 ngày, năm và ngày tự chọn. Dữ liệu lấy từ API Analytics theo bé, gồm tỷ lệ hoàn thành, biểu đồ theo ngày trong tuần, tiến độ theo nhiệm vụ và giao dịch sao. Bấm quay lại để trở về hồ sơ ban đầu.
+
+## Hạn nhiệm vụ và làm lại (14/12/2026)
+
+- Form tạo/sửa nhiệm vụ dùng `DeadlineSettings`: giờ kết thúc riêng hoặc mặc định theo buổi, bật/tắt phạt. Tính hạn theo giờ Việt Nam, không dùng giờ báo thức làm hạn.
+- Form tạo nhiệm vụ mới mặc định bật `Nhắc và trừ sao`, kể cả sau khi reset form; phụ huynh vẫn được tắt. Form sửa giữ giá trị đã lưu. Trạng thái mặc định bật không tự làm form bị xem là có thay đổi; database và công tắc Worker không thay đổi theo mặc định giao diện này.
+- `TaskDetailModal` bắt phụ huynh chọn ngày/giờ làm lại khi từ chối; có gia hạn riêng khi REJECTED. Không tự gửi hạn gợi ý 60 phút. Server kiểm tra >= 30 phút và 08:00–21:00 Việt Nam.
+- Hiển thị số lần nhắc và mức phạt dự kiến/thực tế; EXPIRED không cho hoàn thành, chỉ xem kết quả. Phạt tối đa số dư, không thu bù.
+- Hợp đồng Orval được sinh từ `docs/api-specs/chores.openapi.json` của Backend. Phải migrate và phát hành API/Worker tương thích trước khi bật chính sách.
+- Ngày 15/12/2026, form tạo/sửa gom hai mục `Giờ bắt đầu` và `Giờ kết thúc` trong cùng thẻ Thời gian. Tắt `Giờ kết thúc` thì chỉ hiện hạn theo buổi; bật mới hiện dòng chọn giờ bằng native picker. Hướng dẫn dài nằm trong nút `?` của từng mục (giờ bắt đầu, hạn, phạt), không chiếm chỗ trên form.
+- Trạng thái `EXPIRED` thống nhất nhãn “Đã hết hạn” chữ đỏ đậm `#B91C1C` trên nền đỏ nhạt `#FEF2F2` ở thẻ danh sách và màn chi tiết. `REJECTED` dùng cam đậm `#C2410C`, nền cam nhạt `#FFF7ED` để phân biệt. Màu lấy chung từ `Colors.choreStatus`.
+- Chi tiết đang mở ở cả Parent/Kid lấy nhiệm vụ mới nhất từ danh sách query qua `resolveChoreDetail`, kể cả khi mẫu lặp vừa được thay bằng lượt thực tế. Nút duyệt/sửa/hoàn thành cũng dùng cùng bản mới. Socket `chore_updated` làm tải lại danh sách; EXPIRED làm bé tải lại số dư, Parent tải lại gia đình. Reconnect tải lại cả hai để phục hồi sự kiện bị lỡ. Không cập nhật/trừ sao trực tiếp từ payload sự kiện.
+- Giờ kết thúc riêng không được vượt giới hạn buổi: sáng 12:00, chiều 18:00, tối 21:00. Xác nhận giờ vượt giới hạn hoặc đổi sang buổi có hạn sớm hơn sẽ tự đưa về mốc tối đa. `choreDeadlineIso` cũng chặn hạn vượt buổi trước khi gửi API. Hạn làm lại do phụ huynh chọn là luồng riêng.
+- Nếu bật giờ bắt đầu, kết thúc tối thiểu bằng bắt đầu + 30 phút. Bắt đầu 08:00, chọn 01:00/08:00/08:29 đều về 08:30; 08:30 hoặc muộn hơn giữ nguyên trong giới hạn buổi. Khi đổi giờ bắt đầu cũng kiểm tra lại. Giờ bắt đầu sát cuối buổi giới hạn về 11:30/17:30/20:30, ANYTIME 23:29 để luôn đủ 30 phút. Không tự chuyển ngày. Có thông báo ngắn khi điều chỉnh và hướng dẫn trong nút `?`. Tắt giờ nhắc khi sửa gửi chuỗi rỗng để xóa giờ đã lưu.
+- Giờ bắt đầu ngoài khung của buổi tự về đầu buổi: sáng [08:00,12:00) → 08:00, chiều [12:00,18:00) → 12:00, tối [18:00,21:00) → 18:00. Áp dụng khi chọn giờ, bật giờ nhắc hoặc đổi buổi trên cả form tạo/sửa; ANYTIME chỉ giới hạn giờ bắt đầu muộn nhất 23:29. Sau khi chỉnh giờ bắt đầu, kiểm tra lại kết thúc và chuẩn hóa payload trước khi gửi.
+- Khi ngày bắt đầu là hôm nay theo giờ Việt Nam, dropdown buổi khóa những buổi đã hết hạn: sáng từ 12:00, chiều từ 18:00, tối từ 21:00. Buổi chưa bắt đầu nhưng còn ở phía trước vẫn chọn được; `Bất cứ lúc nào` luôn chọn được. Ngày tương lai không khóa các buổi. Hook đồng hồ cập nhật ở ranh giới phút và lúc app trở lại foreground, chỉ chạy khi form mở. Nếu lựa chọn hiện tại hết giờ thì báo ngắn và chặn lưu cho đến khi đổi buổi/ngày; không tự đổi lịch. Kiểm tra lại ngay trước mutation để tránh gửi buổi vừa hết trong lúc upload. Đây là giới hạn giao diện, không thay đổi hợp đồng API hoặc dữ liệu cũ.
+- Đã xem form tạo, mở/xác nhận bộ chọn giờ Android và mở hướng dẫn trên Samsung A51 qua ADB; TypeScript/lint đạt. Chưa kiểm chứng form sửa trên thiết bị, iOS, gửi lưu nhiệm vụ hoặc push thật trong lần chỉnh giao diện này.
+
+## Giao diện hồ sơ và kho huy hiệu của bé (16/12/2026)
+
+### Đồng bộ sau xóa hồ sơ
+
+- Root dùng `useProfileLifecycle`: nghe thu hồi hồ sơ/phiên, invalidate dữ liệu gia đình khi có thành viên bị xóa, kiểm tra lại khi foreground/reconnect. 401 của token cũ không đăng xuất phiên mới. Hồ sơ đang mở bị xóa từ thiết bị khác sẽ quay về cài đặt gia đình.
+- Khi phiên bị thu hồi: hủy query, xóa cache, reset call, xóa sở thích thú cưng của đúng User và hủy nhắc local của ứng dụng. Bước dọn bất đồng bộ không được xóa nhắc của User vừa đăng nhập khác.
+- Chủ tự xóa cũng dọn dữ liệu thiết bị; response muộn không được thao tác lên tài khoản khác đã đăng nhập sau đó.
+- Chat giữ lịch sử với người đã xóa, hiển thị tên trung tính/không dùng avatar cũ, ẩn composer và khóa gọi. Backend vẫn là nơi kiểm tra quyền, không dựa vào việc FE ẩn nút.
+- Payload API giữ nguyên; đã kiểm tra TypeScript/lint và test lifecycle. Chưa dùng hồ sơ thật để thử xóa trên điện thoại.
+
+- `KidProfileHeader` dùng sheet nền kem: avatar viền vàng, tên bé, số sao thật, thẻ mở kho huy hiệu, nút tiếp tục nhiệm vụ và đăng xuất dạng chữ. Luồng xác nhận đăng xuất được giữ. iOS đợi sheet đóng qua `onDismiss` trước khi chuyển trang.
+- Route `/kid-achievements` dành cho KID, hiển thị 7 huy hiệu hoạt động trong ba nhóm từ `src/constants/Achievements.ts`; giữ 3 PNG chưa dùng trong assets. Ưu tiên URL S3 từ API, lỗi tải dùng PNG cục bộ. Lưới ba cột hoặc hai cột khi màn hình hẹp/cỡ chữ lớn; có thu gọn nhóm, lọc Đã đạt và sheet chi tiết/giọng đọc.
+- Đã nối API thật qua Orval: tiến độ, tổng đã đạt, ngày nhận và nhãn Mới. Backend quyết định cấp huy hiệu, không cộng thêm sao. Socket/reconnect/foreground tải lại query theo bé. Popup gom huy hiệu chưa xem, chờ camera/modal/cuộc gọi đóng; xác nhận mới ghi nhận đã xem, mạng lỗi có thể để sau. Không dùng hoạt ảnh JSON và không khôi phục hệ thống level.
+- Đã kiểm tra modal hồ sơ, chuyển đến kho, lưới và sheet chi tiết trên Samsung A51. TypeScript/lint và sáu test hồi quy của nút giọng đọc đạt; chưa xác nhận luồng đóng modal/chuyển trang trên iOS.

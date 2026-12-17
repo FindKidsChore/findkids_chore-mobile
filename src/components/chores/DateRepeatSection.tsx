@@ -40,7 +40,11 @@ export function DateRepeatSection({
       {/* Ngày bắt đầu */}
       <View style={styles.inputRow}>
         <Text style={styles.rowLabel}>{t("chores.startDate")}</Text>
-        <TouchableOpacity style={styles.grayPill} onPress={onPressStartDate}>
+        <TouchableOpacity
+          haptic={false}
+          style={styles.grayPill}
+          onPress={onPressStartDate}
+        >
           <Text style={styles.grayPillText}>{formattedStartDate}</Text>
         </TouchableOpacity>
       </View>
@@ -48,7 +52,11 @@ export function DateRepeatSection({
       <View style={styles.divider} />
 
       {/* Lặp lại */}
-      <TouchableOpacity style={styles.inputRow} onPress={onPressRepeatType}>
+      <TouchableOpacity
+        haptic={false}
+        style={styles.inputRow}
+        onPress={onPressRepeatType}
+      >
         <Text style={styles.rowLabel}>{t("chores.repeat")}</Text>
         <View style={styles.valueWithIcon}>
           <Text style={styles.valueText}>

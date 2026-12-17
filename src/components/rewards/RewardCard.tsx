@@ -151,7 +151,7 @@ export function RewardCard({
 
   if (onPress) {
     return (
-      <TouchableOpacity activeOpacity={0.7} onPress={onPress}>
+      <TouchableOpacity haptic={false} activeOpacity={0.7} onPress={onPress}>
         {content}
       </TouchableOpacity>
     );

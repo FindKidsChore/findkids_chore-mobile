@@ -2,6 +2,7 @@ import { useEffect } from "react";
 
 import { useSocket } from "./useSocket";
 import { useCallStore, type CallSession } from "../store/useCallStore";
+import { dismissNativeCall } from "../services/nativeIncomingCall";
 
 export const useCallSignaling = () => {
   const { socket } = useSocket();
@@ -32,6 +33,7 @@ export const useCallSignaling = () => {
       acceptedBy: string;
       callMode?: "DIRECT" | "GROUP";
     }) => {
+      if (callMode !== "GROUP") dismissNativeCall(callId);
       if (!matchesCurrentCall(callId)) return;
       const status = useCallStore.getState().status;
       if (status === "OUTGOING_RINGING" || status === "CONNECTING") {
@@ -65,11 +67,13 @@ export const useCallSignaling = () => {
       }
     };
     const onCallEnded = ({ callId }: { callId: string }) => {
+      dismissNativeCall(callId);
       if (!matchesCurrentCall(callId)) return;
       resetRingingCallLater();
       setTerminalStatus("ENDED");
     };
     const onCallCancelled = ({ callId }: { callId: string }) => {
+      dismissNativeCall(callId);
       if (!matchesCurrentCall(callId)) return;
       resetRingingCallLater();
       setTerminalStatus("MISSED", "Cuộc gọi đã bị hủy.");

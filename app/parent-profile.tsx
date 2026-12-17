@@ -17,6 +17,7 @@ import { isAxiosError } from "axios";
 import { format, parseISO } from "date-fns";
 import { useTranslation } from "../src/i18n/useTranslation";
 import { useAuthStore } from "../src/store/useAuthStore";
+import { clearProfileDeviceData } from "../src/utils/clear-profile-device-data";
 import { Colors } from "../src/constants/Colors";
 import { HapticTouchableOpacity as TouchableOpacity } from "../src/components/ui/HapticTouchableOpacity";
 import { AvatarImage } from "../src/components/ui/AvatarImage";
@@ -78,6 +79,7 @@ function ParentProfile({
         style={[shared.header, { paddingTop: Math.max(insets.top, 16) + 12 }]}
       >
         <TouchableOpacity
+          haptic={false}
           style={shared.headerLeft}
           accessibilityRole="button"
           accessibilityLabel={t("common.back")}
@@ -225,10 +227,13 @@ function ProfileFields({
   const deleteProfile = async () => {
     if (!profile?.canDelete || busy || deleteInFlight.current) return;
     deleteInFlight.current = true;
+    const actorId = useAuthStore.getState().userId;
     setDeleteError(undefined);
     try {
       await remove.mutateAsync({ parentId: profile.id });
+      if (useAuthStore.getState().userId !== actorId) return;
       if (self) {
+        void clearProfileDeviceData(profile.id);
         await queryClient.cancelQueries();
         logout();
         queryClient.clear();
@@ -270,6 +275,7 @@ function ProfileFields({
             </View>
             {editing && (
               <TouchableOpacity
+                haptic={false}
                 style={shared.editAvatarBtn}
                 accessibilityRole="button"
                 accessibilityLabel={t("profile.chooseAvatar")}
@@ -312,6 +318,7 @@ function ProfileFields({
           </View>
           <View style={shared.divider} />
           <TouchableOpacity
+            haptic={false}
             style={shared.row}
             accessibilityRole={editing ? "button" : undefined}
             disabled={!editing || busy}
@@ -377,6 +384,7 @@ function ProfileFields({
         {profile && (
           <View style={shared.card}>
             <TouchableOpacity
+              haptic={false}
               style={shared.row}
               accessibilityRole="button"
               disabled={busy}
@@ -391,6 +399,7 @@ function ProfileFields({
           <>
             <View style={{ height: 40 }} />
             <TouchableOpacity
+              haptic={false}
               style={shared.deleteBtn}
               accessibilityRole="button"
               disabled={busy}

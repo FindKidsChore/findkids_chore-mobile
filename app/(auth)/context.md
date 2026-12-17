@@ -35,7 +35,7 @@ Dự án áp dụng cơ chế **Sliding Session** (Session trượt) Stateless b
 - **Lỗi Type Mismatch từ API:** Khi làm việc với DTO sinh tự động, API trả về string `Role` có thể bị lỗi type. Phải sử dụng ép kiểu trực tiếp bằng `.toLowerCase() as Role` (như đã áp dụng tại `join.tsx`).
 - **Tối ưu Layout (AuthLayout):**
   - Màn nhập mã mời đặt ô nhập trước hướng dẫn, dùng `footer` của `AuthLayout` để giữ nút tham gia phía trên bàn phím. `OtpInput` dùng ô nhập thật có `opacity: 0` để tránh Android hiện lặp chuỗi số dưới các ô minh họa; giữ nguyên vùng chạm và ref để mở lại bàn phím.
-  - Trên Android, `KeyboardAvoidingView` với `behavior="height"` thu vùng nội dung khi bàn phím mở; tắt `enableOnAndroid` của `KeyboardAwareScrollView` để tránh cộng khoảng trống bàn phím hai lần. Vùng nội dung bên trong dùng `flexGrow` để form dài vẫn cuộn tới ô cuối và nút thao tác. iOS tiếp tục dùng cơ chế cuộn theo bàn phím của `KeyboardAwareScrollView`.
+  - Trên Android, màn có `footer` cố định dùng `KeyboardAvoidingView` với `behavior="height"` để giữ nút phía trên bàn phím; màn không có footer dựa vào `adjustResize`. Tắt `enableOnAndroid` của `KeyboardAwareScrollView` để tránh cộng khoảng trống bàn phím hai lần. Vùng nội dung dùng `flexGrow` và vẫn cuộn được khi form dài. iOS giữ xử lý bàn phím riêng.
   - Mọi màn hình Auth đều phải được bọc trong `<AuthLayout>`. Tham số `extraScrollHeight` truyền vào layout để tinh chỉnh khoảng cách đẩy bàn phím riêng cho từng màn (ví dụ: login cần đẩy nhiều hơn do form dài).
   - Tiêu đề (Title) trong Header cố định được bọc trong một `View` sử dụng `StyleSheet.absoluteFill` kết hợp `alignItems: 'center'`. Để tránh chữ quá dài đè lên nút "Quay lại" (Back btn), chúng ta sử dụng `paddingHorizontal: 100` kết hợp với `numberOfLines={1}`.
 - **Tuỳ chỉnh Font:**
@@ -46,5 +46,35 @@ Dự án áp dụng cơ chế **Sliding Session** (Session trượt) Stateless b
   - **Tự động Focus:** Luôn sử dụng prop `autoFocus={true}` cho ô `TextInput` đầu tiên của các màn hình nhập liệu (Đăng nhập, Đăng ký) để bàn phím sẵn sàng ngay lập tức.
 
 ## 4. Tình trạng (TODOs)
+
+### Sửa lộ modal khi đóng/mở bàn phím Android (16/12/2026)
+
+- Stack Auth mặc định dùng màn `card` có nền trắng; chỉ route `login` (sheet chọn cách đăng nhập) dùng `transparentModal`. Form sign-in và các form Auth không được thừa hưởng nền trong suốt của sheet.
+- `AuthLayout` để các màn không có footer trên Android tự xử lý `adjustResize` theo cấu hình native hiện có. Màn có footer dùng `KeyboardAvoidingView` để giữ vùng thao tác phía trên bàn phím; không bật thêm cơ chế cuộn theo bàn phím của thư viện trên Android.
+- Đã tái hiện trên Samsung A51 bằng video: các nút Google/Email của sheet phía sau từng lộ ra khi bàn phím trượt. Sau sửa, xem lại các khung hình mở/đóng bàn phím không còn lộ sheet. Nút quay lại vẫn trở về sheet chọn cách đăng nhập. TypeScript/lint qua; chưa kiểm tra iOS.
+
+### Giao diện Đăng nhập với logo và nút cố định (16/12/2026)
+
+- Màn `sign-in` thay khối khiên bảo mật bằng logo `assets/icon.png` và tên ứng dụng. Khi bàn phím mở hoặc màn hình thấp, logo và tiêu đề thu gọn thành một hàng, khoảng cách form giảm để ưu tiên ô nhập.
+- Nút Đăng nhập và liên kết Đăng ký ngay nằm trong `footer` của `AuthLayout`; form Email, Mật khẩu và Quên mật khẩu vẫn cuộn được. `titleContent` cho phép màn này cung cấp phần logo riêng.
+- Đã kiểm tra trên Samsung A51: khi bàn phím mở, Email, Mật khẩu, Quên mật khẩu, Đăng nhập và Đăng ký ngay đều nhìn thấy; bấm Đăng ký ngay chuyển được sang form Đăng ký. TypeScript/lint qua; chưa kiểm tra iOS.
+
+### Giao diện Đăng ký với logo và nút cố định (16/12/2026)
+
+- Màn `sign-up` dùng logo và cách thu gọn tiêu đề khi mở bàn phím giống Đăng nhập. Nút Đăng ký ngay và liên kết Đăng nhập nằm trong `footer` của `AuthLayout`; bốn ô nhập nằm trong vùng cuộn riêng.
+- Nút đăng ký bị vô hiệu hóa khi đang gửi để tránh bấm lặp. Giữ nguyên kiểm tra dữ liệu và luồng xác thực OTP.
+- Đã kiểm tra trên Samsung A51: logo hiển thị; khi bàn phím mở, nút đăng ký và liên kết đăng nhập vẫn nhìn thấy; cuộn được tới Mật khẩu và Xác nhận mật khẩu. TypeScript/lint qua; chưa kiểm tra iOS.
+
+### Giao diện Quên mật khẩu với logo và nút cố định (16/12/2026)
+
+- Màn `forgot-password` hiển thị logo ứng dụng, tiêu đề và hướng dẫn nhập email; logo và khoảng cách form thu gọn khi mở bàn phím. Nút Tiếp tục chuyển vào `footer` của `AuthLayout`, bỏ khoảng đẩy bàn phím riêng 320px.
+- Nút Tiếp tục có trạng thái mờ và bị vô hiệu hóa khi Email trống; giữ nguyên điều hướng OTP hiện có.
+- Đã kiểm tra trên Samsung A51 khi mở bàn phím: logo, hướng dẫn, ô Email và nút Tiếp tục đều nhìn thấy. TypeScript/lint qua; chưa kiểm tra iOS.
+
+### Giao diện Nhập mã xác nhận với logo và nút cố định (16/12/2026)
+
+- Màn `verify-otp` bổ sung logo, tên ứng dụng và tiêu đề thu gọn khi bàn phím mở. Hướng dẫn email, sáu ô OTP, đếm ngược và gửi lại mã nằm trong vùng cuộn; nút Xác nhận nằm trong `footer` của `AuthLayout`.
+- Bỏ khoảng đẩy 320px và thao tác tự cuộn xuống cuối khi mở bàn phím. Nút Xác nhận có trạng thái mờ khi chưa đủ sáu số hoặc đang gửi; chặn thao tác lặp khi đang xác nhận. Giữ nguyên cơ chế gửi lại mã và xử lý kết quả OTP.
+- Đã kiểm tra trên Samsung A51 với bàn phím số mở: logo, sáu ô OTP, đếm ngược và nút Xác nhận đều nhìn thấy. TypeScript/lint qua; chưa kiểm tra iOS.
 
 - Tích hợp đăng nhập Apple và Google. Cần gọi API xác thực mạng xã hội thực tế (hiện tại mới chỉ là UI truyền rỗng vào `onPress`).

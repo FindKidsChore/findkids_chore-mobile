@@ -151,7 +151,11 @@ export function CreateKidProfileModal({
         behavior={Platform.OS === "ios" ? "padding" : undefined}
       >
         <View style={[styles.header, { paddingTop: Math.max(insets.top, 16) }]}>
-          <TouchableOpacity onPress={handleClose} style={styles.headerBtn}>
+          <TouchableOpacity
+            haptic={false}
+            onPress={handleClose}
+            style={styles.headerBtn}
+          >
             <Text style={styles.cancelText}>{t("common.cancel")}</Text>
           </TouchableOpacity>
           <Text style={styles.headerTitle}>{t("profile.newChild")}</Text>
@@ -187,6 +191,7 @@ export function CreateKidProfileModal({
           {/* Icon Selection */}
           <View style={styles.iconSelection}>
             <TouchableOpacity
+              haptic={false}
               style={styles.iconCircle}
               onPress={handleAvatarPress}
               disabled={isUploading}
@@ -232,6 +237,7 @@ export function CreateKidProfileModal({
             </View>
             <View style={styles.divider} />
             <TouchableOpacity
+              haptic={false}
               style={styles.inputRow}
               onPress={() => {
                 Keyboard.dismiss();

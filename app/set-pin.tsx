@@ -55,6 +55,7 @@ export default function SetPinScreen() {
     <View style={styles.container}>
       <View style={[styles.header, { paddingTop: Math.max(insets.top, 16) }]}>
         <TouchableOpacity
+          haptic={false}
           onPress={() => {
             Keyboard.dismiss();
             router.back();

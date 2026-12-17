@@ -1,6 +1,6 @@
 import { LANGUAGE_LABELS, useTranslation } from "../../src/i18n/useTranslation";
 import { HapticTouchableOpacity as TouchableOpacity } from "../../src/components/ui/HapticTouchableOpacity";
-import { View, Text, StyleSheet, Image } from "react-native";
+import { View, Text, StyleSheet, Image, Linking, Alert } from "react-native";
 import { Ionicons } from "@expo/vector-icons";
 import { ParentScreen } from "../../src/components/layout/ParentScreen";
 import { useAuthStore } from "../../src/store/useAuthStore";
@@ -48,6 +48,14 @@ export default function SettingsScreen() {
       setLogoutConfirmVisible(true);
   };
 
+  const handleOpenAbout = async () => {
+    try {
+      await Linking.openURL("https://finkidschore.site/vi");
+    } catch {
+      Alert.alert(t("common.error"), t("settings.openWebsiteError"));
+    }
+  };
+
   const confirmLogout = () => {
     if (logoutStartedRef.current) return;
     logoutStartedRef.current = true;
@@ -70,6 +78,7 @@ export default function SettingsScreen() {
     isDestructive = false,
   }: any) => (
     <TouchableOpacity
+      haptic={false}
       style={styles.settingItem}
       onPress={onPress}
       accessibilityRole="button"
@@ -118,6 +127,7 @@ export default function SettingsScreen() {
       {/* Card 1: User & Family */}
       <View style={styles.card}>
         <TouchableOpacity
+          haptic={false}
           style={styles.settingItem}
           accessibilityRole="button"
           accessibilityLabel={t("settings.editParent")}
@@ -189,7 +199,7 @@ export default function SettingsScreen() {
           iconName="information-circle"
           iconBgColor="#8fc517"
           title={t("settings.about")}
-          onPress={() => {}}
+          onPress={handleOpenAbout}
         />
         <View style={styles.divider} />
         <SettingItem

@@ -6,9 +6,30 @@
  */
 import type { ChoreDtoAiChoreType } from "./choreDtoAiChoreType";
 import type { ChoreDtoReviewSource } from "./choreDtoReviewSource";
+import type { ChoreStatus } from "./choreStatus";
 import type { ChoreDtoKid } from "./choreDtoKid";
 
 export interface ChoreDto {
+  penaltyEnabled: boolean;
+  /** @nullable */
+  deadlineTime?: string | null;
+  /** @nullable */
+  retryDueDate?: string | null;
+  /** @nullable */
+  submittedAt?: string | null;
+  reminderCount: number;
+  /** @nullable */
+  lastReminderAt?: string | null;
+  /** @nullable */
+  nextReminderAt?: string | null;
+  /** @nullable */
+  penaltyEligibleAt?: string | null;
+  /** @nullable */
+  penalizedAt?: string | null;
+  /** @nullable */
+  penaltyPlanned?: number | null;
+  /** @nullable */
+  penaltyActual?: number | null;
   /** @nullable */
   catalogTemplateId?: string | null;
   aiAssessmentAvailable?: boolean;
@@ -57,6 +78,6 @@ export interface ChoreDto {
   imageUrl?: string;
   reminderOffset: number;
   starsReward: number;
-  status: string;
+  status: ChoreStatus;
   kid?: ChoreDtoKid;
 }

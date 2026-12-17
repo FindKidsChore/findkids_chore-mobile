@@ -2,7 +2,6 @@ import { useTranslation } from "../../i18n/useTranslation";
 import { useCallback, useEffect, useRef, useState } from "react";
 import {
   Image,
-  Platform,
   Pressable,
   Text,
   View,
@@ -24,7 +23,6 @@ import {
   useConnectionState,
   useRoomContext,
   useTracks,
-  AudioSession,
 } from "@livekit/react-native";
 import { Track } from "livekit-client";
 
@@ -37,12 +35,15 @@ import { useSocket } from "../../hooks/useSocket";
 import { useOutgoingRingback } from "../../hooks/use-outgoing-ringback";
 import { useCallStore } from "../../store/useCallStore";
 import { OUTGOING_RING_TIMEOUT_MS } from "../../constants/call";
+import type { CallAudioSession } from "../../services/callAudioSession";
 
 const TERMINAL_STATUSES = ["REJECTED", "BUSY", "MISSED", "FAILED", "ENDED"];
 const FLOATING_BUBBLE_HEIGHT = 68;
 
 interface CallRoomProps {
   callId: string;
+  audioSession: CallAudioSession;
+  initialSpeakerEnabled: boolean;
   minimized: boolean;
   onMinimize: () => void;
   onExpand: () => void;
@@ -51,6 +52,8 @@ interface CallRoomProps {
 
 export const CallRoom = ({
   callId,
+  audioSession,
+  initialSpeakerEnabled,
   minimized,
   onMinimize,
   onExpand,
@@ -67,7 +70,7 @@ export const CallRoom = ({
   const dragStartY = useSharedValue(0);
   const { socket } = useSocket();
   const [facingMode, setFacingMode] = useState<"user" | "environment">("user");
-  const [speakerEnabled, setSpeakerEnabled] = useState(false);
+  const [speakerEnabled, setSpeakerEnabled] = useState(initialSpeakerEnabled);
   const { isPending: isDeviceActionPending, run: runDeviceAction } =
     useMediaDeviceAction();
   const latestStatusRef = useRef(useCallStore.getState().status);
@@ -240,19 +243,7 @@ export const CallRoom = ({
 
   const handleToggleSpeaker = async () => {
     const nextEnabled = !speakerEnabled;
-    const output =
-      Platform.OS === "ios"
-        ? nextEnabled
-          ? "force_speaker"
-          : "default"
-        : nextEnabled
-          ? "speaker"
-          : "earpiece";
-    const available = await AudioSession.getAudioOutputs();
-    if (!available.includes(output)) {
-      throw new Error("Đầu ra âm thanh không khả dụng");
-    }
-    await AudioSession.selectAudioOutput(output);
+    await audioSession.selectSpeaker(nextEnabled);
     setSpeakerEnabled(nextEnabled);
   };
 

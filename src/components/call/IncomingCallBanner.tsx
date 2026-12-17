@@ -1,7 +1,8 @@
 import { useTranslation } from "../../i18n/useTranslation";
-import React, { useEffect, useRef, useState } from "react";
+import React, { useCallback, useEffect, useRef, useState } from "react";
 import {
   ActivityIndicator,
+  AppState,
   Alert,
   Image,
   Text,
@@ -27,10 +28,14 @@ import {
 } from "../../services/callService";
 import { useCallStore } from "../../store/useCallStore";
 import { INCOMING_RING_TIMEOUT_MS } from "../../constants/call";
+import { dismissNativeCall } from "../../services/nativeIncomingCall";
+import { getCallSession } from "../../services/callSessionService";
 
 export const IncomingCallBanner = () => {
   const { t } = useTranslation();
   const [isAccepting, setIsAccepting] = useState(false);
+  const acceptingRef = useRef(false);
+  const answerRequested = useCallStore((state) => state.answerRequested);
   const status = useCallStore((state) => state.status);
   const session = useCallStore((state) => state.session);
   const setConnecting = useCallStore((state) => state.setConnecting);
@@ -45,6 +50,16 @@ export const IncomingCallBanner = () => {
     callId: string;
     deadline: number;
   } | null>(null);
+  const resetThisCallLater = useCallback((callId: string) => {
+    setTimeout(() => {
+      const state = useCallStore.getState();
+      if (
+        state.session?.callId === callId &&
+        ["MISSED", "FAILED"].includes(state.status)
+      )
+        state.resetCallState();
+    }, 1200);
+  }, []);
 
   useEffect(() => {
     const isIncoming = status === "INCOMING_RINGING";
@@ -64,26 +79,29 @@ export const IncomingCallBanner = () => {
     if (incomingDeadlineRef.current?.callId !== session.callId) {
       incomingDeadlineRef.current = {
         callId: session.callId,
-        deadline: Date.now() + INCOMING_RING_TIMEOUT_MS,
+        deadline: session.createdAt
+          ? Date.parse(session.createdAt) + INCOMING_RING_TIMEOUT_MS
+          : Date.now() + INCOMING_RING_TIMEOUT_MS,
       };
     }
     const timeout = setTimeout(
       () => {
         socket.emit("call_reject", { callId: session.callId });
         setTerminalStatus("MISSED", "Bạn đã bỏ lỡ cuộc gọi.");
-        setTimeout(resetCallState, 1_200);
+        resetThisCallLater(session.callId);
       },
       Math.max(0, incomingDeadlineRef.current.deadline - Date.now()),
     );
     return () => clearTimeout(timeout);
-  }, [resetCallState, session, setTerminalStatus, socket, status]);
+  }, [resetThisCallLater, session, setTerminalStatus, socket, status]);
 
   const animatedStyle = useAnimatedStyle(() => ({
     transform: [{ translateY: translateY.value }],
   }));
 
-  const handleAccept = async () => {
-    if (!session || !socket || isAccepting) return;
+  const handleAccept = useCallback(async () => {
+    if (!session || !socket?.connected || acceptingRef.current) return;
+    acceptingRef.current = true;
     setIsAccepting(true);
     try {
       const hasPermissions = await requestCallPermissions(session.callType);
@@ -96,29 +114,88 @@ export const IncomingCallBanner = () => {
         );
         return;
       }
+      // Recheck after permission dialogs: the caller may already have hung up.
+      const current = await getCallSession(session.callId);
+      if (
+        useCallStore.getState().session?.callId !== session.callId ||
+        useCallStore.getState().status !== "INCOMING_RINGING"
+      )
+        return;
+      if (
+        current.status !== "RINGING" &&
+        !(current.status === "CONNECTED" && current.callMode === "GROUP")
+      ) {
+        setTerminalStatus("MISSED");
+        resetThisCallLater(session.callId);
+        return;
+      }
       const response = (await callControllerGetToken({
         roomName: session.roomName,
       })) as unknown as LiveKitTokenResponse;
+      if (
+        useCallStore.getState().session?.callId !== session.callId ||
+        useCallStore.getState().status !== "INCOMING_RINGING"
+      )
+        return;
       setCredentials({ token: response.token, wsUrl: response.wsUrl });
       setConnecting();
       socket.emit("call_accept", { callId: session.callId });
+      dismissNativeCall(session.callId);
       router.push({ pathname: "/call", params: { callId: session.callId } });
     } catch (error) {
-      console.error("Lỗi khi tham gia phòng gọi:", error);
+      if (
+        useCallStore.getState().session?.callId !== session.callId ||
+        useCallStore.getState().status !== "INCOMING_RINGING"
+      )
+        return;
+      console.warn("Không thể tham gia phòng gọi.");
       socket.emit("call_reject", { callId: session.callId });
       setTerminalStatus(
         "FAILED",
         "Không thể kết nối cuộc gọi. Vui lòng thử lại.",
       );
-      setTimeout(resetCallState, 1_200);
+      resetThisCallLater(session.callId);
     } finally {
+      acceptingRef.current = false;
       setIsAccepting(false);
     }
-  };
+  }, [
+    session,
+    socket,
+    t,
+    setCredentials,
+    setConnecting,
+    router,
+    setTerminalStatus,
+    resetThisCallLater,
+  ]);
+
+  useEffect(() => {
+    const acceptRequested = () => {
+      const state = useCallStore.getState();
+      if (
+        AppState.currentState === "active" &&
+        state.answerRequested &&
+        state.status === "INCOMING_RINGING" &&
+        socket?.connected
+      ) {
+        state.clearAnswerRequest();
+        void handleAccept();
+      }
+    };
+    acceptRequested();
+    const subscription = AppState.addEventListener("change", acceptRequested);
+    socket?.on("connect", acceptRequested);
+    return () => {
+      subscription.remove();
+      socket?.off("connect", acceptRequested);
+    };
+  }, [answerRequested, handleAccept, socket]);
 
   const handleReject = () => {
     if (!session || !socket || isAccepting) return;
     socket.emit("call_reject", { callId: session.callId });
+    dismissNativeCall(session.callId);
     resetCallState();
   };
 

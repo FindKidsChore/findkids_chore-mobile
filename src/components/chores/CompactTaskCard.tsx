@@ -58,7 +58,7 @@ export function CompactTaskCard({
   checkAccessibilityLabel,
   onPress,
 }: CompactTaskCardProps) {
-  const { t } = useTranslation();
+  const { t, language } = useTranslation();
   const [isChecked, setIsChecked] = useState(false);
   const { animateStar } = useStarAnimation();
   const checkBtnRef = useRef<any>(null);
@@ -152,7 +152,9 @@ export function CompactTaskCard({
             else void handleSelect();
           }}
           onLayout={handleLayout}
-          disabled={!onPressCheck && (isDone || !onSelect)}
+          disabled={
+            status === "EXPIRED" || (!onPressCheck && (isDone || !onSelect))
+          }
           accessibilityRole="checkbox"
           accessibilityLabel={checkAccessibilityLabel || title}
           accessibilityState={{
@@ -197,7 +199,6 @@ export function CompactTaskCard({
         ]}
         onPress={() => {
           if (onPress) {
-            Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
             onPress();
           }
         }}
@@ -230,6 +231,18 @@ export function CompactTaskCard({
               </Text>
             </View>
           ) : null}
+          {status === "EXPIRED" && (
+            <View style={styles.statusBadgeExpired}>
+              <Ionicons
+                name="time-outline"
+                size={12}
+                color={Colors.choreStatus.expired.text}
+              />
+              <Text style={styles.statusBadgeTextExpired}>
+                {language === "vi" ? "Đã hết hạn" : "Expired"}
+              </Text>
+            </View>
+          )}
           {(showRedoBadge ||
             showWaitingBadge ||
             showApprovedBadge ||
@@ -237,7 +250,11 @@ export function CompactTaskCard({
             <View style={styles.badgesRow}>
               {showRedoBadge && (
                 <View style={styles.statusBadgeRejected}>
-                  <Ionicons name="refresh-circle" size={12} color="#DC2626" />
+                  <Ionicons
+                    name="refresh-circle"
+                    size={12}
+                    color={Colors.choreStatus.rejected.text}
+                  />
                   <Text style={styles.statusBadgeTextRejected}>
                     {t("chores.needsRedo")}
                   </Text>
@@ -384,7 +401,7 @@ const styles = StyleSheet.create({
   statusBadgeRejected: {
     flexDirection: "row",
     alignItems: "center",
-    backgroundColor: "#FEF2F2",
+    backgroundColor: Colors.choreStatus.rejected.background,
     paddingHorizontal: 6,
     paddingVertical: 2,
     borderRadius: 8,
@@ -395,7 +412,24 @@ const styles = StyleSheet.create({
   statusBadgeTextRejected: {
     fontSize: 10,
     fontWeight: "700",
-    color: "#DC2626",
+    color: Colors.choreStatus.rejected.text,
+  },
+  statusBadgeExpired: {
+    flexDirection: "row",
+    alignItems: "center",
+    alignSelf: "flex-start",
+    backgroundColor: Colors.choreStatus.expired.background,
+    paddingHorizontal: 6,
+    paddingVertical: 2,
+    borderRadius: 8,
+    minHeight: 20,
+    gap: 4,
+    marginBottom: 4,
+  },
+  statusBadgeTextExpired: {
+    fontSize: 12,
+    fontWeight: "700",
+    color: Colors.choreStatus.expired.text,
   },
   statusBadgeWaiting: {
     flexDirection: "row",

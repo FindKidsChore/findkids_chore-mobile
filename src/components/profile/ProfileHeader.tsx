@@ -201,6 +201,7 @@ export function ProfileHeader({
     <View style={[{ paddingTop, paddingBottom: 12 }, styles.header, style]}>
       {onBack && (
         <TouchableOpacity
+          haptic={false}
           style={styles.back}
           accessibilityRole="button"
           accessibilityLabel={t("common.back")}
@@ -210,6 +211,7 @@ export function ProfileHeader({
         </TouchableOpacity>
       )}
       <TouchableOpacity
+        haptic={false}
         style={[styles.profileBtn, onBack && styles.profileWithBack]}
         onPress={onPressProfile}
         disabled={!onPressProfile}
@@ -242,6 +244,7 @@ export function ProfileHeader({
       </TouchableOpacity>
 
       <TouchableOpacity
+        haptic={false}
         ref={pillRef}
         style={styles.coinPill}
         onPress={() => setIsStarBalanceVisible(true)}

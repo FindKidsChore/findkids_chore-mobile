@@ -51,6 +51,7 @@ export function ProofCameraModal({
       <SafeAreaView style={styles.container}>
         <View style={styles.toolbar}>
           <TouchableOpacity
+            haptic={false}
             accessibilityRole="button"
             accessibilityLabel={t("chores.closeCamera")}
             style={styles.iconButton}

@@ -230,6 +230,7 @@ export default function OnboardingStep3Screen() {
       {/* Header */}
       <View style={styles.topBar}>
         <TouchableOpacity
+          haptic={false}
           style={styles.backBtn}
           onPress={() => router.back()}
           disabled={isBusy}
@@ -280,6 +281,7 @@ export default function OnboardingStep3Screen() {
         {/* Camera / Library Buttons */}
         <View style={styles.actionRow}>
           <TouchableOpacity
+            haptic={false}
             style={styles.actionBtn}
             onPress={handleCameraPress}
             accessibilityRole="button"
@@ -294,6 +296,7 @@ export default function OnboardingStep3Screen() {
             <Text style={styles.actionText}>Camera</Text>
           </TouchableOpacity>
           <TouchableOpacity
+            haptic={false}
             style={styles.actionBtn}
             onPress={handleLibraryPress}
             accessibilityRole="button"

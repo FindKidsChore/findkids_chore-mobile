@@ -5,29 +5,42 @@
     "scheme": "findkidschore",
     "version": "1.0.0",
     "orientation": "portrait",
-    "icon": "./assets/FinKidsChoreIcon.png",
+    "icon": "./assets/icon.png",
     "userInterfaceStyle": "light",
     "notification": {
-      "icon": "./assets/FinKidsChoreIcon.png"
+      "icon": "./assets/android-icon-monochrome.png"
     },
     "ios": {
       "supportsTablet": true,
       "bundleIdentifier": "com.findkidschore.mobile",
       "infoPlist": {
         "ITSAppUsesNonExemptEncryption": false
-      }
+      },
+      "bitcode": false
     },
     "android": {
       "googleServicesFile": "./google-services.json",
       "adaptiveIcon": {
-        "backgroundColor": "#E6F4FE",
+        "backgroundColor": "#FFFFFF",
         "foregroundImage": "./assets/android-icon-foreground.png",
         "backgroundImage": "./assets/android-icon-background.png",
         "monochromeImage": "./assets/android-icon-monochrome.png"
       },
       "predictiveBackGestureEnabled": false,
       "package": "com.findkidschore.mobile",
-      "softwareKeyboardLayoutMode": "resize"
+      "softwareKeyboardLayoutMode": "resize",
+      "permissions": [
+        "android.permission.RECORD_AUDIO",
+        "android.permission.MODIFY_AUDIO_SETTINGS",
+        "android.permission.FOREGROUND_SERVICE",
+        "android.permission.FOREGROUND_SERVICE_MEDIA_PLAYBACK",
+        "android.permission.ACCESS_NETWORK_STATE",
+        "android.permission.CAMERA",
+        "android.permission.INTERNET",
+        "android.permission.SYSTEM_ALERT_WINDOW",
+        "android.permission.WAKE_LOCK",
+        "android.permission.BLUETOOTH"
+      ]
     },
     "web": {
       "favicon": "./assets/favicon.png"
@@ -41,7 +54,22 @@
     "plugins": [
       "expo-font",
       "expo-router",
-      "expo-splash-screen",
+      [
+        "expo-splash-screen",
+        {
+          "image": "./assets/splash-icon.png",
+          "imageWidth": 240,
+          "resizeMode": "contain",
+          "backgroundColor": "#FFFDD0"
+        }
+      ],
+      [
+        "expo-camera",
+        {
+          "cameraPermission": "Ứng dụng FindKids Chore cần quyền sử dụng camera để chụp ảnh minh chứng.",
+          "barcodeScannerEnabled": false
+        }
+      ],
       [
         "expo-image-picker",
         {
@@ -68,13 +96,15 @@
         }
       ],
       "@livekit/react-native-expo-plugin",
-      "@config-plugins/react-native-webrtc"
+      "@config-plugins/react-native-webrtc",
+      "./plugins/withIncomingCalls"
     ],
     "extra": {
       "router": {},
       "eas": {
-        "projectId": "b4913447-eae7-4981-b6f9-6c2aa93c8537"
+        "projectId": "00e6e21d-4811-4998-af57-19af2c9918aa"
       }
-    }
+    },
+    "owner": "votrieuan2004"
   }
 }

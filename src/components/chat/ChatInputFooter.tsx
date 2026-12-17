@@ -404,7 +404,6 @@ export const ChatInputFooter = ({
                 </Pressable>
                 <Pressable
                   onPress={() => {
-                    Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
                     handleTakePhoto();
                   }}
                   className="items-center justify-center bg-[#FFF7ED] border-[3px] border-[#F97316] rounded-full w-[50px] h-[50px]"
@@ -414,7 +413,6 @@ export const ChatInputFooter = ({
                 </Pressable>
                 <Pressable
                   onPress={() => {
-                    Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
                     handlePickImage();
                   }}
                   className="items-center justify-center bg-blue-50 border-[3px] border-blue-400 rounded-full w-[50px] h-[50px]"
@@ -427,7 +425,6 @@ export const ChatInputFooter = ({
               <View className="flex-row items-center mr-1">
                 <Pressable
                   onPress={() => {
-                    Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
                     toggleMenu(true);
                   }}
                   className="items-center justify-center rounded-full w-[65px] h-[65px] bg-slate-100"
@@ -601,7 +598,6 @@ export const ChatInputFooter = ({
                 </Pressable>
                 <Pressable
                   onPress={() => {
-                    Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
                     handleTakePhoto();
                   }}
                   style={({ pressed }) => ({ opacity: pressed ? 0.5 : 1 })}
@@ -614,7 +610,6 @@ export const ChatInputFooter = ({
                 </Pressable>
                 <Pressable
                   onPress={() => {
-                    Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
                     handlePickImage();
                   }}
                   style={({ pressed }) => ({ opacity: pressed ? 0.5 : 1 })}
@@ -645,7 +640,6 @@ export const ChatInputFooter = ({
               <View className="flex-row items-center mr-2 gap-3">
                 <Pressable
                   onPress={() => {
-                    Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
                     toggleMenu(true);
                   }}
                   style={({ pressed }) => ({ opacity: pressed ? 0.5 : 1 })}

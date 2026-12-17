@@ -1,13 +1,20 @@
 import { useTranslation } from "../../src/i18n/useTranslation";
 import { HapticTouchableOpacity as TouchableOpacity } from "../../src/components/ui/HapticTouchableOpacity";
-import React, { useState, useRef } from "react";
-import { View, Text, TextInput, StyleSheet, Keyboard } from "react-native";
+import React, { useState, useRef, useEffect } from "react";
+import {
+  View,
+  Text,
+  TextInput,
+  StyleSheet,
+  Keyboard,
+  Image,
+  useWindowDimensions,
+} from "react-native";
 import { useRouter, Link } from "expo-router";
 import { Feather } from "@expo/vector-icons";
 import { Typography } from "../../src/constants/Typography";
 import { PrimaryButton } from "../../src/components/ui/PrimaryButton";
 import { AuthLayout } from "../../src/components/layout/AuthLayout";
-import { TrustBadge } from "../../src/components/ui/TrustBadge";
 import { useLogin } from "../../src/hooks/useAuthQueries";
 import { Alert } from "react-native";
 import { APP_ROLES, useAuthStore } from "../../src/store/useAuthStore";
@@ -21,6 +28,23 @@ export default function SignInScreen() {
   const { mutate: login, isPending } = useLogin();
 
   const passwordRef = useRef<TextInput>(null);
+  const { height } = useWindowDimensions();
+  const [keyboardVisible, setKeyboardVisible] = useState(() =>
+    Keyboard.isVisible(),
+  );
+  const compact = keyboardVisible || height < 600;
+  useEffect(() => {
+    const show = Keyboard.addListener("keyboardDidShow", () =>
+      setKeyboardVisible(true),
+    );
+    const hide = Keyboard.addListener("keyboardDidHide", () =>
+      setKeyboardVisible(false),
+    );
+    return () => {
+      show.remove();
+      hide.remove();
+    };
+  }, []);
 
   const handleLogin = () => {
     if (isPending) return;
@@ -74,15 +98,63 @@ export default function SignInScreen() {
   };
 
   return (
-    <AuthLayout title={t("auth.signIn")}>
-      <TrustBadge />
-
+    <AuthLayout
+      title={t("auth.signIn")}
+      titleContent={
+        <View style={[styles.brand, compact && styles.brandCompact]}>
+          <Image
+            source={require("../../assets/icon.png")}
+            style={compact ? styles.logoCompact : styles.logo}
+            resizeMode="contain"
+            accessibilityLabel="FindKids Chore"
+          />
+          <View style={[styles.brandCopy, compact && styles.brandCopyCompact]}>
+            <Text style={styles.brandName}>FindKids Chore</Text>
+            <Text style={styles.title}>{t("auth.signIn")}</Text>
+          </View>
+        </View>
+      }
+      footer={
+        <View>
+          <PrimaryButton
+            title={isPending ? t("auth.processing") : t("auth.signIn")}
+            style={styles.loginBtn}
+            textStyle={styles.loginBtnText}
+            onPress={handleLogin}
+            disabled={isPending}
+            accessibilityRole="button"
+            accessibilityLabel={t("auth.signIn")}
+            accessibilityHint={t("auth.signInHint")}
+          />
+          <View style={styles.footer}>
+            <Text style={styles.footerText}>{t("auth.noAccount")} </Text>
+            <Link href="/(auth)/sign-up" asChild>
+              <TouchableOpacity
+                haptic={false}
+                accessibilityRole="link"
+                accessibilityLabel={t("auth.goToSignUp")}
+                style={styles.footerLink}
+              >
+                <Text style={styles.registerText}>{t("auth.signUpNow")}</Text>
+              </TouchableOpacity>
+            </Link>
+          </View>
+        </View>
+      }
+    >
       {/* Form */}
       <View style={styles.form}>
-        <Text style={styles.label}>Email</Text>
-        <View style={styles.inputContainer}>
+        <Text style={[styles.label, compact && styles.labelCompact]}>
+          Email
+        </Text>
+        <View
+          style={[
+            styles.inputContainer,
+            compact && styles.inputContainerCompact,
+          ]}
+        >
           <TextInput
-            style={styles.input}
+            style={[styles.input, compact && styles.inputCompact]}
             placeholder={t("auth.emailPlaceholder")}
             placeholderTextColor="#94A3B8"
             keyboardType="email-address"
@@ -97,11 +169,18 @@ export default function SignInScreen() {
           />
         </View>
 
-        <Text style={styles.label}>{t("auth.password")}</Text>
-        <View style={styles.inputContainer}>
+        <Text style={[styles.label, compact && styles.labelCompact]}>
+          {t("auth.password")}
+        </Text>
+        <View
+          style={[
+            styles.inputContainer,
+            compact && styles.inputContainerCompact,
+          ]}
+        >
           <TextInput
             ref={passwordRef}
-            style={styles.input}
+            style={[styles.input, compact && styles.inputCompact]}
             placeholder={t("auth.passwordPlaceholder")}
             placeholderTextColor="#94A3B8"
             secureTextEntry={!showPassword}
@@ -128,6 +207,7 @@ export default function SignInScreen() {
         </View>
 
         <TouchableOpacity
+          haptic={false}
           style={styles.forgotBtn}
           accessibilityRole="button"
           accessibilityLabel={t("auth.forgot")}
@@ -135,39 +215,28 @@ export default function SignInScreen() {
         >
           <Text style={styles.forgotText}>{t("auth.forgotQuestion")}</Text>
         </TouchableOpacity>
-
-        <PrimaryButton
-          title={isPending ? t("auth.processing") : t("auth.signIn")}
-          style={styles.loginBtn}
-          textStyle={styles.loginBtnText}
-          onPress={handleLogin}
-          disabled={isPending}
-          accessibilityRole="button"
-          accessibilityLabel={t("auth.signIn")}
-          accessibilityHint={t("auth.signInHint")}
-        />
-      </View>
-
-      {/* Footer */}
-      <View style={styles.footer}>
-        <Text style={styles.footerText}>{t("auth.noAccount")} </Text>
-        <Link href="/(auth)/sign-up" asChild>
-          <TouchableOpacity
-            accessibilityRole="link"
-            accessibilityLabel={t("auth.goToSignUp")}
-            style={styles.footerLink}
-          >
-            <Text style={styles.registerText}>{t("auth.signUpNow")}</Text>
-          </TouchableOpacity>
-        </Link>
       </View>
     </AuthLayout>
   );
 }
 
 const styles = StyleSheet.create({
+  brand: { alignItems: "center", gap: 8, marginBottom: 28, marginTop: 8 },
+  brandCompact: {
+    flexDirection: "row",
+    justifyContent: "center",
+    gap: 12,
+    marginBottom: 12,
+    marginTop: 0,
+  },
+  logo: { width: 112, height: 112 },
+  logoCompact: { width: 52, height: 52 },
+  brandCopy: { alignItems: "center", gap: 4 },
+  brandCopyCompact: { alignItems: "flex-start" },
+  brandName: { fontSize: 14, fontWeight: "600", color: "#4D7C0F" },
+  title: { fontSize: 28, lineHeight: 36, fontWeight: "700", color: "#0F172A" },
   form: {
-    flex: 1,
+    paddingBottom: 8,
   },
   label: {
     ...Typography.bodyMedium,
@@ -181,9 +250,12 @@ const styles = StyleSheet.create({
     borderWidth: 1,
     borderColor: "#E2E8F0",
     borderRadius: 12,
-    marginBottom: 20,
+    marginBottom: 16,
     backgroundColor: "#F8FAFC",
   },
+  labelCompact: { marginBottom: 6 },
+  inputContainerCompact: { marginBottom: 10 },
+  inputCompact: { height: 48 },
   input: {
     flex: 1,
     height: 52,
@@ -197,7 +269,7 @@ const styles = StyleSheet.create({
   forgotBtn: {
     alignSelf: "flex-end",
     paddingVertical: 12,
-    marginBottom: 12,
+    minHeight: 44,
   },
   forgotText: {
     ...Typography.bodyMedium,
@@ -206,7 +278,8 @@ const styles = StyleSheet.create({
   },
   loginBtn: {
     backgroundColor: "#8DC63F",
-    height: 56,
+    minHeight: 52,
+    paddingVertical: 12,
     borderRadius: 16,
     justifyContent: "center",
     alignItems: "center",
@@ -226,8 +299,8 @@ const styles = StyleSheet.create({
     flexWrap: "wrap",
     alignItems: "center",
     justifyContent: "center",
-    paddingBottom: 40,
-    marginTop: 24,
+    minHeight: 44,
+    marginTop: 4,
   },
   footerText: {
     ...Typography.bodyMedium,

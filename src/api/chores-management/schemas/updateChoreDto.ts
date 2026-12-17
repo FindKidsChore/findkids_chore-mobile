@@ -18,7 +18,15 @@ export interface UpdateChoreDto {
   starsReward?: number;
   dueDate?: string;
   timeOfDay?: UpdateChoreDtoTimeOfDay;
+  /** Vietnam start reminder time. Outside the selected period, resets to its start: MORNING 08:00, AFTERNOON 12:00, EVENING 18:00. Latest start allowing 30 minutes: MORNING 11:30, AFTERNOON 17:30, EVENING 20:30, ANYTIME 23:29; later in-period starts clamp to this limit. Empty disables the reminder. */
   alarmTime?: string;
+  /**
+   * Custom Vietnam time. At least 30 minutes after the normalized alarmTime; earlier choices become alarmTime + 30 minutes. Capped at period end: MORNING 12:00, AFTERNOON 18:00, EVENING 21:00, ANYTIME 23:59; no next-day rollover. Without alarmTime, only the period limit applies.
+   * @nullable
+   * @pattern ^([01]\d|2[0-3]):[0-5]\d$
+   */
+  deadlineTime?: string | null;
+  penaltyEnabled?: boolean;
   reminderOffset?: number;
   requireProof?: boolean;
   aiReview?: boolean;

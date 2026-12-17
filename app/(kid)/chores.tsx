@@ -5,6 +5,7 @@ import {
 import { assignedChoreTitle } from "../../src/i18n/catalog";
 import { getLanguage } from "../../src/i18n/locale";
 import { choreSections } from "../../src/utils/chore-sections";
+import { compareKidChores } from "../../src/utils/kid-chore-order";
 import { proofOutcome } from "../../src/utils/proof-outcome";
 import { useAuthControllerGetMe } from "../../src/api/profile-settings/profile-settings";
 import {
@@ -44,10 +45,13 @@ import { KidProfileHeader } from "../../src/components/profile/KidProfileHeader"
 import { ensureUploadedUrl } from "../../src/api/upload";
 import { Colors } from "../../src/constants/Colors";
 import { ProofReviewModal } from "../../src/components/chores/ProofReviewModal";
+import { ProofFeedbackSheet } from "../../src/components/chores/ProofFeedbackSheet";
+import { ParentReviewNoticeSheet } from "../../src/components/chores/ParentReviewNoticeSheet";
 import { ProofSourceSheet } from "../../src/components/chores/ProofSourceSheet";
 import type { ProofPhoto } from "../../src/components/chores/ProofCameraModal";
 import { useFocusEffect } from "expo-router";
 import { TaskDetailModal } from "../../src/components/chores/TaskDetailModal";
+import { resolveChoreDetail } from "../../src/utils/chore-detail";
 import { isSameDay, isBefore, startOfDay } from "date-fns";
 import {
   ChoreFilterTabs,
@@ -271,6 +275,8 @@ export default function ChoresScreen() {
       console.log("🔔 [SOCKET RECEIVED chore update]:", data);
       if (!data || !data.kidId || data.kidId === userId) {
         refreshKidChores();
+        if (data?.status === "EXPIRED")
+          void refetchMe({ cancelRefetch: false });
       }
     };
 
@@ -719,18 +725,7 @@ export default function ChoresScreen() {
   // 2. PENDING (Đang chờ làm) -> THỨ HAI
   // 3. WAITING_APPROVAL (Đã nộp, chờ duyệt) -> DƯỚI
   // 4. APPROVED (Đã duyệt & tặng sao) -> DƯỚI CÙNG
-  const STATUS_PRIORITY: Record<string, number> = {
-    REJECTED: 0,
-    PENDING: 1,
-    WAITING_APPROVAL: 2,
-    APPROVED: 3,
-  };
-
-  const displayTasks = [...rawChores].sort((a: any, b: any) => {
-    const priorityA = STATUS_PRIORITY[a.status] ?? 99;
-    const priorityB = STATUS_PRIORITY[b.status] ?? 99;
-    return priorityA - priorityB;
-  });
+  const displayTasks = [...rawChores].sort(compareKidChores);
 
   const checkIsOverdue = (
     dueDateStr: string | undefined,
@@ -853,13 +848,15 @@ export default function ChoresScreen() {
       {/* Task Detail Modal */}
       <TaskDetailModal
         visible={detailModalVisible}
-        chore={detailChore}
+        chore={resolveChoreDetail(detailChore, rawChores)}
         role="KID"
         onClose={() => {
           setDetailModalVisible(false);
           setDetailChore(null);
         }}
-        onComplete={() => handleCompleteTask(detailChore)}
+        onComplete={() =>
+          handleCompleteTask(resolveChoreDetail(detailChore, rawChores))
+        }
         isProcessing={isSubmittingProof}
       />
 
@@ -918,32 +915,30 @@ export default function ChoresScreen() {
         <ProofCamera onCapture={acceptProofPhoto} onClose={closeProofCamera} />
       )}
 
-      <ConfirmBottomSheet
+      <ProofFeedbackSheet
         visible={!!retryAdvice}
-        title={t("chores.retakingHint")}
-        message={retryAdvice}
-        readMessageAloud={!!userObj?.isVoiceOver}
-        confirmLabel={t(
-          allowProofPhotoUpload
-            ? "chores.changeProofPhoto"
-            : "chores.retakePhoto",
+        taskTitle={
+          selectedChore ? assignedChoreTitle(language, selectedChore) : ""
+        }
+        feedback={selectedChore?.aiFeedback || t("chores.proofTryAgain")}
+        remainingAttempts={Math.max(
+          0,
+          3 - (selectedChore?.aiAttemptCount ?? 0),
         )}
-        cancelLabel={t("chores.later")}
-        onConfirm={handleConfirmProof}
-        onCancel={() => {
+        readMessageAloud={!!userObj?.isVoiceOver}
+        canChooseFromLibrary={allowProofPhotoUpload}
+        onRetake={handleConfirmProof}
+        onClose={() => {
           setRetryAdvice("");
           setSelectedChore(null);
         }}
       />
 
-      <ConfirmBottomSheet
+      <ParentReviewNoticeSheet
         visible={isAiFallbackNoticeVisible}
-        title={t("chores.parentReview")}
-        message={parentNoticeMessage}
-        confirmLabel={t("common.close")}
-        confirmOnly
-        onCancel={() => setIsAiFallbackNoticeVisible(false)}
-        onConfirm={() => setIsAiFallbackNoticeVisible(false)}
+        details={parentNoticeMessage}
+        readMessageAloud={!!userObj?.isVoiceOver}
+        onClose={() => setIsAiFallbackNoticeVisible(false)}
       />
 
       {/* Success Celebration Overlay */}
