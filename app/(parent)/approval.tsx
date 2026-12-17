@@ -689,6 +689,7 @@ export default function ApprovalScreen() {
 
       {/* FAB - Thêm nhiệm vụ */}
       <TouchableOpacity
+        haptic={false}
         style={styles.fab}
         onPress={() => setModalVisible(true)}
       >

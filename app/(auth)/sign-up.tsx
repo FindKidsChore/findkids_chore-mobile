@@ -120,6 +120,7 @@ export default function SignUpScreen() {
               {t("auth.alreadyHaveAccount")}{" "}
             </Text>
             <TouchableOpacity
+              haptic={false}
               onPress={() => router.back()}
               accessibilityRole="link"
               accessibilityLabel={t("auth.goToSignIn")}

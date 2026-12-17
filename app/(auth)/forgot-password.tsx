@@ -63,6 +63,7 @@ export default function ForgotPasswordScreen() {
       }
       footer={
         <PrimaryButton
+          haptic={false}
           title={t("common.continue")}
           style={[styles.loginBtn, !email && styles.disabledBtn]}
           textStyle={styles.loginBtnText}

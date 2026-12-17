@@ -19,6 +19,7 @@ export default function OnboardingStep1Screen() {
       <View style={styles.topBar}>
         <View style={{ flex: 1 }} />
         <TouchableOpacity
+          haptic={false}
           style={styles.nextBtn}
           onPress={() => router.push("/(onboarding)/step2-kid-info")}
           accessibilityRole="button"

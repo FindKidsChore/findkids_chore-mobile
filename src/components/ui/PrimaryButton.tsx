@@ -1,20 +1,28 @@
-import { HapticTouchableOpacity as TouchableOpacity } from './HapticTouchableOpacity';
-import React from 'react';
-import { StyleSheet, Text, TouchableOpacityProps, ViewStyle, TextStyle, StyleProp } from 'react-native';
-import { Colors } from '../../constants/Colors';
-import { Typography } from '../../constants/Typography';
-import { useColorScheme } from 'react-native';
+import { HapticTouchableOpacity as TouchableOpacity } from "./HapticTouchableOpacity";
+import React from "react";
+import {
+  StyleSheet,
+  Text,
+  TouchableOpacityProps,
+  ViewStyle,
+  TextStyle,
+  StyleProp,
+} from "react-native";
+import { Colors } from "../../constants/Colors";
+import { Typography } from "../../constants/Typography";
+import { useColorScheme } from "react-native";
 
 interface PrimaryButtonProps extends TouchableOpacityProps {
+  haptic?: boolean;
   title: string;
-  variant?: 'primary' | 'success' | 'danger' | 'secondary';
+  variant?: "primary" | "success" | "danger" | "secondary";
   style?: StyleProp<ViewStyle>;
   textStyle?: StyleProp<TextStyle>;
 }
 
 export const PrimaryButton: React.FC<PrimaryButtonProps> = ({
   title,
-  variant = 'primary',
+  variant = "primary",
   style,
   textStyle,
   onPress,
@@ -22,17 +30,17 @@ export const PrimaryButton: React.FC<PrimaryButtonProps> = ({
   ...props
 }) => {
   const colorScheme = useColorScheme();
-  const theme = colorScheme === 'dark' ? Colors.dark : Colors.light;
+  const theme = colorScheme === "dark" ? Colors.dark : Colors.light;
 
   const getBgColor = () => {
     switch (variant) {
-      case 'primary':
+      case "primary":
         return theme.primary;
-      case 'success':
+      case "success":
         return theme.success;
-      case 'danger':
+      case "danger":
         return theme.danger;
-      case 'secondary':
+      case "secondary":
         return theme.border;
       default:
         return theme.primary;
@@ -43,15 +51,21 @@ export const PrimaryButton: React.FC<PrimaryButtonProps> = ({
     <TouchableOpacity
       activeOpacity={0.7}
       onPress={onPress}
-      style={[
-        styles.button,
-        { backgroundColor: getBgColor() },
-        style,
-      ]}
+      style={[styles.button, { backgroundColor: getBgColor() }, style]}
       {...props}
     >
-      {children ? children : (
-        <Text style={[styles.text, { color: variant === 'secondary' ? theme.text : '#1A1A2E' }, textStyle]}>{title}</Text>
+      {children ? (
+        children
+      ) : (
+        <Text
+          style={[
+            styles.text,
+            { color: variant === "secondary" ? theme.text : "#1A1A2E" },
+            textStyle,
+          ]}
+        >
+          {title}
+        </Text>
       )}
     </TouchableOpacity>
   );
@@ -62,8 +76,8 @@ const styles = StyleSheet.create({
     paddingVertical: 16,
     paddingHorizontal: 24,
     borderRadius: 100, // Candy-style fully rounded
-    alignItems: 'center',
-    justifyContent: 'center',
+    alignItems: "center",
+    justifyContent: "center",
     // shadowColor: '#000',
     // shadowOffset: { width: 0, height: 4 },
     // shadowOpacity: 0.15,

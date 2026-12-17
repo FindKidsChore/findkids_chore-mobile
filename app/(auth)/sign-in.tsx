@@ -130,6 +130,7 @@ export default function SignInScreen() {
             <Text style={styles.footerText}>{t("auth.noAccount")} </Text>
             <Link href="/(auth)/sign-up" asChild>
               <TouchableOpacity
+                haptic={false}
                 accessibilityRole="link"
                 accessibilityLabel={t("auth.goToSignUp")}
                 style={styles.footerLink}
@@ -206,6 +207,7 @@ export default function SignInScreen() {
         </View>
 
         <TouchableOpacity
+          haptic={false}
           style={styles.forgotBtn}
           accessibilityRole="button"
           accessibilityLabel={t("auth.forgot")}

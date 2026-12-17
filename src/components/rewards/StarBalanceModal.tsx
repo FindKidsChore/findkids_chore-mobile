@@ -226,6 +226,7 @@ export function StarBalanceModal({
 
     return (
       <TouchableOpacity
+        haptic={false}
         style={styles.historyItem}
         disabled={!canShowDetails}
         onPress={() => setSelectedTransaction(item)}
@@ -263,6 +264,7 @@ export function StarBalanceModal({
           style={[styles.modalHeader, { paddingTop: Math.max(insets.top, 16) }]}
         >
           <TouchableOpacity
+            haptic={false}
             onPress={onClose}
             style={styles.headerBtn}
             accessibilityRole="button"
@@ -317,6 +319,7 @@ export function StarBalanceModal({
           {isParent && (
             <View style={styles.actionsRow}>
               <TouchableOpacity
+                haptic={false}
                 style={styles.actionBtn}
                 onPress={() => setAdjustModalVisible(true)}
                 accessibilityRole="button"
@@ -359,6 +362,7 @@ export function StarBalanceModal({
 
             <View style={styles.filterContainer}>
               <TouchableOpacity
+                haptic={false}
                 style={styles.filterBox}
                 onPress={() => setFilterVisible(true)}
                 accessibilityRole="button"

@@ -283,7 +283,11 @@ export function AddRewardModal({
               { paddingTop: Math.max(insets.top, 16) },
             ]}
           >
-            <TouchableOpacity onPress={handleClose} style={styles.headerBtn}>
+            <TouchableOpacity
+              haptic={false}
+              onPress={handleClose}
+              style={styles.headerBtn}
+            >
               <Text style={styles.cancelText}>
                 {isReadOnly ? t("common.close") : t("common.back")}
               </Text>
@@ -337,6 +341,7 @@ export function AddRewardModal({
             {/* Icon Selection */}
             <View style={styles.iconSelection}>
               <TouchableOpacity
+                haptic={false}
                 style={styles.iconCircle}
                 onPress={() => !isReadOnly && setIsIconPickerVisible(true)}
                 disabled={isReadOnly}
@@ -440,6 +445,7 @@ export function AddRewardModal({
             {/* Renewal Time */}
             <View style={styles.inputGroup}>
               <TouchableOpacity
+                haptic={false}
                 style={styles.inputRow}
                 activeOpacity={isReadOnly ? 1 : 0.2}
                 onPress={() => {

@@ -147,6 +147,7 @@ export const TaskDetailModal: React.FC<TaskDetailModalProps> = ({
           >
             <Text style={styles.headerTitle}>{t("chores.detail")}</Text>
             <TouchableOpacity
+              haptic={false}
               style={styles.closeBtn}
               onPress={() => {
                 Keyboard.dismiss();
@@ -330,6 +331,7 @@ export const TaskDetailModal: React.FC<TaskDetailModalProps> = ({
                   </View>
                   {role === "PARENT" && isRejected && onExtendDeadline && (
                     <TouchableOpacity
+                      haptic={false}
                       accessibilityRole="button"
                       onPress={() => setDeadlinePicker(true)}
                       disabled={isProcessing}
@@ -438,6 +440,7 @@ export const TaskDetailModal: React.FC<TaskDetailModalProps> = ({
                     </Text>
                     {longNotes && (
                       <TouchableOpacity
+                        haptic={false}
                         accessibilityRole="button"
                         accessibilityState={{ expanded: notesExpanded }}
                         onPress={() => setNotesExpanded(!notesExpanded)}
@@ -518,6 +521,7 @@ export const TaskDetailModal: React.FC<TaskDetailModalProps> = ({
                   onSubmitEditing={() => Keyboard.dismiss()}
                 />
                 <TouchableOpacity
+                  haptic={false}
                   accessibilityRole="button"
                   disabled={isProcessing}
                   onPress={() => setDeadlinePicker(true)}
@@ -542,6 +546,7 @@ export const TaskDetailModal: React.FC<TaskDetailModalProps> = ({
                 </Text>
                 <View style={styles.rejectButtonsRow}>
                   <TouchableOpacity
+                    haptic={false}
                     style={styles.secondaryBtnSmall}
                     onPress={() => {
                       Keyboard.dismiss();
@@ -645,6 +650,7 @@ export const TaskDetailModal: React.FC<TaskDetailModalProps> = ({
               {role === "PARENT" && isWaitingApproval && !showRejectInput && (
                 <View style={styles.parentActionsRow}>
                   <TouchableOpacity
+                    haptic={false}
                     style={styles.rejectBtn}
                     onPress={() => {
                       setShowRejectInput(true);
@@ -700,6 +706,7 @@ export const TaskDetailModal: React.FC<TaskDetailModalProps> = ({
                     </TouchableOpacity>
                   )}
                   <TouchableOpacity
+                    haptic={false}
                     style={styles.secondaryBtn}
                     onPress={() => {
                       Keyboard.dismiss();

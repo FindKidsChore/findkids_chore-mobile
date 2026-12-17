@@ -63,6 +63,7 @@ export default function OnboardingStep2Screen() {
       {/* Header */}
       <View style={styles.topBar}>
         <TouchableOpacity
+          haptic={false}
           style={styles.backBtn}
           onPress={() => router.back()}
           accessibilityRole="button"
@@ -76,6 +77,7 @@ export default function OnboardingStep2Screen() {
         </TouchableOpacity>
         <View style={{ flex: 1 }} />
         <TouchableOpacity
+          haptic={false}
           style={[styles.nextBtn, !canContinue && styles.nextBtnDisabled]}
           onPress={handleNext}
           disabled={!canContinue}
@@ -126,6 +128,7 @@ export default function OnboardingStep2Screen() {
 
           {/* Ngày sinh */}
           <TouchableOpacity
+            haptic={false}
             style={styles.inputRow}
             onPress={() => {
               Keyboard.dismiss();

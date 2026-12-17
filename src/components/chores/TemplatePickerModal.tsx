@@ -59,6 +59,7 @@ export function TemplatePickerModal({
           style={[styles.modalHeader, { paddingTop: Math.max(insets.top, 16) }]}
         >
           <TouchableOpacity
+            haptic={false}
             onPress={onClose}
             style={styles.headerBtn}
             accessibilityRole="button"

@@ -79,6 +79,7 @@ function ParentProfile({
         style={[shared.header, { paddingTop: Math.max(insets.top, 16) + 12 }]}
       >
         <TouchableOpacity
+          haptic={false}
           style={shared.headerLeft}
           accessibilityRole="button"
           accessibilityLabel={t("common.back")}
@@ -274,6 +275,7 @@ function ProfileFields({
             </View>
             {editing && (
               <TouchableOpacity
+                haptic={false}
                 style={shared.editAvatarBtn}
                 accessibilityRole="button"
                 accessibilityLabel={t("profile.chooseAvatar")}
@@ -316,6 +318,7 @@ function ProfileFields({
           </View>
           <View style={shared.divider} />
           <TouchableOpacity
+            haptic={false}
             style={shared.row}
             accessibilityRole={editing ? "button" : undefined}
             disabled={!editing || busy}
@@ -381,6 +384,7 @@ function ProfileFields({
         {profile && (
           <View style={shared.card}>
             <TouchableOpacity
+              haptic={false}
               style={shared.row}
               accessibilityRole="button"
               disabled={busy}
@@ -395,6 +399,7 @@ function ProfileFields({
           <>
             <View style={{ height: 40 }} />
             <TouchableOpacity
+              haptic={false}
               style={shared.deleteBtn}
               accessibilityRole="button"
               disabled={busy}

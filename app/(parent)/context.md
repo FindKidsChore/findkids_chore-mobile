@@ -2,13 +2,15 @@
 
 Tài liệu này ghi lại các quyết định thiết kế, UI/UX và cấu trúc Component cho phân hệ Phụ huynh `app/(parent)`.
 
+Phản hồi rung: các nút mở màn, quay lại, mở/đóng modal hoặc menu, xem chi tiết và mở website dùng `haptic={false}` trên `HapticTouchableOpacity`/`PrimaryButton`. Cấu hình này tắt cả rung nhấn và nhấn giữ cho nút đó; các nút thao tác khác giữ mặc định hiện tại. Các lời gọi rung trực tiếp khi mở giao diện cũng được bỏ, nhưng phản hồi lưu/duyệt/đổi thưởng, lựa chọn, ghi âm và hiệu ứng cộng sao chưa đổi trong bước này.
+
 Xác nhận đăng xuất ở `settings.tsx` dùng `ConfirmBottomSheet` chung với luồng đổi thưởng: Hủy/Đồng ý nằm ngang, nút Đồng ý dùng màu xanh chủ đạo; chỉ gọi API đăng xuất sau khi xác nhận.
 
 Hàng avatar và tên trong `settings.tsx` mở modal sửa tên phụ huynh và trường **Bé gọi bạn là**. Thẻ Cài đặt hiển thị tên hồ sơ. Gia đình, chat và cuộc gọi ưu tiên bí danh nếu có.
 
 Lịch sử giao dịch sao dùng chung cho Phụ huynh và Bé trong `StarBalanceModal`. Mô tả cũ bắt đầu bằng **Bought item** được hiển thị thành **Đã đổi** ở cả danh sách và chi tiết. Tên vật phẩm được giữ nguyên.
 
-Màn **Cài đặt** của Phụ huynh gồm nhóm hồ sơ và **Gia đình**, nhóm **Bắt đầu tuần vào**, **Ngôn ngữ**, **Thông báo**, và nhóm **Về chúng tôi**, **Đăng xuất**. Đã bỏ các mục **Giao diện**, **Mã PIN bảo mật** và **Câu hỏi thường gặp** khỏi danh sách. **Về chúng tôi** thay tên mục liên hệ cũ và hiện chưa có màn chi tiết.
+Màn **Cài đặt** của Phụ huynh gồm nhóm hồ sơ và **Gia đình**, nhóm **Bắt đầu tuần vào**, **Ngôn ngữ**, **Thông báo**, và nhóm **Về chúng tôi**, **Đăng xuất**. Đã bỏ các mục **Giao diện**, **Mã PIN bảo mật** và **Câu hỏi thường gặp** khỏi danh sách. **Về chúng tôi** mở `https://finkidschore.site/vi` bằng trình duyệt của thiết bị qua `Linking.openURL`; nếu không mở được, hiển thị thông báo lỗi theo ngôn ngữ ứng dụng.
 
 **Bắt đầu tuần vào** mở màn chọn **Chủ nhật** hoặc **Thứ hai**. Mặc định là **Chủ nhật**. Lựa chọn được lưu theo tài khoản phụ huynh trên thiết bị và áp dụng ngay cho dải lịch của tab **Nhiệm vụ**, giữ ngày đang chọn khi đổi thứ tự.
 

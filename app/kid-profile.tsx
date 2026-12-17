@@ -211,6 +211,7 @@ export default function KidProfileScreen() {
         style={[styles.header, { paddingTop: Math.max(insets.top, 16) + 12 }]}
       >
         <TouchableOpacity
+          haptic={false}
           style={styles.headerLeft}
           onPress={() => router.back()}
           accessibilityRole="button"
@@ -248,6 +249,7 @@ export default function KidProfileScreen() {
               />
             </View>
             <TouchableOpacity
+              haptic={false}
               style={styles.editAvatarBtn}
               activeOpacity={0.8}
               accessibilityRole="button"
@@ -295,6 +297,7 @@ export default function KidProfileScreen() {
           </View>
           <View style={styles.divider} />
           <TouchableOpacity
+            haptic={false}
             style={styles.row}
             activeOpacity={0.7}
             accessibilityRole="button"
@@ -392,6 +395,7 @@ export default function KidProfileScreen() {
           )}
           <View style={styles.divider} />
           <TouchableOpacity
+            haptic={false}
             style={styles.row}
             activeOpacity={0.7}
             disabled={!kidId}
@@ -403,6 +407,7 @@ export default function KidProfileScreen() {
             <Ionicons name="chevron-forward" size={20} color="#C7C7CC" />
           </TouchableOpacity>
           <TouchableOpacity
+            haptic={false}
             style={styles.row}
             activeOpacity={0.7}
             onPress={() => setIsInviteModalVisible(true)}
@@ -416,6 +421,7 @@ export default function KidProfileScreen() {
           <>
             <View style={{ height: 40 }} />
             <TouchableOpacity
+              haptic={false}
               style={styles.deleteBtn}
               accessibilityRole="button"
               disabled={busy}

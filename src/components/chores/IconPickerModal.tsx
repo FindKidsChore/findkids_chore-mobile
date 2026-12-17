@@ -89,7 +89,11 @@ export function IconPickerModal({
         <View style={styles.container}>
           {/* Top Section - Gray Background */}
           <View style={styles.topSection}>
-            <TouchableOpacity onPress={onClose} style={styles.closeBtn}>
+            <TouchableOpacity
+              haptic={false}
+              onPress={onClose}
+              style={styles.closeBtn}
+            >
               <Ionicons name="close" size={24} color="#9CA3AF" />
             </TouchableOpacity>
 
@@ -110,6 +114,7 @@ export function IconPickerModal({
 
             <View style={styles.actionRow}>
               <TouchableOpacity
+                haptic={false}
                 style={styles.actionBtn}
                 onPress={handleCameraPress}
               >
@@ -122,6 +127,7 @@ export function IconPickerModal({
                 <Text style={styles.actionText}>Camera</Text>
               </TouchableOpacity>
               <TouchableOpacity
+                haptic={false}
                 style={styles.actionBtn}
                 onPress={handleLibraryPress}
               >

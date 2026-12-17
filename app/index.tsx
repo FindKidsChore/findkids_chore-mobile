@@ -134,6 +134,7 @@ export default function WelcomeScreen() {
           ]}
         >
           <PrimaryButton
+            haptic={false}
             title={t("welcome.parent")}
             onPress={() => router.push("/(auth)/login")}
             style={styles.btnParent}
@@ -141,6 +142,7 @@ export default function WelcomeScreen() {
             accessibilityRole="button"
           />
           <PrimaryButton
+            haptic={false}
             title={t("welcome.kid")}
             onPress={() => router.push("/(auth)/join")}
             style={styles.btnKid}

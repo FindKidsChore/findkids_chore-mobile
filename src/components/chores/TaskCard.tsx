@@ -28,6 +28,7 @@ export function TaskCard({
   const { t } = useTranslation();
   return (
     <TouchableOpacity
+      haptic={false}
       style={styles.card}
       onPress={onPress}
       activeOpacity={onPress ? 0.7 : 1}

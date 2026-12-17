@@ -103,6 +103,7 @@ export function AuthLayout({
         </Animated.View>
 
         <TouchableOpacity
+          haptic={false}
           onPress={() => router.back()}
           style={styles.backBtn}
           accessibilityRole="button"

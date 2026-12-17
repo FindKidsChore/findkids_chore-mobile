@@ -84,6 +84,7 @@ export default function FamilySettingsScreen() {
       {/* Header */}
       <View style={[styles.header, { paddingTop: insets.top + 12 }]}>
         <TouchableOpacity
+          haptic={false}
           style={styles.headerBtn}
           onPress={() => router.back()}
         >
@@ -98,6 +99,7 @@ export default function FamilySettingsScreen() {
         <Text style={styles.headerTitle}>{t("family.title")}</Text>
 
         <TouchableOpacity
+          haptic={false}
           style={styles.headerBtnRight}
           accessibilityRole="button"
           onPress={() => setIsAddMenuVisible(true)}
@@ -123,6 +125,7 @@ export default function FamilySettingsScreen() {
           {displayAdults.map((adult: any, index: number) => (
             <React.Fragment key={adult.id}>
               <TouchableOpacity
+                haptic={false}
                 style={styles.userRow}
                 activeOpacity={0.7}
                 accessibilityRole="button"
@@ -175,6 +178,7 @@ export default function FamilySettingsScreen() {
               return (
                 <React.Fragment key={kid.id}>
                   <TouchableOpacity
+                    haptic={false}
                     style={styles.userRow}
                     activeOpacity={0.7}
                     onPress={() =>
@@ -253,6 +257,7 @@ export default function FamilySettingsScreen() {
             </Text>
             {canAddParent && (
               <TouchableOpacity
+                haptic={false}
                 style={styles.choice}
                 accessibilityRole="button"
                 onPress={() => selectMember("PARENT")}
@@ -268,6 +273,7 @@ export default function FamilySettingsScreen() {
               </TouchableOpacity>
             )}
             <TouchableOpacity
+              haptic={false}
               style={styles.choice}
               accessibilityRole="button"
               onPress={() => selectMember("KID")}

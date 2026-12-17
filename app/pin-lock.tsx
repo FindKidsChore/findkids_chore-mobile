@@ -65,6 +65,7 @@ export default function PinLockScreen() {
     <View style={styles.container}>
       <View style={[styles.header, { paddingTop: Math.max(insets.top, 16) }]}>
         <TouchableOpacity
+          haptic={false}
           onPress={() => router.back()}
           style={styles.backBtn}
           accessibilityRole="button"

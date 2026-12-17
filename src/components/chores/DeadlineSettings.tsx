@@ -66,6 +66,7 @@ export function ChoreTimeHelp({
   }[topic];
   return (
     <TouchableOpacity
+      haptic={false}
       accessibilityRole="button"
       accessibilityLabel={
         vi ? `Hướng dẫn: ${copy.title}` : `Help: ${copy.title}`
@@ -153,6 +154,7 @@ export function DeadlineSettings({
       </View>
       {customDeadline && (
         <TouchableOpacity
+          haptic={false}
           style={styles.row}
           disabled={disabled}
           accessibilityRole="button"

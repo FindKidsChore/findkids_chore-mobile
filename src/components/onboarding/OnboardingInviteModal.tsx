@@ -107,6 +107,7 @@ export function OnboardingInviteModal({
           <View style={styles.header}>
             <Text style={styles.title}>{t("family.inviteCode")}</Text>
             <TouchableOpacity
+              haptic={false}
               style={styles.closeBtn}
               onPress={onDone}
               accessibilityRole="button"

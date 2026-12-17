@@ -36,6 +36,7 @@ export function DropdownMenu({
     >
       <View style={styles.overlay}>
         <TouchableOpacity
+          haptic={false}
           style={StyleSheet.absoluteFill}
           activeOpacity={1}
           onPress={onClose}

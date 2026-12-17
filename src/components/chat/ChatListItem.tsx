@@ -64,6 +64,7 @@ export function ChatListItem({
 
   return (
     <TouchableOpacity
+      haptic={false}
       onLongPress={() => setIsPreviewVisible(true)}
       delayLongPress={300}
       className="flex-row items-center bg-white rounded-3xl p-3 mb-4 shadow-sm border border-slate-100"

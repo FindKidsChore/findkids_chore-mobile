@@ -493,7 +493,11 @@ export function EditTaskModal({
         <View
           style={[styles.modalHeader, { paddingTop: Math.max(insets.top, 16) }]}
         >
-          <TouchableOpacity onPress={handleClose} style={styles.headerBtn}>
+          <TouchableOpacity
+            haptic={false}
+            onPress={handleClose}
+            style={styles.headerBtn}
+          >
             <Text style={styles.cancelText}>{t("common.cancel")}</Text>
           </TouchableOpacity>
           <Text style={styles.modalTitle}>{t("chores.edit")}</Text>
@@ -544,6 +548,7 @@ export function EditTaskModal({
           {/* Icon Selection */}
           <View style={styles.iconSelection}>
             <TouchableOpacity
+              haptic={false}
               style={styles.iconCircle}
               onPress={() => setIsIconPickerVisible(true)}
               accessibilityRole="button"
@@ -656,6 +661,7 @@ export function EditTaskModal({
           {/* Time Section */}
           <View style={styles.inputGroup}>
             <TouchableOpacity
+              haptic={false}
               style={styles.inputRow}
               onPress={() => setIsTimeOfDayMenuVisible(true)}
             >
@@ -703,6 +709,7 @@ export function EditTaskModal({
                     </View>
                     {isTimeEnabled && (
                       <TouchableOpacity
+                        haptic={false}
                         onPress={() => setDatePickerVisibility(true)}
                         accessibilityRole="button"
                         accessibilityLabel={
@@ -815,6 +822,7 @@ export function EditTaskModal({
           <View style={{ height: 40 }} />
 
           <TouchableOpacity
+            haptic={false}
             style={[
               styles.deleteButtonContainer,
               deleteMutation.isPending && { opacity: 0.5 },

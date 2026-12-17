@@ -383,6 +383,7 @@ export function CreateTaskModal({
             ]}
           >
             <TouchableOpacity
+              haptic={false}
               onPress={handleClose}
               disabled={isBusy}
               style={styles.headerBtn}
@@ -427,6 +428,7 @@ export function CreateTaskModal({
             {/* Icon Selection */}
             <View style={styles.iconSelection}>
               <TouchableOpacity
+                haptic={false}
                 style={styles.iconCircle}
                 onPress={() => setIsIconPickerVisible(true)}
                 accessibilityRole="button"
@@ -474,6 +476,7 @@ export function CreateTaskModal({
                   multiline={false}
                 />
                 <TouchableOpacity
+                  haptic={false}
                   style={styles.templateBtn}
                   onPress={() => {
                     Keyboard.dismiss();
@@ -581,6 +584,7 @@ export function CreateTaskModal({
             {/* Time Settings */}
             <View style={styles.inputGroup}>
               <TouchableOpacity
+                haptic={false}
                 style={styles.inputRow}
                 onPress={() => setIsTimeOfDayMenuVisible(true)}
               >
@@ -632,6 +636,7 @@ export function CreateTaskModal({
                       </View>
                       {hasTime && (
                         <TouchableOpacity
+                          haptic={false}
                           accessibilityRole="button"
                           accessibilityLabel={
                             language === "vi"

@@ -134,7 +134,11 @@ export function AdjustBalanceModal({
             <View style={styles.modalContent}>
               <View style={styles.header}>
                 <Text style={styles.title}>{t("stars.adjust")}</Text>
-                <TouchableOpacity onPress={handleClose} style={styles.closeBtn}>
+                <TouchableOpacity
+                  haptic={false}
+                  onPress={handleClose}
+                  style={styles.closeBtn}
+                >
                   <Ionicons name="close" size={24} color="#94A3B8" />
                 </TouchableOpacity>
               </View>

@@ -199,7 +199,6 @@ export function CompactTaskCard({
         ]}
         onPress={() => {
           if (onPress) {
-            Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
             onPress();
           }
         }}

@@ -108,7 +108,11 @@ export function InviteCodeModal({
               {/* Header */}
               <View style={styles.header}>
                 <Text style={styles.title}>{t("family.inviteCode")}</Text>
-                <TouchableOpacity style={styles.closeBtn} onPress={onClose}>
+                <TouchableOpacity
+                  haptic={false}
+                  style={styles.closeBtn}
+                  onPress={onClose}
+                >
                   <Ionicons name="close" size={20} color="#666" />
                 </TouchableOpacity>
               </View>
