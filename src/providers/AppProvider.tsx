@@ -12,6 +12,9 @@ SplashScreen.preventAutoHideAsync().catch(() => {
 
 export function AppProvider({ children }: { children: React.ReactNode }) {
   const userId = useAuthStore((s) => s.userId);
+  const bootReady = useAuthStore(
+    (s) => s.hasHydrated || s.storageError === "restore",
+  );
   const queryClient = React.useMemo(() => {
     const client = new QueryClient();
     client.setQueryDefaults(getFamilyControllerGetFamilyDetailsQueryKey(), {
@@ -20,11 +23,12 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
     return client;
   }, [userId]);
   useEffect(() => {
-    // Hide the splash screen after the provider has mounted
+    if (!bootReady) return;
+    // Keep the splash until restoration finishes or can show the retry screen.
     SplashScreen.hideAsync().catch(() => {
       // Ignore error if already hidden
     });
-  }, []);
+  }, [bootReady]);
 
   return (
     <QueryClientProvider key={userId ?? "signed-out"} client={queryClient}>

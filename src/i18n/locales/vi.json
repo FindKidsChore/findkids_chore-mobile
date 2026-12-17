@@ -12,6 +12,8 @@
   "common.no": "Không",
   "common.delete": "Xóa",
   "common.loading": "Đang tải...",
+  "auth.restoreSessionError": "Chưa thể đọc phiên đăng nhập trên thiết bị. Hãy mở khóa điện thoại và thử lại.",
+  "auth.saveSessionError": "Chưa lưu được thay đổi phiên đăng nhập. Hãy thử lại trước khi đóng ứng dụng.",
   "common.saving": "Đang lưu...",
   "common.creating": "Đang tạo...",
   "common.deleting": "Đang xóa...",

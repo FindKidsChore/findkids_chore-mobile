@@ -12,6 +12,8 @@
   "common.no": "No",
   "common.delete": "Delete",
   "common.loading": "Loading…",
+  "auth.restoreSessionError": "Unable to read your saved session. Unlock your phone and try again.",
+  "auth.saveSessionError": "Unable to save your session changes. Please retry before closing the app.",
   "common.saving": "Saving…",
   "common.creating": "Creating…",
   "common.deleting": "Deleting…",

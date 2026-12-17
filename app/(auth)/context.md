@@ -19,6 +19,15 @@ Tính năng bao gồm các màn hình xác thực người dùng (Đăng nhập,
 
 ## 2. Kiến trúc Xác thực (Auth Flow & Sliding Session)
 
+### Khôi phục phiên sau khi Android đóng tiến trình (17/12/2026)
+
+- Trước đây `useAuthStore` chỉ ở RAM nên đóng tiến trình làm mất phiên của cả PARENT và KID. `authSessionStorage` dùng Expo SecureStore cho token, role và userId; tên/ảnh/biệt danh được tải lại từ `/me`. Không lưu mật khẩu, PIN hay token vào file thường, AsyncStorage hoặc localStorage. Bản Web tiếp tục chỉ giữ phiên trong RAM.
+- Kho phiên tách theo API URL để phiên local không bị khôi phục nhầm sang production. Plugin SecureStore loại dữ liệu mã hóa khỏi Android Auto Backup; iOS dùng AFTER_FIRST_UNLOCK để hỗ trợ khởi động từ cuộc gọi khi máy đã được mở khóa ít nhất một lần.
+- `AuthSessionGate` chờ đọc kho phiên rồi mới mount điều hướng, query, socket và xử lý thông báo/cuộc gọi. Giữ splash native lúc khởi động; fallback dùng cùng logo/nền splash khi thử lại hoặc Fast Refresh, không có spinner hay dòng “Đang khôi phục phiên đăng nhập”. Lỗi đọc giữ màn thử lại, không coi là đăng xuất. Lỗi ghi có cảnh báo và nút thử lại.
+- Ghi token mới từ `x-token` và xóa phiên khi logout/401/thu hồi hồ sơ cùng đi qua hàng đợi; phản hồi/đọc cũ không được khôi phục đè tài khoản mới. Mất mạng hay lỗi 5xx không tự xóa phiên. Phiên khôi phục vẫn phải được backend kiểm tra bằng `/me`; token hết hạn hoặc bị thu hồi vẫn đăng xuất bình thường.
+- Đây là thay đổi có thêm module native: cần build/cài APK mới. APK đã phát hành trước thay đổi không tự có tính năng này. Sau cập nhật cần đăng nhập một lần để tạo phiên bền vững.
+- Kiểm thử: `node --test tests/auth-session.test.cjs tests/profile-lifecycle.test.cjs tests/incoming-call-actions.test.cjs`, `npx tsc --noEmit`, `npm run lint`. Kiểm tra thiết bị cần cả phụ huynh/bé: Home → mở lại; vuốt đóng/force-stop → mở lại; logout → đóng/mở; thay token; offline → mở lại; phiên bị thu hồi → mở lại. Ghi rõ phần nào đã thực hiện trên máy thật.
+
 Dự án áp dụng cơ chế **Sliding Session** (Session trượt) Stateless bằng thuật toán Dynamic RSA Key Pair (Sinh khóa động trên RAM máy chủ), loại bỏ hoàn toàn `refreshToken` và `JWT_SECRET` tĩnh truyền thống:
 
 - **Vòng đời Token:** Được gia hạn lên đến 30 ngày (thoải mái cho Mobile).

@@ -26,6 +26,7 @@ import { useLanguageSync } from "../src/i18n/useLanguageSync";
 import { useMessageNotificationNavigation } from "../src/hooks/use-message-notification-navigation";
 import { useProfileLifecycle } from "../src/hooks/useProfileLifecycle";
 import { useFamilyControllerGetFamilyDetails } from "../src/api/family-management/family-management";
+import { AuthSessionGate } from "../src/components/auth/AuthSessionGate";
 
 function RootLayoutNav() {
   const { role, token, setAuth, logout } = useAuthStore();
@@ -79,6 +80,7 @@ function RootLayoutNav() {
   useEffect(() => {
     if (
       token &&
+      useAuthStore.getState().token === token &&
       isAxiosError(error) &&
       error.response?.status === 401 &&
       error.config?.headers?.Authorization === `Bearer ${token}`
@@ -192,19 +194,29 @@ import { IncomingCallBanner } from "../src/components/call/IncomingCallBanner";
 import { CallOverlay } from "../src/components/call/CallOverlay";
 import { useCallNotifications } from "../src/hooks/use-call-notifications";
 
-export default function RootLayout() {
+function SessionContent() {
   useCallNotifications();
+  return (
+    <>
+      <RootLayoutNav />
+      <IncomingCallBanner />
+      <CallOverlay />
+    </>
+  );
+}
+
+export default function RootLayout() {
   return (
     <GestureHandlerRootView style={{ flex: 1 }}>
       <AppProvider>
-        <StarAnimationProvider>
-          <StatusBar style="dark" />
-          <View style={{ flex: 1 }}>
-            <RootLayoutNav />
-            <IncomingCallBanner />
-            <CallOverlay />
-          </View>
-        </StarAnimationProvider>
+        <AuthSessionGate>
+          <StarAnimationProvider>
+            <StatusBar style="dark" />
+            <View style={{ flex: 1 }}>
+              <SessionContent />
+            </View>
+          </StarAnimationProvider>
+        </AuthSessionGate>
       </AppProvider>
     </GestureHandlerRootView>
   );
