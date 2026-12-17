@@ -25,7 +25,7 @@
   "auth.showConfirmPassword": "Show the confirmation password",
   "onboarding.chooseDOB": "Choose a date of birth",
   "onboarding.createProfileError": "Could not create the child profile.",
-  "onboarding.illustration": "Illustration",
+  "onboarding.illustration": "A phone receiving notifications about your child's chores and rewards",
   "chores.cancelChanges": "Discard changes",
   "chores.createError": "Could not create the task.",
   "chores.assignTo": "Assign to",

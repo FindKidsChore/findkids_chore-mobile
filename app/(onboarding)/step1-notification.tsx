@@ -1,12 +1,10 @@
 import { useTranslation } from "../../src/i18n/useTranslation";
 import React from "react";
-import { View, Text, StyleSheet, Dimensions } from "react-native";
+import { View, Text, StyleSheet, Image } from "react-native";
 import { useRouter } from "expo-router";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { HapticTouchableOpacity as TouchableOpacity } from "../../src/components/ui/HapticTouchableOpacity";
 import { Colors } from "../../src/constants/Colors";
-
-const { width } = Dimensions.get("window");
 
 export default function OnboardingStep1Screen() {
   const { t } = useTranslation();
@@ -35,16 +33,18 @@ export default function OnboardingStep1Screen() {
         <Text style={styles.title}>{t("onboarding.notifications")}</Text>
         <Text style={styles.subtitle}>{t("onboarding.notificationsHelp")}</Text>
 
-        {/* Placeholder for image — bạn có thể chèn ảnh ở đây */}
         <View
-          style={styles.imagePlaceholder}
-          accessibilityLabel={t("onboarding.illustration")}
+          style={[
+            styles.illustrationContainer,
+            { marginBottom: Math.max(insets.bottom + 16, 32) },
+          ]}
         >
-          {/* TODO: Replace with <Image source={require('../../assets/onboarding/step1.png')} style={styles.image} /> */}
-          <Text style={styles.imagePlaceholderText}>📱</Text>
-          <Text style={styles.imagePlaceholderLabel}>
-            Chèn ảnh minh họa tại đây
-          </Text>
+          <Image
+            source={require("../../assets/onboarding/notification-illustration.png")}
+            style={styles.illustration}
+            resizeMode="contain"
+            accessibilityLabel={t("onboarding.illustration")}
+          />
         </View>
       </View>
     </View>
@@ -63,7 +63,7 @@ const styles = StyleSheet.create({
     paddingBottom: 8,
   },
   nextBtn: {
-    backgroundColor: Colors.parent.secondary,
+    backgroundColor: Colors.parent.primary,
     paddingHorizontal: 20,
     paddingVertical: 8,
     borderRadius: 20,
@@ -98,24 +98,13 @@ const styles = StyleSheet.create({
     lineHeight: 22,
     marginBottom: 40,
   },
-  imagePlaceholder: {
+  illustrationContainer: {
     flex: 1,
     alignItems: "center",
     justifyContent: "center",
-    backgroundColor: "#E8F5D6",
-    borderRadius: 24,
-    marginBottom: 32,
-    borderWidth: 2,
-    borderColor: "#C5E5A0",
-    borderStyle: "dashed",
   },
-  imagePlaceholderText: {
-    fontSize: 56,
-    marginBottom: 12,
-  },
-  imagePlaceholderLabel: {
-    fontSize: 14,
-    color: Colors.parent.primary,
-    fontWeight: "500",
+  illustration: {
+    width: "100%",
+    height: "100%",
   },
 });
