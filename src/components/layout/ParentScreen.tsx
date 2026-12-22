@@ -1,8 +1,17 @@
-import React from 'react';
-import { View, StyleSheet, ScrollView, Text, StyleProp, ViewStyle, ScrollViewProps } from 'react-native';
-import { useSafeAreaInsets } from 'react-native-safe-area-context';
-import { Colors } from '../../constants/Colors';
-import { Typography } from '../../constants/Typography';
+import React from "react";
+import {
+  View,
+  StyleSheet,
+  ScrollView,
+  Text,
+  StyleProp,
+  ViewStyle,
+  ScrollViewProps,
+} from "react-native";
+import { useSafeAreaInsets } from "react-native-safe-area-context";
+import { Colors } from "../../constants/Colors";
+import { Typography } from "../../constants/Typography";
+import { SessionRoleBadge } from "../profile/SessionRoleBadge";
 
 interface ParentScreenProps extends ScrollViewProps {
   title?: string;
@@ -26,7 +35,14 @@ export function ParentScreen({
     if (!title && !headerRight) return null;
     return (
       <View style={[styles.header, { paddingTop: insets.top + 24 }]}>
-        {title ? <Text style={styles.title}>{title}</Text> : <View />}
+        {title ? (
+          <View style={styles.headerCopy}>
+            <SessionRoleBadge />
+            <Text style={styles.title}>{title}</Text>
+          </View>
+        ) : (
+          <View />
+        )}
         {headerRight && <View>{headerRight}</View>}
       </View>
     );
@@ -36,9 +52,7 @@ export function ParentScreen({
     return (
       <View style={styles.container}>
         <Header />
-        <View style={[styles.content, contentContainerStyle]}>
-          {children}
-        </View>
+        <View style={[styles.content, contentContainerStyle]}>{children}</View>
       </View>
     );
   }
@@ -63,9 +77,9 @@ const styles = StyleSheet.create({
     backgroundColor: Colors.parent.background,
   },
   header: {
-    flexDirection: 'row',
-    justifyContent: 'space-between',
-    alignItems: 'center',
+    flexDirection: "row",
+    justifyContent: "space-between",
+    alignItems: "center",
     paddingHorizontal: 16,
     paddingBottom: 16,
     backgroundColor: Colors.parent.background,
@@ -75,6 +89,7 @@ const styles = StyleSheet.create({
     color: Colors.parent.text,
     fontSize: 28,
   },
+  headerCopy: { flex: 1, minWidth: 0, gap: 6 },
   scrollContent: {
     paddingHorizontal: 16,
     paddingBottom: 100, // Extra padding for bottom tabs
@@ -82,5 +97,5 @@ const styles = StyleSheet.create({
   content: {
     flex: 1,
     paddingHorizontal: 16,
-  }
+  },
 });

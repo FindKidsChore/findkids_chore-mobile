@@ -19,6 +19,8 @@ import LottieView from "lottie-react-native";
 import * as Haptics from "expo-haptics";
 import { useKidPetBlock } from "../pet-streak/KidPetContext";
 import { useTranslation } from "../../i18n/useTranslation";
+import { useAuthStore } from "../../store/useAuthStore";
+import { SessionRoleBadge } from "./SessionRoleBadge";
 
 export interface ProfileHeaderProps {
   kidId?: string;
@@ -47,6 +49,13 @@ export function ProfileHeader({
 }: ProfileHeaderProps) {
   const insets = useSafeAreaInsets();
   const { t } = useTranslation();
+  const role = useAuthStore((state) => state.role);
+  const roleLabel =
+    role === "PARENT"
+      ? t("header.forParent")
+      : role === "KID"
+        ? t("header.forKid")
+        : "";
   const [isStarBalanceVisible, setIsStarBalanceVisible] = useState(false);
   useKidPetBlock(isStarBalanceVisible);
   const { registerDestination } = useStarAnimation();
@@ -217,7 +226,11 @@ export function ProfileHeader({
         disabled={!onPressProfile}
         accessibilityRole={onPressProfile ? "button" : undefined}
         accessibilityLabel={
-          onPressProfile ? t("profile.openAccount", { name }) : undefined
+          onPressProfile
+            ? [roleLabel, t("profile.openAccount", { name })]
+                .filter(Boolean)
+                .join(". ")
+            : undefined
         }
       >
         <Image
@@ -228,19 +241,24 @@ export function ProfileHeader({
           }}
           style={styles.avatarImage}
         />
-        <Text
-          style={[
-            styles.profileName,
-            { color: theme.textColor },
-            onBack && styles.profileTitleWithBack,
-          ]}
-          numberOfLines={1}
-        >
-          {name}
-        </Text>
-        {onPressProfile && (
-          <AntDesign name="down" size={14} color={theme.iconColor} />
-        )}
+        <View style={styles.profileCopy}>
+          <SessionRoleBadge />
+          <View style={styles.profileNameRow}>
+            <Text
+              style={[
+                styles.profileName,
+                { color: theme.textColor },
+                onBack && styles.profileTitleWithBack,
+              ]}
+              numberOfLines={1}
+            >
+              {name}
+            </Text>
+            {onPressProfile && (
+              <AntDesign name="down" size={14} color={theme.iconColor} />
+            )}
+          </View>
+        </View>
       </TouchableOpacity>
 
       <TouchableOpacity
@@ -346,6 +364,8 @@ const styles = StyleSheet.create({
     fontWeight: "bold",
     fontSize: 20,
   },
+  profileCopy: { flex: 1, minWidth: 0, gap: 4 },
+  profileNameRow: { flexDirection: "row", alignItems: "center", gap: 8 },
   coinPill: {
     flexShrink: 0,
     minHeight: 48,

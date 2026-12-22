@@ -1,5 +1,7 @@
 # Bối cảnh & UI/UX - Phân hệ Bé (Kid)
 
+Header chính dùng nhãn **Dành cho bé** với icon và nền xanh nhạt trên tên hồ sơ/tiêu đề. `SessionRoleBadge` lấy vai trò từ phiên đăng nhập; `KidProfileHeader` dùng nhãn qua `ProfileHeader`, còn tab Gia đình dùng cùng nhãn trong `ParentScreen`.
+
 AI Vision v2: khả năng đánh giá do Core trả theo loại việc. Mỗi ảnh mới có một submissionId; thử lại do lỗi kỹ thuật giữ ảnh và ID. Modal xem ảnh hiển thị lượt đánh giá hiện tại 1/3–3/3 khi Core bật AI cho loại việc đó. Hai lượt chưa đạt đầu hiển thị lời khuyên và nút chụp lại; lượt ba chưa đạt hiển thị đã chuyển phụ huynh. Lỗi kỹ thuật/kết quả chưa chắc chắn không tiêu lượt và vẫn cho thử lại hoặc chủ động gửi phụ huynh. Chỉ hiển thị ăn mừng cho ảnh ở trạng thái APPROVED. Không tự tăng lượt hoặc cộng sao. Kiểm tra camera và giao nhận push trên hai thiết bị thật khi bật thử.
 
 Tài liệu này ghi lại các quyết định thiết kế và tính năng cốt lõi cho phần giao diện của Bé (thư mục `(kid)`).

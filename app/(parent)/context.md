@@ -2,6 +2,8 @@
 
 Tài liệu này ghi lại các quyết định thiết kế, UI/UX và cấu trúc Component cho phân hệ Phụ huynh `app/(parent)`.
 
+Header chính dùng nhãn **Dành cho phụ huynh** (English: **For parents**) với icon và nền xanh nhạt, nằm trên tên hồ sơ/tiêu đề. `SessionRoleBadge` lấy vai trò từ phiên đăng nhập, nên khi Phụ huynh xem hồ sơ hoặc thống kê của Bé, nhãn vẫn là Phụ huynh. `ProfileHeader` và header có tiêu đề của `ParentScreen` dùng cùng nhãn.
+
 Phản hồi rung: các nút mở màn, quay lại, mở/đóng modal hoặc menu, xem chi tiết và mở website dùng `haptic={false}` trên `HapticTouchableOpacity`/`PrimaryButton`. Cấu hình này tắt cả rung nhấn và nhấn giữ cho nút đó; các nút thao tác khác giữ mặc định hiện tại. Các lời gọi rung trực tiếp khi mở giao diện cũng được bỏ, nhưng phản hồi lưu/duyệt/đổi thưởng, lựa chọn, ghi âm và hiệu ứng cộng sao chưa đổi trong bước này.
 
 Xác nhận đăng xuất ở `settings.tsx` dùng `ConfirmBottomSheet` chung với luồng đổi thưởng: Hủy/Đồng ý nằm ngang, nút Đồng ý dùng màu xanh chủ đạo; chỉ gọi API đăng xuất sau khi xác nhận.
