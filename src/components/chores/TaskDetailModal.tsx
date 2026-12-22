@@ -145,7 +145,13 @@ export const TaskDetailModal: React.FC<TaskDetailModalProps> = ({
           <View
             style={[styles.header, { paddingTop: Math.max(insets.top, 16) }]}
           >
-            <Text style={styles.headerTitle}>{t("chores.detail")}</Text>
+            <Text style={styles.headerTitle}>
+              {showRejectInput
+                ? vi
+                  ? "Yêu cầu làm lại"
+                  : "Request a redo"
+                : t("chores.detail")}
+            </Text>
             <TouchableOpacity
               haptic={false}
               style={styles.closeBtn}
@@ -173,427 +179,519 @@ export const TaskDetailModal: React.FC<TaskDetailModalProps> = ({
               Platform.OS === "ios" ? "interactive" : "on-drag"
             }
           >
-            {isRejected && (
-              <View style={styles.rejectBanner}>
-                <View style={styles.rejectHeader}>
-                  <Ionicons
-                    name="alert-circle"
-                    size={20}
-                    color="#DC2626"
-                    style={{ marginRight: 6 }}
-                  />
-                  <Text style={styles.rejectTitle}>
-                    {t("chores.parentRedo")}
-                  </Text>
-                </View>
-                <Text style={styles.rejectMessage}>
-                  {chore.parentFeedback || t("chores.tryCarefully")}
-                </Text>
-              </View>
-            )}
-
-            {/* Compact the task identity while the feedback form is open. */}
-            <View
-              style={[
-                styles.avatarSection,
-                showRejectInput && styles.avatarSectionCompact,
-              ]}
-            >
-              <View style={styles.avatarCircle}>
-                {chore.imageUrl ? (
-                  <Image
-                    source={{ uri: chore.imageUrl }}
-                    style={styles.avatarImage}
-                    resizeMode="cover"
-                  />
-                ) : (
-                  <Ionicons
-                    name="star"
-                    size={44}
-                    color={Colors.parent.primary}
-                  />
-                )}
-              </View>
-              {/* Star Badge Floating Pill */}
-              <View style={styles.starBadgePill}>
-                <Text style={styles.starText}>{chore.starsReward} </Text>
-                <Ionicons
-                  name="star"
-                  size={18}
-                  color={Colors.parent.secondary}
-                />
-              </View>
-            </View>
-
-            {/* Title & Description */}
-            <Text
-              style={[styles.title, showRejectInput && styles.titleCompact]}
-            >
-              {assignedChoreTitle(language, chore)}
-            </Text>
-            {!showRejectInput && (
-              <View
-                style={[
-                  styles.statusBadge,
-                  (isExpired || isRejected) && styles.statusBadgeTinted,
-                  isExpired && {
-                    backgroundColor: Colors.choreStatus.expired.background,
-                  },
-                  isRejected && {
-                    backgroundColor: Colors.choreStatus.rejected.background,
-                  },
-                ]}
-              >
-                <View
-                  style={[
-                    styles.statusDot,
-                    {
-                      backgroundColor: isExpired
-                        ? Colors.choreStatus.expired.text
-                        : isRejected
-                          ? Colors.choreStatus.rejected.text
-                          : isApproved
-                            ? "#65A30D"
-                            : "#3B82F6",
-                    },
-                  ]}
-                />
-                <Text
-                  style={[
-                    styles.statusText,
-                    isExpired && { color: Colors.choreStatus.expired.text },
-                    isRejected && {
-                      color: Colors.choreStatus.rejected.text,
-                    },
-                  ]}
-                >
-                  {statusLabel}
-                </Text>
-              </View>
-            )}
-
-            {/* Simple Info Pills Row */}
-            {!showRejectInput && (
-              <View style={styles.infoRow}>
-                <View style={styles.infoCard}>
-                  <Ionicons name="time-outline" size={18} color="#64748B" />
-                  <Text style={styles.infoValue}>
-                    {timeLabelMap[chore.timeOfDay] || t("chores.anytimeLabel")}
-                  </Text>
-                </View>
-
-                <View style={styles.infoCard}>
-                  <Ionicons
-                    name="camera-outline"
-                    size={18}
-                    color={chore.requireProof ? "#3B82F6" : "#64748B"}
-                  />
-                  <Text style={styles.infoValue}>
-                    {chore.requireProof
-                      ? t("chores.photoNeeded")
-                      : t("chores.photoNotNeeded")}
-                  </Text>
-                </View>
-              </View>
-            )}
-
             {!showRejectInput && (
               <>
-                <View style={styles.detailCard}>
-                  <View style={styles.cardHeading}>
-                    <View style={styles.cardIcon}>
+                {isRejected && (
+                  <View style={styles.rejectBanner}>
+                    <View style={styles.rejectHeader}>
                       <Ionicons
-                        name="calendar-outline"
+                        name="alert-circle"
                         size={20}
-                        color="#65A30D"
+                        color="#DC2626"
+                        style={{ marginRight: 6 }}
                       />
-                    </View>
-                    <Text style={styles.cardTitle}>
-                      {vi ? "Thời gian thực hiện" : "Schedule"}
-                    </Text>
-                  </View>
-                  <Text style={styles.cardCaption}>
-                    {vi ? "Giờ Việt Nam" : "Vietnam time"}
-                  </Text>
-                  <View style={styles.deadlineRow}>
-                    <Text style={styles.rowLabel}>
-                      {vi
-                        ? chore.retryDueDate
-                          ? "Hạn làm lại"
-                          : "Hạn hoàn thành"
-                        : chore.retryDueDate
-                          ? "Redo deadline"
-                          : "Deadline"}
-                    </Text>
-                    <Text style={styles.rowValue}>
-                      {formatDate(chore.retryDueDate ?? chore.dueDate)}
-                    </Text>
-                  </View>
-                  {role === "PARENT" && isRejected && onExtendDeadline && (
-                    <TouchableOpacity
-                      haptic={false}
-                      accessibilityRole="button"
-                      onPress={() => setDeadlinePicker(true)}
-                      disabled={isProcessing}
-                      style={styles.inlineAction}
-                    >
-                      <Ionicons
-                        name="calendar-number-outline"
-                        size={18}
-                        color="#4D7C0F"
-                      />
-                      <Text style={styles.linkText}>
-                        {vi
-                          ? "Chọn hạn làm lại mới"
-                          : "Choose a new redo deadline"}
+                      <Text style={styles.rejectTitle}>
+                        {t("chores.parentRedo")}
                       </Text>
-                    </TouchableOpacity>
-                  )}
+                    </View>
+                    <Text style={styles.rejectMessage}>
+                      {chore.parentFeedback || t("chores.tryCarefully")}
+                    </Text>
+                  </View>
+                )}
+
+                {/* Compact the task identity while the feedback form is open. */}
+                <View
+                  style={[
+                    styles.avatarSection,
+                    showRejectInput && styles.avatarSectionCompact,
+                  ]}
+                >
+                  <View style={styles.avatarCircle}>
+                    {chore.imageUrl ? (
+                      <Image
+                        source={{ uri: chore.imageUrl }}
+                        style={styles.avatarImage}
+                        resizeMode="cover"
+                      />
+                    ) : (
+                      <Ionicons
+                        name="star"
+                        size={44}
+                        color={Colors.parent.primary}
+                      />
+                    )}
+                  </View>
+                  {/* Star Badge Floating Pill */}
+                  <View style={styles.starBadgePill}>
+                    <Text style={styles.starText}>{chore.starsReward} </Text>
+                    <Ionicons
+                      name="star"
+                      size={18}
+                      color={Colors.parent.secondary}
+                    />
+                  </View>
                 </View>
 
-                {(chore.penaltyEnabled || isExpired) && !isApproved && (
-                  <View style={styles.detailCard}>
-                    <View style={styles.cardHeading}>
-                      <View
-                        style={[
-                          styles.cardIcon,
-                          { backgroundColor: "#FFF7ED" },
-                        ]}
-                      >
-                        <Ionicons
-                          name="notifications-outline"
-                          size={20}
-                          color="#D97706"
-                        />
-                      </View>
-                      <Text style={styles.cardTitle}>
-                        {vi ? "Nhắc nhở và sao" : "Reminders and stars"}
-                      </Text>
-                      <ChoreTimeHelp topic="penalty" />
-                    </View>
-                    {isExpired ? (
-                      <Text style={styles.noteText}>
-                        {vi
-                          ? `Mức phạt: ${chore.penaltyPlanned ?? 0} sao · Đã trừ: ${chore.penaltyActual ?? 0} sao`
-                          : `Planned: ${chore.penaltyPlanned ?? 0} stars · Deducted: ${chore.penaltyActual ?? 0} stars`}
-                      </Text>
-                    ) : (
-                      <>
-                        <View style={styles.reminderRow}>
-                          <Text style={styles.rowLabel}>
-                            {vi ? "Đã gửi nhắc nhở" : "Reminders sent"}
-                          </Text>
-                          <View style={styles.reminderProgress}>
-                            {[1, 2, 3].map((step) => (
-                              <View
-                                key={step}
-                                style={[
-                                  styles.progressDot,
-                                  step <= (chore.reminderCount ?? 0) &&
-                                    styles.progressDotFilled,
-                                ]}
-                              />
-                            ))}
-                            <Text style={styles.rowValue}>
-                              {chore.reminderCount ?? 0}/3
-                            </Text>
-                          </View>
-                        </View>
-                        {isWaitingApproval ? (
-                          <Text style={styles.cardCaption}>
-                            {vi
-                              ? "Tạm dừng trừ sao trong lúc chờ duyệt"
-                              : "Penalties paused while awaiting review"}
-                          </Text>
-                        ) : chore.penaltyEligibleAt ? (
-                          <Text style={styles.cardCaption}>
-                            {vi
-                              ? "Xét trừ sao sớm nhất: "
-                              : "Earliest penalty: "}
-                            {formatDate(chore.penaltyEligibleAt)}
-                          </Text>
-                        ) : null}
-                      </>
-                    )}
+                {/* Title & Description */}
+                <Text
+                  style={[styles.title, showRejectInput && styles.titleCompact]}
+                >
+                  {assignedChoreTitle(language, chore)}
+                </Text>
+                {!showRejectInput && (
+                  <View
+                    style={[
+                      styles.statusBadge,
+                      (isExpired || isRejected) && styles.statusBadgeTinted,
+                      isExpired && {
+                        backgroundColor: Colors.choreStatus.expired.background,
+                      },
+                      isRejected && {
+                        backgroundColor: Colors.choreStatus.rejected.background,
+                      },
+                    ]}
+                  >
+                    <View
+                      style={[
+                        styles.statusDot,
+                        {
+                          backgroundColor: isExpired
+                            ? Colors.choreStatus.expired.text
+                            : isRejected
+                              ? Colors.choreStatus.rejected.text
+                              : isApproved
+                                ? "#65A30D"
+                                : "#3B82F6",
+                        },
+                      ]}
+                    />
+                    <Text
+                      style={[
+                        styles.statusText,
+                        isExpired && { color: Colors.choreStatus.expired.text },
+                        isRejected && {
+                          color: Colors.choreStatus.rejected.text,
+                        },
+                      ]}
+                    >
+                      {statusLabel}
+                    </Text>
                   </View>
                 )}
 
-                {!!notes && (
-                  <View style={styles.detailCard}>
-                    <View style={styles.cardHeading}>
-                      <View style={styles.cardIcon}>
-                        <Ionicons
-                          name="document-text-outline"
-                          size={20}
-                          color="#65A30D"
-                        />
-                      </View>
-                      <Text style={styles.cardTitle}>
-                        {vi ? "Ghi chú của phụ huynh" : "Parent's note"}
+                {/* Simple Info Pills Row */}
+                {!showRejectInput && (
+                  <View style={styles.infoRow}>
+                    <View style={styles.infoCard}>
+                      <Ionicons name="time-outline" size={18} color="#64748B" />
+                      <Text style={styles.infoValue}>
+                        {timeLabelMap[chore.timeOfDay] ||
+                          t("chores.anytimeLabel")}
                       </Text>
                     </View>
-                    <Text
-                      style={styles.noteText}
-                      numberOfLines={notesExpanded ? undefined : 3}
-                    >
-                      {notes}
-                    </Text>
-                    {longNotes && (
-                      <TouchableOpacity
-                        haptic={false}
-                        accessibilityRole="button"
-                        accessibilityState={{ expanded: notesExpanded }}
-                        onPress={() => setNotesExpanded(!notesExpanded)}
-                        style={styles.inlineAction}
-                      >
-                        <Text style={styles.linkText}>
-                          {notesExpanded
-                            ? vi
-                              ? "Thu gọn"
-                              : "Show less"
-                            : vi
-                              ? "Xem thêm"
-                              : "Read more"}
-                        </Text>
-                        <Ionicons
-                          name={notesExpanded ? "chevron-up" : "chevron-down"}
-                          size={16}
-                          color="#4D7C0F"
-                        />
-                      </TouchableOpacity>
-                    )}
+
+                    <View style={styles.infoCard}>
+                      <Ionicons
+                        name="camera-outline"
+                        size={18}
+                        color={chore.requireProof ? "#3B82F6" : "#64748B"}
+                      />
+                      <Text style={styles.infoValue}>
+                        {chore.requireProof
+                          ? t("chores.photoNeeded")
+                          : t("chores.photoNotNeeded")}
+                      </Text>
+                    </View>
                   </View>
                 )}
+
+                {!showRejectInput && (
+                  <>
+                    <View style={styles.detailCard}>
+                      <View style={styles.cardHeading}>
+                        <View style={styles.cardIcon}>
+                          <Ionicons
+                            name="calendar-outline"
+                            size={20}
+                            color="#65A30D"
+                          />
+                        </View>
+                        <Text style={styles.cardTitle}>
+                          {vi ? "Thời gian thực hiện" : "Schedule"}
+                        </Text>
+                      </View>
+                      <Text style={styles.cardCaption}>
+                        {vi ? "Giờ Việt Nam" : "Vietnam time"}
+                      </Text>
+                      <View style={styles.deadlineRow}>
+                        <Text style={styles.rowLabel}>
+                          {vi
+                            ? chore.retryDueDate
+                              ? "Hạn làm lại"
+                              : "Hạn hoàn thành"
+                            : chore.retryDueDate
+                              ? "Redo deadline"
+                              : "Deadline"}
+                        </Text>
+                        <Text style={styles.rowValue}>
+                          {formatDate(chore.retryDueDate ?? chore.dueDate)}
+                        </Text>
+                      </View>
+                      {role === "PARENT" && isRejected && onExtendDeadline && (
+                        <TouchableOpacity
+                          haptic={false}
+                          accessibilityRole="button"
+                          onPress={() => setDeadlinePicker(true)}
+                          disabled={isProcessing}
+                          style={styles.inlineAction}
+                        >
+                          <Ionicons
+                            name="calendar-number-outline"
+                            size={18}
+                            color="#4D7C0F"
+                          />
+                          <Text style={styles.linkText}>
+                            {vi
+                              ? "Chọn hạn làm lại mới"
+                              : "Choose a new redo deadline"}
+                          </Text>
+                        </TouchableOpacity>
+                      )}
+                    </View>
+
+                    {(chore.penaltyEnabled || isExpired) && !isApproved && (
+                      <View style={styles.detailCard}>
+                        <View style={styles.cardHeading}>
+                          <View
+                            style={[
+                              styles.cardIcon,
+                              { backgroundColor: "#FFF7ED" },
+                            ]}
+                          >
+                            <Ionicons
+                              name="notifications-outline"
+                              size={20}
+                              color="#D97706"
+                            />
+                          </View>
+                          <Text style={styles.cardTitle}>
+                            {vi ? "Nhắc nhở và sao" : "Reminders and stars"}
+                          </Text>
+                          <ChoreTimeHelp topic="penalty" />
+                        </View>
+                        {isExpired ? (
+                          <Text style={styles.noteText}>
+                            {vi
+                              ? `Mức phạt: ${chore.penaltyPlanned ?? 0} sao · Đã trừ: ${chore.penaltyActual ?? 0} sao`
+                              : `Planned: ${chore.penaltyPlanned ?? 0} stars · Deducted: ${chore.penaltyActual ?? 0} stars`}
+                          </Text>
+                        ) : (
+                          <>
+                            <View style={styles.reminderRow}>
+                              <Text style={styles.rowLabel}>
+                                {vi ? "Đã gửi nhắc nhở" : "Reminders sent"}
+                              </Text>
+                              <View style={styles.reminderProgress}>
+                                {[1, 2, 3].map((step) => (
+                                  <View
+                                    key={step}
+                                    style={[
+                                      styles.progressDot,
+                                      step <= (chore.reminderCount ?? 0) &&
+                                        styles.progressDotFilled,
+                                    ]}
+                                  />
+                                ))}
+                                <Text style={styles.rowValue}>
+                                  {chore.reminderCount ?? 0}/3
+                                </Text>
+                              </View>
+                            </View>
+                            {isWaitingApproval ? (
+                              <Text style={styles.cardCaption}>
+                                {vi
+                                  ? "Tạm dừng trừ sao trong lúc chờ duyệt"
+                                  : "Penalties paused while awaiting review"}
+                              </Text>
+                            ) : chore.penaltyEligibleAt ? (
+                              <Text style={styles.cardCaption}>
+                                {vi
+                                  ? "Xét trừ sao sớm nhất: "
+                                  : "Earliest penalty: "}
+                                {formatDate(chore.penaltyEligibleAt)}
+                              </Text>
+                            ) : null}
+                          </>
+                        )}
+                      </View>
+                    )}
+
+                    {!!notes && (
+                      <View style={styles.detailCard}>
+                        <View style={styles.cardHeading}>
+                          <View style={styles.cardIcon}>
+                            <Ionicons
+                              name="document-text-outline"
+                              size={20}
+                              color="#65A30D"
+                            />
+                          </View>
+                          <Text style={styles.cardTitle}>
+                            {vi ? "Ghi chú của phụ huynh" : "Parent's note"}
+                          </Text>
+                        </View>
+                        <Text
+                          style={styles.noteText}
+                          numberOfLines={notesExpanded ? undefined : 3}
+                        >
+                          {notes}
+                        </Text>
+                        {longNotes && (
+                          <TouchableOpacity
+                            haptic={false}
+                            accessibilityRole="button"
+                            accessibilityState={{ expanded: notesExpanded }}
+                            onPress={() => setNotesExpanded(!notesExpanded)}
+                            style={styles.inlineAction}
+                          >
+                            <Text style={styles.linkText}>
+                              {notesExpanded
+                                ? vi
+                                  ? "Thu gọn"
+                                  : "Show less"
+                                : vi
+                                  ? "Xem thêm"
+                                  : "Read more"}
+                            </Text>
+                            <Ionicons
+                              name={
+                                notesExpanded ? "chevron-up" : "chevron-down"
+                              }
+                              size={16}
+                              color="#4D7C0F"
+                            />
+                          </TouchableOpacity>
+                        )}
+                      </View>
+                    )}
+                  </>
+                )}
+
+                {/* Proof Image Preview if submitted */}
+                {chore.proofImageUrl ? (
+                  <View style={styles.proofContainer}>
+                    <Text style={styles.proofTitle}>
+                      {t("chores.submittedProof")}
+                    </Text>
+                    <Image
+                      source={{ uri: chore.proofImageUrl }}
+                      style={styles.proofImage}
+                      resizeMode="contain"
+                    />
+                  </View>
+                ) : null}
               </>
             )}
 
-            {/* Proof Image Preview if submitted */}
-            {chore.proofImageUrl ? (
-              <View style={styles.proofContainer}>
-                <Text style={styles.proofTitle}>
-                  {t("chores.submittedProof")}
-                </Text>
-                <Image
-                  source={{ uri: chore.proofImageUrl }}
-                  style={styles.proofImage}
-                  resizeMode="contain"
-                />
-              </View>
-            ) : null}
-          </ScrollView>
-
-          {/* Keep feedback above the keyboard; the proof preview scrolls separately. */}
-          {role === "PARENT" && isWaitingApproval && showRejectInput && (
-            <ScrollView
-              style={styles.rejectScroll}
-              contentContainerStyle={[
-                styles.rejectScrollContent,
-                { paddingBottom: Math.max(insets.bottom, 20) },
-              ]}
-              keyboardShouldPersistTaps="handled"
-            >
-              <View style={styles.rejectInputBox}>
-                <View style={styles.rejectHeaderRow}>
-                  <View style={styles.rejectIconBadge}>
-                    <Ionicons name="alert-circle" size={20} color="#F43F5E" />
+            {/* Keep the form in one scroll area, with actions above the keyboard. */}
+            {role === "PARENT" && isWaitingApproval && showRejectInput && (
+              <View style={styles.redoForm}>
+                <View style={styles.redoTaskSummary}>
+                  <View style={styles.redoTaskIcon}>
+                    {chore.imageUrl ? (
+                      <Image
+                        source={{ uri: chore.imageUrl }}
+                        style={styles.avatarImage}
+                      />
+                    ) : (
+                      <Ionicons
+                        name="refresh-outline"
+                        size={22}
+                        color="#4D7C0F"
+                      />
+                    )}
                   </View>
-                  <View style={{ flex: 1 }}>
-                    <Text style={styles.rejectInputTitle}>
-                      {t("chores.askRedo")}
+                  <View style={styles.redoTaskCopy}>
+                    <Text style={styles.redoTaskCaption}>
+                      {vi ? "Nhiệm vụ cần làm lại" : "Task to try again"}
                     </Text>
-                    <Text style={styles.rejectInputSubtitle}>
-                      {t("chores.noteHelp")}
+                    <Text style={styles.redoTaskTitle}>
+                      {assignedChoreTitle(language, chore)}
                     </Text>
                   </View>
                 </View>
 
-                <TextInput
-                  autoFocus
-                  style={styles.rejectTextInput}
-                  placeholder={t("chores.noteExample")}
-                  placeholderTextColor="#94A3B8"
-                  value={feedbackText}
-                  onChangeText={setFeedbackText}
-                  multiline
-                  returnKeyType="done"
-                  blurOnSubmit={true}
-                  accessibilityLabel={t("chores.askRedo")}
-                  onSubmitEditing={() => Keyboard.dismiss()}
-                />
-                <TouchableOpacity
-                  haptic={false}
-                  accessibilityRole="button"
-                  disabled={isProcessing}
-                  onPress={() => setDeadlinePicker(true)}
-                  style={{
-                    minHeight: 48,
-                    justifyContent: "center",
-                    padding: 12,
-                  }}
-                >
-                  <Text>
-                    {retryDeadline
-                      ? `${vi ? "Hạn làm lại: " : "Redo deadline: "}${retryDeadline.toLocaleString(vi ? "vi-VN" : "en-GB")} (${vi ? "giờ thiết bị" : "device time"})`
-                      : vi
-                        ? "Chọn ngày và giờ hạn làm lại (bắt buộc)"
-                        : "Choose a redo date and time (required)"}
-                  </Text>
-                </TouchableOpacity>
-                <Text>
-                  {vi
-                    ? "Chọn hạn cách hiện tại ít nhất 30 phút, trong 08:00–21:00 giờ Việt Nam. Gợi ý thêm 60 phút; bạn có thể chọn ngày hôm sau."
-                    : "Choose at least 30 minutes ahead, within 08:00–21:00 Vietnam time. Suggested: 60 minutes later; tomorrow is also available."}
-                </Text>
-                <View style={styles.rejectButtonsRow}>
+                <View style={styles.rejectInputBox}>
+                  <View style={styles.rejectHeaderRow}>
+                    <View style={styles.rejectIconBadge}>
+                      <Ionicons
+                        name="chatbubble-ellipses-outline"
+                        size={20}
+                        color="#4D7C0F"
+                      />
+                    </View>
+                    <View style={{ flex: 1 }}>
+                      <Text style={styles.rejectInputTitle}>
+                        {vi ? "Góp ý cho bé" : "A little guidance"}
+                      </Text>
+                      <Text style={styles.rejectInputSubtitle}>
+                        {vi
+                          ? "Giúp con biết cần sửa ở đâu nhé."
+                          : "Help your child see what to improve."}
+                      </Text>
+                    </View>
+                  </View>
+
+                  <View style={styles.redoFieldHeading}>
+                    <Text style={styles.redoFieldLabel}>
+                      {vi ? "Lời nhắn cho bé" : "Message for your child"}
+                    </Text>
+                    <Text style={styles.redoOptional}>
+                      {vi ? "Tuỳ chọn" : "Optional"}
+                    </Text>
+                  </View>
+                  <TextInput
+                    autoFocus
+                    style={styles.rejectTextInput}
+                    placeholder={t("chores.noteExample")}
+                    placeholderTextColor="#94A3B8"
+                    value={feedbackText}
+                    onChangeText={setFeedbackText}
+                    editable={!isProcessing}
+                    multiline
+                    returnKeyType="done"
+                    blurOnSubmit={true}
+                    accessibilityLabel={
+                      vi ? "Lời nhắn cho bé" : "Message for your child"
+                    }
+                    onSubmitEditing={() => Keyboard.dismiss()}
+                  />
+                </View>
+
+                <View style={styles.rejectInputBox}>
+                  <View style={styles.redoFieldHeading}>
+                    <Text style={styles.rejectInputTitle}>
+                      {vi ? "Hạn làm lại" : "Redo deadline"}
+                    </Text>
+                    <Text style={styles.redoRequired}>
+                      {vi ? "Bắt buộc" : "Required"}
+                    </Text>
+                  </View>
                   <TouchableOpacity
                     haptic={false}
-                    style={styles.secondaryBtnSmall}
+                    accessibilityRole="button"
+                    disabled={isProcessing}
                     onPress={() => {
                       Keyboard.dismiss();
-                      setShowRejectInput(false);
+                      setDeadlinePicker(true);
                     }}
-                    disabled={isProcessing}
+                    style={styles.redoDatePicker}
                   >
-                    <Text style={styles.secondaryBtnText}>
-                      {t("common.back")}
+                    <Ionicons
+                      name="calendar-outline"
+                      size={22}
+                      color="#4D7C0F"
+                    />
+                    <Text
+                      style={[
+                        styles.redoDateText,
+                        !retryDeadline && styles.redoDatePlaceholder,
+                      ]}
+                    >
+                      {retryDeadline
+                        ? formatDate(retryDeadline.toISOString())
+                        : vi
+                          ? "Chọn ngày và giờ"
+                          : "Choose date and time"}
                     </Text>
+                    <Ionicons
+                      name="chevron-forward"
+                      size={18}
+                      color="#64748B"
+                    />
                   </TouchableOpacity>
-
-                  <TouchableOpacity
-                    style={styles.confirmRejectBtn}
-                    onPress={() => {
-                      Keyboard.dismiss();
-                      if (!retryDeadline || !validRetry(retryDeadline)) {
-                        Alert.alert(
-                          vi
-                            ? "Hạn làm lại chưa hợp lệ"
-                            : "Invalid redo deadline",
-                        );
-                        return;
-                      }
-                      if (onReject)
-                        onReject(feedbackText, retryDeadline.toISOString());
-                    }}
-                    disabled={isProcessing}
-                  >
-                    {isProcessing ? (
-                      <ActivityIndicator color="#FFF" />
-                    ) : (
-                      <>
-                        <Ionicons
-                          name="refresh-circle"
-                          size={18}
-                          color="#FFF"
-                        />
-                        <Text style={styles.confirmRejectText}>
-                          {t("chores.confirmRedo")}
-                        </Text>
-                      </>
-                    )}
-                  </TouchableOpacity>
+                  <View style={styles.redoDeadlineHint}>
+                    <Ionicons
+                      name="information-circle-outline"
+                      size={16}
+                      color="#64748B"
+                    />
+                    <Text style={styles.redoHintText}>
+                      {vi
+                        ? "Ít nhất 30 phút từ bây giờ, trong 08:00–21:00 (giờ Việt Nam). Có thể chọn ngày hôm sau."
+                        : "At least 30 minutes from now, within 08:00–21:00 (Vietnam time). Tomorrow is also available."}
+                    </Text>
+                  </View>
                 </View>
               </View>
-            </ScrollView>
+            )}
+          </ScrollView>
+
+          {role === "PARENT" && isWaitingApproval && showRejectInput && (
+            <View
+              style={[
+                styles.footer,
+                { paddingBottom: Math.max(insets.bottom, 12) },
+              ]}
+            >
+              <View style={styles.rejectButtonsRow}>
+                <TouchableOpacity
+                  haptic={false}
+                  style={styles.secondaryBtnSmall}
+                  onPress={() => {
+                    Keyboard.dismiss();
+                    setShowRejectInput(false);
+                  }}
+                  disabled={isProcessing}
+                  accessibilityRole="button"
+                  accessibilityState={{ disabled: isProcessing }}
+                >
+                  <Text style={styles.redoBackText}>{t("common.back")}</Text>
+                </TouchableOpacity>
+
+                <TouchableOpacity
+                  style={[
+                    styles.confirmRejectBtn,
+                    isProcessing && styles.reviewBtnBusy,
+                  ]}
+                  accessibilityRole="button"
+                  accessibilityState={{
+                    disabled: isProcessing,
+                    busy: isProcessing,
+                  }}
+                  onPress={() => {
+                    Keyboard.dismiss();
+                    if (!retryDeadline || !validRetry(retryDeadline)) {
+                      Alert.alert(
+                        vi
+                          ? "Hạn làm lại chưa hợp lệ"
+                          : "Invalid redo deadline",
+                      );
+                      return;
+                    }
+                    if (onReject)
+                      onReject(feedbackText, retryDeadline.toISOString());
+                  }}
+                  disabled={isProcessing}
+                >
+                  {isProcessing ? (
+                    <ActivityIndicator color={Colors.parent.text} />
+                  ) : (
+                    <>
+                      <Ionicons
+                        name="paper-plane-outline"
+                        size={18}
+                        color={Colors.parent.text}
+                      />
+                      <Text style={styles.confirmRejectText}>
+                        {vi ? "Gửi yêu cầu" : "Send request"}
+                      </Text>
+                    </>
+                  )}
+                </TouchableOpacity>
+              </View>
+            </View>
           )}
 
           {/* Action buttons are replaced by the feedback form while rejecting. */}
@@ -651,7 +749,12 @@ export const TaskDetailModal: React.FC<TaskDetailModalProps> = ({
                 <View style={styles.parentActionsRow}>
                   <TouchableOpacity
                     haptic={false}
-                    style={styles.rejectBtn}
+                    style={[
+                      styles.rejectBtn,
+                      isProcessing && styles.reviewBtnBusy,
+                    ]}
+                    accessibilityRole="button"
+                    accessibilityState={{ disabled: isProcessing }}
                     onPress={() => {
                       setShowRejectInput(true);
                     }}
@@ -660,8 +763,7 @@ export const TaskDetailModal: React.FC<TaskDetailModalProps> = ({
                     <Ionicons
                       name="close-circle-outline"
                       size={20}
-                      color="#DC2626"
-                      style={{ marginRight: 4 }}
+                      color="#B91C1C"
                     />
                     <Text style={styles.rejectBtnText}>
                       {t("chores.reject")}
@@ -669,19 +771,26 @@ export const TaskDetailModal: React.FC<TaskDetailModalProps> = ({
                   </TouchableOpacity>
 
                   <TouchableOpacity
-                    style={styles.approveBtn}
+                    style={[
+                      styles.approveBtn,
+                      isProcessing && styles.reviewBtnBusy,
+                    ]}
+                    accessibilityRole="button"
+                    accessibilityState={{
+                      disabled: isProcessing,
+                      busy: isProcessing,
+                    }}
                     onPress={onApprove}
                     disabled={isProcessing}
                   >
                     {isProcessing ? (
-                      <ActivityIndicator color="#FFF" />
+                      <ActivityIndicator color={Colors.parent.text} />
                     ) : (
                       <>
                         <Ionicons
-                          name="checkmark-circle"
+                          name="checkmark-circle-outline"
                           size={20}
-                          color="#FFF"
-                          style={{ marginRight: 4 }}
+                          color={Colors.parent.text}
                         />
                         <Text style={styles.approveBtnText}>
                           {t("chores.approveNow")}
@@ -1057,31 +1166,40 @@ const styles = StyleSheet.create({
   },
   rejectBtn: {
     flex: 1,
+    minHeight: 52,
     flexDirection: "row",
+    gap: 8,
     alignItems: "center",
     justifyContent: "center",
-    backgroundColor: "#FEE2E2",
-    borderRadius: 20,
-    paddingVertical: 14,
+    backgroundColor: "#FEF2F2",
+    borderRadius: 16,
+    paddingVertical: 12,
+    paddingHorizontal: 12,
   },
   rejectBtnText: {
-    fontSize: 15,
+    fontSize: 16,
     fontWeight: "700",
-    color: "#EF4444",
+    color: "#B91C1C",
   },
   approveBtn: {
     flex: 1.5,
+    minHeight: 52,
     flexDirection: "row",
+    gap: 8,
     alignItems: "center",
     justifyContent: "center",
-    backgroundColor: "#8CC63F",
-    borderRadius: 20,
-    paddingVertical: 14,
+    backgroundColor: "#8DC63F",
+    borderRadius: 16,
+    paddingVertical: 12,
+    paddingHorizontal: 12,
   },
   approveBtnText: {
     fontSize: 16,
     fontWeight: "700",
-    color: "#FFF",
+    color: Colors.parent.text,
+  },
+  reviewBtnBusy: {
+    opacity: 0.6,
   },
   secondaryBtn: {
     minHeight: 48,
@@ -1100,102 +1218,170 @@ const styles = StyleSheet.create({
   },
   rejectInputBox: {
     width: "100%",
-    backgroundColor: "#FFF5F5",
-    borderRadius: 24,
+    backgroundColor: "#FFFFFF",
+    borderRadius: 20,
     padding: 16,
-    borderWidth: 1.5,
-    borderColor: "#FECDD3",
-    marginTop: 16,
-    shadowColor: "#F43F5E",
-    shadowOffset: { width: 0, height: 4 },
-    shadowOpacity: 0.08,
-    shadowRadius: 12,
-    elevation: 2,
+    borderWidth: 1,
+    borderColor: "#E8EDF2",
   },
-  rejectScroll: {
-    flexGrow: 0,
-    flexShrink: 1,
+  redoForm: {
+    gap: 16,
   },
-  rejectScrollContent: {
-    paddingHorizontal: 20,
+  redoTaskSummary: {
+    flexDirection: "row",
+    alignItems: "center",
+    gap: 12,
+    paddingBottom: 4,
+  },
+  redoTaskIcon: {
+    width: 44,
+    height: 44,
+    borderRadius: 14,
+    backgroundColor: "#F0F9E8",
+    alignItems: "center",
+    justifyContent: "center",
+    overflow: "hidden",
+  },
+  redoTaskCopy: { flex: 1, gap: 4 },
+  redoTaskCaption: { fontSize: 12, lineHeight: 18, color: "#64748B" },
+  redoTaskTitle: {
+    fontSize: 18,
+    lineHeight: 24,
+    fontWeight: "700",
+    color: Colors.parent.text,
+  },
+  redoFieldHeading: {
+    flexDirection: "row",
+    alignItems: "center",
+    justifyContent: "space-between",
+    gap: 8,
+    marginBottom: 10,
+  },
+  redoFieldLabel: {
+    flex: 1,
+    fontSize: 14,
+    lineHeight: 20,
+    fontWeight: "600",
+    color: "#334155",
+  },
+  redoOptional: { fontSize: 12, lineHeight: 18, color: "#64748B" },
+  redoRequired: {
+    fontSize: 11,
+    lineHeight: 16,
+    fontWeight: "600",
+    color: "#92400E",
+    backgroundColor: "#FFFBEB",
+    paddingHorizontal: 8,
+    paddingVertical: 4,
+    borderRadius: 8,
+  },
+  redoDatePicker: {
+    minHeight: 56,
+    padding: 12,
+    flexDirection: "row",
+    alignItems: "center",
+    gap: 10,
+    borderRadius: 14,
+    borderWidth: 1,
+    borderColor: "#D9E8C9",
+    backgroundColor: "#F7FBEF",
+  },
+  redoDateText: {
+    flex: 1,
+    fontSize: 15,
+    lineHeight: 22,
+    fontWeight: "600",
+    color: Colors.parent.text,
+  },
+  redoDatePlaceholder: { color: "#4D7C0F" },
+  redoDeadlineHint: {
+    flexDirection: "row",
+    alignItems: "flex-start",
+    gap: 6,
+    marginTop: 10,
+  },
+  redoHintText: {
+    flex: 1,
+    fontSize: 12,
+    lineHeight: 18,
+    color: "#64748B",
   },
   rejectHeaderRow: {
     flexDirection: "row",
     alignItems: "center",
-    marginBottom: 12,
+    marginBottom: 20,
     gap: 12,
   },
   rejectIconBadge: {
     width: 38,
     height: 38,
-    borderRadius: 19,
-    backgroundColor: "#FFE4E6",
+    borderRadius: 12,
+    backgroundColor: "#F0F9E8",
     justifyContent: "center",
     alignItems: "center",
   },
   rejectInputTitle: {
-    fontSize: 15,
+    fontSize: 16,
+    lineHeight: 22,
     fontWeight: "700",
-    color: "#E11D48",
+    color: Colors.parent.text,
   },
   rejectInputSubtitle: {
     fontSize: 12,
+    lineHeight: 18,
     color: "#64748B",
     marginTop: 2,
   },
   rejectTextInput: {
-    backgroundColor: "#FFF",
-    borderWidth: 1.5,
+    backgroundColor: "#F8FAFC",
+    borderWidth: 1,
     borderColor: "#E2E8F0",
     borderRadius: 16,
     paddingHorizontal: 14,
     paddingVertical: 12,
     fontSize: 14,
     color: "#0F172A",
-    minHeight: 74,
+    lineHeight: 22,
+    minHeight: 112,
     maxHeight: 160,
     textAlignVertical: "top",
-    marginBottom: 14,
-    shadowColor: "#000",
-    shadowOffset: { width: 0, height: 2 },
-    shadowOpacity: 0.04,
-    shadowRadius: 4,
-    elevation: 1,
   },
   rejectButtonsRow: {
     flexDirection: "row",
-    gap: 10,
+    gap: 12,
   },
   secondaryBtnSmall: {
-    minHeight: 48,
+    minHeight: 52,
     flex: 1,
     alignItems: "center",
     justifyContent: "center",
-    backgroundColor: "#FFF",
-    borderWidth: 1.5,
+    backgroundColor: "#F8FAFC",
+    borderWidth: 1,
     borderColor: "#E2E8F0",
     borderRadius: 16,
     paddingVertical: 12,
+    paddingHorizontal: 12,
+  },
+  redoBackText: {
+    fontSize: 16,
+    fontWeight: "700",
+    color: "#475569",
   },
   confirmRejectBtn: {
-    minHeight: 48,
+    minHeight: 52,
     flex: 1.3,
     flexDirection: "row",
     alignItems: "center",
     justifyContent: "center",
-    gap: 6,
-    backgroundColor: "#F43F5E",
+    gap: 8,
+    backgroundColor: "#8DC63F",
     borderRadius: 16,
     paddingVertical: 12,
-    shadowColor: "#F43F5E",
-    shadowOffset: { width: 0, height: 4 },
-    shadowOpacity: 0.3,
-    shadowRadius: 8,
-    elevation: 4,
+    paddingHorizontal: 12,
   },
   confirmRejectText: {
-    fontSize: 14,
+    fontSize: 16,
     fontWeight: "700",
-    color: "#FFF",
+    color: Colors.parent.text,
   },
 });
