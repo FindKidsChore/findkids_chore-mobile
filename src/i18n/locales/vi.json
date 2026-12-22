@@ -314,6 +314,8 @@
   "statistics.transfer": "Sao chuyển",
   "statistics.spentOn": "Sao đã dùng theo phần thưởng",
   "statistics.rewardSpentInPeriod": "Tổng sao đã dùng trong kỳ",
+  "statistics.showAllRewards": "Xem tất cả ({count})",
+  "statistics.showFewerRewards": "Thu gọn",
   "statistics.unknownReward": "Phần thưởng đã đổi",
   "statistics.noStars": "Trong kỳ này không có biến động sao.",
   "family.deleteProfile": "Xóa hồ sơ",

@@ -14,6 +14,7 @@ export function StatisticsCards({ data }: { data: ChildStatisticsDto }) {
   const { t, language } = useTranslation();
   const [selectedDay, setSelectedDay] = useState<number>();
   const [showAllTasks, setShowAllTasks] = useState(false);
+  const [showAllRewards, setShowAllRewards] = useState(false);
   const { summary, weekdays, tasks, stars, firstRecordedDay } = data;
   const taskGroups = useMemo(
     () => groupStatisticsTasks(tasks, language),
@@ -24,6 +25,9 @@ export function StatisticsCards({ data }: { data: ChildStatisticsDto }) {
     () => groupStatisticsRewards(stars.rewards, language),
     [stars.rewards, language],
   );
+  const visibleRewards = showAllRewards
+    ? rewardGroups
+    : rewardGroups.slice(0, 5);
   const percent = new Intl.NumberFormat(language, { style: "percent" });
   const number = new Intl.NumberFormat(language);
   const signed = new Intl.NumberFormat(language, { signDisplay: "always" });
@@ -252,7 +256,7 @@ export function StatisticsCards({ data }: { data: ChildStatisticsDto }) {
             {rewardGroups.length > 0 && (
               <View style={styles.rewards}>
                 <Text style={styles.cardTitle}>{t("statistics.spentOn")}</Text>
-                {rewardGroups.map((reward) => (
+                {visibleRewards.map((reward) => (
                   <StarRow
                     key={reward.key}
                     label={reward.name ?? t("statistics.unknownReward")}
@@ -262,6 +266,28 @@ export function StatisticsCards({ data }: { data: ChildStatisticsDto }) {
                     showStar
                   />
                 ))}
+                {rewardGroups.length > 5 && (
+                  <Pressable
+                    accessibilityRole="button"
+                    accessibilityState={{ expanded: showAllRewards }}
+                    onPress={() => setShowAllRewards((expanded) => !expanded)}
+                    style={styles.taskToggle}
+                    android_ripple={{ color: "#D9EAB5" }}
+                  >
+                    <Text style={styles.taskToggleText}>
+                      {showAllRewards
+                        ? t("statistics.showFewerRewards")
+                        : t("statistics.showAllRewards", {
+                            count: rewardGroups.length,
+                          })}
+                    </Text>
+                    <Ionicons
+                      name={showAllRewards ? "chevron-up" : "chevron-down"}
+                      size={16}
+                      color="#3F6212"
+                    />
+                  </Pressable>
+                )}
               </View>
             )}
           </>

@@ -314,6 +314,8 @@
   "statistics.transfer": "Stars transferred",
   "statistics.spentOn": "Stars spent by reward",
   "statistics.rewardSpentInPeriod": "Total stars spent in this period",
+  "statistics.showAllRewards": "Show all ({count})",
+  "statistics.showFewerRewards": "Show less",
   "statistics.unknownReward": "Redeemed reward",
   "statistics.noStars": "There was no star activity in this period.",
   "family.deleteProfile": "Delete profile",
