@@ -153,6 +153,8 @@ Khác với giao diện của Bé (sống động, thay đổi theo thời gian)
 
 - Đã nối luồng AI duyệt ảnh: form tạo tự lấy `aiChoreType` từ mẫu có nhãn AI, form sửa giữ loại AI đã lưu và không cho chọn loại thủ công; chỉ bật AI khi cần ảnh và loại việc được hỗ trợ. `approval.tsx` truyền `reviewSource` vào `CompactTaskCard`; nhãn “AI đã duyệt” chỉ hiện cho `APPROVED` + `reviewSource === AI`, không dựa riêng vào `aiReview`. Cần kiểm thử thêm trên thiết bị và bộ ảnh thật trước khi coi là hoàn tất triển khai.
 - **Thống kê từng bé:** Từ **Hồ sơ bé → Xem thống kê** mở màn `kid-statistics.tsx` trong stack điều hướng. Báo cáo mở ở tuần hiện tại của bé, hỗ trợ đổi hồ sơ, kỳ tuần, kỳ 30 ngày, năm và ngày tự chọn. Dữ liệu lấy từ API Analytics theo bé, gồm tỷ lệ hoàn thành, biểu đồ theo ngày trong tuần, tiến độ theo nhiệm vụ và giao dịch sao. Bấm quay lại để trở về hồ sơ ban đầu.
+  - **Theo loại nhiệm vụ:** Mobile gom các dòng báo cáo cùng tên sau khi chuẩn hóa Unicode, khoảng trắng và chữ hoa/thường; giữ dấu tiếng Việt. Cộng số lần hoàn thành/tổng số lần rồi tính tỷ lệ, giữ nguyên dữ liệu nguồn. Sắp xếp số lần giảm dần rồi theo tên; mặc định hiện 5 nhóm với nút Xem tất cả/Thu gọn. Đổi bé hoặc khoảng ngày sẽ thu gọn lại. Mức 0% ở từng nhóm dùng màu xám.
+  - **Sao đã dùng theo phần thưởng:** Gom các phần thưởng cùng tên theo cùng quy tắc chuẩn hóa, cộng số sao chi thực tế trong kỳ và sắp tổng sao giảm dần rồi theo tên. Mỗi dòng ghi rõ Tổng sao đã dùng trong kỳ, không suy ra giá hiện tại hay số lần đổi. Các phần thưởng không còn tên nằm trong nhóm không xác định. Dữ liệu nguồn, tổng chi và API giữ nguyên.
 
 ## Hạn nhiệm vụ và làm lại (14/12/2026)
 

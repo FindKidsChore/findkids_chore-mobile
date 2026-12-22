@@ -1,17 +1,29 @@
-import { useState, type PropsWithChildren } from "react";
+import { useMemo, useState, type PropsWithChildren } from "react";
 import { Image, Pressable, StyleSheet, Text, View } from "react-native";
 import { Ionicons } from "@expo/vector-icons";
 import type { ChildStatisticsDto } from "../../api/child-statistics/schemas";
 import { Colors } from "../../constants/Colors";
 import { useTranslation } from "../../i18n/useTranslation";
 import { completionRate, formatRange } from "./statistics-dates";
+import { groupStatisticsTasks } from "./statistics-tasks";
+import { groupStatisticsRewards } from "./statistics-rewards";
 
 const palette = Colors.parent;
 
 export function StatisticsCards({ data }: { data: ChildStatisticsDto }) {
   const { t, language } = useTranslation();
   const [selectedDay, setSelectedDay] = useState<number>();
+  const [showAllTasks, setShowAllTasks] = useState(false);
   const { summary, weekdays, tasks, stars, firstRecordedDay } = data;
+  const taskGroups = useMemo(
+    () => groupStatisticsTasks(tasks, language),
+    [tasks, language],
+  );
+  const visibleTasks = showAllTasks ? taskGroups : taskGroups.slice(0, 5);
+  const rewardGroups = useMemo(
+    () => groupStatisticsRewards(stars.rewards, language),
+    [stars.rewards, language],
+  );
   const percent = new Intl.NumberFormat(language, { style: "percent" });
   const number = new Intl.NumberFormat(language);
   const signed = new Intl.NumberFormat(language, { signDisplay: "always" });
@@ -131,53 +143,82 @@ export function StatisticsCards({ data }: { data: ChildStatisticsDto }) {
       </Card>
 
       <Card
-        title={`${t("statistics.byTask")} · ${number.format(tasks.length)}`}
+        title={`${t("statistics.byTask")} · ${number.format(taskGroups.length)}`}
       >
-        {tasks.length ? (
-          tasks.map((task) => {
+        {taskGroups.length ? (
+          visibleTasks.map((task, index) => {
             const rate = completionRate(task.completed, task.total) ?? 0;
             return (
               <View
-                key={task.id}
-                style={styles.task}
+                key={task.key}
+                style={[
+                  styles.task,
+                  index === visibleTasks.length - 1 && styles.lastTask,
+                ]}
                 accessible
-                accessibilityLabel={`${task.title}, ${t("statistics.completed", { completed: task.completed, total: task.total })}`}
+                accessibilityLabel={`${task.title}, ${t("statistics.taskOccurrences", { completed: task.completed, total: task.total })}, ${percent.format(rate)}`}
               >
-                <View style={styles.taskDescription}>
-                  <View style={styles.taskIcon}>
-                    {task.imageUrl ? (
-                      <Image
-                        style={styles.taskImage}
-                        source={{ uri: task.imageUrl }}
-                      />
-                    ) : (
-                      <Ionicons
-                        name="checkmark-circle-outline"
-                        color={palette.secondary}
-                        size={23}
-                      />
-                    )}
-                  </View>
-                  <Text style={styles.taskTitle}>{task.title}</Text>
+                <View style={styles.taskIcon}>
+                  {task.imageUrl ? (
+                    <Image
+                      style={styles.taskImage}
+                      source={{ uri: task.imageUrl }}
+                    />
+                  ) : (
+                    <Ionicons
+                      name="checkmark-circle-outline"
+                      color={palette.secondary}
+                      size={23}
+                    />
+                  )}
                 </View>
-                <View style={styles.taskProgress}>
+                <View style={styles.taskCopy}>
+                  <Text style={styles.taskTitle} numberOfLines={2}>
+                    {task.title}
+                  </Text>
+                  <Text style={styles.taskCount}>
+                    {t("statistics.taskOccurrences", {
+                      completed: task.completed,
+                      total: task.total,
+                    })}
+                  </Text>
                   <View style={styles.track}>
                     <View style={[styles.fill, { width: `${rate * 100}%` }]} />
                   </View>
-                  <Text
-                    style={[
-                      styles.taskPercent,
-                      rate === 0 ? styles.danger : styles.positive,
-                    ]}
-                  >
-                    {percent.format(rate)}
-                  </Text>
                 </View>
+                <Text
+                  style={[
+                    styles.taskPercent,
+                    rate === 0 ? styles.muted : styles.positive,
+                  ]}
+                >
+                  {percent.format(rate)}
+                </Text>
               </View>
             );
           })
         ) : (
           <Text style={styles.bodyMuted}>{t("statistics.noTasks")}</Text>
+        )}
+        {taskGroups.length > 5 && (
+          <Pressable
+            accessibilityRole="button"
+            accessibilityState={{ expanded: showAllTasks }}
+            onPress={() => setShowAllTasks((expanded) => !expanded)}
+            style={styles.taskToggle}
+            android_ripple={{ color: "#D9EAB5" }}
+          >
+            <Text style={styles.taskToggleText}>
+              {showAllTasks
+                ? t("statistics.showFewerTasks")
+                : t("statistics.showAllTasks", { count: taskGroups.length })}
+            </Text>
+            <Ionicons
+              name={showAllTasks ? "chevron-up" : "chevron-down"}
+              size={16}
+              color="#3F6212"
+            />
+          </Pressable>
         )}
       </Card>
 
@@ -208,13 +249,14 @@ export function StatisticsCards({ data }: { data: ChildStatisticsDto }) {
                 tone={entry.amount < 0 ? "warning" : "positive"}
               />
             ))}
-            {stars.rewards.length > 0 && (
+            {rewardGroups.length > 0 && (
               <View style={styles.rewards}>
                 <Text style={styles.cardTitle}>{t("statistics.spentOn")}</Text>
-                {stars.rewards.map((reward) => (
+                {rewardGroups.map((reward) => (
                   <StarRow
-                    key={reward.id ?? "unknown"}
+                    key={reward.key}
                     label={reward.name ?? t("statistics.unknownReward")}
+                    subtitle={t("statistics.rewardSpentInPeriod")}
                     value={number.format(reward.amount)}
                     tone="muted"
                     showStar
@@ -247,15 +289,20 @@ function StarRow({
   value,
   tone,
   showStar,
+  subtitle,
 }: {
   label: string;
   value: string;
   tone: "positive" | "warning" | "muted";
   showStar?: boolean;
+  subtitle?: string;
 }) {
   return (
-    <View style={styles.starRow}>
-      <Text style={styles.starLabel}>{label}</Text>
+    <View style={[styles.starRow, subtitle && styles.rewardRow]}>
+      <View style={styles.starDescription}>
+        <Text style={styles.starLabel}>{label}</Text>
+        {subtitle && <Text style={styles.rewardCaption}>{subtitle}</Text>}
+      </View>
       <Text style={[styles.starValue, styles[tone]]}>{value}</Text>
       {showStar && <Ionicons name="star" color={palette.warning} size={15} />}
     </View>
@@ -304,30 +351,34 @@ const styles = StyleSheet.create({
   columnBar: { borderRadius: 4, width: "100%" },
   dayLabel: { color: palette.textMuted, fontSize: 12, textAlign: "center" },
   chartSelection: { color: palette.text, fontSize: 14, textAlign: "center" },
-  task: { flexDirection: "row", alignItems: "center", minHeight: 44, gap: 12 },
-  taskDescription: {
-    flex: 1,
-    minWidth: 0,
+  task: {
     flexDirection: "row",
     alignItems: "center",
-    gap: 8,
+    minHeight: 76,
+    gap: 12,
+    paddingVertical: 12,
+    borderBottomWidth: StyleSheet.hairlineWidth,
+    borderBottomColor: palette.border,
   },
+  lastTask: { borderBottomWidth: 0 },
+  taskCopy: { flex: 1, minWidth: 0, gap: 6 },
   taskIcon: {
-    width: 31,
-    height: 31,
+    width: 40,
+    height: 40,
+    borderRadius: 12,
+    backgroundColor: palette.background,
     justifyContent: "center",
     alignItems: "center",
   },
   taskImage: { width: 29, height: 29, borderRadius: 6 },
-  taskTitle: { color: palette.text, fontSize: 15, flexShrink: 1 },
-  taskProgress: {
-    flexDirection: "row",
-    alignItems: "center",
-    gap: 6,
-    width: "36%",
+  taskTitle: {
+    color: palette.text,
+    fontSize: 15,
+    lineHeight: 21,
+    fontWeight: "600",
   },
+  taskCount: { color: palette.textMuted, fontSize: 12, lineHeight: 18 },
   track: {
-    flex: 1,
     height: 6,
     borderRadius: 4,
     backgroundColor: palette.border,
@@ -335,13 +386,29 @@ const styles = StyleSheet.create({
   },
   fill: { height: "100%", backgroundColor: palette.primary, borderRadius: 4 },
   taskPercent: {
-    fontSize: 13,
-    minWidth: 35,
+    fontSize: 14,
+    fontWeight: "600",
+    minWidth: 44,
     textAlign: "right",
     fontVariant: ["tabular-nums"],
   },
+  taskToggle: {
+    minHeight: 48,
+    flexDirection: "row",
+    alignItems: "center",
+    justifyContent: "center",
+    gap: 8,
+    paddingHorizontal: 12,
+    paddingVertical: 12,
+    borderRadius: 12,
+    backgroundColor: "#F0F9E8",
+  },
+  taskToggleText: { color: "#3F6212", fontSize: 14, fontWeight: "600" },
   starRow: { flexDirection: "row", alignItems: "center", gap: 6 },
-  starLabel: { flex: 1, color: palette.text, fontSize: 15 },
+  starDescription: { flex: 1, minWidth: 0, gap: 4 },
+  starLabel: { color: palette.text, fontSize: 15 },
+  rewardRow: { minHeight: 56, paddingVertical: 8 },
+  rewardCaption: { color: palette.textMuted, fontSize: 12, lineHeight: 18 },
   starValue: { fontSize: 15, fontWeight: "700", fontVariant: ["tabular-nums"] },
   rewards: {
     borderTopWidth: StyleSheet.hairlineWidth,
